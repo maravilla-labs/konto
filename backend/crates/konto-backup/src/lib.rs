@@ -28,7 +28,7 @@ mod reminder;
 mod restore;
 pub mod swap;
 
-pub use create::{create_backup, Source, MIN_PASSWORD_LEN};
+pub use create::{create_backup, Created, Source, MIN_PASSWORD_LEN};
 pub use error::{BackupError, Result};
 pub use reminder::{backup_state, BackupState};
 pub use restore::{inspect_backup, stage_restore, BackupInfo, StagedRestore};

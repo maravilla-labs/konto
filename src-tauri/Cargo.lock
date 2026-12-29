@@ -3504,6 +3504,7 @@ version = "0.1.0-beta.8"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "konto-common",
  "konto-crypto",
  "konto-migration",
  "libsqlite3-sys",

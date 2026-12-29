@@ -64,6 +64,7 @@ fn main() {
             crypto_disable_password,
             backup::backup_status,
             backup::backup_create,
+            backup::backup_choose,
             backup::backup_inspect,
             backup::backup_restore,
             backup::restart_app

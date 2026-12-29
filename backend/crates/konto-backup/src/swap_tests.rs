@@ -138,3 +138,29 @@ fn former_data_is_removed_after_thirty_days_and_nothing_else() {
     assert!(d.0.join("before-restore-notes").exists());
     d.assert_old("after pruning");
 }
+
+#[test]
+fn public_files_are_checked_again_before_they_are_written() {
+    let d = Dir::new("publish");
+    let key = Dek::from_bytes([1; 32]);
+    let public = d.0.join("restore-staging/public");
+    fs::create_dir_all(public.join("avatars")).unwrap();
+    for name in ["logo.png", "logo.html", "index.html", "avatars/a.png"] {
+        fs::write(public.join(name), aead::seal(key.as_bytes(), b"new").unwrap()).unwrap();
+    }
+    d.put("served/logo.png", "old");
+    d.put("outside/keep", "");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(d.0.join("outside"), d.0.join("served/avatars")).unwrap();
+    on_start(&d.0).unwrap();
+    let previous = d.journal().previous;
+    started(&d.0, &key, Some(&d.0.join("served"))).unwrap();
+
+    assert_eq!(d.get("served/logo.png").as_deref(), Some("new"));
+    assert_eq!(d.get("served/logo.html"), None);
+    assert_eq!(d.get("served/index.html"), None);
+    #[cfg(unix)]
+    assert_eq!(d.get("outside/a.png"), None);
+    let saved = d.0.join(format!("{PREVIOUS_PREFIX}{previous}/public/logo.png"));
+    assert_eq!(aead::open(key.as_bytes(), &fs::read(saved).unwrap()).unwrap(), b"old");
+}

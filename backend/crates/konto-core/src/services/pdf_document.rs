@@ -474,11 +474,7 @@ fn extract_text(data: &serde_json::Value) -> String {
 }
 
 fn load_logo(settings: &company_setting::Model) -> Option<Vec<u8>> {
-    settings
-        .logo_url
-        .as_ref()
-        .and_then(|url| std::fs::read(url).ok())
-        .or_else(|| std::fs::read("uploads/logo.png").ok())
+    super::logo::load(settings.logo_url.as_deref())
 }
 
 fn esc(s: &str) -> String {

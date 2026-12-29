@@ -1,38 +1,54 @@
-//! The data key and database connection the running app uses.
+//! What the running app holds for desktop commands: how far it has started, the
+//! data key, and the server's database and token service.
 
+use konto_core::auth::jwt::JwtService;
 use konto_crypto::Dek;
 use sea_orm::DatabaseConnection;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
-/// The key and connection in use, needed for backups. The key is set before the
-/// database opens, so a restore keeps it even if opening fails.
 #[derive(Clone)]
-struct Session {
-    dek: Dek,
-    db: Option<DatabaseConnection>,
+pub struct Server {
+    pub db: DatabaseConnection,
+    pub jwt: Arc<JwtService>,
 }
 
-static SESSION: Mutex<Option<Session>> = Mutex::new(None);
-
-fn current() -> Option<Session> {
-    SESSION.lock().unwrap_or_else(PoisonError::into_inner).clone()
+#[derive(Clone)]
+pub enum State {
+    Starting,
+    /// Waiting for the master password.
+    Locked,
+    /// The app could not start and shows an error.
+    Failed,
+    Running(Server),
 }
 
-pub fn set(dek: &Dek, db: Option<DatabaseConnection>) {
-    let session = Session { dek: dek.clone(), db };
-    *SESSION.lock().unwrap_or_else(PoisonError::into_inner) = Some(session);
+static STATE: Mutex<State> = Mutex::new(State::Starting);
+/// Set before the database opens, so a restore keeps the key even if opening
+/// fails.
+static DEK: Mutex<Option<Dek>> = Mutex::new(None);
+
+pub fn state() -> State {
+    STATE.lock().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+pub fn set_state(state: State) {
+    *STATE.lock().unwrap_or_else(PoisonError::into_inner) = state;
 }
 
 /// The data key, if the database is unlocked.
 pub fn unlocked_dek() -> Option<Dek> {
-    current().map(|s| s.dek)
+    DEK.lock().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+pub fn set_dek(dek: &Dek) {
+    *DEK.lock().unwrap_or_else(PoisonError::into_inner) = Some(dek.clone());
 }
 
 /// Close the database so its file can be replaced (Windows locks open files).
 /// The app is of no use afterwards and must restart.
 pub async fn close_database() {
-    if let Some(db) = current().and_then(|s| s.db)
-        && let Err(e) = db.close().await
+    if let State::Running(server) = state()
+        && let Err(e) = server.db.close().await
     {
         tracing::warn!("Could not close the database: {e}");
     }

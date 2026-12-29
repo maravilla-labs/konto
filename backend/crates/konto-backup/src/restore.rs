@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use konto_common::paths::plain_relative_path;
 use konto_crypto::{aead, Dek, Keystore};
 use serde::Serialize;
 use std::fs::{self, OpenOptions};
@@ -7,7 +8,7 @@ use std::path::{Path, PathBuf};
 use zeroize::Zeroizing;
 
 use crate::error::{BackupError, Result};
-use crate::files::{self, Cleanup};
+use crate::files::{self, Cleanup, PublicFile};
 use crate::format::{self, Kind, Manifest, MAX_FILE};
 use crate::swap::{self, PUBLIC_DIR};
 use crate::{database, DB_FILE, UPLOADS_DIR};
@@ -70,6 +71,10 @@ pub async fn stage_restore(data_dir: &Path, file: &Path, password: &str, dek: &D
             Ok(())
         }
         Kind::Upload => store(&staging.join(UPLOADS_DIR), path, size, data, dek),
+        // A genuine backup holds nothing else; see `public_file`.
+        Kind::Public if !matches!(files::public_file(path), PublicFile::Known(_)) => {
+            Err(BackupError::Damaged(format!("unexpected public file {path:?}")))
+        }
         Kind::Public => store(&staging.join(PUBLIC_DIR), path, size, data, dek),
         Kind::End => Ok(()),
     })?;
@@ -92,7 +97,7 @@ pub async fn stage_restore(data_dir: &Path, file: &Path, password: &str, dek: &D
 /// Encrypt one restored file for this device before it reaches the disk.
 fn store(root: &Path, raw: &str, size: u64, data: &mut dyn Read, dek: &Dek) -> Result<()> {
     let bad_name = || BackupError::Damaged(format!("file name {raw:?}"));
-    let path = root.join(files::relative_path(raw).ok_or_else(bad_name)?);
+    let path = root.join(plain_relative_path(raw).ok_or_else(bad_name)?);
     if size > MAX_FILE {
         return Err(BackupError::Damaged("file size".into()));
     }
@@ -127,13 +132,17 @@ mod tests {
 
     /// A correctly encrypted backup can still come from someone hostile.
     #[test]
-    fn entries_cannot_leave_the_staging_directory() {
+    fn hostile_entries_are_refused() {
         let base = std::env::temp_dir().join(format!("konto-escape-{}", std::process::id()));
         let _base = Cleanup::new(&base);
         let dir = base.join("data");
         fs::create_dir_all(&dir).unwrap();
         let file = base.join("bad.kontobackup");
-        for name in ["../evil", "../../evil", "/tmp/konto-evil", "a/../../../evil"] {
+        let upload = ["../evil", "../../evil", "/tmp/konto-evil", "a/../../../evil"];
+        let public = ["../evil", "avatars/../../evil.png", "index.html", "logo.html", "avatars/x.svg", "receipts/x.js"];
+        let upload = upload.map(|name| (Kind::Upload, name));
+        let public = public.map(|name| (Kind::Public, name));
+        for (kind, name) in upload.into_iter().chain(public) {
             let manifest = Manifest {
                 created_at: Utc::now(),
                 app_version: "1".into(),
@@ -142,7 +151,7 @@ mod tests {
             };
             let out = fs::File::create(&file).unwrap();
             let mut out = format::begin(out, "password", &manifest).unwrap();
-            format::write_entry(&mut out, Kind::Upload, name, 1, &mut &b"x"[..]).unwrap();
+            format::write_entry(&mut out, kind, name, 1, &mut &b"x"[..]).unwrap();
             format::finish(out, 1).unwrap();
 
             let key = Dek::generate().unwrap();

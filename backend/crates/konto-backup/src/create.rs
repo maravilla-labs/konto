@@ -1,12 +1,13 @@
 use chrono::{DateTime, Utc};
 use konto_crypto::{aead, Dek};
+use serde::Serialize;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::path::Path;
 use zeroize::Zeroizing;
 
 use crate::error::{BackupError, Result};
-use crate::files::{self, Cleanup};
+use crate::files::{self, Cleanup, PublicFile};
 use crate::format::{self, Kind, Manifest, Writer, MAX_FILE};
 use crate::{database, reminder, DB_FILE, UPLOADS_DIR};
 
@@ -26,10 +27,19 @@ pub struct Source<'a> {
     pub app_version: &'a str,
 }
 
+/// A finished backup.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Created {
+    pub created_at: DateTime<Utc>,
+    /// Files left out because of their type. The user must be told.
+    pub skipped: Vec<String>,
+}
+
 /// Write a backup to `dest`, replacing an existing file only once the new one is
 /// complete and has been read back. The app may stay in use. Not to be called
 /// twice at the same time for one data directory.
-pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> Result<DateTime<Utc>> {
+pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> Result<Created> {
     if password.chars().count() < MIN_PASSWORD_LEN {
         return Err(BackupError::PasswordTooShort);
     }
@@ -61,7 +71,8 @@ pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> 
     let mut partial = dest.as_os_str().to_os_string();
     partial.push(".partial");
     let partial = Path::new(&partial);
-    let file = OpenOptions::new().write(true).create(true).truncate(true).open(partial)?;
+    files::remove(partial)?;
+    let file = OpenOptions::new().write(true).create_new(true).open(partial)?;
     let mut cleanup = Cleanup::new(partial);
 
     let mut out = format::begin(file, password, &manifest)?;
@@ -69,9 +80,10 @@ pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> 
     let size = db.metadata()?.len();
     format::write_entry(&mut out, Kind::Database, "", size, &mut db)?;
     let mut count = 1;
-    count += add_files(&mut out, Kind::Upload, &source.data_dir.join(UPLOADS_DIR), source.dek)?;
+    let mut skipped = Vec::new();
+    count += add_files(&mut out, Kind::Upload, &source.data_dir.join(UPLOADS_DIR), source.dek, &mut skipped)?;
     if let Some(dir) = source.public_dir {
-        count += add_files(&mut out, Kind::Public, dir, source.dek)?;
+        count += add_files(&mut out, Kind::Public, dir, source.dek, &mut skipped)?;
     }
     drop(format::finish(out, count)?);
 
@@ -88,22 +100,29 @@ pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> 
     if let Err(e) = reminder::record_backup(source.data_dir, created_at) {
         tracing::warn!("Could not record the backup date: {e}");
     }
-    Ok(created_at)
+    Ok(Created { created_at, skipped })
 }
 
-/// What the server writes to its public directory.
-fn is_public_file(rel: &str) -> bool {
-    let logo = rel.starts_with("logo.") && !rel.contains('/');
-    logo || rel.starts_with("avatars/") || rel.starts_with("receipts/")
-}
-
-fn add_files(out: &mut Writer, kind: Kind, root: &Path, dek: &Dek) -> Result<u64> {
+fn add_files(
+    out: &mut Writer,
+    kind: Kind,
+    root: &Path,
+    dek: &Dek,
+    skipped: &mut Vec<String>,
+) -> Result<u64> {
     let mut count = 0;
     for rel in files::list_files(root)? {
         // The public directory is relative to the working directory, which may
         // hold files that are not ours.
-        if kind == Kind::Public && !is_public_file(&rel) {
-            continue;
+        if kind == Kind::Public {
+            match files::public_file(&rel) {
+                PublicFile::Known(_) => {}
+                PublicFile::Foreign => continue,
+                PublicFile::WrongType => {
+                    skipped.push(rel);
+                    continue;
+                }
+            }
         }
         let blob = match fs::read(root.join(&rel)) {
             Ok(blob) => Zeroizing::new(blob),

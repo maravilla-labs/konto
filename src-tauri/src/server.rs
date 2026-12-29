@@ -1,4 +1,4 @@
-use crate::session;
+use crate::session::{self, Server, State};
 use konto_common::config::AppConfig;
 use konto_core::services::storage::encrypted::{encrypt_existing_dir, EncryptedStorage};
 use konto_core::services::storage::local::LocalStorage;
@@ -39,6 +39,7 @@ pub fn public_dir(app_data_dir: &Path) -> Option<PathBuf> {
 static BOOT_ERROR: OnceLock<String> = OnceLock::new();
 
 pub fn set_boot_error(message: String) {
+    session::set_state(State::Failed);
     let _ = BOOT_ERROR.set(message);
 }
 
@@ -109,6 +110,7 @@ pub fn init(
     match status {
         KeyStatus::PasswordLocked => {
             tracing::info!("Database is locked (master password required)");
+            session::set_state(State::Locked);
             Ok(InitOutcome::Locked)
         }
         _ => {
@@ -128,6 +130,7 @@ pub fn unlock(password: &str) -> Result<u16, String> {
     let dek = resolver
         .resolve(Some(password))
         .map_err(|e| e.to_string())?;
+    session::set_state(State::Starting);
     // The password was right; anything failing now is a startup failure.
     mgr.rt
         .block_on(start_with_dek(&mgr.app_data_dir, dek))
@@ -208,9 +211,10 @@ async fn start_with_dek(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
     use konto_backup::swap;
 
     swap::starting(app_data_dir).map_err(|e| format!("Your previous data was put back: {e}"))?;
-    session::set(&dek, None);
+    session::set_dek(&dek);
     match start_server(app_data_dir, dek.clone()).await {
-        Ok(port) => {
+        Ok((port, server)) => {
+            session::set_state(State::Running(server));
             if let Err(e) = swap::started(app_data_dir, &dek, public_dir(app_data_dir).as_deref()) {
                 tracing::error!("Could not complete the restore: {e}");
             }
@@ -228,8 +232,9 @@ async fn start_with_dek(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
 }
 
 /// Build the encrypted DB + storage with a resolved DEK, run migrations, and
-/// start the embedded Axum server. Returns the listening port.
-async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
+/// start the embedded Axum server. Returns the listening port and what desktop
+/// commands need of the server.
+async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<(u16, Server), String> {
     let db_path = app_data_dir.join("maravilla.db");
 
     // One-time: encrypt a pre-existing plaintext database (upgrade path).
@@ -250,7 +255,6 @@ async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
     if let Err(e) = encrypt_existing_dir(&uploads_dir, &dek) {
         tracing::error!("Failed to encrypt existing uploads: {e}");
     }
-    session::set(&dek, Some(db.clone()));
     let inner = Arc::new(LocalStorage::new(
         uploads_dir.to_str().unwrap_or("./data/uploads"),
     ));
@@ -282,9 +286,10 @@ async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
         .map_err(|e| format!("Failed to run database migrations: {e}"))?;
     startup::spawn_schedulers(&state.db);
 
+    let server = Server { db: state.db.clone(), jwt: state.jwt.clone() };
     let app = startup::build_app(state, &config.cors_origin);
     let port = startup::serve(app, "127.0.0.1", 0).await;
 
     tracing::info!("Embedded server started on port {port}");
-    Ok(port)
+    Ok((port, server))
 }

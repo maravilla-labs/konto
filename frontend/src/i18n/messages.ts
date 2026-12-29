@@ -2,6 +2,8 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'backup.skipped': 'The backup is complete except for these files, whose type is not supported. Copy them yourself:',
+    'backup.error_forbidden': 'Only a signed-in administrator can do this.',
     'backup.title': 'Backup',
     'backup.desc': 'Saves all books and uploaded files in one encrypted file. Keep copies outside this computer, for example on a USB stick: without a backup, losing the computer or its keychain means losing the books.',
     'backup.last': 'Last backup:',
@@ -1240,6 +1242,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Join our Discord',
   },
   de: {
+    'backup.skipped': 'Die Sicherung ist vollständig bis auf diese Dateien, deren Typ nicht unterstützt wird. Kopieren Sie sie selbst:',
+    'backup.error_forbidden': 'Nur angemeldete Administratoren können dies tun.',
     'backup.title': 'Datensicherung',
     'backup.desc': 'Sichert die gesamte Buchhaltung und alle hochgeladenen Dateien in einer verschlüsselten Datei. Bewahren Sie Kopien ausserhalb dieses Computers auf, zum Beispiel auf einem USB-Stick: Ohne Sicherung geht die Buchhaltung mit dem Computer oder dessen Schlüsselbund verloren.',
     'backup.last': 'Letzte Sicherung:',
@@ -2477,6 +2481,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Unserem Discord beitreten',
   },
   fr: {
+    'backup.skipped': 'La sauvegarde est complète, sauf ces fichiers dont le type n’est pas pris en charge. Copiez-les vous-même :',
+    'backup.error_forbidden': 'Seul un administrateur connecté peut effectuer cette opération.',
     'backup.title': 'Sauvegarde',
     'backup.desc': 'Enregistre toute la comptabilité et les fichiers importés dans un seul fichier chiffré. Conservez des copies hors de cet ordinateur, par exemple sur une clé USB : sans sauvegarde, perdre l’ordinateur ou son trousseau revient à perdre la comptabilité.',
     'backup.last': 'Dernière sauvegarde :',
@@ -3714,6 +3720,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Rejoindre notre Discord',
   },
   it: {
+    'backup.skipped': 'Il backup è completo tranne questi file, il cui tipo non è supportato. Copiali manualmente:',
+    'backup.error_forbidden': 'Solo un amministratore connesso può eseguire questa operazione.',
     'backup.title': 'Backup',
     'backup.desc': 'Salva tutta la contabilità e i file caricati in un unico file cifrato. Conserva copie fuori da questo computer, ad esempio su una chiavetta USB: senza backup, perdere il computer o il suo portachiavi significa perdere la contabilità.',
     'backup.last': 'Ultimo backup:',

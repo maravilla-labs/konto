@@ -2348,6 +2348,7 @@ version = "0.1.0-beta.8"
 dependencies = [
  "base64",
  "chrono",
+ "konto-common",
  "konto-crypto",
  "konto-db",
  "konto-migration",

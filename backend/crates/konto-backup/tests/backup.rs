@@ -81,9 +81,9 @@ async fn add_settings(db: &DatabaseConnection, name: &str) {
     exec(db, &format!("INSERT INTO company_settings (legal_name{list}) VALUES ('{name}'{values})")).await;
 }
 
-async fn backup(dir: &Path, dek: &Dek, public: Option<&Path>, dest: &Path) -> Result<()> {
+async fn backup(dir: &Path, dek: &Dek, public: Option<&Path>, dest: &Path) -> Result<Vec<String>> {
     let source = Source { data_dir: dir, dek, public_dir: public, app_version: "1.2.3" };
-    create_backup(&source, dest, PASSWORD).await.map(|_| ())
+    create_backup(&source, dest, PASSWORD).await.map(|c| c.skipped)
 }
 
 fn files_in(dir: &Path) -> Vec<PathBuf> {
@@ -116,6 +116,8 @@ async fn restores_on_another_computer_with_another_key() {
     fs::create_dir_all(&public_b).unwrap();
     fs::write(public_a.join("logo.png"), b"logo").unwrap();
     fs::write(public_b.join("logo.png"), b"other logo").unwrap();
+    fs::create_dir_all(public_a.join("receipts")).unwrap();
+    fs::write(public_a.join("receipts/scan.html"), b"page").unwrap();
     fs::write(public_a.join("unrelated.txt"), b"not ours").unwrap();
 
     // The app keeps its connections open during a backup.
@@ -123,7 +125,8 @@ async fn restores_on_another_computer_with_another_key() {
     let out = tmp.0.join("out");
     fs::create_dir_all(&out).unwrap();
     let file = out.join("x.kontobackup");
-    backup(&a, &key_a, Some(&public_a), &file).await.unwrap();
+    let skipped = backup(&a, &key_a, Some(&public_a), &file).await.unwrap();
+    assert_eq!(skipped, ["receipts/scan.html"], "left out, and said so");
     exec(&open, "UPDATE company_settings SET legal_name = 'Later'").await;
     open.close().await.unwrap();
 

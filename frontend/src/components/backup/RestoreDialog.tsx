@@ -24,6 +24,8 @@ import { localeForLanguage } from '@/lib/i18n-locale';
 interface RestoreDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Whether a user is signed in, who must then be an administrator. */
+  signedIn: boolean;
 }
 
 /**
@@ -31,9 +33,9 @@ interface RestoreDialogProps {
  * then replace the data and restart. Works without a running backend, so it is
  * also offered when the app is locked or failed to start.
  */
-export function RestoreDialog({ open, onOpenChange }: RestoreDialogProps) {
+export function RestoreDialog({ open, onOpenChange, signedIn }: RestoreDialogProps) {
   const { t, language } = useI18n();
-  const [path, setPath] = useState<string | null>(null);
+  const [file, setFile] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [info, setInfo] = useState<BackupInfo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +43,7 @@ export function RestoreDialog({ open, onOpenChange }: RestoreDialogProps) {
 
   function change(next: boolean) {
     if (busy) return;
-    setPath(null);
+    setFile(null);
     setPassword('');
     setInfo(null);
     setError(null);
@@ -64,16 +66,16 @@ export function RestoreDialog({ open, onOpenChange }: RestoreDialogProps) {
     run(async () => {
       const chosen = await chooseBackupFile();
       if (!chosen) return;
-      setPath(chosen);
+      setFile(chosen);
       setInfo(null);
     });
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!path || !password || busy) return;
+    if (!file || !password || busy) return;
     void run(async () => {
-      if (info) await restoreBackup(path, password);
-      else setInfo(await inspectBackup(path, password));
+      if (info) await restoreBackup(password, signedIn);
+      else setInfo(await inspectBackup(password));
     });
   }
 
@@ -91,8 +93,8 @@ export function RestoreDialog({ open, onOpenChange }: RestoreDialogProps) {
               <FolderOpen className="mr-2 h-4 w-4" />
               {t('backup.choose_file')}
             </Button>
-            <span className="min-w-0 truncate text-sm text-muted-foreground" title={path ?? ''}>
-              {path?.split(/[\\/]/).pop() ?? t('backup.no_file')}
+            <span className="min-w-0 truncate text-sm text-muted-foreground" title={file ?? ''}>
+              {file ?? t('backup.no_file')}
             </span>
           </div>
 
@@ -134,7 +136,7 @@ export function RestoreDialog({ open, onOpenChange }: RestoreDialogProps) {
             <Button
               type="submit"
               variant={info ? 'destructive' : 'default'}
-              disabled={busy || !path || !password}
+              disabled={busy || !file || !password}
             >
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {info ? t('backup.restore_confirm') : t('backup.check')}

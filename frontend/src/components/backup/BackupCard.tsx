@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n';
 import {
   backupErrorMessage,
-  chooseBackupTarget,
   createBackup,
   getBackupStatus,
   MIN_BACKUP_PASSWORD,
@@ -48,10 +47,12 @@ export function BackupCard() {
     setError(null);
     setBusy(true);
     try {
-      const target = await chooseBackupTarget();
-      if (!target) return;
-      await createBackup(target, password);
+      const result = await createBackup(password);
+      if (!result) return;
       toast.success(t('backup.created'));
+      if (result.skipped.length > 0) {
+        setError(`${t('backup.skipped')} ${result.skipped.join(', ')}`);
+      }
       setPassword('');
       setConfirm('');
       setStatus(await getBackupStatus());
@@ -113,7 +114,7 @@ export function BackupCard() {
         </form>
         <div className="space-y-3 border-t pt-4">
           <p className="text-sm text-muted-foreground">{t('backup.restore_intro')}</p>
-          <RestoreButton disabled={busy} />
+          <RestoreButton signedIn disabled={busy} />
         </div>
       </CardContent>
     </Card>

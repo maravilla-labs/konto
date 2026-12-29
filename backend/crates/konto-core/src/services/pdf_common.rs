@@ -237,12 +237,29 @@ pub(super) fn pictures(
     first: usize,
 ) -> Result<(Vec<Vec<u8>>, usize), AppError> {
     // An A4 page becomes 893 x 1263 pixels: easy to read and small.
-    const PIXELS_PER_POINT: f32 = 1.5;
+    const PIXELS_PER_POINT: f64 = 1.5;
+    // The page size comes from the file, so a huge one must not fill the memory.
+    const LONGEST_SIDE: f64 = 2500.0;
     let doc = compile(source, files)?;
     let pages = doc.pages.iter().take(first).map(|page| {
-        typst_render::render(page, PIXELS_PER_POINT)
+        let size = page.frame.size();
+        let scale = PIXELS_PER_POINT.min(LONGEST_SIDE / size.x.to_pt().max(size.y.to_pt()));
+        typst_render::render(page, scale as f32)
             .encode_png()
             .map_err(|e| AppError::Internal(format!("Preview failed: {e}")))
     });
     Ok((pages.collect::<Result<_, _>>()?, doc.pages.len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_huge_page_becomes_a_small_picture() {
+        let pdf = render("#set page(width: 14000pt, height: 9000pt)\nMade up", vec![]).unwrap();
+        let picture = &pdf_pictures(&pdf, 1).unwrap()[0];
+        let side = |at: usize| u32::from_be_bytes(picture[at..at + 4].try_into().unwrap());
+        assert!(side(16) <= 2501 && side(20) <= 2501, "{} x {}", side(16), side(20));
+    }
 }

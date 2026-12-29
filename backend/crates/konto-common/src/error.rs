@@ -28,6 +28,10 @@ pub enum AppError {
 
     #[error("Validation error: {0}")]
     Validation(String),
+
+    /// The code lets the frontend say it in the user's language.
+    #[error("{message}")]
+    Refused { code: &'static str, message: String },
 }
 
 #[derive(Serialize)]
@@ -43,6 +47,7 @@ impl IntoResponse for AppError {
             AppError::BadRequest(m) | AppError::Validation(m) => {
                 (StatusCode::BAD_REQUEST, "bad_request", m)
             }
+            AppError::Refused { code, message } => (StatusCode::BAD_REQUEST, code, message),
             AppError::Unauthorized(m) => (StatusCode::UNAUTHORIZED, "unauthorized", m),
             AppError::Forbidden(m) => (StatusCode::FORBIDDEN, "forbidden", m),
             AppError::Conflict(m) => (StatusCode::CONFLICT, "conflict", m),

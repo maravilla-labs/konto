@@ -6,9 +6,12 @@ use serde::{Deserialize, Serialize};
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
+    /// `smtp`, `resend` or `brevo`.
+    pub provider: String,
     pub smtp_host: String,
     pub smtp_port: i32,
     pub smtp_username: String,
+    /// The API key, unless the provider is `smtp`.
     pub smtp_password: String,
     pub smtp_encryption: String,
     pub from_email: String,

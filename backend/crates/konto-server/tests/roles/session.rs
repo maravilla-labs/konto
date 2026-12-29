@@ -96,5 +96,19 @@ fn stored_smtp_password_is_never_sent_out() {
         let (status, read) = app.call(ADMIN, Method::GET, "/settings/email", None).await;
         assert_eq!(status, StatusCode::OK);
         assert!(!answer.to_string().contains("s3cret-pw") && !read.to_string().contains("s3cret-pw"));
+
+        // It does not follow to another server or provider, and the reason has a code to translate.
+        let mut other = json!({ "smtp_host": "other.example.com", "smtp_port": 587, "smtp_username": "mailer",
+            "smtp_password": "********", "smtp_encryption": "tls", "from_email": "a@example.com", "from_name": "A" });
+        for provider in ["smtp", "resend", "brevo"] {
+            other["provider"] = json!(provider);
+            let (status, answer) = app.call(ADMIN, Method::PUT, "/settings/email", Some(other.clone())).await;
+            assert_eq!((status, &answer["error"]), (StatusCode::BAD_REQUEST, &json!("mail_secret_needed")));
+        }
+        let key = json!({ "provider": "resend", "smtp_password": "re_s3cret-pw", "from_email": "a@example.com",
+            "from_name": "A" });
+        let (status, answer) = app.call(ADMIN, Method::PUT, "/settings/email", Some(key)).await;
+        assert_eq!((status, &answer["provider"]), (StatusCode::OK, &json!("resend")), "{answer}");
+        assert!(!answer.to_string().contains("s3cret-pw"));
     });
 }

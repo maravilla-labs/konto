@@ -1,30 +1,21 @@
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Send } from 'lucide-react';
+import { toast } from 'sonner';
+import { EmailProviderChoice, EmailProviderFields } from '@/components/settings/EmailProviderFields';
+import { ProvidedEmail } from '@/components/settings/ProvidedEmail';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ProvidedEmail } from '@/components/settings/ProvidedEmail';
-import { useEmailSettings, useUpdateEmailSettings, useSendTestEmail } from '@/hooks/useEmailApi';
-import { toast } from 'sonner';
-import { Send } from 'lucide-react';
-import type { UpdateEmailSettings } from '@/types/email';
-
-const encryptionOptions = [
-  { value: 'starttls', label: 'STARTTLS (port 587)' },
-  { value: 'ssl', label: 'SSL/TLS (port 465)' },
-  { value: 'none', label: 'None (port 25)' },
-];
+import { Switch } from '@/components/ui/switch';
+import { useEmailSettings, useSendTestEmail, useUpdateEmailSettings } from '@/hooks/useEmailApi';
+import { useI18n } from '@/i18n';
+import { mailError } from '@/lib/mail-error';
+import type { EmailProvider, EmailSettings, UpdateEmailSettings } from '@/types/email';
 
 const defaultForm: UpdateEmailSettings = {
+  provider: 'smtp',
   smtp_host: '',
   smtp_port: 587,
   smtp_username: '',
@@ -37,48 +28,31 @@ const defaultForm: UpdateEmailSettings = {
   is_active: false,
 };
 
+const SENDER_FIELDS = [
+  { field: 'from_email', type: 'email', placeholder: 'invoice@example.com' },
+  { field: 'from_name', type: 'text', placeholder: '' },
+  { field: 'reply_to_email', type: 'email', placeholder: 'mail.optional' },
+  { field: 'bcc_email', type: 'email', placeholder: 'mail.optional' },
+] as const;
+
+function toForm(data: EmailSettings): UpdateEmailSettings {
+  return {
+    provider: data.provider ?? 'smtp',
+    smtp_host: data.smtp_host,
+    smtp_port: data.smtp_port,
+    smtp_username: data.smtp_username,
+    smtp_password: data.smtp_password,
+    smtp_encryption: data.smtp_encryption,
+    from_email: data.from_email,
+    from_name: data.from_name,
+    reply_to_email: data.reply_to_email ?? '',
+    bcc_email: data.bcc_email ?? '',
+    is_active: data.is_active,
+  };
+}
+
 export function EmailSettingsPage() {
   const { data, isLoading } = useEmailSettings();
-  const updateSettings = useUpdateEmailSettings();
-  const sendTest = useSendTestEmail();
-
-  const [form, setForm] = useState<UpdateEmailSettings>(defaultForm);
-
-  useEffect(() => {
-    if (data) {
-      setForm({
-        smtp_host: data.smtp_host,
-        smtp_port: data.smtp_port,
-        smtp_username: data.smtp_username,
-        smtp_password: data.smtp_password,
-        smtp_encryption: data.smtp_encryption,
-        from_email: data.from_email,
-        from_name: data.from_name,
-        reply_to_email: data.reply_to_email ?? '',
-        bcc_email: data.bcc_email ?? '',
-        is_active: data.is_active,
-      });
-    }
-  }, [data]);
-
-  function set(field: keyof UpdateEmailSettings, value: string | number | boolean) {
-    setForm({ ...form, [field]: value });
-  }
-
-  function handleSave() {
-    updateSettings.mutate(form, {
-      onSuccess: () => toast.success('Email settings saved'),
-      onError: () => toast.error('Failed to save email settings'),
-    });
-  }
-
-  function handleTest() {
-    sendTest.mutate(undefined, {
-      onSuccess: () => toast.success('Test email sent'),
-      onError: () => toast.error('Failed to send test email'),
-    });
-  }
-
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -87,156 +61,98 @@ export function EmailSettingsPage() {
       </div>
     );
   }
+  return <EmailSettingsForm data={data ?? null} />;
+}
+
+function EmailSettingsForm({ data }: { data: EmailSettings | null }) {
+  const { t } = useI18n();
+  const updateSettings = useUpdateEmailSettings();
+  const sendTest = useSendTestEmail();
+  const [form, setForm] = useState<UpdateEmailSettings>(data ? toForm(data) : defaultForm);
+  const busy = updateSettings.isPending || sendTest.isPending;
+
+  function set(field: keyof UpdateEmailSettings, value: string | number | boolean) {
+    setForm({ ...form, [field]: value });
+  }
+
+  /** What is stored belongs to one provider only. */
+  function setProvider(provider: EmailProvider) {
+    const stored = data && (data.provider ?? 'smtp') === provider;
+    setForm({ ...form, provider, smtp_password: stored ? data.smtp_password : '' });
+  }
+
+  function save(then: () => void) {
+    updateSettings.mutate(form, {
+      onSuccess: (r) => {
+        // The key itself does not stay on the screen.
+        setForm(toForm(r.data));
+        then();
+      },
+      onError: (e) => toast.error(mailError(e, t('mail.save_failed'))),
+    });
+  }
+
+  function test() {
+    save(() =>
+      sendTest.mutate({ own: true }, {
+        onSuccess: (r) => toast.success(`${t('mail.test_sent')} ${r.data.to}`),
+        onError: (e) => toast.error(mailError(e, t('mail.test_failed')), { duration: 10000 }),
+      }),
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Email Settings</h2>
-        <p className="text-sm text-muted-foreground">
-          Configure SMTP for sending invoices and documents
-        </p>
+        <h2 className="text-lg font-semibold">{t('mail.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t('mail.intro')}</p>
       </div>
 
       <ProvidedEmail ownServer={data?.is_active ?? false} />
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">SMTP Server</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label>SMTP Host</Label>
-              <Input
-                value={form.smtp_host}
-                onChange={(e) => set('smtp_host', e.target.value)}
-                placeholder="smtp.example.com"
-              />
-            </div>
-            <div>
-              <Label>SMTP Port</Label>
-              <Input
-                type="number"
-                value={form.smtp_port}
-                onChange={(e) => set('smtp_port', parseInt(e.target.value) || 587)}
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label>Username</Label>
-              <Input
-                value={form.smtp_username}
-                onChange={(e) => set('smtp_username', e.target.value)}
-              />
-            </div>
-            <div>
-              <Label>Password</Label>
-              <Input
-                type="password"
-                value={form.smtp_password ?? ''}
-                onChange={(e) => set('smtp_password', e.target.value)}
-                placeholder={data ? '********' : ''}
-              />
-            </div>
-          </div>
-          <div>
-            <Label>Encryption</Label>
-            <Select
-              value={form.smtp_encryption}
-              onValueChange={(v) => set('smtp_encryption', v)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {encryptionOptions.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <CardHeader><CardTitle className="text-base">{t('mail.provider')}</CardTitle></CardHeader>
+        <CardContent className="space-y-5">
+          <EmailProviderChoice form={form} onProvider={setProvider} />
+          <EmailProviderFields form={form} set={set} />
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Sender Details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label>From Email</Label>
+        <CardHeader><CardTitle className="text-base">{t('mail.sender')}</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {SENDER_FIELDS.map(({ field, type, placeholder }) => (
+            <div key={field}>
+              <Label htmlFor={field}>{t(`mail.${field}`)}</Label>
               <Input
-                type="email"
-                value={form.from_email}
-                onChange={(e) => set('from_email', e.target.value)}
-                placeholder="invoice@example.com"
+                id={field}
+                type={type}
+                value={form[field] ?? ''}
+                onChange={(e) => set(field, e.target.value)}
+                placeholder={placeholder && t(placeholder)}
               />
             </div>
-            <div>
-              <Label>From Name</Label>
-              <Input
-                value={form.from_name}
-                onChange={(e) => set('from_name', e.target.value)}
-                placeholder="Your Company"
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label>Reply-To Email</Label>
-              <Input
-                type="email"
-                value={form.reply_to_email ?? ''}
-                onChange={(e) => set('reply_to_email', e.target.value)}
-                placeholder="Optional"
-              />
-            </div>
-            <div>
-              <Label>BCC Email</Label>
-              <Input
-                type="email"
-                value={form.bcc_email ?? ''}
-                onChange={(e) => set('bcc_email', e.target.value)}
-                placeholder="Optional"
-              />
-            </div>
-          </div>
+          ))}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Status</CardTitle>
-        </CardHeader>
         <CardContent>
           <div className="flex items-center gap-3">
-            <Switch
-              checked={form.is_active}
-              onCheckedChange={(v) => set('is_active', v)}
-            />
-            <Label>{form.is_active ? 'Active' : 'Inactive'}</Label>
+            <Switch id="mail-active" checked={form.is_active} onCheckedChange={(v) => set('is_active', v)} />
+            <Label htmlFor="mail-active">{t('mail.active')}</Label>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Enable to allow sending emails from the application
-          </p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('mail.active_hint')}</p>
         </CardContent>
       </Card>
 
-      <div className="flex justify-end gap-2">
-        <Button
-          variant="outline"
-          onClick={handleTest}
-          disabled={sendTest.isPending || !data?.is_active}
-        >
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={test} disabled={busy || !form.from_email}>
           <Send className="mr-1 h-3.5 w-3.5" />
-          {sendTest.isPending ? 'Sending...' : 'Send Test Email'}
+          {sendTest.isPending ? t('mail.sending') : t('mail.save_test')}
         </Button>
-        <Button onClick={handleSave} disabled={updateSettings.isPending}>
-          {updateSettings.isPending ? 'Saving...' : 'Save Settings'}
+        <Button onClick={() => save(() => toast.success(t('mail.settings_saved')))} disabled={busy}>
+          {t('common.save')}
         </Button>
       </div>
     </div>

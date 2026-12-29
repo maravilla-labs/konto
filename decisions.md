@@ -560,3 +560,13 @@
 - **Decision**: Closing the window ends Konto as before, unless an assistant is connected or the user wants it to stay; then it hides and an icon in the menu bar or taskbar opens or quits it. The first time, a dialog says so and offers to quit. "Quit" always quits.
 - **Rationale**: Assistants need the running app. Nobody should have a program running without knowing.
 - **Status**: Active
+
+### TD-094: Emails Go Out Through SMTP, Resend or Brevo
+- **Decision**: An administrator chooses any mail server or their own account at Resend or Brevo. Those two need only an API key, sender address and name, and are used through their HTTP APIs, because a Brevo API key does not work for SMTP. Their addresses are fixed in the code, redirects are not followed. Settings from before are `smtp`. A mail server provided by a host (TD-088) stays the default until own settings are switched on.
+- **Keys**: The key is stored like the SMTP password, in the encrypted database. It is never returned or logged, and neither is a provider's answer, which may repeat it. A stored key or password belongs to one provider and one server name; for another one it has to be entered again.
+- **Not twice**: Konto does not repeat an email by itself unless the provider refused it for its speed. If a provider did not confirm one, the user is told that it may have been sent; sending the same one again within 30 minutes uses the same idempotency key. All others get a new key, so an invoice can be sent again on purpose.
+- **Errors**: `AppError::Refused` carries a code, which the frontend translates (`mail.error_…`). Brevo accepts emails from unknown senders and drops them later, so the test email first asks Brevo whether the sender is known.
+- **Limits**: 40 MB per email at Resend and 20 MB at Brevo, attachments in Base64 included. A file of 10 MB, the most Konto accepts, fits both.
+- **Hosts**: `mail_host::only_public` allows only mail servers with public addresses and mail ports, and connects to the address that was checked. Whoever hosts Konto for others switches it on. It is off otherwise, because a mail server in the own network is normal there.
+- **Encryption**: "None" used to demand STARTTLS and so never worked with servers without it. It now encrypts if the server offers it.
+- **Status**: Active

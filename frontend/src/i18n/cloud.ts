@@ -4,7 +4,7 @@ import type { SupportedLanguage } from '@/lib/language';
 export const CLOUD_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
     'mail.ready': 'Emails are ready to use',
-    'mail.text': 'Konto sends your invoices and reminders for you. Nothing needs to be set up. To send from your own address instead, enter your mail server below.',
+    'mail.text': 'Konto sends your invoices and reminders for you. Nothing needs to be set up. To send from your own address instead, choose below what to send with.',
     'mail.from': 'From',
     'mail.reply_to': 'Replies go to',
     'mail.reminders': 'Konto only sends reminders by itself if you switch that on under payment reminders.',
@@ -58,7 +58,7 @@ export const CLOUD_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   de: {
     'mail.ready': 'E-Mails sind startklar',
-    'mail.text': 'Konto verschickt Ihre Rechnungen und Mahnungen. Sie müssen nichts einrichten. Möchten Sie von Ihrer eigenen Adresse senden, tragen Sie unten Ihren Mailserver ein.',
+    'mail.text': 'Konto verschickt Ihre Rechnungen und Mahnungen. Sie müssen nichts einrichten. Möchten Sie von Ihrer eigenen Adresse senden, wählen Sie unten, womit gesendet wird.',
     'mail.from': 'Absender',
     'mail.reply_to': 'Antworten gehen an',
     'mail.reminders': 'Von selbst mahnt Konto nur, wenn Sie das unter den Zahlungserinnerungen einschalten.',
@@ -112,7 +112,7 @@ export const CLOUD_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   fr: {
     'mail.ready': 'Les e-mails sont prêts',
-    'mail.text': 'Konto envoie vos factures et rappels. Rien à configurer. Pour envoyer depuis votre propre adresse, saisissez votre serveur de messagerie ci-dessous.',
+    'mail.text': 'Konto envoie vos factures et rappels. Rien à configurer. Pour envoyer depuis votre propre adresse, choisissez ci-dessous comment envoyer.',
     'mail.from': 'Expéditeur',
     'mail.reply_to': 'Réponses à',
     'mail.reminders': 'Konto n’envoie des rappels de lui-même que si vous l’activez sous les rappels de paiement.',
@@ -166,7 +166,7 @@ export const CLOUD_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   it: {
     'mail.ready': 'Le e-mail sono pronte',
-    'mail.text': 'Konto invia le tue fatture e i tuoi solleciti. Non serve configurare nulla. Per inviare dal tuo indirizzo, inserisci qui sotto il tuo server di posta.',
+    'mail.text': 'Konto invia le tue fatture e i tuoi solleciti. Non serve configurare nulla. Per inviare dal tuo indirizzo, scegli qui sotto con che cosa inviare.',
     'mail.from': 'Mittente',
     'mail.reply_to': 'Le risposte vanno a',
     'mail.reminders': 'Konto invia solleciti da solo solo se lo attivi sotto i solleciti di pagamento.',

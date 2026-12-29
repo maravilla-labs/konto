@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useProvidedEmail, useSendTestEmail } from '@/hooks/useEmailApi';
 import { useI18n } from '@/i18n';
+import { mailError } from '@/lib/mail-error';
 
 /** Hosted Konto: emails go out without setting anything up. */
 export function ProvidedEmail({ ownServer }: { ownServer: boolean }) {
@@ -15,7 +16,7 @@ export function ProvidedEmail({ ownServer }: { ownServer: boolean }) {
   function test() {
     sendTest.mutate(undefined, {
       onSuccess: () => toast.success(`${t('mail.test_sent')} ${sender?.reply_to_email}`),
-      onError: () => toast.error(t('mail.test_failed')),
+      onError: (e) => toast.error(mailError(e, t('mail.test_failed'))),
     });
   }
 

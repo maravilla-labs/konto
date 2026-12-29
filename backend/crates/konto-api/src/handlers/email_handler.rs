@@ -4,7 +4,7 @@ use konto_common::error::AppError;
 use konto_common::enums::UserRole;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
-use konto_core::services::email_service::EmailService;
+use konto_core::services::email_service::{EmailService, NewSettings};
 use konto_core::services::provided_mail;
 
 use crate::dto::email::{EmailSettingsResponse, ProvidedEmailResponse, TestEmailRequest, UpdateEmailSettingsRequest};
@@ -60,16 +60,19 @@ pub async fn update_email_settings(
 
     let settings = EmailService::update_settings(
         &state.db,
-        &body.smtp_host,
-        body.smtp_port,
-        &body.smtp_username,
-        body.smtp_password.as_deref(),
-        &body.smtp_encryption,
-        &body.from_email,
-        &body.from_name,
-        body.reply_to_email,
-        body.bcc_email,
-        body.is_active,
+        NewSettings {
+            provider: body.provider,
+            smtp_host: body.smtp_host,
+            smtp_port: body.smtp_port,
+            smtp_username: body.smtp_username,
+            smtp_password: body.smtp_password,
+            smtp_encryption: body.smtp_encryption,
+            from_email: body.from_email,
+            from_name: body.from_name,
+            reply_to_email: body.reply_to_email,
+            bcc_email: body.bcc_email,
+            is_active: body.is_active,
+        },
     )
     .await?;
 
@@ -104,7 +107,7 @@ pub async fn send_test_email(
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
 
-    EmailService::send_test_email(&state.db, body.to_email.as_deref()).await?;
+    let to = EmailService::send_test_email(&state.db, body.to_email.as_deref(), body.own).await?;
 
     AuditService::log(
         &state.db,
@@ -117,5 +120,5 @@ pub async fn send_test_email(
     )
     .await?;
 
-    Ok(Json(serde_json::json!({"message": "Test email sent"})))
+    Ok(Json(serde_json::json!({ "message": "Test email sent", "to": to })))
 }

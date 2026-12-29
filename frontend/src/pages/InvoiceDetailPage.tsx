@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import { invoicesApi } from '@/api/invoices';
 import { useEmailInvoice } from '@/hooks/useEmailApi';
+import { mailError } from '@/lib/mail-error';
 import { ReminderDialog, MarkPaidDialog, RecordPaymentDialog } from '@/components/invoices/InvoiceDialogs';
 import { PdfPreviewDialog } from '@/components/invoice/PdfPreviewDialog';
 import { saveFile } from '@/lib/native';
@@ -199,7 +200,7 @@ export function InvoiceDetailPage() {
   function onEmail() {
     emailInvoice.mutate(id!, {
       onSuccess: () => toast.success(t('invoices.emailed', 'Invoice emailed')),
-      onError: () => toast.error(t('invoices.email_failed', 'Failed to email invoice')),
+      onError: (e) => toast.error(mailError(e, t('invoices.email_failed', 'Failed to email invoice'))),
     });
   }
 

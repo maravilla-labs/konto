@@ -301,3 +301,20 @@ async fn expense_payments_recovers_from_a_half_applied_run() {
     assert_eq!(scalar(&db, columns).await.as_deref(), Some("2"));
     exec(&db, "SELECT message_id, expense_id, created_at FROM expense_payment_exports").await;
 }
+
+/// Mail servers set up before there was a choice keep working.
+#[tokio::test]
+async fn earlier_email_settings_are_a_mail_server() {
+    let db = connect().await;
+    let before = steps_before("m20240101_000104_email_provider");
+    Migrator::up(&db, Some(before)).await.unwrap();
+    exec(&db, "INSERT INTO email_settings (id, smtp_host, smtp_username, smtp_password, from_email, from_name, \
+               is_active, created_at, updated_at) VALUES ('1', 'mail.example.com', 'u', 'p', 'a@example.com', \
+               'A', 1, '2027-01-01', '2027-01-01')").await;
+    Migrator::up(&db, None).await.unwrap();
+    let row = scalar(&db, "SELECT provider || ' ' || smtp_host || ' ' || smtp_password AS v FROM email_settings").await;
+    assert_eq!(row.as_deref(), Some("smtp mail.example.com p"));
+    // Added, but not recorded: the next start must not fail.
+    exec(&db, "DELETE FROM seaql_migrations WHERE version LIKE '%000104%'").await;
+    Migrator::up(&db, None).await.unwrap();
+}

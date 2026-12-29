@@ -2,15 +2,32 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::email_setting;
 use konto_db::repository::email_settings_repo::EmailSettingsRepo;
-use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart, header::ContentType};
-use lettre::transport::smtp::authentication::Credentials;
-use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
-use super::provided_mail;
+use super::mail_provider::{Email, Problem, Provider};
+use super::{mail_http, mail_smtp, provided_mail};
+
+/// Shown instead of a stored key or password. Sent back, it means "unchanged".
+pub const HIDDEN: &str = "********";
 
 pub struct EmailService;
+
+/// What an administrator entered. The server is only used with SMTP; for the
+/// others `smtp_password` is the API key.
+pub struct NewSettings {
+    pub provider: String,
+    pub smtp_host: String,
+    pub smtp_port: i32,
+    pub smtp_username: String,
+    pub smtp_password: Option<String>,
+    pub smtp_encryption: String,
+    pub from_email: String,
+    pub from_name: String,
+    pub reply_to_email: Option<String>,
+    pub bcc_email: Option<String>,
+    pub is_active: bool,
+}
 
 impl EmailService {
     pub async fn get_settings(
@@ -21,55 +38,33 @@ impl EmailService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub async fn update_settings(
         db: &DatabaseConnection,
-        smtp_host: &str,
-        smtp_port: i32,
-        smtp_username: &str,
-        smtp_password: Option<&str>,
-        smtp_encryption: &str,
-        from_email: &str,
-        from_name: &str,
-        reply_to_email: Option<String>,
-        bcc_email: Option<String>,
-        is_active: bool,
+        mut new: NewSettings,
     ) -> Result<email_setting::Model, AppError> {
+        let provider = Provider::parse(&new.provider)?;
+        if provider != Provider::Smtp {
+            (new.smtp_host, new.smtp_username) = Default::default();
+            (new.smtp_port, new.smtp_encryption) = (587, "starttls".into());
+        }
+        let existing = Self::get_settings(db).await?;
+        let secret = secret(provider, &new, existing.as_ref())?;
+
         let now = Utc::now().naive_utc();
-        let existing = EmailSettingsRepo::find_first(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let (id, password) = match &existing {
-            Some(ex) => {
-                let pwd = match smtp_password {
-                    Some(p) if p != "********" && !p.is_empty() => p.to_string(),
-                    _ => ex.smtp_password.clone(),
-                };
-                (ex.id.clone(), pwd)
-            }
-            None => {
-                let pwd = smtp_password.unwrap_or_default().to_string();
-                (Uuid::new_v4().to_string(), pwd)
-            }
-        };
-
         let model = email_setting::ActiveModel {
-            id: Set(id),
-            smtp_host: Set(smtp_host.to_string()),
-            smtp_port: Set(smtp_port),
-            smtp_username: Set(smtp_username.to_string()),
-            smtp_password: Set(password),
-            smtp_encryption: Set(smtp_encryption.to_string()),
-            from_email: Set(from_email.to_string()),
-            from_name: Set(from_name.to_string()),
-            reply_to_email: Set(reply_to_email),
-            bcc_email: Set(bcc_email),
-            is_active: Set(is_active),
-            created_at: Set(existing
-                .as_ref()
-                .map(|e| e.created_at)
-                .unwrap_or(now)),
+            id: Set(existing.as_ref().map_or_else(|| Uuid::new_v4().to_string(), |e| e.id.clone())),
+            provider: Set(provider.as_str().into()),
+            smtp_host: Set(new.smtp_host.trim().into()),
+            smtp_port: Set(new.smtp_port),
+            smtp_username: Set(new.smtp_username),
+            smtp_password: Set(secret),
+            smtp_encryption: Set(new.smtp_encryption),
+            from_email: Set(new.from_email.trim().into()),
+            from_name: Set(new.from_name),
+            reply_to_email: Set(new.reply_to_email),
+            bcc_email: Set(new.bcc_email),
+            is_active: Set(new.is_active),
+            created_at: Set(existing.map_or(now, |e| e.created_at)),
             updated_at: Set(now),
         };
 
@@ -78,27 +73,37 @@ impl EmailService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
-    /// Goes to whoever gets the answers to other emails.
+    /// Goes to whoever gets the answers to other emails, and says who that is.
+    /// `own`: tries the user's own settings, even before they are switched on.
     pub async fn send_test_email(
         db: &DatabaseConnection,
         to: Option<&str>,
-    ) -> Result<(), AppError> {
-        let settings = Self::sender(db).await?;
+        own: bool,
+    ) -> Result<String, AppError> {
+        let (settings, own) = match Self::get_settings(db).await?.filter(|_| own) {
+            Some(settings) => (settings, true),
+            None => Self::sender(db).await?,
+        };
         let to = to.or(settings.reply_to_email.as_deref()).filter(|t| !t.is_empty());
-        let to = to.unwrap_or(&settings.from_email);
+        let to = to.unwrap_or(&settings.from_email).to_string();
+        if own && Provider::parse(&settings.provider)? == Provider::Brevo {
+            mail_http::check_sender(&settings).await?;
+        }
         let body = "This is a test email from Maravilla Konto.";
-        Self::send_email_smtp(&settings, to, "Maravilla Konto", body, vec![]).await
+        let email = Email { to: &to, subject: "Maravilla Konto", body, attachments: &[] };
+        Self::deliver(&settings, &email, own).await?;
+        Ok(to)
     }
 
-    /// The person's own mail server, else the one the host provides.
-    async fn sender(db: &DatabaseConnection) -> Result<email_setting::Model, AppError> {
+    /// The person's own settings (`true`), else the server the host provides.
+    async fn sender(db: &DatabaseConnection) -> Result<(email_setting::Model, bool), AppError> {
         let own = Self::get_settings(db).await?;
         if let Some(own) = own.as_ref().filter(|s| s.is_active) {
-            return Ok(own.clone());
+            return Ok((own.clone(), true));
         }
         if let Some(settings) = provided_mail::settings(db).await? {
             provided_mail::count()?;
-            return Ok(settings);
+            return Ok((settings, false));
         }
         Err(AppError::BadRequest(match own {
             Some(_) => "Email is not active".into(),
@@ -113,111 +118,48 @@ impl EmailService {
         body: &str,
         attachments: Vec<(&str, &[u8])>,
     ) -> Result<(), AppError> {
-        let settings = Self::sender(db).await?;
-        Self::send_email_smtp(&settings, to, subject, body, attachments).await
+        let (settings, own) = Self::sender(db).await?;
+        let email = Email { to, subject, body, attachments: &attachments };
+        Self::deliver(&settings, &email, own).await
     }
 
-    async fn send_email_smtp(
-        settings: &email_setting::Model,
-        to: &str,
-        subject: &str,
-        body: &str,
-        attachments: Vec<(&str, &[u8])>,
-    ) -> Result<(), AppError> {
-        let address = settings
-            .from_email
-            .parse()
-            .map_err(|e| AppError::BadRequest(format!("Invalid from address: {e}")))?;
-        // Quotes names with a comma, such as "Example, Sons & Co.".
-        let from = Mailbox::new(Some(settings.from_name.clone()), address);
-
-        let to_addr = to
-            .parse()
-            .map_err(|e| AppError::BadRequest(format!("Invalid to address: {e}")))?;
-
-        let mut builder = Message::builder()
-            .from(from)
-            .to(to_addr)
-            .subject(subject);
-
-        if let Some(reply_to) = settings.reply_to_email.as_ref().filter(|r| !r.is_empty()) {
-            builder = builder.reply_to(
-                reply_to
-                    .parse()
-                    .map_err(|e| AppError::BadRequest(format!("Invalid reply-to: {e}")))?,
-            );
+    async fn deliver(settings: &email_setting::Model, email: &Email<'_>, own: bool) -> Result<(), AppError> {
+        match Provider::parse(&settings.provider)? {
+            Provider::Smtp => mail_smtp::send(settings, email, own).await.map_err(|e| match e {
+                // Nothing the user could change about the host's server.
+                AppError::Refused { code: "mail_key" | "mail_encryption" | "mail_unreachable", message } if !own => {
+                    AppError::Internal(message)
+                }
+                e => e,
+            }),
+            provider => mail_http::send(settings, provider, email).await,
         }
-
-        if let Some(bcc) = settings.bcc_email.as_ref().filter(|b| !b.is_empty()) {
-            builder = builder.bcc(
-                bcc.parse()
-                    .map_err(|e| AppError::BadRequest(format!("Invalid BCC: {e}")))?,
-            );
-        }
-
-        let email = if attachments.is_empty() {
-            builder
-                .body(body.to_string())
-                .map_err(|e| AppError::Internal(format!("Failed to build email: {e}")))?
-        } else {
-            let text_part = SinglePart::builder()
-                .content_type(ContentType::TEXT_PLAIN)
-                .body(body.to_string());
-
-            let mut multi = MultiPart::mixed().singlepart(text_part);
-
-            for (filename, data) in &attachments {
-                let ct_str = if filename.ends_with(".pdf") { "application/pdf" } else { "application/octet-stream" };
-                let content_type = ContentType::parse(ct_str)
-                    .map_err(|e| AppError::Internal(format!("Invalid content type: {e}")))?;
-                let attachment =
-                    Attachment::new(filename.to_string()).body(data.to_vec(), content_type);
-                multi = multi.singlepart(attachment);
-            }
-
-            builder
-                .multipart(multi)
-                .map_err(|e| AppError::Internal(format!("Failed to build email: {e}")))?
-        };
-
-        let transport = build_transport(settings)?;
-
-        transport
-            .send(email)
-            .await
-            .map_err(|e| AppError::Internal(format!("Failed to send email: {e}")))?;
-
-        Ok(())
     }
 }
 
-fn build_transport(
-    settings: &email_setting::Model,
-) -> Result<AsyncSmtpTransport<Tokio1Executor>, AppError> {
-    let creds = Credentials::new(
-        settings.smtp_username.clone(),
-        settings.smtp_password.clone(),
-    );
-
-    let transport = match settings.smtp_encryption.as_str() {
-        "ssl" | "tls" => AsyncSmtpTransport::<Tokio1Executor>::relay(&settings.smtp_host)
-            .map_err(|e| AppError::Internal(format!("SMTP relay error: {e}")))?
-            .port(settings.smtp_port as u16)
-            .credentials(creds)
-            .build(),
-        "starttls" => {
-            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&settings.smtp_host)
-                .map_err(|e| AppError::Internal(format!("SMTP STARTTLS error: {e}")))?
-                .port(settings.smtp_port as u16)
-                .credentials(creds)
-                .build()
+/// The new key or password, or the stored one if it still goes to the same place.
+fn secret(
+    provider: Provider,
+    new: &NewSettings,
+    old: Option<&email_setting::Model>,
+) -> Result<String, AppError> {
+    let http = provider != Provider::Smtp;
+    let entered = new.smtp_password.as_deref().filter(|p| !p.is_empty() && *p != HIDDEN);
+    // Copied keys often come with a space or line break.
+    if let Some(entered) = entered.map(|p| if http { p.trim() } else { p }) {
+        if provider == Provider::Brevo && entered.starts_with("xsmtpsib-") {
+            return Err(Problem::SmtpKey.into());
         }
-        _ => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&settings.smtp_host)
-            .map_err(|e| AppError::Internal(format!("SMTP error: {e}")))?
-            .port(settings.smtp_port as u16)
-            .credentials(creds)
-            .build(),
-    };
-
-    Ok(transport)
+        return Ok(entered.into());
+    }
+    if !http && new.smtp_username.is_empty() {
+        return Ok(String::new());
+    }
+    match old.filter(|old| !old.smtp_password.is_empty()) {
+        None if http => Err(Problem::SecretNeeded.into()),
+        None => Ok(String::new()),
+        Some(old) if old.provider == provider.as_str()
+            && old.smtp_host.eq_ignore_ascii_case(new.smtp_host.trim()) => Ok(old.smtp_password.clone()),
+        Some(_) => Err(Problem::SecretNeeded.into()),
+    }
 }

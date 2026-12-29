@@ -52,7 +52,7 @@ konto-server → konto-api → konto-core → konto-db → konto-common
 - `calamine` for XLSX parsing, `csv` crate for CSV parsing/export
 - `typst-as-lib` 0.15 + `typst-pdf` 0.14 for server-side PDF generation (invoices with Swiss QR-bill)
 - `qrcode` 0.14 + `image` 0.25 for Swiss QR-bill QR code PNG generation
-- `lettre` 0.11 for SMTP email sending with attachment support
+- `lettre` 0.11 for SMTP email sending with attachment support; `reqwest` for Resend and Brevo
 - Multilingual standard for UI/output: `en`, `de`, `fr`, `it`
 - Profile-level preferences: `users.language` + `users.avatar_url`
 
@@ -130,8 +130,8 @@ System: audit_log, import_batches
 - `GET    /api/v1/roles` — list roles
 
 ### Email Settings (admin-only)
-- `GET  /api/v1/settings/email` — get SMTP config (password masked)
-- `PUT  /api/v1/settings/email` — update SMTP config
+- `GET  /api/v1/settings/email` — get email settings (key or password masked)
+- `PUT  /api/v1/settings/email` — update email settings (`smtp`, `resend` or `brevo`)
 - `POST /api/v1/settings/email/test` — send test email
 
 ### User Profile (authenticated)

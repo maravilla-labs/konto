@@ -100,6 +100,15 @@ pub mod vat_resolution_service;
 pub mod currency_exchange_service;
 pub mod ecb_rate_service;
 mod logo;
+#[cfg(test)]
+mod mail_fakes;
+pub mod mail_host;
+mod mail_http;
+pub mod mail_provider;
+mod mail_smtp;
+#[cfg(test)]
+mod mail_tests;
+mod mail_unclear;
 pub mod provided_mail;
 pub mod public_files;
 mod numbering_lock;

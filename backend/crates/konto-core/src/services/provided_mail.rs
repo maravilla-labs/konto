@@ -47,6 +47,7 @@ pub async fn settings(db: &DatabaseConnection) -> Result<Option<email_setting::M
     let now = Utc::now().naive_utc();
     Ok(Some(email_setting::Model {
         id: String::new(),
+        provider: "smtp".into(),
         smtp_host: mail.host,
         smtp_port: mail.port.into(),
         smtp_username: mail.username,

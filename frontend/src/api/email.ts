@@ -15,7 +15,7 @@ export const emailApi = {
   },
 
   sendTestEmail(data?: TestEmailRequest) {
-    return client.post<{ message: string }>('/settings/email/test', data ?? {});
+    return client.post<{ message: string; to: string }>('/settings/email/test', data ?? {});
   },
 
   emailInvoice(invoiceId: string) {

@@ -22,6 +22,15 @@ impl PdfPayslipService {
         render_typst_pdf(&data)
     }
 
+    /// The text of the payslip before it becomes a PDF.
+    pub async fn source(
+        db: &DatabaseConnection,
+        run_id: &str,
+        employee_id: &str,
+    ) -> Result<String, AppError> {
+        Ok(build_typst_source(&fetch_data(db, run_id, employee_id).await?))
+    }
+
     pub async fn generate_all(
         db: &DatabaseConnection,
         run_id: &str,

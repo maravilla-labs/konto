@@ -1,0 +1,507 @@
+== 12/2026
+AtTheLimit: 12350.00 654.55 654.55 135.85 135.85 548.89 548.89 185.25 12.35 61.75 61.75 197.60 0.00 0.00 10763.71 10763.71 13960.99
+Average: 6000.00 318.00 318.00 66.00 66.00 237.19 237.19 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5258.81 5258.81 6753.19
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 468.56 468.56 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18050.34 18050.34 22096.76
+LeavesAtMonthEnd: 13000.00 689.00 689.00 135.85 135.85 334.69 334.69 185.25 12.35 65.00 65.00 208.00 0.00 0.00 11590.21 11590.21 14444.89
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 192.07 192.06 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3838.34 3838.34 4970.47
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 305.94 305.94 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5603.39 6063.39 8016.54
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 334.69 334.69 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6993.31 6993.31 9022.69
+Turns65: 6000.00 318.00 318.00 66.00 66.00 388.99 388.99 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5107.01 5107.01 6904.99
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.45 26.46 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.09 3932.09 4719.66
+Run: 90561.56 80458.45 100857.72
+Booked AHV/IV/EO/ALV AG: 5544.64 0.00
+Booked BVG AG: 2837.47 0.00
+Booked Bruttolöhne: 90561.56 0.00
+Booked FAK AG: 1408.98 0.00
+Booked KK AHV/ALV: 0.00 11089.28
+Booked KK FAK: 0.00 948.98
+Booked KK KTG: 0.00 855.62
+Booked KK PK/BVG: 0.00 5674.94
+Booked KK UVG: 0.00 1236.18
+Booked KTG AG: 427.81 0.00
+Booked Lohnauszahlung: 0.00 80458.45
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 77.26 0.00
+Paid AtTheLimit: 10763.71
+Paid Average: 5258.81
+Paid BelowPension: 1731.24
+Paid High: 18050.34
+Paid LeavesAtMonthEnd: 11590.21
+Paid Minor: 2450.00
+Paid PartTime: 3838.34
+Paid TaxedAtSource: 6063.39
+Paid Thirteenth: 6993.31
+Paid Turns65: 5107.01
+Paid Uninsured: 4680.00
+Paid Young: 3932.09
+== 1/2027
+AtTheLimit: 12350.00 654.55 654.55 135.85 135.85 557.60 557.60 185.25 12.35 61.75 61.75 197.60 0.00 0.00 10755.00 10755.00 13969.70
+Average: 6000.00 318.00 318.00 66.00 66.00 235.00 235.00 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5261.00 5261.00 6751.00
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 476.00 476.00 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18042.90 18042.90 22104.20
+LeavesAtMonthEnd: 13000.00 689.00 689.00 135.85 135.85 476.00 476.00 185.25 12.35 65.00 65.00 208.00 0.00 0.00 11448.90 11448.90 14586.20
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 189.00 189.00 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3841.41 3841.41 4967.41
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 303.75 303.75 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5605.58 6065.58 8014.35
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 340.00 340.00 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6988.00 6988.00 9028.00
+Turns65: 6000.00 318.00 318.00 66.00 66.00 385.40 385.40 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5110.60 5110.60 6901.40
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.02 26.02 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.52 3932.52 4719.22
+Run: 90561.56 80307.15 101009.02
+Booked AHV/IV/EO/ALV AG: 5544.64 0.00
+Booked BVG AG: 2988.77 0.00
+Booked Bruttolöhne: 90561.56 0.00
+Booked FAK AG: 1408.98 0.00
+Booked KK AHV/ALV: 0.00 11089.28
+Booked KK FAK: 0.00 948.98
+Booked KK KTG: 0.00 855.62
+Booked KK PK/BVG: 0.00 5977.54
+Booked KK UVG: 0.00 1236.18
+Booked KTG AG: 427.81 0.00
+Booked Lohnauszahlung: 0.00 80307.15
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 77.26 0.00
+Paid AtTheLimit: 10755.00
+Paid Average: 5261.00
+Paid BelowPension: 1731.24
+Paid High: 18042.90
+Paid LeavesAtMonthEnd: 11448.90
+Paid Minor: 2450.00
+Paid PartTime: 3841.41
+Paid TaxedAtSource: 6065.58
+Paid Thirteenth: 6988.00
+Paid Turns65: 5110.60
+Paid Uninsured: 4680.00
+Paid Young: 3932.52
+== 2/2027
+AtTheLimit: 12350.00 654.55 654.55 135.85 135.85 557.60 557.60 185.25 12.35 61.75 61.75 197.60 0.00 0.00 10755.00 10755.00 13969.70
+Average: 6000.00 318.00 318.00 66.00 66.00 235.00 235.00 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5261.00 5261.00 6751.00
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 476.00 476.00 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18042.90 18042.90 22104.20
+JoinsOnTheFirst: 5500.00 291.50 291.50 60.50 60.50 203.75 203.75 82.50 5.50 27.50 27.50 88.00 0.00 0.00 4834.25 4834.25 6176.75
+LeavesAtMonthEnd: 13000.00 689.00 689.00 135.85 135.85 476.00 476.00 185.25 12.35 65.00 65.00 208.00 0.00 0.00 11448.90 11448.90 14586.20
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 189.00 189.00 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3841.41 3841.41 4967.41
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 303.75 303.75 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5605.58 6065.58 8014.35
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 340.00 340.00 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6988.00 6988.00 9028.00
+Turns65: 6000.00 318.00 318.00 66.00 66.00 385.40 385.40 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5110.60 5110.60 6901.40
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.02 26.02 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.52 3932.52 4719.22
+Run: 96061.56 85141.40 107185.77
+Booked AHV/IV/EO/ALV AG: 5896.64 0.00
+Booked BVG AG: 3192.52 0.00
+Booked Bruttolöhne: 96061.56 0.00
+Booked FAK AG: 1496.98 0.00
+Booked KK AHV/ALV: 0.00 11793.28
+Booked KK FAK: 0.00 1036.98
+Booked KK KTG: 0.00 910.62
+Booked KK PK/BVG: 0.00 6385.04
+Booked KK UVG: 0.00 1324.18
+Booked KTG AG: 455.31 0.00
+Booked Lohnauszahlung: 0.00 85141.40
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 82.76 0.00
+Paid AtTheLimit: 10755.00
+Paid Average: 5261.00
+Paid BelowPension: 1731.24
+Paid High: 18042.90
+Paid JoinsOnTheFirst: 4834.25
+Paid LeavesAtMonthEnd: 11448.90
+Paid Minor: 2450.00
+Paid PartTime: 3841.41
+Paid TaxedAtSource: 6065.58
+Paid Thirteenth: 6988.00
+Paid Turns65: 5110.60
+Paid Uninsured: 4680.00
+Paid Young: 3932.52
+== 3/2027
+AtTheLimit: 12350.00 654.55 654.55 135.85 135.85 557.60 557.60 185.25 12.35 61.75 61.75 197.60 0.00 0.00 10755.00 10755.00 13969.70
+Average: 6000.00 318.00 318.00 66.00 66.00 235.00 235.00 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5261.00 5261.00 6751.00
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 476.00 476.00 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18042.90 18042.90 22104.20
+JoinsOnTheFirst: 5500.00 291.50 291.50 60.50 60.50 203.75 203.75 82.50 5.50 27.50 27.50 88.00 0.00 0.00 4834.25 4834.25 6176.75
+LeavesAtMonthEnd: 13000.00 689.00 689.00 135.85 135.85 476.00 476.00 185.25 12.35 65.00 65.00 208.00 0.00 0.00 11448.90 11448.90 14586.20
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 189.00 189.00 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3841.41 3841.41 4967.41
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 303.75 303.75 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5605.58 6065.58 8014.35
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 340.00 340.00 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6988.00 6988.00 9028.00
+Turns65: 6000.00 318.00 318.00 66.00 66.00 385.40 385.40 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5110.60 5110.60 6901.40
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.02 26.02 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.52 3932.52 4719.22
+Run: 96061.56 85141.40 107185.77
+Booked AHV/IV/EO/ALV AG: 5896.64 0.00
+Booked BVG AG: 3192.52 0.00
+Booked Bruttolöhne: 96061.56 0.00
+Booked FAK AG: 1496.98 0.00
+Booked KK AHV/ALV: 0.00 11793.28
+Booked KK FAK: 0.00 1036.98
+Booked KK KTG: 0.00 910.62
+Booked KK PK/BVG: 0.00 6385.04
+Booked KK UVG: 0.00 1324.18
+Booked KTG AG: 455.31 0.00
+Booked Lohnauszahlung: 0.00 85141.40
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 82.76 0.00
+Paid AtTheLimit: 10755.00
+Paid Average: 5261.00
+Paid BelowPension: 1731.24
+Paid High: 18042.90
+Paid JoinsOnTheFirst: 4834.25
+Paid LeavesAtMonthEnd: 11448.90
+Paid Minor: 2450.00
+Paid PartTime: 3841.41
+Paid TaxedAtSource: 6065.58
+Paid Thirteenth: 6988.00
+Paid Turns65: 5110.60
+Paid Uninsured: 4680.00
+Paid Young: 3932.52
+-- Payslip Average
+#set page(paper: "a4", margin: (top: 20mm, bottom: 20mm, left: 25mm, right: 25mm))
+#set text(size: 9pt, font: "Noto Sans")
+
+#grid(
+  columns: (1fr, auto),
+  align(left)[
+    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #v(2pt)
+    #text(size: 8pt, fill: gray)[\\
+ ]
+  ],
+  align(right)[
+    #text(size: 8pt, fill: gray)[Muster GmbH]
+  ],
+)
+
+#v(10mm)
+
+#grid(
+  columns: (1fr, 1fr),
+  [
+    #text(weight: "bold")[Erika Average]\
+    Musterweg 1\
+    3000 Bern
+  ],
+  align(right)[
+    #text(size: 8pt)[
+      AHV-Nr: 756.1234.5678.97\
+      Eintritt: 01.01.2020\
+      Pensum: 100%
+    ]
+  ],
+)
+
+#v(8mm)
+#text(size: 14pt, weight: "bold")[Lohnabrechnung März 2027]
+#v(6mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Bruttolohn*], [#align(right)[*6'000.00*]],
+  table.hline(stroke: 0.4pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  table.header([*Abzuege Arbeitnehmer*], []),
+  table.hline(stroke: 0.4pt),
+  [AHV / IV / EO (5.3%)], [#align(right)[- 318.00]],
+  [ALV (1.1%)], [#align(right)[- 66.00]],
+  [BVG (6.25%)], [#align(right)[- 235.00]],
+  [NBU (1.5%)], [#align(right)[- 90.00]],
+  [KTG (0.5%)], [#align(right)[- 30.00]],
+  table.hline(stroke: 0.4pt),
+  [*Total Abzuege*], [#align(right)[*- 739.00*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Nettolohn*], [#align(right)[*5'261.00*]],
+  table.hline(stroke: 0.4pt),
+  [*#text(size: 11pt)[Auszahlung]*], [#align(right)[*#text(size: 11pt)[5'261.00]*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(10mm)
+#line(length: 100%, stroke: 0.3pt + gray)
+#text(size: 7pt, fill: gray)[
+  Auszahlung auf Konto: CH9300762011623852957\
+  Erstellt am: 25.03.2027
+]
+-- Payslip TaxedAtSource
+#set page(paper: "a4", margin: (top: 20mm, bottom: 20mm, left: 25mm, right: 25mm))
+#set text(size: 9pt, font: "Noto Sans")
+
+#grid(
+  columns: (1fr, auto),
+  align(left)[
+    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #v(2pt)
+    #text(size: 8pt, fill: gray)[\\
+ ]
+  ],
+  align(right)[
+    #text(size: 8pt, fill: gray)[Muster GmbH]
+  ],
+)
+
+#v(10mm)
+
+#grid(
+  columns: (1fr, 1fr),
+  [
+    #text(weight: "bold")[Erika TaxedAtSource]\
+    Musterweg 1\
+    3000 Bern
+  ],
+  align(right)[
+    #text(size: 8pt)[
+      AHV-Nr: 756.1234.5678.97\
+      Eintritt: 01.01.2020\
+      Pensum: 100%
+    ]
+  ],
+)
+
+#v(8mm)
+#text(size: 14pt, weight: "bold")[Lohnabrechnung März 2027]
+#v(6mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Bruttolohn*], [#align(right)[*7'100.00*]],
+  table.hline(stroke: 0.4pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  table.header([*Abzuege Arbeitnehmer*], []),
+  table.hline(stroke: 0.4pt),
+  [AHV / IV / EO (5.3%)], [#align(right)[- 376.30]],
+  [ALV (1.1%)], [#align(right)[- 78.10]],
+  [BVG (6.25%)], [#align(right)[- 303.75]],
+  [NBU (1.5%)], [#align(right)[- 106.50]],
+  [KTG (0.5%)], [#align(right)[- 35.50]],
+  [Quellensteuer (8.37%)], [#align(right)[- 594.27]],
+  table.hline(stroke: 0.4pt),
+  [*Total Abzuege*], [#align(right)[*- 1'494.42*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Nettolohn*], [#align(right)[*5'605.58*]],
+  [Kinderzulagen], [#align(right)[+ 460.00]],
+  table.hline(stroke: 0.4pt),
+  [*#text(size: 11pt)[Auszahlung]*], [#align(right)[*#text(size: 11pt)[6'065.58]*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(10mm)
+#line(length: 100%, stroke: 0.3pt + gray)
+#text(size: 7pt, fill: gray)[
+  Auszahlung auf Konto: CH9300762011623852957\
+  Erstellt am: 25.03.2027
+]
+-- Payslip Turns65
+#set page(paper: "a4", margin: (top: 20mm, bottom: 20mm, left: 25mm, right: 25mm))
+#set text(size: 9pt, font: "Noto Sans")
+
+#grid(
+  columns: (1fr, auto),
+  align(left)[
+    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #v(2pt)
+    #text(size: 8pt, fill: gray)[\\
+ ]
+  ],
+  align(right)[
+    #text(size: 8pt, fill: gray)[Muster GmbH]
+  ],
+)
+
+#v(10mm)
+
+#grid(
+  columns: (1fr, 1fr),
+  [
+    #text(weight: "bold")[Erika Turns65]\
+    Musterweg 1\
+    3000 Bern
+  ],
+  align(right)[
+    #text(size: 8pt)[
+      AHV-Nr: 756.1234.5678.97\
+      Eintritt: 01.01.2020\
+      Pensum: 100%
+    ]
+  ],
+)
+
+#v(8mm)
+#text(size: 14pt, weight: "bold")[Lohnabrechnung März 2027]
+#v(6mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Bruttolohn*], [#align(right)[*6'000.00*]],
+  table.hline(stroke: 0.4pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  table.header([*Abzuege Arbeitnehmer*], []),
+  table.hline(stroke: 0.4pt),
+  [AHV / IV / EO (5.3%)], [#align(right)[- 318.00]],
+  [ALV (1.1%)], [#align(right)[- 66.00]],
+  [BVG (10.25%)], [#align(right)[- 385.40]],
+  [NBU (1.5%)], [#align(right)[- 90.00]],
+  [KTG (0.5%)], [#align(right)[- 30.00]],
+  table.hline(stroke: 0.4pt),
+  [*Total Abzuege*], [#align(right)[*- 889.40*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(4mm)
+
+#table(
+  columns: (1fr, 100pt),
+  stroke: none,
+  inset: (x: 4pt, y: 5pt),
+  table.hline(stroke: 0.6pt),
+  [*Nettolohn*], [#align(right)[*5'110.60*]],
+  table.hline(stroke: 0.4pt),
+  [*#text(size: 11pt)[Auszahlung]*], [#align(right)[*#text(size: 11pt)[5'110.60]*]],
+  table.hline(stroke: 0.6pt),
+)
+
+#v(10mm)
+#line(length: 100%, stroke: 0.3pt + gray)
+#text(size: 7pt, fill: gray)[
+  Auszahlung auf Konto: CH9300762011623852957\
+  Erstellt am: 25.03.2027
+]
+== 4/2027
+AtTheLimit: 14000.00 742.00 742.00 135.85 135.85 557.60 557.60 185.25 12.35 70.00 70.00 224.00 0.00 0.00 12309.30 12309.30 15741.80
+Average: 6000.00 318.00 318.00 66.00 66.00 235.00 235.00 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5261.00 5261.00 6751.00
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 476.00 476.00 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18042.90 18042.90 22104.20
+JoinsOnTheFirst: 5500.00 291.50 291.50 60.50 60.50 203.75 203.75 82.50 5.50 27.50 27.50 88.00 0.00 0.00 4834.25 4834.25 6176.75
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 189.00 189.00 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3841.41 3841.41 4967.41
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 303.75 303.75 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5605.58 6065.58 8014.35
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 340.00 340.00 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6988.00 6988.00 9028.00
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.02 26.02 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.52 3932.52 4719.22
+Run: 78711.56 70136.20 87470.27
+Booked AHV/IV/EO/ALV AG: 4775.24 0.00
+Booked BVG AG: 2331.12 0.00
+Booked Bruttolöhne: 78711.56 0.00
+Booked FAK AG: 1219.38 0.00
+Booked KK AHV/ALV: 0.00 9550.48
+Booked KK FAK: 0.00 759.38
+Booked KK KTG: 0.00 737.12
+Booked KK PK/BVG: 0.00 4662.24
+Booked KK UVG: 0.00 1030.58
+Booked KTG AG: 368.56 0.00
+Booked Lohnauszahlung: 0.00 70136.20
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 64.41 0.00
+Paid AtTheLimit: 12309.30
+Paid Average: 5261.00
+Paid BelowPension: 1731.24
+Paid High: 18042.90
+Paid JoinsOnTheFirst: 4834.25
+Paid Minor: 2450.00
+Paid PartTime: 3841.41
+Paid TaxedAtSource: 6065.58
+Paid Thirteenth: 6988.00
+Paid Uninsured: 4680.00
+Paid Young: 3932.52
+== 12/2027
+AtTheLimit: 14000.00 742.00 742.00 135.85 135.85 557.60 557.60 185.25 12.35 70.00 70.00 224.00 0.00 0.00 12309.30 12309.30 15741.80
+Average: 6000.00 318.00 318.00 66.00 66.00 235.00 235.00 90.00 6.00 30.00 30.00 96.00 0.00 0.00 5261.00 5261.00 6751.00
+BelowPension: 1890.00 100.17 100.17 20.79 20.79 0.00 0.00 28.35 1.89 9.45 9.45 30.24 0.00 0.00 1731.24 1731.24 2052.54
+High: 20000.00 1060.00 1060.00 135.85 135.85 476.00 476.00 185.25 12.35 100.00 100.00 320.00 0.00 0.00 18042.90 18042.90 22104.20
+JoinsOnTheFirst: 5500.00 291.50 291.50 60.50 60.50 203.75 203.75 82.50 5.50 27.50 27.50 88.00 0.00 0.00 4834.25 4834.25 6176.75
+Minor: 2500.00 0.00 0.00 0.00 0.00 0.00 0.00 37.50 2.50 12.50 12.50 0.00 0.00 0.00 2450.00 2450.00 2515.00
+PartTime: 4400.01 233.20 233.20 48.40 48.40 189.00 189.00 66.00 4.40 22.00 22.00 70.40 0.00 0.00 3841.41 3841.41 4967.41
+TaxedAtSource: 7100.00 376.30 376.30 78.10 78.10 303.75 303.75 106.50 7.10 35.50 35.50 113.60 594.27 460.00 5605.58 6065.58 8014.35
+Thirteenth: 8000.00 424.00 424.00 88.00 88.00 340.00 340.00 120.00 8.00 40.00 40.00 128.00 0.00 0.00 6988.00 6988.00 9028.00
+Uninsured: 5000.00 265.00 265.00 55.00 55.00 0.00 0.00 0.00 0.00 0.00 0.00 80.00 0.00 0.00 4680.00 4680.00 5400.00
+Young: 4321.55 229.04 229.04 47.54 47.54 26.02 26.02 64.82 4.32 21.61 21.61 69.14 0.00 0.00 3932.52 3932.52 4719.22
+Run: 78711.56 70136.20 87470.27
+Booked AHV/IV/EO/ALV AG: 4775.24 0.00
+Booked BVG AG: 2331.12 0.00
+Booked Bruttolöhne: 78711.56 0.00
+Booked FAK AG: 1219.38 0.00
+Booked KK AHV/ALV: 0.00 9550.48
+Booked KK FAK: 0.00 759.38
+Booked KK KTG: 0.00 737.12
+Booked KK PK/BVG: 0.00 4662.24
+Booked KK UVG: 0.00 1030.58
+Booked KTG AG: 368.56 0.00
+Booked Lohnauszahlung: 0.00 70136.20
+Booked Quellensteuer: 0.00 594.27
+Booked UVG/BU AG: 64.41 0.00
+Paid AtTheLimit: 12309.30
+Paid Average: 5261.00
+Paid BelowPension: 1731.24
+Paid High: 18042.90
+Paid JoinsOnTheFirst: 4834.25
+Paid Minor: 2450.00
+Paid PartTime: 3841.41
+Paid TaxedAtSource: 6065.58
+Paid Thirteenth: 6988.00
+Paid Uninsured: 4680.00
+Paid Young: 3932.52
+Certificate AtTheLimit: 5 65050.00 5378.40 2788.00 0.00 0.00 56883.60
+Certificate Average: 5 30000.00 2520.00 1175.00 0.00 0.00 26305.00
+Certificate BelowPension: 5 9450.00 793.80 0.00 0.00 0.00 8656.20
+Certificate High: 5 100000.00 7405.50 2380.00 0.00 0.00 90214.50
+Certificate JoinsOnTheFirst: 4 22000.00 1848.00 815.00 0.00 0.00 19337.00
+Certificate LeavesAtMonthEnd: 3 39000.00 3225.30 1428.00 0.00 0.00 34346.70
+Certificate Minor: 5 12500.00 250.00 0.00 0.00 0.00 12250.00
+Certificate PartTime: 5 22000.05 1848.00 945.00 0.00 0.00 19207.05
+Certificate TaxedAtSource: 5 35500.00 2982.00 1518.75 2971.35 2300.00 28027.90
+Certificate Thirteenth: 5 40000.00 3360.00 1700.00 0.00 0.00 34940.00
+Certificate Turns65: 3 18000.00 1512.00 1156.20 0.00 0.00 15331.80
+Certificate Uninsured: 5 25000.00 1600.00 0.00 0.00 0.00 23400.00
+Certificate Young: 5 21607.75 1815.05 130.10 0.00 0.00 19662.60

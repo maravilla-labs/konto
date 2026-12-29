@@ -7,7 +7,7 @@ use konto_core::services::settings_service::SettingsService;
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
 use konto_db::entities::{fiscal_period, fiscal_year};
 use konto_migration::Migrator;
-use sea_orm::{ConnectOptions, Database};
+use sea_orm::{ConnectOptions, Database, EntityTrait};
 use sea_orm_migration::MigratorTrait;
 
 fn input(method: &str, rate: Option<f64>) -> SetupInput {

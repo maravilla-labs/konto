@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { MyPayslipsCard } from '@/components/profile/MyPayslipsCard';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeatureFlagStore } from '@/stores/featureFlagStore';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
@@ -130,6 +131,8 @@ export function ProfilePage() {
           <Button onClick={handleSave}>Save Profile</Button>
         </CardContent>
       </Card>
+
+      <MyPayslipsCard />
 
       <Card>
         <CardHeader>

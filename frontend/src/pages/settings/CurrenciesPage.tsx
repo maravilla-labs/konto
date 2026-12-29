@@ -75,7 +75,7 @@ export function CurrenciesPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('currencies.add', 'Add Currency'), onClick: () => setCreateOpen(true), primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('currencies.add', 'Add Currency'), onClick: () => setCreateOpen(true), primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{list.length} {t('currencies.title', 'Currencies')}</Badge>

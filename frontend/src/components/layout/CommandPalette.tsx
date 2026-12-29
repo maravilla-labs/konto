@@ -9,6 +9,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
+import { canOpen } from '@/lib/access';
 import { quickActions } from '@/lib/navigation';
 import { useRecentPages } from '@/hooks/useRecentPages';
 import { useNavigation } from '@/hooks/useNavigation';
@@ -18,10 +19,11 @@ import { useI18n } from '@/i18n';
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { recentItems } = useRecentPages();
-  const { filteredItems } = useNavigation();
+  const { recentItems: allRecentItems } = useRecentPages();
+  const { filteredItems, userRole } = useNavigation();
   const experimental = useFeatureFlagStore((s) => s.experimental);
   const { t } = useI18n();
+  const recentItems = allRecentItems.filter((item) => canOpen(userRole, item.path));
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -45,8 +47,7 @@ export function CommandPalette() {
   // Filter quick actions by role and feature flags
   const filteredActions = quickActions.filter((action) => {
     if (action.experimental && !experimental) return false;
-    if (action.roles.length === 0) return true;
-    return filteredItems.some((item) => item.path === action.path);
+    return action.roles.length === 0 || action.roles.includes(userRole);
   });
 
   // Group filtered items by category for display

@@ -3,7 +3,7 @@
 mod tests {
     use crate::auth::jwt::JwtService;
     use crate::auth::password;
-    use crate::auth::rbac::{has_permission, permissions};
+    use crate::auth::rbac::Area;
     use konto_common::enums::{TokenType, UserRole};
 
     #[test]
@@ -48,27 +48,19 @@ mod tests {
     }
 
     #[test]
-    fn test_rbac_admin_has_all() {
-        let perms = r#"{"all":true}"#;
-        assert!(has_permission(perms, permissions::ACCOUNTING).unwrap());
-        assert!(has_permission(perms, permissions::CONTACTS).unwrap());
-        assert!(has_permission(perms, permissions::IMPORT).unwrap());
-    }
-
-    #[test]
-    fn test_rbac_auditor_read_only() {
-        let perms = r#"{"read_all":true}"#;
-        assert!(has_permission(perms, "read_all").unwrap());
-        assert!(has_permission(perms, "read_accounting").unwrap());
-        assert!(!has_permission(perms, permissions::ACCOUNTING).unwrap());
-    }
-
-    #[test]
-    fn test_rbac_accountant() {
-        let perms = r#"{"accounting":true,"contacts":true}"#;
-        assert!(has_permission(perms, permissions::ACCOUNTING).unwrap());
-        assert!(has_permission(perms, permissions::CONTACTS).unwrap());
-        assert!(!has_permission(perms, permissions::IMPORT).unwrap());
+    fn test_rbac_areas() {
+        let staff = [Area::Books, Area::AdminManaged, Area::Restricted, Area::AdminOnly];
+        for area in staff {
+            assert!(area.allows(UserRole::Admin, false), "{area:?}");
+            assert!(!area.allows(UserRole::User, true), "{area:?}");
+            assert!(!area.allows(UserRole::Auditor, false), "{area:?}");
+        }
+        assert!(Area::Books.allows(UserRole::Accountant, false));
+        assert!(Area::AdminManaged.allows(UserRole::Accountant, true));
+        assert!(!Area::AdminManaged.allows(UserRole::Accountant, false));
+        assert!(!Area::Restricted.allows(UserRole::Accountant, true));
+        assert!(Area::Restricted.allows(UserRole::Auditor, true));
+        assert!(!Area::AdminOnly.allows(UserRole::Auditor, true));
     }
 
     #[test]

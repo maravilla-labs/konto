@@ -1,13 +1,14 @@
 use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
-use konto_common::enums::{TokenType, UserRole};
+use konto_common::enums::TokenType;
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::auth_service::AuthService;
 
 use crate::state::AppState;
 
-/// Extract JWT claims from the Authorization header.
+/// Extract JWT claims from the Authorization header and bring them up to date.
 pub async fn auth_middleware(
     State(state): State<AppState>,
     mut request: Request,
@@ -29,6 +30,7 @@ pub async fn auth_middleware(
         return Err(AppError::Unauthorized("Invalid token type".to_string()));
     }
 
+    let claims = AuthService::current_claims(&state.db, claims).await?;
     request.extensions_mut().insert(claims);
     Ok(next.run(request).await)
 }
@@ -39,31 +41,4 @@ pub fn get_claims(request: &Request) -> Result<&Claims, AppError> {
         .extensions()
         .get::<Claims>()
         .ok_or_else(|| AppError::Unauthorized("Not authenticated".to_string()))
-}
-
-/// Middleware: require admin role. Apply AFTER auth_middleware.
-pub async fn require_admin(request: Request, next: Next) -> Result<Response, AppError> {
-    let claims = request
-        .extensions()
-        .get::<Claims>()
-        .ok_or_else(|| AppError::Forbidden("Not authenticated".to_string()))?;
-    if claims.role != UserRole::Admin {
-        return Err(AppError::Forbidden("Insufficient permissions".to_string()));
-    }
-    Ok(next.run(request).await)
-}
-
-/// Middleware: require admin or auditor role. Apply AFTER auth_middleware.
-pub async fn require_admin_or_auditor(
-    request: Request,
-    next: Next,
-) -> Result<Response, AppError> {
-    let claims = request
-        .extensions()
-        .get::<Claims>()
-        .ok_or_else(|| AppError::Forbidden("Not authenticated".to_string()))?;
-    if claims.role != UserRole::Admin && claims.role != UserRole::Auditor {
-        return Err(AppError::Forbidden("Insufficient permissions".to_string()));
-    }
-    Ok(next.run(request).await)
 }

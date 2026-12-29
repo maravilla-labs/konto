@@ -82,7 +82,7 @@ export function DefaultAccountsPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Save className="h-4 w-4" />, label: t('common.save', 'Save Changes'), onClick: handleSave, disabled: !hasChanges || mutation.isPending, loading: mutation.isPending, primary: true },
+          { icon: <Save className="h-4 w-4" />, label: t('common.save', 'Save Changes'), onClick: handleSave, disabled: !hasChanges || mutation.isPending, loading: mutation.isPending, primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <span />

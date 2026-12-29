@@ -111,3 +111,12 @@ impl PayrollRunLineResponse {
         }
     }
 }
+
+/// One of the caller's own payslips.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct MyPayslipResponse {
+    pub payroll_run_id: String,
+    pub employee_id: String,
+    pub period_month: i32,
+    pub period_year: i32,
+}

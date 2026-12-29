@@ -14,6 +14,19 @@ use crate::dto::time_entry::{
 };
 use crate::state::AppState;
 
+/// Employees change only their own entries, and none that has been invoiced.
+async fn check_editable(state: &AppState, claims: &Claims, id: &str) -> Result<(), AppError> {
+    if claims.own_records_only().is_none() {
+        return Ok(());
+    }
+    let entry = TimeEntryService::get_by_id(&state.db, id).await?;
+    claims.require_own(entry.user_id.as_deref(), "Time entry")?;
+    if entry.billed || matches!(entry.status.as_str(), "invoiced" | "closed") {
+        return Err(AppError::Forbidden("Invoiced time entries cannot be changed".to_string()));
+    }
+    Ok(())
+}
+
 #[utoipa::path(
     get, path = "/api/v1/time-entries",
     params(TimeEntryListParams),
@@ -21,10 +34,11 @@ use crate::state::AppState;
 )]
 pub async fn list_time_entries(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(params): Query<TimeEntryListParams>,
 ) -> Result<Json<PaginatedResponse<TimeEntryResponse>>, AppError> {
     let (entries, total) =
-        TimeEntryService::list(&state.db, params.page(), params.per_page(), params.project_id.as_deref(), params.billed, params.status.as_deref(), params.billable).await?;
+        TimeEntryService::list(&state.db, params.page(), params.per_page(), params.project_id.as_deref(), params.billed, params.status.as_deref(), params.billable, claims.own_records_only()).await?;
 
     let data = entries
         .into_iter()
@@ -44,9 +58,11 @@ pub async fn list_time_entries(
 )]
 pub async fn get_time_entry(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<TimeEntryResponse>, AppError> {
     let entry = TimeEntryService::get_by_id(&state.db, &id).await?;
+    claims.require_own(entry.user_id.as_deref(), "Time entry")?;
     Ok(Json(TimeEntryResponse::from(entry)))
 }
 
@@ -70,19 +86,22 @@ pub async fn create_time_entry(
         claims.sub.clone()
     };
 
+    // Prices and customers are set by staff, not by the employee.
+    let staff = claims.own_records_only().is_none();
+
     let entry = TimeEntryService::create(
         &state.db,
         body.project_id,
-        body.contact_id,
+        body.contact_id.filter(|_| staff),
         Some(effective_user_id),
         body.activity_type_id,
         date,
         body.actual_minutes,
         body.estimated_minutes,
         body.description,
-        body.flat_amount,
+        body.flat_amount.filter(|_| staff),
         body.travel_minutes,
-        body.travel_flat_rate,
+        body.travel_flat_rate.filter(|_| staff),
         body.travel_distance,
         body.task_id,
         body.quantity,
@@ -118,6 +137,9 @@ pub async fn update_time_entry(
     Path(id): Path<String>,
     Json(body): Json<UpdateTimeEntryRequest>,
 ) -> Result<Json<TimeEntryResponse>, AppError> {
+    check_editable(&state, &claims, &id).await?;
+    let staff = claims.own_records_only().is_none();
+
     let date = body
         .date
         .as_deref()
@@ -131,13 +153,13 @@ pub async fn update_time_entry(
         &state.db,
         &id,
         body.project_id,
-        body.contact_id,
+        body.contact_id.filter(|_| staff),
         body.activity_type_id,
         date,
         body.actual_minutes,
         body.estimated_minutes,
         body.description,
-        body.flat_amount,
+        body.flat_amount.filter(|_| staff),
         body.travel_minutes,
         body.task_id,
         body.quantity,
@@ -171,6 +193,7 @@ pub async fn delete_time_entry(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
+    check_editable(&state, &claims, &id).await?;
     TimeEntryService::delete(&state.db, &id).await?;
 
     AuditService::log(
@@ -201,6 +224,10 @@ pub async fn transition_time_entry(
     Path(id): Path<String>,
     Json(body): Json<TransitionTimeEntryRequest>,
 ) -> Result<Json<TimeEntryResponse>, AppError> {
+    check_editable(&state, &claims, &id).await?;
+    if claims.own_records_only().is_some() && matches!(body.status.as_str(), "invoiced" | "closed") {
+        return Err(AppError::Forbidden("Only staff can mark time as invoiced".to_string()));
+    }
     let entry = TimeEntryWorkflow::transition(&state.db, &id, &body.status).await?;
 
     let new_vals = serde_json::to_string(&TimeEntryResponse::from(entry.clone())).ok();

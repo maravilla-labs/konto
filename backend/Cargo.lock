@@ -2449,6 +2449,7 @@ name = "konto-server"
 version = "0.1.0-beta.8"
 dependencies = [
  "axum",
+ "chrono",
  "dotenvy",
  "konto-api",
  "konto-common",
@@ -2459,7 +2460,9 @@ dependencies = [
  "sea-orm",
  "sea-orm-migration",
  "serde",
+ "serde_json",
  "tokio",
+ "tower",
  "tower-http",
  "tracing",
  "tracing-subscriber",

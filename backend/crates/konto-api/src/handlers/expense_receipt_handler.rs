@@ -6,11 +6,32 @@ use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_receipt_service::ExpenseReceiptService;
+use konto_db::repository::expense_receipt_repo::ExpenseReceiptRepo;
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::middleware::upload::validate_document_upload;
 use crate::state::AppState;
+
+use super::expense_handler::check_own_expense;
+
+/// Like [`check_own_expense`], starting from the id of a receipt.
+async fn check_own_receipt(
+    state: &AppState,
+    claims: &Claims,
+    id: &str,
+    pending: bool,
+) -> Result<(), AppError> {
+    let missing = || AppError::NotFound("Receipt not found".to_string());
+    let receipt = ExpenseReceiptRepo::find_by_id(&state.db, id)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .ok_or_else(missing)?;
+    match check_own_expense(state, claims, &receipt.expense_id, pending).await {
+        Err(AppError::NotFound(_)) => Err(missing()),
+        other => other,
+    }
+}
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ExpenseReceiptResponse {
@@ -39,8 +60,10 @@ impl From<konto_db::entities::expense_receipt::Model> for ExpenseReceiptResponse
 
 pub async fn list_receipts(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(expense_id): Path<String>,
 ) -> Result<Json<Vec<ExpenseReceiptResponse>>, AppError> {
+    check_own_expense(&state, &claims, &expense_id, false).await?;
     let receipts = ExpenseReceiptService::list_by_expense(&state.db, &expense_id).await?;
     let data = receipts.into_iter().map(ExpenseReceiptResponse::from).collect();
     Ok(Json(data))
@@ -52,6 +75,7 @@ pub async fn upload_receipt(
     Path(expense_id): Path<String>,
     mut multipart: Multipart,
 ) -> Result<Json<ExpenseReceiptResponse>, AppError> {
+    check_own_expense(&state, &claims, &expense_id, true).await?;
     let field = multipart
         .next_field()
         .await
@@ -88,8 +112,10 @@ pub async fn upload_receipt(
 
 pub async fn download_receipt(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
+    check_own_receipt(&state, &claims, &id, false).await?;
     let (receipt, data) =
         ExpenseReceiptService::download(&state.db, state.storage.as_ref(), &id).await?;
 
@@ -110,6 +136,7 @@ pub async fn delete_receipt(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
+    check_own_receipt(&state, &claims, &id, true).await?;
     ExpenseReceiptService::delete(&state.db, state.storage.as_ref(), &id).await?;
 
     AuditService::log(

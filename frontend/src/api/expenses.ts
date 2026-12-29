@@ -54,6 +54,10 @@ export const expensesApi = {
     });
   },
 
+  downloadReceipt(id: string) {
+    return client.get<Blob>(`/expenses/${id}/receipt`, { responseType: 'blob' });
+  },
+
   listReceipts(id: string) {
     return client.get<ExpenseReceipt[]>(`/expenses/${id}/receipts`);
   },

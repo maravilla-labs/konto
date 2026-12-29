@@ -1,9 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthGuard } from '@/components/auth/AuthGuard';
-import { RoleGuard } from '@/components/auth/RoleGuard';
+import { RouteGuard } from '@/components/auth/RouteGuard';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -87,10 +89,19 @@ import { useFullscreenSync } from '@/components/layout/WindowControls';
 import { SetupPage } from '@/pages/SetupPage';
 import { PdfViewPage } from '@/pages/PdfViewPage';
 import { I18nProvider } from '@/i18n';
+import { translate } from '@/i18n/translate';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { UnlockGate } from '@/components/auth/UnlockGate';
 
 const queryClient = new QueryClient({
+  // Say why when a role does not allow an action that a page still offers.
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 403) {
+        toast.error(translate('access.action_denied'), { id: 'access-denied' });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       retry: 1,
@@ -125,6 +136,7 @@ function AppRoutes() {
         {/* Standalone pages (no AppLayout chrome) — used by Tauri child windows */}
         <Route path="/pdf-view/:id" element={<PdfViewPage />} />
         <Route element={<ErrorBoundary><AppLayout /></ErrorBoundary>}>
+          <Route element={<RouteGuard />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/sales" element={<SalesHubPage />} />
@@ -142,9 +154,9 @@ function AppRoutes() {
           <Route path="/time-entries" element={<TimeEntriesPage />} />
           <Route path="/timesheets" element={<TimesheetsPage />} />
           <Route path="/timesheets/:id" element={<TimesheetDetailPage />} />
-          <Route path="/payroll" element={<RoleGuard roles={['admin']}><PayrollRunsPage /></RoleGuard>} />
-          <Route path="/payroll/:id" element={<RoleGuard roles={['admin']}><PayrollRunDetailPage /></RoleGuard>} />
-          <Route path="/payroll/:id/payouts" element={<RoleGuard roles={['admin']}><PayoutSchedulePage /></RoleGuard>} />
+          <Route path="/payroll" element={<PayrollRunsPage />} />
+          <Route path="/payroll/:id" element={<PayrollRunDetailPage />} />
+          <Route path="/payroll/:id/payouts" element={<PayoutSchedulePage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/new" element={<InvoiceCreatePage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
@@ -164,7 +176,7 @@ function AppRoutes() {
           <Route path="/documents/:id/edit" element={<ExperimentalGuard><DocumentEditPage /></ExperimentalGuard>} />
           <Route path="/banking" element={<BankingPage />} />
           <Route path="/banking/reconcile" element={<ReconciliationPage />} />
-          <Route path="/import" element={<RoleGuard roles={['admin']}><ImportPage /></RoleGuard>} />
+          <Route path="/import" element={<ImportPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/reports/trial-balance" element={<TrialBalancePage />} />
           <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
@@ -175,34 +187,35 @@ function AppRoutes() {
           <Route path="/reports/ar-aging" element={<ArAgingPage />} />
           <Route path="/reports/ap-aging" element={<ApAgingPage />} />
           <Route path="/reports/annual-report" element={<AnnualReportPage />} />
-          <Route path="/reports/salary-certificates" element={<RoleGuard roles={['admin']}><SalaryCertificatesPage /></RoleGuard>} />
-          <Route path="/settings" element={<RoleGuard roles={['admin']}><SettingsHubPage /></RoleGuard>} />
-          <Route path="/settings/company" element={<RoleGuard roles={['admin']}><CompanySettingsPage /></RoleGuard>} />
-          <Route path="/settings/bank-accounts" element={<RoleGuard roles={['admin']}><BankAccountsPage /></RoleGuard>} />
-          <Route path="/settings/templates" element={<RoleGuard roles={['admin']}><TemplatesPage /></RoleGuard>} />
-          <Route path="/settings/templates/new" element={<RoleGuard roles={['admin']}><TemplateEditorPage /></RoleGuard>} />
-          <Route path="/settings/templates/:id" element={<RoleGuard roles={['admin']}><TemplateEditorPage /></RoleGuard>} />
-          <Route path="/settings/letterhead" element={<RoleGuard roles={['admin']}><LetterheadPage /></RoleGuard>} />
-          <Route path="/settings/fiscal-years" element={<RoleGuard roles={['admin']}><FiscalYearsPage /></RoleGuard>} />
-          <Route path="/settings/exchange-rates" element={<RoleGuard roles={['admin']}><ExchangeRatesPage /></RoleGuard>} />
-          <Route path="/settings/currency-exchanges" element={<RoleGuard roles={['admin']}><CurrencyExchangesPage /></RoleGuard>} />
-          <Route path="/settings/users" element={<RoleGuard roles={['admin']}><UsersPage /></RoleGuard>} />
-          <Route path="/settings/email" element={<RoleGuard roles={['admin']}><EmailSettingsPage /></RoleGuard>} />
-          <Route path="/settings/email-templates" element={<RoleGuard roles={['admin']}><EmailTemplatesPage /></RoleGuard>} />
-          <Route path="/settings/expense-categories" element={<RoleGuard roles={['admin']}><ExpenseCategoriesPage /></RoleGuard>} />
-          <Route path="/settings/dunning" element={<RoleGuard roles={['admin']}><DunningSettingsPage /></RoleGuard>} />
-          <Route path="/settings/vat-rates" element={<RoleGuard roles={['admin']}><VatRatesPage /></RoleGuard>} />
-          <Route path="/settings/currencies" element={<RoleGuard roles={['admin']}><CurrenciesPage /></RoleGuard>} />
-          <Route path="/settings/activity-types" element={<RoleGuard roles={['admin']}><ActivityTypesPage /></RoleGuard>} />
-          <Route path="/settings/rate-functions" element={<RoleGuard roles={['admin']}><RateFunctionsPage /></RoleGuard>} />
-          <Route path="/settings/default-accounts" element={<RoleGuard roles={['admin']}><DefaultAccountsPage /></RoleGuard>} />
-          <Route path="/settings/shareholders" element={<RoleGuard roles={['admin']}><ShareholdersPage /></RoleGuard>} />
-          <Route path="/settings/fixed-assets" element={<RoleGuard roles={['admin']}><FixedAssetsPage /></RoleGuard>} />
-          <Route path="/settings/audit-log" element={<RoleGuard roles={['admin']}><AuditLogPage /></RoleGuard>} />
-          <Route path="/settings/employees" element={<RoleGuard roles={['admin']}><EmployeesPage /></RoleGuard>} />
-          <Route path="/settings/payroll-settings" element={<RoleGuard roles={['admin']}><PayrollSettingsPage /></RoleGuard>} />
-          <Route path="/settings/project-sub-statuses" element={<RoleGuard roles={['admin']}><ProjectSubStatusesPage /></RoleGuard>} />
-          <Route path="/settings/security" element={<RoleGuard roles={['admin']}><SecuritySettingsPage /></RoleGuard>} />
+          <Route path="/reports/salary-certificates" element={<SalaryCertificatesPage />} />
+          <Route path="/settings" element={<SettingsHubPage />} />
+          <Route path="/settings/company" element={<CompanySettingsPage />} />
+          <Route path="/settings/bank-accounts" element={<BankAccountsPage />} />
+          <Route path="/settings/templates" element={<TemplatesPage />} />
+          <Route path="/settings/templates/new" element={<TemplateEditorPage />} />
+          <Route path="/settings/templates/:id" element={<TemplateEditorPage />} />
+          <Route path="/settings/letterhead" element={<LetterheadPage />} />
+          <Route path="/settings/fiscal-years" element={<FiscalYearsPage />} />
+          <Route path="/settings/exchange-rates" element={<ExchangeRatesPage />} />
+          <Route path="/settings/currency-exchanges" element={<CurrencyExchangesPage />} />
+          <Route path="/settings/users" element={<UsersPage />} />
+          <Route path="/settings/email" element={<EmailSettingsPage />} />
+          <Route path="/settings/email-templates" element={<EmailTemplatesPage />} />
+          <Route path="/settings/expense-categories" element={<ExpenseCategoriesPage />} />
+          <Route path="/settings/dunning" element={<DunningSettingsPage />} />
+          <Route path="/settings/vat-rates" element={<VatRatesPage />} />
+          <Route path="/settings/currencies" element={<CurrenciesPage />} />
+          <Route path="/settings/activity-types" element={<ActivityTypesPage />} />
+          <Route path="/settings/rate-functions" element={<RateFunctionsPage />} />
+          <Route path="/settings/default-accounts" element={<DefaultAccountsPage />} />
+          <Route path="/settings/shareholders" element={<ShareholdersPage />} />
+          <Route path="/settings/fixed-assets" element={<FixedAssetsPage />} />
+          <Route path="/settings/audit-log" element={<AuditLogPage />} />
+          <Route path="/settings/employees" element={<EmployeesPage />} />
+          <Route path="/settings/payroll-settings" element={<PayrollSettingsPage />} />
+          <Route path="/settings/project-sub-statuses" element={<ProjectSubStatusesPage />} />
+          <Route path="/settings/security" element={<SecuritySettingsPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

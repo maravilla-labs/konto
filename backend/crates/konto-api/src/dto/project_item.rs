@@ -109,3 +109,13 @@ impl From<ProjectItemTree> for ProjectItemTreeResponse {
         }
     }
 }
+
+impl ProjectItemTreeResponse {
+    /// Clear the money and hour budgets of this item and everything below it.
+    pub fn hide_budgets(&mut self) {
+        self.item.estimated_hours = None;
+        self.item.budget_hours = None;
+        self.item.budget_amount = None;
+        self.children.iter_mut().for_each(Self::hide_budgets);
+    }
+}

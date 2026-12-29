@@ -204,7 +204,7 @@ export function EmployeesPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('employees.add'), onClick: () => setCreateOpen(true), primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('employees.add'), onClick: () => setCreateOpen(true), primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{list.length} {t('employees.title')}</Badge>

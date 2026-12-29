@@ -14,6 +14,7 @@ import {
   useCurrencies,
 } from '@/hooks/useApi';
 import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
+import { useAccess } from '@/hooks/useAccess';
 import { toast } from 'sonner';
 
 export function ExpenseEditPage() {
@@ -21,6 +22,7 @@ export function ExpenseEditPage() {
   const navigate = useNavigate();
   const { data, isLoading } = useExpense(id);
   const updateExpense = useUpdateExpense();
+  const { isEmployee } = useAccess();
   const { data: contactsData } = useContacts({ per_page: 500 });
   const { data: projectsData } = useProjects({ per_page: 500 });
   const { data: categories } = useExpenseCategories();
@@ -124,20 +126,22 @@ export function ExpenseEditPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Supplier (optional)</Label>
-                <Select
-                  value={form.contact_id}
-                  onValueChange={(v) => setForm({ ...form, contact_id: v })}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select supplier" /></SelectTrigger>
-                  <SelectContent>
-                    {contacts.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name1}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {!isEmployee && (
+                <div>
+                  <Label>Supplier (optional)</Label>
+                  <Select
+                    value={form.contact_id}
+                    onValueChange={(v) => setForm({ ...form, contact_id: v })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Select supplier" /></SelectTrigger>
+                    <SelectContent>
+                      {contacts.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name1}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
             <div>

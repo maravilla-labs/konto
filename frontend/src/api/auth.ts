@@ -1,5 +1,5 @@
 import client from './client';
-import type { LoginRequest, LoginResponse, User } from '@/types/auth';
+import type { LoginRequest, LoginResponse, MyPayslip, User } from '@/types/auth';
 
 export const authApi = {
   login(data: LoginRequest) {
@@ -23,6 +23,14 @@ export const authApi = {
 
   updateLanguage(language: string) {
     return client.put<User>('/auth/me/language', { language });
+  },
+
+  payslips() {
+    return client.get<MyPayslip[]>('/auth/me/payslips');
+  },
+
+  downloadPayslip(runId: string, employeeId: string) {
+    return client.get<Blob>(`/auth/me/payslips/${runId}/${employeeId}`, { responseType: 'blob' });
   },
 
   uploadAvatar(file: File) {

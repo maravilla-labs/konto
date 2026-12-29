@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useAccess } from '@/hooks/useAccess';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -25,6 +26,8 @@ export interface ToolbarAction {
   loading?: boolean;
   /** Show as primary (filled) button; default is outline */
   primary?: boolean;
+  /** Changes data; not shown to auditors, who may only read */
+  writes?: boolean;
 }
 
 export interface ToolbarOverflowItem {
@@ -33,6 +36,8 @@ export interface ToolbarOverflowItem {
   onClick: () => void;
   destructive?: boolean;
   separator?: boolean;
+  /** Changes data; not shown to auditors, who may only read */
+  writes?: boolean;
 }
 
 interface StickyToolbarProps {
@@ -52,10 +57,13 @@ interface StickyToolbarProps {
  */
 export function StickyToolbar({
   children,
-  actions = [],
-  overflow = [],
+  actions: allActions = [],
+  overflow: allOverflow = [],
   className,
 }: StickyToolbarProps) {
+  const { canWrite } = useAccess();
+  const actions = allActions.filter((a) => canWrite || !a.writes);
+  const overflow = allOverflow.filter((o) => canWrite || !o.writes);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
 

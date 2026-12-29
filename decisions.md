@@ -406,6 +406,14 @@
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
 - **Status**: Active
 
+### TD-071: Roles Are Enforced by a Route Table, Denied by Default
+- **Decision**: `konto-server/src/access.rs` lists every route under an `Area`; `konto-core/src/auth/rbac.rs` says which role may read or write an area. Employees reach only the routes in `EMPLOYEE_ROUTES`, and their handlers check that the record is their own (`Claims::require_own`, which answers "not found"). A route missing from the table is refused to everybody but admins and fails a test.
+- **Role lookup**: each request reads the user's role and active flag from the database, so a changed role or a deactivated account applies at once instead of when the token expires.
+- **Payslips**: everybody can open their own approved payslips through `employees.user_id` (TD-056). Accountants see payroll runs, not payslips, personnel files or salary certificates.
+- **Timesheets**: only an admin can approve their own.
+- **Uploads**: `/uploads` serves the logo and avatars only. Receipts need a login (`GET /expenses/{id}/receipt`).
+- **Status**: Active (tests in `konto-server/tests/roles`)
+
 ### TD-075: Moving Books From bexio
 - **Decision**: One bexio journal row becomes one posted entry, recognised by the row's Id (`journal_entries.bexio_id`, migration 000098). Amounts are booked in the ledger currency; the original currency and rate are kept. The VAT code goes on the net row only. Year-opening rows (9100) after the first year and the moves of the result (9200, 2979/2970) are not booked, because balances carry over from the bookings; skipped openings are compared with the ledger and differences reported. Every row is reported as imported, skipped with a reason, or an error.
 - **Decision**: Starting on a cut-over date uses two imports. Opening balances are one posted entry on balance sheet accounts. Open items are documents without revenue, expense or VAT; the amounts are already in 1100 and 2000. Foreign customer items get an entry of 1100 against itself that only carries the exchange rate. They cannot be cancelled, only corrected in the journal.

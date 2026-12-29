@@ -17,9 +17,14 @@ use crate::state::AppState;
 )]
 pub async fn list_activity_types(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<Vec<ActivityTypeResponse>>, AppError> {
     let types = ActivityTypeService::list(&state.db).await?;
-    let data = types.into_iter().map(ActivityTypeResponse::from).collect();
+    let mut data: Vec<ActivityTypeResponse> =
+        types.into_iter().map(ActivityTypeResponse::from).collect();
+    if claims.own_records_only().is_some() {
+        data.iter_mut().for_each(|a| a.default_rate = None);
+    }
     Ok(Json(data))
 }
 

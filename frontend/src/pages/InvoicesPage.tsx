@@ -83,6 +83,7 @@ export function InvoicesPage() {
       label: t('invoices.new_invoice', 'New Invoice'),
       onClick: () => navigate('/invoices/new'),
       primary: true,
+      writes: true,
     },
   ];
 

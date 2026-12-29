@@ -104,7 +104,7 @@ export function ActivityTypesPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('activity_types.add', 'Add Activity Type'), onClick: () => setCreateOpen(true), primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('activity_types.add', 'Add Activity Type'), onClick: () => setCreateOpen(true), primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{list.length} {t('activity_types.title', 'Activity Types')}</Badge>

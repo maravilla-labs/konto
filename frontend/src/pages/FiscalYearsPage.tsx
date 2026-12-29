@@ -91,7 +91,7 @@ export function FiscalYearsPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('fiscal_years.new', 'New Fiscal Year'), onClick: () => setCreateOpen(true), primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('fiscal_years.new', 'New Fiscal Year'), onClick: () => setCreateOpen(true), primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{years.length} {t('fiscal_years.title', 'Fiscal Years')}</Badge>

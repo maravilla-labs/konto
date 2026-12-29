@@ -11,6 +11,7 @@ import {
   useExportPain001, useMarkPayoutPaid, useMarkAllPayoutsPaid,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
+import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { ArrowLeft, CheckCircle, RefreshCw, FileOutput } from 'lucide-react';
 
@@ -31,6 +32,7 @@ function statusBadge(status: string) {
 
 export function PayoutSchedulePage() {
   const { t } = useI18n();
+  const isAdmin = useAccess().role === 'admin';
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: runData, isLoading: runLoading } = usePayrollRun(id!);
@@ -106,12 +108,12 @@ export function PayoutSchedulePage() {
           </p>
         </div>
         <div className="flex gap-2">
-          {(run.status === 'approved' || run.status === 'paid') && (
+          {isAdmin && (run.status === 'approved' || run.status === 'paid') && (
             <Button size="sm" variant="outline" onClick={handleGenerate} disabled={generatePayouts.isPending}>
               <RefreshCw className="mr-1 h-4 w-4" /> {t('payout.generate')}
             </Button>
           )}
-          {entries && entries.length > 0 && (
+          {isAdmin && entries && entries.length > 0 && (
             <>
               <Button size="sm" variant="outline" onClick={handleExportPain001} disabled={exportPain001.isPending}>
                 <FileOutput className="mr-1 h-4 w-4" /> {t('payout.export_pain001')}
@@ -172,7 +174,7 @@ export function PayoutSchedulePage() {
                       <TableCell className="text-sm">{entry.payment_reference}</TableCell>
                       <TableCell>{statusBadge(entry.status)}</TableCell>
                       <TableCell>
-                        {entry.status !== 'paid' && (
+                        {isAdmin && entry.status !== 'paid' && (
                           <Button
                             size="sm"
                             variant="ghost"

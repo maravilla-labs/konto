@@ -58,6 +58,7 @@ export function CreditNotesPage() {
       label: t('credit_notes.new_credit_note', 'New Credit Note'),
       onClick: () => navigate('/credit-notes/new'),
       primary: true,
+      writes: true,
     },
   ];
 

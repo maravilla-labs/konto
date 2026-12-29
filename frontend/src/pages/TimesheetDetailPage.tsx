@@ -36,6 +36,7 @@ import {
 import { Send, CheckCircle, XCircle, Trash2, ArrowLeft, Calendar, Clock, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
+import { useAccess } from '@/hooks/useAccess';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
 import { useAuthStore } from '@/stores/authStore';
@@ -53,6 +54,7 @@ export function TimesheetDetailPage() {
   const { data: settings } = useSettings();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const { role, canKeepBooks, canWrite } = useAccess();
   const dateFormat = settings?.date_format ?? 'dd.MM.yyyy';
 
   const { data: timesheet, isLoading } = useTimesheet(id);
@@ -74,8 +76,9 @@ export function TimesheetDetailPage() {
 
   const totalHours = timesheetEntries.reduce((acc, e) => acc + e.actual_minutes / 60, 0);
 
-  const isAdmin = user?.role === 'admin';
-  const isDraft = timesheet?.status === 'draft';
+  // Nobody but an admin approves their own timesheet.
+  const canApprove = role === 'admin' || (canKeepBooks && timesheet?.user_id !== user?.id);
+  const isDraft = canWrite && timesheet?.status === 'draft';
   const isSubmitted = timesheet?.status === 'submitted';
 
   function handleSubmit() {
@@ -194,7 +197,7 @@ export function TimesheetDetailPage() {
               </AlertDialog>
             </>
           )}
-          {isSubmitted && isAdmin && (
+          {isSubmitted && canApprove && (
             <>
               <Button size="sm" onClick={handleApprove} disabled={approveTimesheet.isPending}>
                 <CheckCircle className="mr-1 h-4 w-4" /> {t('timesheets.approve', 'Approve')}

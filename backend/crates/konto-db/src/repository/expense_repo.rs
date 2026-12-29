@@ -16,6 +16,7 @@ impl ExpenseRepo {
         date_from: Option<&str>,
         date_to: Option<&str>,
         search: Option<&str>,
+        created_by: Option<&str>,
     ) -> Result<(Vec<expense::Model>, u64), DbErr> {
         let mut query = ExpenseEntity::find().order_by_desc(expense::Column::ExpenseDate);
 
@@ -40,6 +41,10 @@ impl ExpenseRepo {
                     .add(expense::Column::ExpenseNumber.contains(search))
                     .add(expense::Column::Description.contains(search)),
             );
+        }
+
+        if let Some(user_id) = created_by {
+            query = query.filter(expense::Column::CreatedBy.eq(user_id));
         }
 
         let paginator = query.paginate(db, per_page);

@@ -1,3 +1,4 @@
+import { useAccess } from '@/hooks/useAccess';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountsApi } from '@/api/accounts';
 import { contactsApi } from '@/api/contacts';
@@ -91,9 +92,11 @@ export function useAccountTreeWithBalances() {
 }
 
 export function useAccounts(params?: ListParams) {
+  const { isEmployee } = useAccess();
   return useQuery({
     queryKey: ['accounts', params],
     queryFn: () => accountsApi.list(params).then((r) => r.data),
+    enabled: !isEmployee,
   });
 }
 
@@ -116,9 +119,11 @@ export function useUpdateAccount() {
 
 // Contacts
 export function useContacts(params?: ListParams) {
+  const { isEmployee } = useAccess();
   return useQuery({
     queryKey: ['contacts', params],
     queryFn: () => contactsApi.list(params).then((r) => r.data),
+    enabled: !isEmployee,
   });
 }
 
@@ -518,9 +523,11 @@ export function useCancelInvoice() {
 
 // Users
 export function useUsers() {
+  const { role } = useAccess();
   return useQuery({
     queryKey: ['users'],
     queryFn: () => usersApi.list().then((r) => r.data),
+    enabled: role === 'admin',
   });
 }
 
@@ -1484,9 +1491,11 @@ export function useDeleteTimesheet() {
 
 // Employees
 export function useEmployees() {
+  const { role } = useAccess();
   return useQuery({
     queryKey: ['employees'],
     queryFn: () => employeesApi.list().then((r) => r.data),
+    enabled: role === 'admin' || role === 'auditor',
   });
 }
 

@@ -10,6 +10,7 @@ use uuid::Uuid;
 pub struct TimeEntryService;
 
 impl TimeEntryService {
+    #[allow(clippy::too_many_arguments)]
     pub async fn list(
         db: &DatabaseConnection,
         page: u64,
@@ -18,8 +19,9 @@ impl TimeEntryService {
         billed: Option<bool>,
         status: Option<&str>,
         billable: Option<bool>,
+        user_id: Option<&str>,
     ) -> Result<(Vec<time_entry::Model>, u64), AppError> {
-        TimeEntryRepo::find_paginated(db, page, per_page, project_id, billed, status, billable)
+        TimeEntryRepo::find_paginated(db, page, per_page, project_id, billed, status, billable, user_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))
     }

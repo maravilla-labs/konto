@@ -18,11 +18,15 @@ use crate::state::AppState;
 )]
 pub async fn list_project_items(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(project_id): Path<String>,
 ) -> Result<Json<Vec<ProjectItemTreeResponse>>, AppError> {
     let tree = ProjectItemService::list_tree(&state.db, &project_id).await?;
-    let response: Vec<ProjectItemTreeResponse> =
+    let mut response: Vec<ProjectItemTreeResponse> =
         tree.into_iter().map(ProjectItemTreeResponse::from).collect();
+    if claims.own_records_only().is_some() {
+        response.iter_mut().for_each(ProjectItemTreeResponse::hide_budgets);
+    }
     Ok(Json(response))
 }
 

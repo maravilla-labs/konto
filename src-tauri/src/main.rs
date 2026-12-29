@@ -1,6 +1,7 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod assistant;
 mod backup;
 mod books;
 mod cloud;
@@ -8,6 +9,7 @@ mod commands;
 mod relay;
 mod server;
 mod session;
+mod tray;
 mod update;
 
 use commands::{
@@ -18,6 +20,10 @@ use tauri::Manager;
 use tauri::PhysicalSize;
 
 fn main() {
+    if assistant::serve_if_asked() {
+        return;
+    }
+
     // Initialize tracing for the Tauri process
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -46,8 +52,8 @@ fn main() {
                 if args.iter().any(|a| a == "--experimental") {
                     let _ = window.eval("localStorage.setItem('konto_experimental','true');location.reload()");
                 }
-                let _ = window.set_focus();
             }
+            tray::show(app);
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_window_state::Builder::new().build())
@@ -73,6 +79,14 @@ fn main() {
             backup::backup_inspect,
             backup::backup_restore,
             backup::restart_app,
+            assistant::assistant_list,
+            assistant::assistant_connect,
+            assistant::assistant_disconnect,
+            assistant::assistant_take_page,
+            tray::window_stays,
+            tray::window_set_stays,
+            tray::window_put_away,
+            tray::window_menu_texts,
             cloud::cloud_status,
             cloud::cloud_connect,
             cloud::cloud_take_event,
@@ -83,6 +97,7 @@ fn main() {
             update::update_check,
             update::update_install
         ])
+        .on_window_event(tray::on_window_event)
         .setup(move |app| {
             // NOTE: nothing in here may panic. macOS runs `setup` from
             // `applicationDidFinishLaunching`, an Objective-C callback a Rust
@@ -118,6 +133,12 @@ fn main() {
             }
 
             cloud::listen(app.handle());
+            if let Err(e) = tray::init(app.handle()) {
+                tracing::error!("No icon in the menu bar: {e}");
+            }
+            if let Some(dir) = app_data_dir.as_ref() {
+                assistant::start(app.handle(), rt, dir);
+            }
 
             // Forward --experimental CLI flag to the frontend via localStorage
             let experimental = std::env::args().any(|a| a == "--experimental");
@@ -144,8 +165,15 @@ fn main() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Error while running Maravilla Konto");
+        .build(tauri::generate_context!())
+        .expect("Error while starting Maravilla Konto")
+        .run(|_app, _event| {
+            // A click on the icon in the Dock brings the hidden window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = _event {
+                tray::show(_app);
+            }
+        });
 }
 
 /// Resize the window to ~80% of the current monitor, clamped to sensible bounds.

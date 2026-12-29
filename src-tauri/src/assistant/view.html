@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Konto</title>
+<style>
+  body { margin: 0; padding: 12px; font: 14px system-ui, sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid currentColor; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto 12px; background: #fff; border: 1px solid #8886; }
+</style>
+</head>
+<body>
+<header><span id="state" role="status"></span><button id="open" type="button" hidden></button></header>
+<main id="pages"></main>
+<script>
+  const TEXTS = {
+    en: { wait: 'Loading preview…', title: 'Invoice preview', page: 'Page', open: 'Open in Konto', failed: 'The preview could not be shown.' },
+    de: { wait: 'Vorschau wird geladen…', title: 'Rechnungsvorschau', page: 'Seite', open: 'In Konto öffnen', failed: 'Die Vorschau konnte nicht angezeigt werden.' },
+    fr: { wait: 'Chargement de l’aperçu…', title: 'Aperçu de la facture', page: 'Page', open: 'Ouvrir dans Konto', failed: 'L’aperçu n’a pas pu être affiché.' },
+    it: { wait: 'Caricamento dell’anteprima…', title: 'Anteprima della fattura', page: 'Pagina', open: 'Apri in Konto', failed: 'Impossibile mostrare l’anteprima.' },
+  };
+  const state = document.getElementById('state');
+  const open = document.getElementById('open');
+  const pages = document.getElementById('pages');
+  let texts = TEXTS.en;
+  let shown = 'wait';
+  let invoice;
+  let next = 1;
+  const waiting = new Map();
+
+  const send = (message) => parent.postMessage({ jsonrpc: '2.0', ...message }, '*');
+  const ask = (method, params) => new Promise((resolve, reject) => {
+    waiting.set(next, { resolve, reject });
+    send({ id: next++, method, params });
+  });
+  function say(what) {
+    shown = what;
+    state.textContent = texts[what];
+  }
+  function settings(context) {
+    const language = (context?.locale ?? navigator.language).slice(0, 2);
+    texts = TEXTS[language] ?? TEXTS.en;
+    document.documentElement.lang = TEXTS[language] ? language : 'en';
+    if (context?.theme) document.documentElement.style.colorScheme = context.theme;
+    open.textContent = texts.open;
+    say(shown);
+  }
+  function show(result) {
+    const pictures = (result?.content ?? []).filter((c) => c.type === 'image' && c.mimeType === 'image/png');
+    pages.replaceChildren(...pictures.map((picture, i) => {
+      const image = new Image();
+      image.alt = `${texts.page} ${i + 1}`;
+      image.src = `data:image/png;base64,${picture.data}`;
+      return image;
+    }));
+    say(pictures.length && !result.isError ? 'title' : 'failed');
+    open.hidden = !invoice;
+  }
+
+  addEventListener('message', ({ source, data }) => {
+    if (source !== parent || data?.jsonrpc !== '2.0') return;
+    if (data.method === 'ui/notifications/tool-input') invoice = data.params?.arguments?.invoice_id;
+    else if (data.method === 'ui/notifications/tool-result') show(data.params);
+    else if (data.method === 'ui/notifications/tool-cancelled') say('failed');
+    else if (data.method === 'ui/notifications/host-context-changed') settings(data.params);
+    else if (data.method && data.id !== undefined) send({ id: data.id, result: {} });
+    else if (waiting.has(data.id)) {
+      const { resolve, reject } = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (data.error) reject(data.error);
+      else resolve(data.result);
+    }
+  });
+  open.addEventListener('click', () => {
+    ask('tools/call', { name: 'open_in_konto', arguments: { page: 'invoices', id: invoice } })
+      .then((result) => { if (result?.isError) say('failed'); }, () => say('failed'));
+  });
+  new ResizeObserver(() => {
+    const { width, height } = document.documentElement.getBoundingClientRect();
+    send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } });
+  }).observe(document.documentElement);
+
+  settings();
+  ask('ui/initialize', { protocolVersion: '2026-01-26', appInfo: { name: 'konto-preview', version: '1' }, appCapabilities: {} })
+    .then((result) => { settings(result?.hostContext); send({ method: 'ui/notifications/initialized', params: {} }); }, () => say('failed'));
+</script>
+</body>
+</html>

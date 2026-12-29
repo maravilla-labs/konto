@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -136,6 +136,11 @@ impl Saved {
     }
 }
 
+/// The screens show a hosted Konto, or would if it could be reached.
+pub fn shows_hosted() -> bool {
+    load().active.is_some()
+}
+
 /// Address the screens use while a hosted Konto is open.
 pub fn relay_address() -> Option<String> {
     let address = || lock(&RELAY).as_ref().map(|running| running.address.clone());
@@ -199,10 +204,7 @@ fn opened(app: &AppHandle, url: &url::Url) {
 fn announce(app: &AppHandle, event: Event) {
     *lock(&EVENT) = Some(event);
     let _ = app.emit("cloud", ());
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
+    crate::tray::show(app);
 }
 
 fn valid_handle(handle: &str) -> bool {

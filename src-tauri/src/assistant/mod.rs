@@ -15,6 +15,7 @@ mod run;
 mod store;
 mod tools;
 mod trial;
+mod values;
 mod upload;
 
 pub use pages::{assistant_take_page, set_choose_text};

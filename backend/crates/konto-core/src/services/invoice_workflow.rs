@@ -198,6 +198,11 @@ pub async fn record_payment(
     if amount <= Decimal::ZERO {
         return Err(AppError::Validation("Payment amount must be positive".into()));
     }
+    // Before the journal entry, which could not be taken back.
+    let open = inv.total - amount_paid(db, invoice_id).await?;
+    if amount > open.round_dp(2) {
+        return Err(AppError::Validation("Payment is more than the open amount of the invoice".into()));
+    }
 
     let bank_account = resolve_bank_account(db, bank_account_id).await?;
     // `amount` is denominated in the invoice's own currency (its face value) —

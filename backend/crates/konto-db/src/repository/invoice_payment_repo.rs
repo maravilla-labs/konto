@@ -21,14 +21,15 @@ impl InvoicePaymentRepo {
         invoice_id: &str,
     ) -> Result<rust_decimal::Decimal, DbErr> {
         use sea_orm::sea_query::Expr;
-        let result: Option<rust_decimal::Decimal> = InvoicePaymentEntity::find()
+        // Without any payment there is one row, and its sum is NULL.
+        let result: Option<Option<rust_decimal::Decimal>> = InvoicePaymentEntity::find()
             .filter(invoice_payment::Column::InvoiceId.eq(invoice_id))
             .select_only()
             .column_as(Expr::col(invoice_payment::Column::Amount).sum(), "total")
             .into_tuple()
             .one(db)
             .await?;
-        Ok(result.unwrap_or(rust_decimal::Decimal::ZERO))
+        Ok(result.flatten().unwrap_or(rust_decimal::Decimal::ZERO))
     }
 
     pub async fn create(

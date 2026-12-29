@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use super::api::{Books, Done, picture};
 use super::channel::Call;
+use super::values::{self, number};
 use super::{pages, store, tools};
 use crate::session::{self, State};
 use crate::{cloud, commands, server};
@@ -26,9 +27,9 @@ pub fn failed(message: &str) -> Value {
     json!({ "content": [{ "type": "text", "text": message }], "isError": true })
 }
 
-pub async fn call(call: Call) -> Value {
+pub async fn call(mut call: Call) -> Value {
     tracing::info!("{} calls {}", call.kind, call.tool);
-    let books = match admit(&call).await {
+    let books = match admit(&mut call).await {
         Ok(books) => books,
         Err(e) => return failed(&e),
     };
@@ -43,7 +44,7 @@ pub async fn call(call: Call) -> Value {
     done.map_or_else(|e| failed(&e), |done| books.present(&done))
 }
 
-async fn admit(call: &Call) -> Result<Books, String> {
+async fn admit(call: &mut Call) -> Result<Books, String> {
     let (_, dir) = server::context()?;
     let (State::Running(running), Some(dek)) = (session::state(), session::unlocked_dek()) else {
         return Err("Konto is open but locked or still starting. Ask the user to unlock it, then try again.".into());
@@ -57,6 +58,7 @@ async fn admit(call: &Call) -> Result<Books, String> {
     let name = if call.tool == ORIGINAL { "read_file" } else { &call.tool };
     let tool = tools::find(name).ok_or("Unknown tool")?;
     tools::check(tool, &call.arguments)?;
+    values::clean(&mut call.arguments)?;
     // The server looks up the role itself and ignores the one given here.
     let token = running.jwt.create_access_token(&entry.user_id, "", UserRole::Auditor);
     let mut books = Books {
@@ -80,10 +82,6 @@ pub fn text(value: &Value) -> String {
 /// The given arguments as part of an address.
 fn query<'a>(arguments: &Value, names: &[&'a str]) -> Vec<(&'a str, String)> {
     names.iter().filter(|name| !arguments[**name].is_null()).map(|name| (*name, text(&arguments[*name]))).collect()
-}
-
-pub fn amount(value: &Value) -> Option<Decimal> {
-    text(value).trim().replace(['\'', '’', ' '], "").parse().ok()
 }
 
 pub fn same(a: &Value, b: &Value) -> bool {
@@ -201,17 +199,17 @@ impl Books {
             }
             "record_invoice_payment" => {
                 let invoice = self.expect(given, "payer", "contact_name").await?;
-                if amount(&given["amount"]) > amount(&invoice["amount_remaining"]) {
-                    return Err("Nothing was done: this is more than is still open on the invoice.".into());
-                }
+                values::payable(&given["amount"], &invoice["amount_remaining"])?;
                 let body = without(given, &["invoice_id", "payer"]);
                 self.post(&format!("/invoices/{}/payments", id("invoice_id")), body).await?
             }
             "post_journal_entry" => {
                 let path = format!("/journal/{}", id("entry_id"));
                 let entry = self.get(&path, &[]).await?;
-                let debits = entry["lines"].as_array().into_iter().flatten().filter_map(|l| amount(&l["debit_amount"]));
-                self.expect_total(given, &json!(debits.sum::<Decimal>().to_string()))?;
+                let lines = entry["lines"].as_array().into_iter().flatten();
+                // One line that cannot be read makes the total unknown.
+                let debits: Option<Decimal> = lines.map(|line| number(&line["debit_amount"])).sum();
+                self.expect_total(given, &json!(debits.map(|sum| sum.to_string())))?;
                 self.post(&format!("{path}/post"), json!({})).await?
             }
             "open_in_konto" => json!({ "shown": pages::show(&id("page"), given["id"].as_str())? }),
@@ -228,9 +226,6 @@ mod tests {
 
     #[test]
     fn compares_what_people_mean() {
-        assert_eq!(amount(&json!("1'081.00")), amount(&json!("1081")));
-        assert_eq!(amount(&json!(10.5)), amount(&json!("10.50")));
-        assert_ne!(amount(&json!("1081.05")), amount(&json!("1081")));
         assert!(same(&json!(" Ada@Example.com"), &json!("ada@example.com")));
         assert!(!same(&json!(""), &json!("")) && !same(&Value::Null, &Value::Null));
         assert_eq!(compact(json!({ "a": null, "b": [{ "c": null, "d": 1 }] })), json!({ "b": [{ "d": 1 }] }));

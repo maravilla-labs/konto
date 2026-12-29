@@ -3,7 +3,8 @@
 use serde_json::{Value, json};
 
 use super::api::Books;
-use super::run::{amount, same, text, without};
+use super::run::{same, text, without};
+use super::values::number;
 
 impl Books {
     /// With the recipient's email address, which is where Konto sends it.
@@ -72,8 +73,8 @@ impl Books {
     }
 
     pub fn expect_total(&self, given: &Value, actual: &Value) -> Result<(), String> {
-        let named = amount(&given["total"]);
-        if named.is_none() || named != amount(actual) {
+        let named = number(&given["total"]);
+        if named.is_none() || named != number(actual) {
             return Err("Nothing was done: the total is not the one in Konto. Read it again and ask the user.".into());
         }
         Ok(())

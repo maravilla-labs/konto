@@ -79,9 +79,14 @@ fn an_invoice_can_be_paid_in_parts() {
                               "due_date": "2027-02-09", "lines": [line] });
         let id = app.create(ADMIN, "/invoices", invoice).await;
         app.status(ADMIN, Method::POST, &format!("/invoices/{id}/send")).await;
-        for (amount, status) in [("40", "partial"), ("60", "paid")] {
-            let payment = json!({ "amount": amount, "payment_date": "2027-01-20", "bank_account_id": bank });
-            let path = format!("/invoices/{id}/payments");
+        let path = format!("/invoices/{id}/payments");
+        let payment = |amount: &str| json!({ "amount": amount, "payment_date": "2027-01-20", "bank_account_id": bank });
+        for (amount, status) in [("33.30", "partial"), ("33.30", "partial"), ("33.40", "paid")] {
+            for wrong in ["100.01", "0", "-1", "abc"] {
+                let (code, _) = app.call(ADMIN, Method::POST, &path, Some(payment(wrong))).await;
+                assert!(code.is_client_error(), "{wrong}: {code}");
+            }
+            let payment = payment(amount);
             let (code, answer) = app.call(ADMIN, Method::POST, &path, Some(payment)).await;
             assert!(code.is_success(), "{answer}");
             let (_, invoice) = app.call(ADMIN, Method::GET, &format!("/invoices/{id}"), None).await;

@@ -1,0 +1,211 @@
+//! Building blocks of the invoice and credit note PDFs.
+
+use std::collections::{BTreeMap, HashMap};
+
+use chrono::NaiveDate;
+use konto_common::error::AppError;
+use konto_db::entities::{company_setting, contact, currency, vat_rate};
+use rust_decimal::Decimal;
+use sea_orm::{DatabaseConnection, EntityTrait};
+
+use super::country;
+use super::exchange_rate_service::ExchangeRateService;
+
+/// Text as a Typst string, so that no character in it is taken as markup.
+pub(super) fn text(s: &str) -> String {
+    format!("#\"{}\";", s.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+pub fn date(d: NaiveDate) -> String {
+    d.format("%d.%m.%Y").to_string()
+}
+
+pub fn money(d: Decimal) -> String {
+    grouped(d, '\u{2019}')
+}
+
+/// QR bills use a space between thousands (IG QR-bill §3.5.3).
+pub(super) fn money_qr(d: Decimal) -> String {
+    grouped(d, ' ')
+}
+
+fn grouped(d: Decimal, separator: char) -> String {
+    let s = format!("{:.2}", super::sales_booking::round(d).abs());
+    let (whole, cents) = s.split_once('.').unwrap_or((&s, "00"));
+    let mut out = String::from(if d.is_sign_negative() && !d.is_zero() { "-" } else { "" });
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(separator);
+        }
+        out.push(c);
+    }
+    format!("{out}.{cents}")
+}
+
+pub(super) fn number(d: Decimal) -> String {
+    d.normalize().to_string()
+}
+
+pub(super) fn iban(iban: &str) -> String {
+    let chars: Vec<char> = iban.chars().filter(|c| !c.is_whitespace()).collect();
+    chars.chunks(4).map(|c| c.iter().collect::<String>()).collect::<Vec<_>>().join(" ")
+}
+
+/// The recipient's address, one line each. The country is only named abroad.
+pub(super) fn address(c: &contact::Model, company: &company_setting::Model, language: &str) -> String {
+    let some = |v: &Option<String>| v.as_deref().unwrap_or_default().trim().to_string();
+    let abroad = c.country.as_deref().filter(|v| {
+        !v.trim().is_empty() && country::code(v) != country::code(&company.country)
+    });
+    let lines = [
+        c.name1.trim().to_string(),
+        some(&c.name2),
+        some(&c.address),
+        format!("{} {}", some(&c.postal_code), some(&c.city)).trim().to_string(),
+        abroad.map(|v| country::name(v, language)).unwrap_or_default(),
+    ];
+    let lines: Vec<String> = lines.iter().filter(|l| !l.is_empty()).map(|l| text(l)).collect();
+    lines.join(" \\\n")
+}
+
+/// Label and value pairs in two columns, without the empty ones.
+pub(super) fn details(rows: &[(&str, String)]) -> String {
+    let cells: String = rows
+        .iter()
+        .filter(|(_, value)| !value.trim().is_empty())
+        .map(|(label, value)| format!("[{label}:], [*{}*], ", text(value)))
+        .collect();
+    format!("#grid(columns: (auto, auto), column-gutter: 8pt, row-gutter: 5pt, {cells})")
+}
+
+/// Label and value pairs of the page footer, without the empty ones.
+pub(super) fn footer(company: &company_setting::Model, rows: &[(&str, String)]) -> String {
+    let own = format!("{}, {} {}", company.street, company.postal_code, company.city);
+    let mut parts = vec![format!("*{}* {}", text(&company.legal_name), text(&own))];
+    for (label, value) in rows.iter().filter(|(_, value)| !value.trim().is_empty()) {
+        parts.push(format!("*{label}:* {}", text(value)));
+    }
+    parts.join(" #h(6pt) ")
+}
+
+pub(super) fn logo_block(company: &company_setting::Model, has_logo: bool) -> String {
+    if has_logo {
+        return r#"#image("logo.png", width: 40mm, height: 25mm, fit: "contain")"#.to_string();
+    }
+    let name = company.trade_name.as_deref().unwrap_or(&company.legal_name);
+    format!(r#"#text(size: 18pt, weight: "bold")[{}]"#, text(name))
+}
+
+/// The document's currency; without one it is the ledger currency.
+pub async fn currency_of(
+    db: &DatabaseConnection,
+    id: Option<&str>,
+) -> Result<currency::Model, AppError> {
+    let found = match id {
+        Some(id) => currency::Entity::find_by_id(id)
+            .one(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?,
+        None => None,
+    };
+    match found {
+        Some(currency) => Ok(currency),
+        None => ExchangeRateService::base_currency(db).await,
+    }
+}
+
+/// Rate in percent by the id of the VAT code.
+pub(super) type Rates = HashMap<String, Decimal>;
+
+pub(super) async fn vat_rates(db: &DatabaseConnection) -> Result<Rates, AppError> {
+    let all = vat_rate::Entity::find().all(db).await.map_err(|e| AppError::Database(e.to_string()))?;
+    Ok(all.into_iter().map(|v| (v.id, v.rate)).collect())
+}
+
+pub(super) fn percent(rates: &Rates, vat_rate_id: Option<&str>) -> String {
+    let rate = vat_rate_id.and_then(|id| rates.get(id)).copied().unwrap_or_default();
+    format!("{}%", number(rate))
+}
+
+/// Words around the totals of a document.
+pub(super) struct TotalLabels {
+    pub subtotal: &'static str,
+    pub plus: &'static str,
+    pub vat: &'static str,
+    pub on: &'static str,
+    pub total: &'static str,
+}
+
+/// Net, VAT per rate (the law asks for each one) and the amount to pay.
+/// `lines` holds the VAT code, net amount and VAT of each line.
+pub(super) fn totals(
+    labels: &TotalLabels,
+    currency: &str,
+    rates: &Rates,
+    lines: &[(Option<&str>, Decimal, Decimal)],
+    total: Decimal,
+) -> String {
+    let mut by_rate: BTreeMap<Decimal, (Decimal, Decimal)> = BTreeMap::new();
+    for (id, net, vat) in lines {
+        let rate = id.and_then(|id| rates.get(id)).copied().unwrap_or_default();
+        let sums = by_rate.entry(rate).or_default();
+        sums.0 += net;
+        sums.1 += vat;
+    }
+    let net: Decimal = lines.iter().map(|l| l.1).sum();
+    let several = by_rate.len() > 1;
+    let mut rows = String::new();
+    for (rate, (base, vat)) in by_rate.iter().rev().filter(|(rate, _)| !rate.is_zero()) {
+        let on = if several { format!(" {} {}", labels.on, money(*base)) } else { String::new() };
+        let label = format!("{} {}% {}{on}", labels.plus, number(*rate), labels.vat);
+        rows.push_str(&format!("[{}], [{}],\n", text(&label), money(*vat)));
+    }
+    if !rows.is_empty() {
+        rows = format!("[*{}*], [*{}*],\n{rows}", labels.subtotal, money(net));
+        rows = format!(
+            "#grid(columns: (auto, 80pt), column-gutter: 10pt, row-gutter: 6pt, align: right, {rows})\n\
+             #v(1mm)\n#line(length: 200pt, stroke: 0.6pt)\n#v(1mm)\n"
+        );
+    }
+    format!(
+        "#align(right)[\n{rows}#text(size: 11pt, weight: \"bold\")[{}: {} {}]\n]",
+        labels.total, text(currency), money(total)
+    )
+}
+
+/// Page setup and header down to the details below the title.
+pub(super) fn head(logo: &str, address: &str, title: &str, left: &str, right: &str) -> String {
+    format!(
+        r##"#set page(paper: "a4", margin: 20mm)
+#set text(size: 9pt, font: ("Noto Sans", "Helvetica", "Arial", "Liberation Sans"))
+#align(right)[{logo}]
+#v(12mm)
+{address}
+#v(10mm)
+#text(size: 14pt, weight: "bold")[{title}]
+#v(3mm)
+#text(size: 8pt)[#grid(columns: (1fr, auto), [{left}], [{right}])]
+#v(6mm)
+"##
+    )
+}
+
+pub(super) fn render(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<Vec<u8>, AppError> {
+    use typst::layout::PagedDocument;
+    use typst_as_lib::typst_kit_options::TypstKitFontOptions;
+    use typst_as_lib::TypstEngine;
+
+    let files: Vec<(&str, &[u8])> = files.iter().map(|(name, data)| (*name, data.as_slice())).collect();
+    let fonts = TypstKitFontOptions::new().include_system_fonts(true).include_embedded_fonts(true);
+    let engine = TypstEngine::builder()
+        .main_file(source)
+        .search_fonts_with(fonts)
+        .with_static_file_resolver(files)
+        .build();
+    let doc: PagedDocument = engine
+        .compile()
+        .output
+        .map_err(|e| AppError::Internal(format!("Typst compile error: {e}")))?;
+    typst_pdf::pdf(&doc, &Default::default())
+        .map_err(|e| AppError::Internal(format!("PDF generation failed: {e:?}")))
+}

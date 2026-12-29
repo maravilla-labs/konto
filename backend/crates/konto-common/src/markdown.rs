@@ -65,15 +65,7 @@ fn inline_md_to_typst(input: &str) -> String {
         }
 
         // Escape Typst special characters in regular text
-        match chars[i] {
-            '#' => out.push_str("\\#"),
-            '@' => out.push_str("\\@"),
-            '<' => out.push_str("\\<"),
-            '>' => out.push_str("\\>"),
-            '$' => out.push_str("\\$"),
-            '\\' => out.push_str("\\\\"),
-            c => out.push(c),
-        }
+        push_escaped(&mut out, chars[i]);
         i += 1;
     }
 
@@ -99,14 +91,20 @@ fn find_closing_single(chars: &[char], start: usize, ch: char) -> Option<usize> 
         .map(|p| p + start)
 }
 
-/// Escape Typst special characters (subset, for use inside markup blocks)
+/// Escape everything Typst could take as markup.
 fn esc_typst(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
+    let mut out = String::with_capacity(s.len());
+    s.chars().for_each(|c| push_escaped(&mut out, c));
+    out
+}
+
+fn push_escaped(out: &mut String, c: char) {
+    // `=`, `+` and `-` start a heading or list, but only at the start of a line.
+    let markup = "\\#*_@<>$[]`~/".contains(c) || (out.is_empty() && "=+-".contains(c));
+    if markup {
+        out.push('\\');
+    }
+    out.push(c);
 }
 
 #[cfg(test)]
@@ -116,6 +114,13 @@ mod tests {
     #[test]
     fn plain_text() {
         assert_eq!(md_to_typst("hello world"), "hello world");
+    }
+
+    #[test]
+    fn markup_characters_stay_text() {
+        assert_eq!(md_to_typst("a [b] 5*3 // x"), "a \\[b\\] 5\\*3 \\/\\/ x");
+        assert_eq!(md_to_typst("= sum"), "\\= sum");
+        assert_eq!(md_to_typst("**a_b**"), "*a\\_b*");
     }
 
     #[test]

@@ -145,7 +145,8 @@ pub fn generate_qr_png(payload: &str) -> Result<Vec<u8>, AppError> {
     let modules = code.to_colors();
     let width = code.width() as u32;
     let scale = 10u32;
-    let border = 4u32 * scale;
+    // The slip leaves the 5 mm quiet zone; the symbol itself measures 46 mm.
+    let border = 0;
     let img_size = width * scale + 2 * border;
 
     let mut pixels = vec![255u8; (img_size * img_size) as usize];

@@ -119,7 +119,7 @@ pub(super) fn company_party(s: &company_setting::Model) -> Party {
         street: s.street.clone(),
         postal_code: s.postal_code.clone(),
         city: s.city.clone(),
-        country: s.country.clone(),
+        country: super::country::code(&s.country),
     }
 }
 

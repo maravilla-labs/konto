@@ -1,16 +1,17 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
-use konto_db::entities::{credit_note, credit_note_line, vat_rate};
+use konto_db::entities::{credit_note, credit_note_line};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::credit_note_repo::CreditNoteRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::credit_note_workflow;
+use super::sales_booking::{round, vat_on};
 
 pub struct CreditNoteDetail {
     pub credit_note: credit_note::Model,
@@ -274,18 +275,8 @@ async fn compute_lines(
     let mut total_vat = Decimal::ZERO;
 
     for input in inputs {
-        let line_total = input.quantity * input.unit_price;
-
-        let vat_amount = if let Some(ref vat_id) = input.vat_rate_id {
-            let vat = vat_rate::Entity::find_by_id(vat_id)
-                .one(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?
-                .ok_or_else(|| AppError::NotFound(format!("VAT rate {vat_id} not found")))?;
-            line_total * vat.rate / Decimal::from(100)
-        } else {
-            Decimal::ZERO
-        };
+        let line_total = round(input.quantity * input.unit_price);
+        let vat_amount = vat_on(db, line_total, input.vat_rate_id.as_deref()).await?;
 
         AccountRepo::find_by_id(db, &input.account_id)
             .await

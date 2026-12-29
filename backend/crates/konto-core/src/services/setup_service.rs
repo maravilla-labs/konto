@@ -134,7 +134,7 @@ impl SetupService {
         }
 
         // 2. Create or update company settings
-        let country = input.country.unwrap_or_else(|| "CH".to_string());
+        let country = input.country.map_or_else(|| "CH".to_string(), |c| super::country::code(&c));
         let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
         let flat_rate = input.flat_rate_percentage.map(|v| {
             Decimal::from_f64(v).unwrap_or(Decimal::new(62, 1))

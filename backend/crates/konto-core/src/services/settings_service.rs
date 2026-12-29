@@ -120,7 +120,7 @@ impl SettingsService {
         model.street = Set(street.to_string());
         model.postal_code = Set(postal_code.to_string());
         model.city = Set(city.to_string());
-        model.country = Set(country.to_string());
+        model.country = Set(super::country::code(country));
         model.email = Set(email);
         model.phone = Set(phone);
         model.website = Set(website);

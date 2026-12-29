@@ -4,6 +4,7 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, TimeEntryStatus};
+use konto_core::services::pdf_common::{currency_of, date, money};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
@@ -320,11 +321,11 @@ pub async fn email_invoice(
     vars.insert("contact_name".into(), detail.contact_name.unwrap_or_default());
     vars.insert("contact_email".into(), contact_email.clone());
     vars.insert("invoice_number".into(), invoice_number.to_string());
-    vars.insert("amount".into(), detail.invoice.total.to_string());
-    vars.insert("currency".into(), "CHF".into());
-    vars.insert("due_date".into(), detail.invoice.due_date.to_string());
-    vars.insert("today".into(), chrono::Utc::now().format("%Y-%m-%d").to_string());
-    vars.insert("invoice_date".into(), detail.invoice.issue_date.to_string());
+    vars.insert("amount".into(), money(detail.invoice.total));
+    vars.insert("currency".into(), currency_of(&state.db, detail.invoice.currency_id.as_deref()).await?.code);
+    vars.insert("due_date".into(), date(detail.invoice.due_date));
+    vars.insert("today".into(), date(chrono::Local::now().date_naive()));
+    vars.insert("invoice_date".into(), date(detail.invoice.issue_date));
 
     // Try to render from email template; fall back to hardcoded
     let (subject, body) = match konto_core::services::email_template_service::EmailTemplateService::render(

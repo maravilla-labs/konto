@@ -84,7 +84,7 @@ impl ContactService {
             address: Set(address),
             postal_code: Set(postal_code),
             city: Set(city),
-            country: Set(country),
+            country: Set(country.map(|c| super::country::code(&c))),
             email: Set(email),
             email2: Set(email2),
             phone: Set(phone),
@@ -155,7 +155,7 @@ impl ContactService {
         if let Some(e) = email { model.email = Set(e); }
         if let Some(p) = phone { model.phone = Set(p); }
         if let Some(c) = city { model.city = Set(c); }
-        if let Some(c) = country { model.country = Set(c); }
+        if let Some(c) = country { model.country = Set(c.map(|c| super::country::code(&c))); }
         if let Some(lang) = language {
             model.language = Set(normalize_language(lang.as_deref()));
         }

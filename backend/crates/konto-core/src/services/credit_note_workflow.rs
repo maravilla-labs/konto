@@ -8,7 +8,11 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 
 use super::credit_note_service::CreditNoteService;
-use super::journal_service::{JournalLineInput, JournalService};
+use super::exchange_rate_service::ExchangeRateService;
+use super::invoice_service::InvoiceService;
+use super::invoice_workflow::original_invoice_exchange_rate;
+use super::journal_service::JournalService;
+use super::sales_booking::{self, Direction, SalesLine};
 
 /// Transition draft → issued: assign GS number and create reversing journal entry.
 pub async fn issue(
@@ -33,44 +37,22 @@ pub async fn issue(
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-    // Build journal entry: Credit 1100 (Debitoren), Debit revenue accounts per line
-    let debitoren = find_account_by_number(db, 1100).await?;
+    // The receivable against revenue and VAT, the reverse of the invoice.
+    let receivable = find_account_by_number(db, 1100).await?;
     let vat_liability = find_account_by_number(db, 2200).await?;
-
-    let mut journal_lines = Vec::new();
-
-    // Credit: Debitoren (1100) for total — reduces receivables
-    journal_lines.push(JournalLineInput {
-        account_id: debitoren.id.clone(),
-        debit_amount: Decimal::ZERO,
-        credit_amount: cn.total,
-        description: Some("Credit note — reduce receivables".into()),
-        vat_rate_id: None,
-    });
-
-    // Debit: revenue accounts per line — reduces revenue
-    for line in &lines {
-        if line.line_total > Decimal::ZERO {
-            journal_lines.push(JournalLineInput {
-                account_id: line.account_id.clone(),
-                debit_amount: line.line_total,
-                credit_amount: Decimal::ZERO,
-                description: Some(line.description.clone()),
-                vat_rate_id: line.vat_rate_id.clone(),
-            });
-        }
-    }
-
-    // Debit: VAT liability (2200) if applicable — reduces VAT liability
-    if cn.vat_amount > Decimal::ZERO {
-        journal_lines.push(JournalLineInput {
-            account_id: vat_liability.id.clone(),
-            debit_amount: cn.vat_amount,
-            credit_amount: Decimal::ZERO,
-            description: Some("VAT correction".into()),
-            vat_rate_id: None,
-        });
-    }
+    let rate = exchange_rate(db, &cn).await?;
+    let lines = lines
+        .into_iter()
+        .map(|l| SalesLine {
+            account_id: l.account_id,
+            net: l.line_total,
+            description: l.description,
+            vat_rate_id: l.vat_rate_id,
+        })
+        .collect();
+    let journal_lines = sales_booking::journal_lines(
+        Direction::CreditNote, &receivable.id, &vat_liability.id, lines, cn.vat_amount, rate,
+    );
 
     let description = format!("Credit Note {cn_number}");
     let (entry, _) = JournalService::create(
@@ -79,7 +61,7 @@ pub async fn issue(
         &description,
         Some(cn_number.clone()),
         cn.currency_id.clone(),
-        None,
+        rate,
         Some(user_id.to_string()),
         journal_lines,
     )
@@ -149,6 +131,21 @@ pub async fn cancel(
     CreditNoteRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))
+}
+
+/// The rate of the invoice it corrects, so that both cancel out, else the rate of
+/// the day.
+async fn exchange_rate(
+    db: &DatabaseConnection,
+    cn: &credit_note::Model,
+) -> Result<Option<Decimal>, AppError> {
+    if let Some(invoice_id) = &cn.invoice_id {
+        let invoice = InvoiceService::get_invoice_model(db, invoice_id).await?;
+        if invoice.currency_id == cn.currency_id && invoice.journal_entry_id.is_some() {
+            return original_invoice_exchange_rate(db, &invoice).await;
+        }
+    }
+    ExchangeRateService::rate_to_base(db, cn.currency_id.as_deref(), cn.issue_date).await
 }
 
 async fn find_account_by_number(

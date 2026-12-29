@@ -468,3 +468,11 @@
 - **Rationale**: After one pooled connection changes a table, the others still hold the old columns. Migration 000100 failed at start for this reason, but only with the real pool.
 - **Decision**: Questions before deleting use `confirmDelete` (`frontend/src/lib/confirm.ts`), never `window.confirm`, which answers "yes" silently in the packaged macOS app. Resetting the database and changing the master password need an administrator's token, checked in Rust; reset needs none while nobody can sign in.
 - **Status**: Active
+
+### TD-080: Amounts, Currency and Country on Sales Documents
+- **Decision**: Net and VAT of every line are rounded to centimes when a document is saved. Invoices and credit notes print their own currency and each VAT rate with its base (`pdf_common.rs`). A credit note is converted at the rate of the invoice it corrects. The QR bill is only printed where the standard allows it: a CH/LI account, CHF or EUR, and an amount above zero.
+- **Decision**: Countries are stored as ISO codes. Names such as "Schweiz" are converted when saved and when used (`country.rs`), because VAT rules, QR codes and payment files need the code.
+- **Decision**: Text from users enters the PDF source as a string literal, never as markup.
+- **Rationale**: Every document said CHF whatever its currency, line rates were computed against the whole invoice, and a customer in "Schweiz" was treated as an export.
+- **Not covered yet**: quotes and other documents (`pdf_document.rs`) still have their own template. Drafts saved earlier are rounded when they are next saved.
+- **Status**: Active

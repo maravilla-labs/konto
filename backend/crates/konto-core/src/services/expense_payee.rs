@@ -3,6 +3,7 @@ use konto_db::entities::{employee, expense};
 use konto_db::repository::contact_repo::ContactRepo;
 use sea_orm::{ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter};
 
+use super::country;
 use super::pain_001_payment::Party;
 
 pub struct Payee {
@@ -31,7 +32,7 @@ pub async fn find_payee(db: &DatabaseConnection, e: &expense::Model) -> Result<O
                 street: p.street,
                 postal_code: p.postal_code,
                 city: p.city,
-                country: p.country,
+                country: country::code(&p.country),
             },
             iban: Some(p.iban),
             bic: p.bic,
@@ -45,7 +46,7 @@ pub async fn find_payee(db: &DatabaseConnection, e: &expense::Model) -> Result<O
             street: c.address.unwrap_or_default(),
             postal_code: c.postal_code.unwrap_or_default(),
             city: c.city.unwrap_or_default(),
-            country: c.country.unwrap_or_default(),
+            country: country::code(&c.country.unwrap_or_default()),
         },
         iban: c.iban,
         bic: None,

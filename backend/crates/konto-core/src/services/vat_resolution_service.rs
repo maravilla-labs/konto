@@ -20,12 +20,7 @@ impl VatResolutionService {
             return contact.vat_mode.clone();
         }
 
-        let country = contact
-            .country
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .to_uppercase();
+        let country = super::country::code(contact.country.as_deref().unwrap_or_default());
 
         if country == "CH" || country.is_empty() {
             "normal".to_string()

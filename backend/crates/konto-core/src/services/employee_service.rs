@@ -128,7 +128,7 @@ impl EmployeeService {
             street: Set(input.street),
             postal_code: Set(input.postal_code),
             city: Set(input.city),
-            country: Set(input.country),
+            country: Set(super::country::code(&input.country)),
             iban: Set(input.iban),
             bic: Set(input.bic),
             bank_name: Set(input.bank_name),
@@ -187,7 +187,7 @@ impl EmployeeService {
         model.street = Set(input.street);
         model.postal_code = Set(input.postal_code);
         model.city = Set(input.city);
-        model.country = Set(input.country);
+        model.country = Set(super::country::code(&input.country));
         model.iban = Set(input.iban);
         model.bic = Set(input.bic);
         model.bank_name = Set(input.bank_name);

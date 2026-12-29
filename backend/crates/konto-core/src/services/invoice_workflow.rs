@@ -15,6 +15,7 @@ use super::default_account_service::DefaultAccountService;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
 use super::journal_service::{JournalLineInput, JournalService};
+use super::sales_booking::{self, Direction, SalesLine};
 
 /// Reference prefix of entries behind imported open items (see `import::open_items_import`).
 pub const OPEN_ITEM_REFERENCE: &str = "OPENITEM-";
@@ -318,7 +319,7 @@ async fn resolve_bank_account(
 /// invoice's original send journal entry — payments must clear the receivable
 /// at that same rate, not a freshly looked-up "latest" rate, or the receivable
 /// would never zero out exactly.
-async fn original_invoice_exchange_rate(
+pub(super) async fn original_invoice_exchange_rate(
     db: &DatabaseConnection,
     inv: &invoice::Model,
 ) -> Result<Option<Decimal>, AppError> {
@@ -447,53 +448,18 @@ async fn build_send_journal_lines(
     lines: &[invoice_line::Model],
     exchange_rate: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
-    let debitoren = find_account_by_number(db, 1100).await?;
+    let receivable = find_account_by_number(db, 1100).await?;
     let vat_liability = find_account_by_number(db, 2200).await?;
-    let rate = exchange_rate.unwrap_or(Decimal::ONE);
-
-    let mut journal_lines = Vec::new();
-    let mut total_credit = Decimal::ZERO;
-
-    // Credit: revenue accounts per line, converted to base currency
-    for line in lines {
-        if line.line_total > Decimal::ZERO {
-            let amount = (line.line_total * rate).round_dp(2);
-            total_credit += amount;
-            journal_lines.push(JournalLineInput {
-                account_id: line.account_id.clone(),
-                debit_amount: Decimal::ZERO,
-                credit_amount: amount,
-                description: Some(line.description.clone()),
-                vat_rate_id: line.vat_rate_id.clone(),
-            });
-        }
-    }
-
-    // Credit: VAT liability (2200) if applicable, converted to base currency
-    if inv.vat_amount > Decimal::ZERO {
-        let amount = (inv.vat_amount * rate).round_dp(2);
-        total_credit += amount;
-        journal_lines.push(JournalLineInput {
-            account_id: vat_liability.id.clone(),
-            debit_amount: Decimal::ZERO,
-            credit_amount: amount,
-            description: Some("VAT liability".to_string()),
-            vat_rate_id: None,
-        });
-    }
-
-    // Debit: Debitoren (1100) for the sum of the (rounded) credit lines above —
-    // guarantees debit == credit exactly regardless of per-line FX rounding.
-    journal_lines.insert(
-        0,
-        JournalLineInput {
-            account_id: debitoren.id.clone(),
-            debit_amount: total_credit,
-            credit_amount: Decimal::ZERO,
-            description: Some("Accounts receivable".to_string()),
-            vat_rate_id: None,
-        },
-    );
-
-    Ok(journal_lines)
+    let lines = lines
+        .iter()
+        .map(|l| SalesLine {
+            account_id: l.account_id.clone(),
+            net: l.line_total,
+            description: l.description.clone(),
+            vat_rate_id: l.vat_rate_id.clone(),
+        })
+        .collect();
+    Ok(sales_booking::journal_lines(
+        Direction::Invoice, &receivable.id, &vat_liability.id, lines, inv.vat_amount, exchange_rate,
+    ))
 }

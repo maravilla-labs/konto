@@ -1,7 +1,7 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::InvoiceStatus;
-use konto_db::entities::{invoice, invoice_line, vat_rate, default_account};
+use konto_db::entities::{invoice, invoice_line, default_account};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use super::language::{normalize_language, normalize_or_default};
 use super::invoice_workflow;
+use super::sales_booking::{round, vat_on};
 
 pub struct InvoiceDetail {
     pub invoice: invoice::Model,
@@ -503,20 +504,8 @@ async fn compute_lines(
             gross
         };
 
-        let vat_amount = if let Some(ref vat_id) = input.vat_rate_id {
-            if vat_id.is_empty() {
-                Decimal::ZERO
-            } else {
-                let vat = vat_rate::Entity::find_by_id(vat_id)
-                    .one(db)
-                    .await
-                    .map_err(|e| AppError::Database(e.to_string()))?
-                    .ok_or_else(|| AppError::NotFound(format!("VAT rate {vat_id} not found")))?;
-                line_total * vat.rate / Decimal::from(100)
-            }
-        } else {
-            Decimal::ZERO
-        };
+        let line_total = round(line_total);
+        let vat_amount = vat_on(db, line_total, input.vat_rate_id.as_deref()).await?;
 
         // Resolve account_id: use provided, or fall back to revenue_default
         let resolved_account_id = match &input.account_id {

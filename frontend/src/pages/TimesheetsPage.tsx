@@ -43,6 +43,7 @@ import { Plus, Eye, Trash2, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
+import { useAccess } from '@/hooks/useAccess';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
 
@@ -55,6 +56,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 
 export function TimesheetsPage() {
   const { t } = useI18n();
+  const { canWrite } = useAccess();
   const { data: settings } = useSettings();
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
@@ -126,7 +128,7 @@ export function TimesheetsPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('timesheets.new_timesheet', 'New Timesheet'), onClick: () => setCreateOpen(true), primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('timesheets.new_timesheet', 'New Timesheet'), onClick: () => setCreateOpen(true), primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{timesheets.length} {t('timesheets.title', 'Timesheets')}</Badge>
@@ -239,7 +241,7 @@ export function TimesheetsPage() {
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        {ts.status === 'draft' && (
+                        {canWrite && ts.status === 'draft' && (
                           <>
                             <Button
                               variant="ghost"

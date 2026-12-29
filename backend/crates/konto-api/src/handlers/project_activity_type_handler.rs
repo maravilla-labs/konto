@@ -18,6 +18,7 @@ use crate::state::AppState;
 )]
 pub async fn list_project_activity_types(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(project_id): Path<String>,
 ) -> Result<Json<Vec<ProjectActivityTypeResponse>>, AppError> {
     let pats = ProjectActivityTypeService::list_for_project(&state.db, &project_id).await?;
@@ -45,6 +46,15 @@ pub async fn list_project_activity_types(
             created_at: pat.created_at.to_string(),
             updated_at: pat.updated_at.to_string(),
         });
+    }
+
+    if claims.own_records_only().is_some() {
+        for r in &mut responses {
+            r.default_rate = None;
+            r.rate = None;
+            r.effective_rate = None;
+            r.budget_hours = None;
+        }
     }
 
     Ok(Json(responses))

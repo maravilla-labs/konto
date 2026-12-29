@@ -19,3 +19,10 @@ export interface LoginResponse {
   refresh_token: string;
   token_type: string;
 }
+
+export interface MyPayslip {
+  payroll_run_id: string;
+  employee_id: string;
+  period_month: number;
+  period_year: number;
+}

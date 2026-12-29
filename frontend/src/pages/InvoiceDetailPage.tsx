@@ -223,12 +223,14 @@ export function InvoiceDetailPage() {
       icon: <Pencil className="h-4 w-4" />,
       label: t('invoices.edit', 'Edit'),
       onClick: () => navigate(`/invoices/${id}/edit`),
+      writes: true,
     });
     actions.push({
       icon: <Send className="h-4 w-4" />,
       label: t('status.sent', 'Send'),
       onClick: handleSend,
       primary: true,
+      writes: true,
       loading: sendInvoice.isPending,
     });
   }
@@ -239,6 +241,7 @@ export function InvoiceDetailPage() {
       label: t('invoices.mark_fully_paid', 'Mark Paid'),
       onClick: () => setPayOpen(true),
       primary: true,
+      writes: true,
     });
     actions.push({
       icon: <Plus className="h-4 w-4" />,
@@ -247,6 +250,7 @@ export function InvoiceDetailPage() {
         setRecordForm({ ...recordForm, amount: remaining.toFixed(2) });
         setRecordOpen(true);
       },
+      writes: true,
     });
   }
 
@@ -257,11 +261,13 @@ export function InvoiceDetailPage() {
       icon: <Mail className="h-4 w-4" />,
       label: t('common.email', 'Email'),
       onClick: onEmail,
+      writes: true,
     },
     {
       icon: <Copy className="h-4 w-4" />,
       label: t('invoices.duplicate', 'Duplicate'),
       onClick: handleDuplicate,
+      writes: true,
     },
   ];
 
@@ -270,6 +276,7 @@ export function InvoiceDetailPage() {
       icon: <Bell className="h-4 w-4" />,
       label: t('invoice_dialogs.reminder.send', 'Send Reminder'),
       onClick: () => setReminderOpen(true),
+      writes: true,
     });
   }
 
@@ -278,6 +285,7 @@ export function InvoiceDetailPage() {
       icon: <ReceiptText className="h-4 w-4" />,
       label: t('nav.credit-notes', 'Credit Note'),
       onClick: () => navigate(`/credit-notes/new?invoice_id=${id}`),
+      writes: true,
     });
   }
 
@@ -286,6 +294,7 @@ export function InvoiceDetailPage() {
       icon: <XCircle className="h-4 w-4" />,
       label: t('common.cancel', 'Cancel Invoice'),
       onClick: handleCancel,
+      writes: true,
       destructive: true,
       separator: true,
     });
@@ -296,6 +305,7 @@ export function InvoiceDetailPage() {
       icon: <Trash2 className="h-4 w-4" />,
       label: t('common.delete', 'Delete'),
       onClick: handleDelete,
+      writes: true,
       destructive: true,
       separator: true,
     });

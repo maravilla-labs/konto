@@ -11,6 +11,7 @@ import {
   useMarkPayrollRunPaid, useDeletePayrollRun,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
+import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { payrollRunsApi } from '@/api/payroll-runs';
 import { ArrowLeft, Calculator, CheckCircle, Banknote, Trash2, FileOutput, Download, FileDown } from 'lucide-react';
@@ -33,6 +34,9 @@ function statusColor(status: string) {
 
 export function PayrollRunDetailPage() {
   const { t } = useI18n();
+  const { role } = useAccess();
+  const isAdmin = role === 'admin';
+  const canReadPayslips = isAdmin || role === 'auditor';
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = usePayrollRun(id!);
@@ -125,12 +129,12 @@ export function PayrollRunDetailPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          {run.status === 'draft' && (
+          {isAdmin && run.status === 'draft' && (
             <Button size="sm" onClick={handleCalculate} disabled={calculate.isPending}>
               <Calculator className="mr-1 h-4 w-4" /> {t('payroll.calculate')}
             </Button>
           )}
-          {run.status === 'calculated' && (
+          {isAdmin && run.status === 'calculated' && (
             <Button size="sm" onClick={handleApprove} disabled={approve.isPending}>
               <CheckCircle className="mr-1 h-4 w-4" /> {t('payroll.approve')}
             </Button>
@@ -140,12 +144,12 @@ export function PayrollRunDetailPage() {
               <FileOutput className="mr-1 h-4 w-4" /> {t('payout.title')}
             </Button>
           )}
-          {run.status === 'approved' && (
+          {isAdmin && run.status === 'approved' && (
             <Button size="sm" onClick={handleMarkPaid} disabled={markPaid.isPending}>
               <Banknote className="mr-1 h-4 w-4" /> {t('payroll.mark_paid')}
             </Button>
           )}
-          {(run.status === 'draft' || run.status === 'calculated') && (
+          {isAdmin && (run.status === 'draft' || run.status === 'calculated') && (
             <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleteRun.isPending}>
               <Trash2 className="mr-1 h-4 w-4" /> {t('common.delete')}
             </Button>
@@ -171,7 +175,7 @@ export function PayrollRunDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">{t('payroll.employee_lines')}</CardTitle>
-          {lines.length > 0 && run.status !== 'draft' && (
+          {canReadPayslips && lines.length > 0 && run.status !== 'draft' && (
             <Button size="sm" variant="outline" onClick={handleDownloadAllPayslips}>
               <FileDown className="mr-1 h-4 w-4" /> {t('payroll.download_all_payslips')}
             </Button>
@@ -194,7 +198,7 @@ export function PayrollRunDetailPage() {
                     <TableHead className="text-right">{t('payroll.ktg')}</TableHead>
                     <TableHead className="text-right">{t('payroll.net')}</TableHead>
                     <TableHead className="text-right">{t('payroll.payout')}</TableHead>
-                    {run.status !== 'draft' && <TableHead className="w-10" />}
+                    {canReadPayslips && run.status !== 'draft' && <TableHead className="w-10" />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -209,7 +213,7 @@ export function PayrollRunDetailPage() {
                       <TableCell className="text-right">{fmt(line.ktg_employee)}</TableCell>
                       <TableCell className="text-right font-medium">{fmt(line.net_salary)}</TableCell>
                       <TableCell className="text-right font-bold">{fmt(line.payout_amount)}</TableCell>
-                      {run.status !== 'draft' && (
+                      {canReadPayslips && run.status !== 'draft' && (
                         <TableCell>
                           <Button variant="ghost" size="icon" onClick={() => handleDownloadPayslip(line.employee_id)}>
                             <Download className="h-4 w-4" />

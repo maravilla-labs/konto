@@ -48,6 +48,7 @@ impl ProjectRepo {
 pub struct TimeEntryRepo;
 
 impl TimeEntryRepo {
+    #[allow(clippy::too_many_arguments)]
     pub async fn find_paginated(
         db: &DatabaseConnection,
         page: u64,
@@ -56,6 +57,7 @@ impl TimeEntryRepo {
         billed: Option<bool>,
         status: Option<&str>,
         billable: Option<bool>,
+        user_id: Option<&str>,
     ) -> Result<(Vec<time_entry::Model>, u64), DbErr> {
         let mut query = TimeEntryEntity::find().order_by_desc(time_entry::Column::Date);
 
@@ -73,6 +75,10 @@ impl TimeEntryRepo {
 
         if let Some(b) = billable {
             query = query.filter(time_entry::Column::Billable.eq(b));
+        }
+
+        if let Some(uid) = user_id {
+            query = query.filter(time_entry::Column::UserId.eq(uid));
         }
 
         let paginator = query.paginate(db, per_page);

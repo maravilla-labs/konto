@@ -1,10 +1,10 @@
 use konto_common::enums::{TokenType, UserRole};
 use konto_common::error::AppError;
-use konto_db::entities::role;
+use konto_db::entities::{role, user};
 use konto_db::repository::user_repo::UserRepo;
 use sea_orm::{DatabaseConnection, EntityTrait, Set};
 
-use crate::auth::jwt::JwtService;
+use crate::auth::jwt::{Claims, JwtService};
 use crate::auth::password;
 use crate::services::language::normalize_or_default;
 
@@ -87,7 +87,26 @@ impl AuthService {
             return Err(AppError::Unauthorized("Invalid token type".to_string()));
         }
 
-        let user = UserRepo::find_by_id(db, &claims.sub)
+        // The role in the old token may be outdated.
+        let claims = Self::current_claims(db, claims).await?;
+        let access_token = jwt.create_access_token(&claims.sub, &claims.email, claims.role)?;
+        let new_refresh = jwt.create_refresh_token(&claims.sub, &claims.email, claims.role)?;
+
+        Ok(TokenPair {
+            access_token,
+            refresh_token: new_refresh,
+        })
+    }
+
+    /// Replace what a token says about its user with what the database says
+    /// now, so a changed role or a deactivated account takes effect at once.
+    pub async fn current_claims(
+        db: &DatabaseConnection,
+        claims: Claims,
+    ) -> Result<Claims, AppError> {
+        let (user, role) = user::Entity::find_by_id(&claims.sub)
+            .find_also_related(role::Entity)
+            .one(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::Unauthorized("User not found".to_string()))?;
@@ -95,14 +114,8 @@ impl AuthService {
         if !user.is_active {
             return Err(AppError::Unauthorized("Account is disabled".to_string()));
         }
-
-        let access_token = jwt.create_access_token(&user.id, &user.email, claims.role)?;
-        let new_refresh = jwt.create_refresh_token(&user.id, &user.email, claims.role)?;
-
-        Ok(TokenPair {
-            access_token,
-            refresh_token: new_refresh,
-        })
+        let role = role.ok_or_else(|| AppError::Internal("Role not found".to_string()))?;
+        Ok(Claims { email: user.email, role: parse_role(&role.name), ..claims })
     }
 
     pub async fn get_current_user(

@@ -2,6 +2,7 @@ use axum::extract::{Multipart, Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
+use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
@@ -16,6 +17,25 @@ use crate::dto::expense::{
 };
 use crate::state::AppState;
 
+/// Employees reach only expenses they recorded; with `pending`, only before
+/// approval, because afterwards the expense is part of the books.
+pub(crate) async fn check_own_expense(
+    state: &AppState,
+    claims: &Claims,
+    id: &str,
+    pending: bool,
+) -> Result<(), AppError> {
+    if claims.own_records_only().is_none() {
+        return Ok(());
+    }
+    let exp = ExpenseService::get_expense_model(&state.db, id).await?;
+    claims.require_own(exp.created_by.as_deref(), "Expense")?;
+    if pending && exp.status != ExpenseStatus::Pending.as_str() {
+        return Err(AppError::Forbidden("Only pending expenses can be changed".to_string()));
+    }
+    Ok(())
+}
+
 #[utoipa::path(
     get, path = "/api/v1/expenses",
     params(ExpenseListParams),
@@ -24,17 +44,19 @@ use crate::state::AppState;
 )]
 pub async fn list_expenses(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(params): Query<ExpenseListParams>,
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (expenses, _) = ExpenseService::list(
-            &state.db, 1, u64::MAX,
+            &state.db, 1, i64::MAX as u64,
             params.status.as_deref(),
             params.category_id.as_deref(),
             params.contact_id.as_deref(),
             params.date_from.as_deref(),
             params.date_to.as_deref(),
             params.search.as_deref(),
+            claims.own_records_only(),
         ).await?;
         let data: Vec<ExpenseResponse> = expenses.into_iter().map(ExpenseResponse::from).collect();
         let csv_bytes = ExportService::to_csv(&data)?;
@@ -55,6 +77,7 @@ pub async fn list_expenses(
         params.date_from.as_deref(),
         params.date_to.as_deref(),
         params.search.as_deref(),
+        claims.own_records_only(),
     ).await?;
 
     let data = expenses.into_iter().map(ExpenseResponse::from).collect();
@@ -73,8 +96,10 @@ pub async fn list_expenses(
 )]
 pub async fn get_expense(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<ExpenseDetailResponse>, AppError> {
+    check_own_expense(&state, &claims, &id, false).await?;
     let detail = ExpenseService::get_by_id(&state.db, &id).await?;
     Ok(Json(ExpenseDetailResponse {
         expense: ExpenseResponse::from(detail.expense),
@@ -98,9 +123,12 @@ pub async fn create_expense(
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
 
+    // Employees have no access to contacts, so they cannot name one.
+    let contact_id = body.contact_id.filter(|_| claims.own_records_only().is_none());
+
     let exp = ExpenseService::create(
         &state.db,
-        body.contact_id,
+        contact_id,
         body.category_id,
         &body.description,
         body.amount,
@@ -137,9 +165,15 @@ pub async fn update_expense(
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
 
+    check_own_expense(&state, &claims, &id, true).await?;
+    let contact_id = match claims.own_records_only() {
+        Some(_) => ExpenseService::get_expense_model(&state.db, &id).await?.contact_id,
+        None => body.contact_id,
+    };
+
     let exp = ExpenseService::update(
         &state.db, &id,
-        body.contact_id,
+        contact_id,
         body.category_id,
         &body.description,
         body.amount,
@@ -170,6 +204,7 @@ pub async fn delete_expense(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
+    check_own_expense(&state, &claims, &id, true).await?;
     ExpenseService::delete(&state.db, &id).await?;
 
     AuditService::log(
@@ -258,6 +293,7 @@ pub async fn upload_receipt(
     Path(id): Path<String>,
     mut multipart: Multipart,
 ) -> Result<Json<ExpenseResponse>, AppError> {
+    check_own_expense(&state, &claims, &id, true).await?;
     let field = multipart
         .next_field()
         .await
@@ -300,6 +336,46 @@ pub async fn upload_receipt(
     ).await?;
 
     Ok(Json(resp))
+}
+
+/// The receipt file of an expense. Always sent as a download, so an uploaded
+/// HTML file cannot run as a page of this application.
+#[utoipa::path(
+    get, path = "/api/v1/expenses/{id}/receipt",
+    responses((status = 200, description = "Receipt file"), (status = 404)),
+    security(("bearer" = []))
+)]
+pub async fn get_receipt(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    check_own_expense(&state, &claims, &id, false).await?;
+    let missing = || AppError::NotFound("Receipt not found".to_string());
+
+    let url = ExpenseService::get_expense_model(&state.db, &id).await?.receipt_url;
+    let url = url.ok_or_else(missing)?;
+    let name = StdPath::new(&url).file_name().and_then(|n| n.to_str()).ok_or_else(missing)?;
+    let data = tokio::fs::read(StdPath::new("uploads").join("receipts").join(name))
+        .await
+        .map_err(|_| missing())?;
+
+    let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
+    let content_type = match ext.as_str() {
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => "application/octet-stream",
+    };
+    Ok((
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CONTENT_DISPOSITION, "attachment"),
+        ],
+        data,
+    ))
 }
 
 fn parse_date(s: &str) -> Result<chrono::NaiveDate, AppError> {

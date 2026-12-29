@@ -139,6 +139,7 @@ export function ContactsPage() {
       label: t('contacts.add_contact', 'Add Contact'),
       onClick: () => openCreate('company'),
       primary: true,
+      writes: true,
     },
   ];
 

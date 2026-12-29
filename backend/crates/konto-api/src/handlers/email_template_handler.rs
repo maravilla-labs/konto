@@ -86,13 +86,8 @@ pub async fn update_email_template(
 )]
 pub async fn preview_email_template(
     State(state): State<AppState>,
-    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<EmailTemplatePreviewResponse>, AppError> {
-    if claims.role != UserRole::Admin {
-        return Err(AppError::Forbidden("Admin access required".into()));
-    }
-
     let (rendered_subject, rendered_body_html) =
         EmailTemplateService::preview(&state.db, &id).await?;
 

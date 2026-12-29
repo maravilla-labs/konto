@@ -29,6 +29,8 @@ import {
 } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
+import { useAccess } from '@/hooks/useAccess';
+import { canOpen } from '@/lib/access';
 import { useNavigation } from '@/hooks/useNavigation';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { isTauri } from '@/lib/platform';
@@ -40,6 +42,7 @@ const isDesktop = isTauri();
 export function AppSidebar() {
   const { user, logout } = useAuth();
   const { sidebarGroups, getChildItems } = useNavigation();
+  const { role } = useAccess();
   const { data: settings } = useSettings();
   const isMac = useIsMac();
   const { t } = useI18n();
@@ -108,20 +111,24 @@ export function AppSidebar() {
       <Separator className="bg-sidebar-border" />
       <SidebarFooter className="p-3">
         <div className="flex items-center gap-2 mb-2">
-          <NavLink
-            to="/settings"
-            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
-          >
-            <Settings className="h-4 w-4" />
-            <span>{t('ui.settings', 'Settings')}</span>
-          </NavLink>
-          <NavLink
-            to="/import"
-            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
-          >
-            <Upload className="h-4 w-4" />
-            <span>{t('ui.import', 'Import')}</span>
-          </NavLink>
+          {canOpen(role, '/settings') && (
+            <NavLink
+              to="/settings"
+              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
+            >
+              <Settings className="h-4 w-4" />
+              <span>{t('ui.settings', 'Settings')}</span>
+            </NavLink>
+          )}
+          {canOpen(role, '/import') && (
+            <NavLink
+              to="/import"
+              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors"
+            >
+              <Upload className="h-4 w-4" />
+              <span>{t('ui.import', 'Import')}</span>
+            </NavLink>
+          )}
         </div>
         <Separator className="bg-sidebar-border mb-2" />
         <div className="flex items-center justify-between">

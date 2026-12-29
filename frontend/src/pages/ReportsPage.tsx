@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useAccess } from '@/hooks/useAccess';
+import { canOpen } from '@/lib/access';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Scale,
@@ -76,6 +78,8 @@ const reports = [
 ];
 
 export function ReportsPage() {
+  const { role } = useAccess();
+
   return (
     <div className="space-y-6">
       <div>
@@ -85,7 +89,7 @@ export function ReportsPage() {
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {reports.map((report) => (
+        {reports.filter((report) => canOpen(role, report.to)).map((report) => (
           <Link key={report.to} to={report.to} className="group">
             <Card className="transition-colors group-hover:border-primary/50">
               <CardHeader className="flex flex-row items-center gap-3 pb-2">

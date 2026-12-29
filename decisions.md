@@ -405,3 +405,11 @@
 - **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
 - **Status**: Active
+
+### TD-071: Roles Are Enforced by a Route Table, Denied by Default
+- **Decision**: `konto-server/src/access.rs` lists every route under an `Area`; `konto-core/src/auth/rbac.rs` says which role may read or write an area. Employees reach only the routes in `EMPLOYEE_ROUTES`, and their handlers check that the record is their own (`Claims::require_own`, which answers "not found"). A route missing from the table is refused to everybody but admins and fails a test.
+- **Role lookup**: each request reads the user's role and active flag from the database, so a changed role or a deactivated account applies at once instead of when the token expires.
+- **Payslips**: everybody can open their own approved payslips through `employees.user_id` (TD-056). Accountants see payroll runs, not payslips, personnel files or salary certificates.
+- **Timesheets**: only an admin can approve their own.
+- **Uploads**: `/uploads` serves the logo and avatars only. Receipts need a login (`GET /expenses/{id}/receipt`).
+- **Status**: Active (tests in `konto-server/tests/roles`)

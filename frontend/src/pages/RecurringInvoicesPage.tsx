@@ -124,8 +124,8 @@ export function RecurringInvoicesPage() {
       <StickyToolbar
         actions={[
           { icon: <Download className="h-4 w-4" />, label: t('invoices.export_csv', 'Export CSV'), onClick: () => downloadCsv('/recurring-invoices') },
-          { icon: <Play className="h-4 w-4" />, label: t('recurring.run_now', 'Run Now'), onClick: handleTrigger, disabled: triggerMut.isPending, loading: triggerMut.isPending },
-          { icon: <Plus className="h-4 w-4" />, label: t('common.create', 'Create'), onClick: handleCreate, primary: true },
+          { icon: <Play className="h-4 w-4" />, label: t('recurring.run_now', 'Run Now'), onClick: handleTrigger, writes: true, disabled: triggerMut.isPending, loading: triggerMut.isPending },
+          { icon: <Plus className="h-4 w-4" />, label: t('common.create', 'Create'), onClick: handleCreate, primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{items.length} {t('recurring.title', 'Recurring Invoices')}</Badge>

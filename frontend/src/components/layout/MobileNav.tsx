@@ -7,13 +7,17 @@ import {
   FileText,
   MoreHorizontal,
   FolderKanban,
+  CalendarCheck,
   Clock,
+  Wallet,
   Upload,
   BarChart3,
   Settings,
   X,
 } from 'lucide-react';
+import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
+import { canOpen } from '@/lib/access';
 
 const primaryItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -25,6 +29,8 @@ const primaryItems = [
 const moreItems = [
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/time-entries', label: 'Time Entries', icon: Clock },
+  { to: '/timesheets', label: 'Timesheets', icon: CalendarCheck },
+  { to: '/expenses', label: 'Expenses', icon: Wallet },
   { to: '/import', label: 'Import', icon: Upload },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/settings/fiscal-years', label: 'Fiscal Years', icon: Settings },
@@ -34,6 +40,11 @@ const moreItems = [
 export function MobileNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const { t } = useI18n();
+  const { role } = useAccess();
+  // Up to four entries in the bar, the others behind "More".
+  const allowed = [...primaryItems, ...moreItems].filter((item) => canOpen(role, item.to));
+  const barItems = allowed.slice(0, primaryItems.length);
+  const menuItems = allowed.slice(primaryItems.length);
 
   return (
     <>
@@ -50,7 +61,7 @@ export function MobileNav() {
               </button>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {moreItems.map((item) => (
+              {menuItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -71,7 +82,7 @@ export function MobileNav() {
       )}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-card md:hidden">
         <div className="flex items-center justify-around py-2">
-          {primaryItems.map((item) => (
+          {barItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

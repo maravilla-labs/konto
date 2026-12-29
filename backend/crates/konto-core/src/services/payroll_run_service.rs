@@ -16,6 +16,29 @@ use super::payroll_calculation::calculate_payroll_line;
 pub struct PayrollRunService;
 
 impl PayrollRunService {
+    /// Runs with a payslip for the employee record linked to this user, newest
+    /// first, with the employee id. Runs that are not approved are left out:
+    /// their figures can still change.
+    pub async fn payslips_of_user(
+        db: &DatabaseConnection,
+        user_id: &str,
+    ) -> Result<Vec<(payroll_run::Model, String)>, AppError> {
+        let lines = PayrollRunLineRepo::find_by_user(db, user_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        let mut payslips = Vec::new();
+        for line in lines {
+            let run = Self::get(db, &line.payroll_run_id).await?;
+            if run.status == PayrollRunStatus::Approved.as_str()
+                || run.status == PayrollRunStatus::Paid.as_str()
+            {
+                payslips.push((run, line.employee_id));
+            }
+        }
+        payslips.sort_by_key(|(run, _)| std::cmp::Reverse((run.period_year, run.period_month)));
+        Ok(payslips)
+    }
+
     pub async fn list(
         db: &DatabaseConnection,
     ) -> Result<Vec<payroll_run::Model>, AppError> {

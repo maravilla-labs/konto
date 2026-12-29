@@ -2,9 +2,11 @@ use axum::middleware;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
 use konto_api::handlers::*;
-use konto_api::middleware::auth::{auth_middleware, require_admin, require_admin_or_auditor};
+use konto_api::middleware::auth::auth_middleware;
 use konto_api::state::AppState;
-use tower_http::services::ServeDir;
+
+use crate::access::enforce_access;
+use crate::uploads::public_uploads;
 
 pub fn build_router(state: AppState) -> Router {
     // Public routes (no auth required)
@@ -15,8 +17,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/setup/complete", post(setup_handler::setup_complete))
         .route("/api/v1/setup/branding", get(setup_handler::get_branding));
 
-    // Admin-only routes (require role "admin")
-    let admin_routes = Router::new()
+    // Routes that need a login. Who may call which is declared in `access.rs`;
+    // a route missing there is refused to everybody but admins, and a test fails.
+    let protected = Router::new()
         // Users
         .route("/api/v1/users", get(user_handler::list_users).post(user_handler::create_user))
         .route(
@@ -80,19 +83,14 @@ pub fn build_router(state: AppState) -> Router {
         // Annual Report (generate/finalize)
         .route("/api/v1/fiscal-years/{id}/annual-report/generate", post(annual_report_handler::generate_pdf))
         .route("/api/v1/fiscal-years/{id}/annual-report/finalize", post(annual_report_handler::finalize_report))
-        .layer(middleware::from_fn(require_admin));
-
-    // Auditor routes (require role "admin" or "auditor")
-    let auditor_routes = Router::new()
+        // Audit log
         .route("/api/v1/audit-log", get(audit_handler::list_audit_logs))
-        .layer(middleware::from_fn(require_admin_or_auditor));
-
-    // Authenticated routes (any valid JWT, no role check)
-    let authenticated_routes = Router::new()
         // Auth profile
         .route("/api/v1/auth/me", get(auth_handler::me).put(auth_handler::update_my_profile))
         .route("/api/v1/auth/me/language", put(auth_handler::update_my_language))
         .route("/api/v1/auth/me/avatar", post(auth_handler::upload_my_avatar))
+        .route("/api/v1/auth/me/payslips", get(my_payslip_handler::list_my_payslips))
+        .route("/api/v1/auth/me/payslips/{run_id}/{employee_id}", get(my_payslip_handler::download_my_payslip))
         // Accounts
         .route("/api/v1/accounts", get(account_handler::list_accounts).post(account_handler::create_account))
         .route("/api/v1/accounts/tree", get(account_handler::accounts_tree))
@@ -225,7 +223,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/expenses/{id}/approve", post(expense_handler::approve_expense))
         .route("/api/v1/expenses/{id}/pay", post(expense_handler::pay_expense))
         .route("/api/v1/expenses/{id}/cancel", post(expense_handler::cancel_expense))
-        .route("/api/v1/expenses/{id}/receipt", post(expense_handler::upload_receipt))
+        .route("/api/v1/expenses/{id}/receipt", get(expense_handler::get_receipt).post(expense_handler::upload_receipt))
         .route("/api/v1/expenses/{id}/receipts", get(expense_receipt_handler::list_receipts).post(expense_receipt_handler::upload_receipt))
         .route("/api/v1/expenses/receipts/{id}/download", get(expense_receipt_handler::download_receipt))
         .route("/api/v1/expenses/receipts/{id}", delete(expense_receipt_handler::delete_receipt))
@@ -369,18 +367,14 @@ pub fn build_router(state: AppState) -> Router {
         // Payout Entries (read)
         .route("/api/v1/payroll-runs/{id}/payout-entries", get(payout_handler::list_payout_entries))
         // Project Sub-Statuses (read)
-        .route("/api/v1/project-sub-statuses", get(project_sub_status_handler::list_project_sub_statuses));
-
-    // Combine: auth middleware wraps all protected groups
-    let protected = Router::new()
-        .merge(admin_routes)
-        .merge(auditor_routes)
-        .merge(authenticated_routes)
+        .route("/api/v1/project-sub-statuses", get(project_sub_status_handler::list_project_sub_statuses))
+        // The layer added last runs first: log in, then check the role.
+        .layer(middleware::from_fn(enforce_access))
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
 
     Router::new()
         .merge(public)
         .merge(protected)
-        .nest_service("/uploads", ServeDir::new("uploads"))
+        .merge(public_uploads())
         .with_state(state)
 }

@@ -1,5 +1,6 @@
 use axum::extract::{Path, Query, State};
 use axum::{Extension, Json};
+use konto_common::enums::UserRole;
 use konto_common::error::AppError;
 use konto_common::pagination::{PaginatedResponse, PaginationParams};
 use konto_core::auth::jwt::Claims;
@@ -12,6 +13,11 @@ use crate::dto::timesheet::{
 };
 use crate::state::AppState;
 
+async fn check_own(state: &AppState, claims: &Claims, id: &str) -> Result<(), AppError> {
+    let ts = TimesheetService::get_by_id(&state.db, id).await?;
+    claims.require_own(Some(&ts.user_id), "Timesheet")
+}
+
 #[utoipa::path(
     get, path = "/api/v1/timesheets",
     params(PaginationParams),
@@ -19,10 +25,10 @@ use crate::state::AppState;
 )]
 pub async fn list_timesheets(
     State(state): State<AppState>,
-    Extension(_claims): Extension<Claims>,
+    Extension(claims): Extension<Claims>,
     Query(params): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<TimesheetResponse>>, AppError> {
-    let user_id_filter = params.search.as_deref();
+    let user_id_filter = claims.own_records_only().or(params.search.as_deref());
     let (timesheets, total) = TimesheetService::list(
         &state.db,
         params.page(),
@@ -88,9 +94,11 @@ pub async fn create_timesheet(
 )]
 pub async fn get_timesheet(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<TimesheetResponse>, AppError> {
     let ts = TimesheetService::get_by_id(&state.db, &id).await?;
+    claims.require_own(Some(&ts.user_id), "Timesheet")?;
     Ok(Json(TimesheetResponse::from(ts)))
 }
 
@@ -105,6 +113,7 @@ pub async fn update_timesheet(
     Path(id): Path<String>,
     Json(body): Json<UpdateTimesheetRequest>,
 ) -> Result<Json<TimesheetResponse>, AppError> {
+    check_own(&state, &claims, &id).await?;
     let period_start = body
         .period_start
         .as_deref()
@@ -156,6 +165,7 @@ pub async fn submit_timesheet(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<TimesheetResponse>, AppError> {
+    check_own(&state, &claims, &id).await?;
     let ts = timesheet_workflow::submit(&state.db, &id).await?;
 
     AuditService::log(
@@ -181,6 +191,10 @@ pub async fn approve_timesheet(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<TimesheetResponse>, AppError> {
+    let own = TimesheetService::get_by_id(&state.db, &id).await?.user_id == claims.sub;
+    if own && claims.role != UserRole::Admin {
+        return Err(AppError::Forbidden("Your own timesheet must be approved by someone else".to_string()));
+    }
     let ts = timesheet_workflow::approve(&state.db, &id, &claims.sub).await?;
 
     AuditService::log(
@@ -231,6 +245,7 @@ pub async fn delete_timesheet(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
+    check_own(&state, &claims, &id).await?;
     TimesheetService::delete(&state.db, &id).await?;
 
     AuditService::log(

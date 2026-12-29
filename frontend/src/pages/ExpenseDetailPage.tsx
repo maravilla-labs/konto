@@ -18,7 +18,8 @@ import {
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
-import { resolveUploadUrl } from '@/lib/platform';
+import { ReceiptFile } from '@/components/expenses/ReceiptFile';
+import { useAccess } from '@/hooks/useAccess';
 import {
   Pencil, CheckCircle, CreditCard, XCircle, Trash2, Upload,
 } from 'lucide-react';
@@ -34,6 +35,7 @@ export function ExpenseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = useExpense(id);
+  const { isEmployee, canKeepBooks, canWrite } = useAccess();
   const approveExpense = useApproveExpense();
   const payExpense = usePayExpense();
   const cancelExpense = useCancelExpense();
@@ -60,6 +62,8 @@ export function ExpenseDetailPage() {
   if (!data) {
     return <p className="text-center text-muted-foreground">Expense not found.</p>;
   }
+
+  const canChangeReceipt = isEmployee ? data.status === 'pending' : canWrite;
 
   function handleApprove() {
     approveExpense.mutate(id!, {
@@ -118,31 +122,35 @@ export function ExpenseDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {data.status === 'pending' && (
+          {canWrite && data.status === 'pending' && (
             <>
               <Button asChild variant="outline" size="sm">
                 <Link to={`/expenses/${id}/edit`}>
                   <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
                 </Link>
               </Button>
-              <Button size="sm" onClick={handleApprove} disabled={approveExpense.isPending}>
-                <CheckCircle className="mr-1 h-3.5 w-3.5" /> Approve
-              </Button>
+              {canKeepBooks && (
+                <Button size="sm" onClick={handleApprove} disabled={approveExpense.isPending}>
+                  <CheckCircle className="mr-1 h-3.5 w-3.5" /> Approve
+                </Button>
+              )}
               <Button
                 variant="destructive" size="sm"
                 onClick={handleDelete} disabled={deleteExpense.isPending}
               >
                 <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
               </Button>
-              <Button
-                variant="outline" size="sm"
-                onClick={handleCancel} disabled={cancelExpense.isPending}
-              >
-                <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
-              </Button>
+              {canKeepBooks && (
+                <Button
+                  variant="outline" size="sm"
+                  onClick={handleCancel} disabled={cancelExpense.isPending}
+                >
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                </Button>
+              )}
             </>
           )}
-          {data.status === 'approved' && (
+          {canKeepBooks && data.status === 'approved' && (
             <>
               <Button size="sm" onClick={() => setPayOpen(true)}>
                 <CreditCard className="mr-1 h-3.5 w-3.5" /> Mark Paid
@@ -199,33 +207,20 @@ export function ExpenseDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-base">Receipt</CardTitle>
-          <Button
-            variant="outline" size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadReceipt.isPending}
-          >
-            <Upload className="mr-1 h-3.5 w-3.5" />
-            {data.receipt_url ? 'Replace Receipt' : 'Upload Receipt'}
-          </Button>
+          {canChangeReceipt && (
+            <Button
+              variant="outline" size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadReceipt.isPending}
+            >
+              <Upload className="mr-1 h-3.5 w-3.5" />
+              {data.receipt_url ? 'Replace Receipt' : 'Upload Receipt'}
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {data.receipt_url ? (
-            data.receipt_url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-              <img
-                src={resolveUploadUrl(data.receipt_url) ?? ''}
-                alt="Receipt"
-                className="max-h-96 rounded border"
-              />
-            ) : (
-              <a
-                href={resolveUploadUrl(data.receipt_url) ?? ''}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-primary hover:underline"
-              >
-                Download Receipt
-              </a>
-            )
+            <ReceiptFile expenseId={data.id} url={data.receipt_url} />
           ) : (
             <p className="text-sm text-muted-foreground">
               No receipt uploaded yet. Click "Upload Receipt" to attach one.

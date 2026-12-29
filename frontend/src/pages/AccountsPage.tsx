@@ -240,6 +240,7 @@ export function AccountsPage() {
       label: t('accounts.add_account', 'Add Account'),
       onClick: () => setCreateOpen(true),
       primary: true,
+      writes: true,
     },
   ];
 

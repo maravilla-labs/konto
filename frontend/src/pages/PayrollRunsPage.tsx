@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import { usePayrollRuns, useCreatePayrollRun, useDeletePayrollRun } from '@/hooks/useApi';
 import { toast } from 'sonner';
+import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { Plus, Trash2 } from 'lucide-react';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
@@ -37,6 +38,7 @@ function fmt(n: number) {
 
 export function PayrollRunsPage() {
   const { t } = useI18n();
+  const isAdmin = useAccess().role === 'admin';
   const navigate = useNavigate();
   const { data: runs, isLoading } = usePayrollRuns();
   const createRun = useCreatePayrollRun();
@@ -80,9 +82,9 @@ export function PayrollRunsPage() {
   return (
     <div className="space-y-4">
       <StickyToolbar
-        actions={[
+        actions={(isAdmin ? [
           { icon: <Plus className="h-4 w-4" />, label: t('payroll.new_run'), onClick: () => setDialogOpen(true), primary: true },
-        ] satisfies ToolbarAction[]}
+        ] : []) satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{(runs ?? []).length} {t('payroll.runs')}</Badge>
       </StickyToolbar>
@@ -159,7 +161,7 @@ export function PayrollRunsPage() {
                     <TableCell className="text-right">{fmt(run.total_net)}</TableCell>
                     <TableCell className="text-right">{fmt(run.total_employer_cost)}</TableCell>
                     <TableCell>
-                      {(run.status === 'draft' || run.status === 'calculated') && (
+                      {isAdmin && (run.status === 'draft' || run.status === 'calculated') && (
                         <Button
                           variant="ghost"
                           size="icon"

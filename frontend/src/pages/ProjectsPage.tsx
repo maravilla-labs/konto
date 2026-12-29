@@ -114,6 +114,7 @@ export function ProjectsPage() {
       label: t('projects.new_project', 'New Project'),
       onClick: () => setOpen(true),
       primary: true,
+      writes: true,
     },
   ];
 

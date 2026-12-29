@@ -56,12 +56,14 @@ import { useNavigate } from 'react-router-dom';
 import { TimeEntryForm } from '@/components/time-entries/TimeEntryForm';
 import type { TimeEntry } from '@/types/projects';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
+import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
 
 export function TimeEntriesPage() {
   const { language, t } = useI18n();
+  const { isEmployee, canKeepBooks, canWrite } = useAccess();
   const { data: settings } = useSettings();
   const [page, setPage] = useState(1);
   const [billedFilter, setBilledFilter] = useState<string>('all');
@@ -218,6 +220,12 @@ export function TimeEntriesPage() {
     closed: ['done'],
   };
 
+  /** Employees cannot change what has been invoiced; the API refuses it too. */
+  function canEdit(entry: TimeEntry) {
+    if (isEmployee) return !entry.billed && !['invoiced', 'closed'].includes(entry.status);
+    return canWrite;
+  }
+
   function handleTransition(entryId: string, newStatus: string) {
     transitionEntry.mutate(
       { id: entryId, status: newStatus },
@@ -276,6 +284,7 @@ export function TimeEntriesPage() {
       label: t('time_entries.new_entry', 'New Entry'),
       onClick: () => setCreateOpen(true),
       primary: true,
+      writes: true,
     },
   ];
 
@@ -436,12 +445,12 @@ export function TimeEntriesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-10">
+                  {canKeepBooks && <TableHead className="w-10">
                     <Checkbox
                       checked={selected.size > 0 && selected.size === entries.filter(e => !e.billed).length}
                       onCheckedChange={toggleAll}
                     />
-                  </TableHead>
+                  </TableHead>}
                   <TableHead>{t('common.date', 'Date')}</TableHead>
                   <TableHead>{t('common.project', 'Project')}</TableHead>
                   <TableHead className="hidden lg:table-cell">{t('time_entries.task', 'Task')}</TableHead>
@@ -455,13 +464,13 @@ export function TimeEntriesPage() {
               <TableBody>
                 {entries.map((entry) => (
                   <TableRow key={entry.id} className={selected.has(entry.id) ? 'bg-muted/50' : ''}>
-                    <TableCell>
+                    {canKeepBooks && <TableCell>
                       <Checkbox
                         checked={selected.has(entry.id)}
                         onCheckedChange={() => toggleSelect(entry.id)}
                         disabled={entry.billed}
                       />
-                    </TableCell>
+                    </TableCell>}
                     <TableCell className="font-mono text-sm">{formatDate(entry.date, dateFormat)}</TableCell>
                     <TableCell>{projectMap.get(entry.project_id ?? '') ?? '—'}</TableCell>
                     <TableCell className="hidden lg:table-cell text-sm">
@@ -483,7 +492,7 @@ export function TimeEntriesPage() {
                           closed: 'bg-slate-100 text-slate-700',
                         };
                         const cls = statusColors[entry.status] ?? '';
-                        const nextStatuses = NEXT_STATUSES[entry.status] ?? [];
+                        const nextStatuses = canEdit(entry) ? NEXT_STATUSES[entry.status] ?? [] : [];
                         if (nextStatuses.length > 0) {
                           return (
                             <Select value={entry.status} onValueChange={(v) => { if (v !== entry.status) handleTransition(entry.id, v); }}>
@@ -517,7 +526,7 @@ export function TimeEntriesPage() {
                       }
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
+                      {canEdit(entry) && <div className="flex gap-1">
                         <Button variant="ghost" size="icon" onClick={() => openEdit(entry)} title={t('common.update', 'Update')}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -542,7 +551,7 @@ export function TimeEntriesPage() {
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
-                      </div>
+                      </div>}
                     </TableCell>
                   </TableRow>
                 ))}

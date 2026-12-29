@@ -85,6 +85,7 @@ export function DocumentsPage() {
       label: t('documents.new_document', 'New Document'),
       onClick: () => navigate('/documents/new?type=quote'),
       primary: true,
+      writes: true,
     },
   ];
 

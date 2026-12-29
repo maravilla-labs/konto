@@ -107,7 +107,7 @@ export function BankAccountsPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('bank_accounts.add', 'Add Bank Account'), onClick: openCreate, primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('bank_accounts.add', 'Add Bank Account'), onClick: openCreate, primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{accounts.length} {t('bank_accounts.title', 'Bank Accounts')}</Badge>

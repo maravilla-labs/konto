@@ -33,10 +33,11 @@ impl ExpenseService {
         date_from: Option<&str>,
         date_to: Option<&str>,
         search: Option<&str>,
+        created_by: Option<&str>,
     ) -> Result<(Vec<expense::Model>, u64), AppError> {
         ExpenseRepo::find_paginated(
             db, page, per_page, status, category_id, contact_id,
-            date_from, date_to, search,
+            date_from, date_to, search, created_by,
         )
         .await
         .map_err(|e| AppError::Database(e.to_string()))
@@ -292,7 +293,7 @@ impl ExpenseService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
-    pub(crate) async fn get_expense_model(
+    pub async fn get_expense_model(
         db: &DatabaseConnection,
         id: &str,
     ) -> Result<expense::Model, AppError> {

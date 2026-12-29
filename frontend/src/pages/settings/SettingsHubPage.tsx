@@ -9,6 +9,8 @@ import {
   ChevronRight,
   type LucideIcon,
 } from 'lucide-react';
+import { useAccess } from '@/hooks/useAccess';
+import { canOpen } from '@/lib/access';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface SettingsLink {
@@ -87,6 +89,11 @@ const sections: SettingsSection[] = [
 ];
 
 export function SettingsHubPage() {
+  const { role } = useAccess();
+  const visibleSections = sections
+    .map((section) => ({ ...section, links: section.links.filter((l) => canOpen(role, l.path)) }))
+    .filter((section) => section.links.length > 0);
+
   return (
     <div className="space-y-6">
       <div>
@@ -96,7 +103,7 @@ export function SettingsHubPage() {
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sections.map((section) => (
+        {visibleSections.map((section) => (
           <Card key={section.title}>
             <CardHeader className="flex flex-row items-center gap-3 pb-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">

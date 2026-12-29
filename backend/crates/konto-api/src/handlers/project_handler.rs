@@ -19,6 +19,7 @@ use crate::state::AppState;
 )]
 pub async fn list_projects(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(params): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<ProjectResponse>>, AppError> {
     let (projects, total) = ProjectService::list(
@@ -29,7 +30,12 @@ pub async fn list_projects(
     )
     .await?;
 
-    let data = projects.into_iter().map(ProjectResponse::from).collect();
+    let staff = claims.own_records_only().is_none();
+    let data = projects
+        .into_iter()
+        .map(ProjectResponse::from)
+        .map(|p| if staff { p } else { p.lookup_only() })
+        .collect();
     Ok(Json(PaginatedResponse::new(
         data,
         total,

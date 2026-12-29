@@ -85,6 +85,7 @@ export function ExpensesPage() {
       label: t('expenses.new_expense', 'New Expense'),
       onClick: () => navigate('/expenses/new'),
       primary: true,
+      writes: true,
     },
   ];
 

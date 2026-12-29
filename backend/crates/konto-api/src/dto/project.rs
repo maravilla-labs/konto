@@ -152,3 +152,37 @@ impl From<konto_db::entities::project::Model> for ProjectResponse {
         }
     }
 }
+
+impl ProjectResponse {
+    /// What an employee needs to pick a project: no customer, budget or rates.
+    /// Every field is listed, so a new one has to be decided on here.
+    pub fn lookup_only(self) -> Self {
+        Self {
+            id: self.id,
+            number: self.number,
+            name: self.name,
+            contact_id: None,
+            language: None,
+            start_date: self.start_date,
+            end_date: self.end_date,
+            status: self.status,
+            description: None,
+            project_type: None,
+            budget_hours: None,
+            budget_amount: None,
+            hourly_rate: None,
+            soft_budget_hours: None,
+            hard_budget_hours: None,
+            soft_budget_amount: None,
+            hard_budget_amount: None,
+            contact_person_id: None,
+            invoicing_method: String::new(),
+            currency_id: None,
+            rounding_method: None,
+            rounding_factor_minutes: None,
+            flat_rate_total: None,
+            owner_id: None,
+            sub_status_id: None,
+        }
+    }
+}

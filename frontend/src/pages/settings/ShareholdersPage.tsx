@@ -102,7 +102,7 @@ export function ShareholdersPage() {
     <div className="space-y-4">
       <StickyToolbar
         actions={[
-          { icon: <Plus className="h-4 w-4" />, label: t('shareholders.add', 'Add Shareholder'), onClick: openCreate, primary: true },
+          { icon: <Plus className="h-4 w-4" />, label: t('shareholders.add', 'Add Shareholder'), onClick: openCreate, primary: true, writes: true },
         ] satisfies ToolbarAction[]}
       >
         <Badge variant="secondary">{list.length} {t('shareholders.title', 'Shareholders')}</Badge>

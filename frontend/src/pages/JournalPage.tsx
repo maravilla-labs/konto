@@ -129,6 +129,7 @@ export function JournalPage() {
           icon: <CheckCircle2 className="h-4 w-4" />,
           label: t('journal.bulk_post', 'Post All Drafts'),
           onClick: () => setBulkPostOpen(true),
+          writes: true,
         }]
       : []),
     {
@@ -136,6 +137,7 @@ export function JournalPage() {
       label: t('journal.new_entry', 'New Entry'),
       onClick: () => navigate('/journal/new'),
       primary: true,
+      writes: true,
     },
   ];
 

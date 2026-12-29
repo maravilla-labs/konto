@@ -63,7 +63,9 @@ fn an_assistant_works_as_the_person_who_let_it_in() {
         let (_, made) = app.call(ACCOUNTANT, Method::POST, "/api-keys", Some(body)).await;
         let reader = Assistant { address: address.clone(), token: made["key"].as_str().unwrap().into() };
         assert!(reader.tool("find_contacts", json!({})).await["isError"].is_null());
-        assert_eq!(reader.tool("create_contact", contact.clone()).await["isError"], true);
+        let refused = reader.tool("create_contact", contact.clone()).await;
+        assert_eq!(refused["isError"], true);
+        assert!(refused["content"][0]["text"].as_str().unwrap().contains("only given permission to read"), "{refused}");
 
         let page = accountant.tool("open_in_konto", json!({ "page": "dashboard" })).await;
         assert!(page["content"][1]["text"].as_str().unwrap().contains("http://localhost/dashboard"), "{page}");

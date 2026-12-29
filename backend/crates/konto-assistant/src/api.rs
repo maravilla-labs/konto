@@ -68,6 +68,10 @@ impl Books {
         Err(match status.as_u16() {
             502..=504 => SILENT.into(),
             401 => format!("{} can no longer use Konto. An administrator can change that.", self.user),
+            // The words of konto-server/src/key_access.rs.
+            403 if reason == "This API key may only read" => {
+                "Not allowed: this assistant was only given permission to read. The user can connect it again and allow changes.".into()
+            }
             403 => format!("Not allowed: the role of {} in Konto does not permit this.", self.user),
             code => format!("Konto refused this ({code}): {reason}"),
         })

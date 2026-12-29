@@ -586,3 +586,13 @@
 ### TD-096: Assistants on the web reach a hosted Konto at `/mcp`
 - **Decision:** Every Konto server answers assistants at `POST /api/v1/mcp` with the same tools as the desktop app (crate `konto-assistant`). Each tool calls the API as the person who allowed the assistant, so roles apply unchanged. Whoever hosts Konto can put a public address with a sign-in (OAuth) in front of it; Maravilla Cloud does so at `/mcp`.
 - **Buttons:** Claude has a link that fills in name and address. ChatGPT has none for servers of one's own (checked December 2026), so its button copies the address, opens the plugins page and shows the steps. A true one-click button needs an entry in ChatGPT's directory.
+
+### TD-097: Assistants can use everything Konto can do
+- **Decision**: The common tasks are tools of their own. All other actions are in a catalogue: `find_actions` searches it and gives the exact arguments, and `read_action`, `add_action`, `change_action` and `final_action` run what it names. A list of two hundred tools would be too long for the assistants, and they would choose badly.
+- **Honest marks**: Each action has a kind, and only the tool for that kind runs it, so what a tool says about itself is true for everything it runs. Actions that send emails or fetch something from elsewhere are always tools of their own.
+- **Cannot drift apart**: `catalogue/schemas.json` is written from the API's own description. A test fails when the two differ (`UPDATE_ASSISTANT_SCHEMAS=1` writes it anew), when a route can neither be used by an assistant nor is listed with a reason in `catalogue/closed.json`, and when an action checks or takes over a field that its record does not have.
+- **Final steps**: Issuing, approving, paying and deleting name the recipient, total or name, which must match the books, wherever a record has one. The tools tell the assistant to ask the user first.
+- **Changes**: Many addresses of the API replace the whole record. For these the current record is read first and only the given fields change, so nothing is lost by not mentioning it.
+- **Closed**: Users, passwords, invitations and API keys, the settings of the mail server, the first setup, and imports over existing books. The desktop app works with the user's own sign-in and not with a key, so the catalogue itself leaves these out. Roles and read-only keys are enforced by the API as before.
+- **Bank lines**: The API books the full invoice when a bank line is matched. The tool therefore refuses when amount or currency differ.
+- **Status**: Active

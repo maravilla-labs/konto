@@ -1,18 +1,31 @@
-//! What an assistant can do. The list is in `tools.json`; this adds what is the
-//! same for all tools and checks the arguments of a call.
+//! What an assistant can do. The list is in `tools/` and in the catalogue; this
+//! adds what is the same for all tools. `calls` there names the addresses of the
+//! API a tool uses.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::sync::LazyLock;
+
+use crate::catalogue;
 
 pub const VIEW: &str = "ui://konto/invoice-preview";
 const VIEW_TYPE: &str = "text/html;profile=mcp-app";
 
-static TOOLS: LazyLock<Vec<Value>> = LazyLock::new(|| {
-    let list: Vec<Value> = serde_json::from_str(include_str!("tools.json")).unwrap_or_default();
-    list.iter().map(describe).collect()
+/// Those that are written out by hand.
+static OWN: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    let files = [include_str!("tools/reading.json"), include_str!("tools/writing.json"), include_str!("tools/files.json")];
+    files.iter().flat_map(|text| serde_json::from_str::<Vec<Value>>(text).unwrap_or_default()).collect()
 });
 
-#[cfg(test)]
+static TOOLS: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    let more: Vec<Value> = serde_json::from_str(include_str!("tools/catalogue.json")).unwrap_or_default();
+    let actions = catalogue::all().iter().filter(|action| action.is_tool()).map(catalogue::Action::as_tool);
+    OWN.iter().cloned().chain(actions).chain(more).map(|tool| describe(&tool)).collect()
+});
+
+pub fn own() -> impl Iterator<Item = &'static Value> {
+    OWN.iter()
+}
+
 pub fn all() -> &'static [Value] {
     &TOOLS
 }
@@ -26,6 +39,7 @@ static REMOTE: LazyLock<Vec<Value>> = LazyLock::new(|| {
         {
             tool["inputSchema"]["required"] = match tool["name"].as_str() {
                 Some("attach_file") => json!(["target", "target_id", "content_base64", "file_name"]),
+                Some("upload_picture") => json!(["target", "content_base64", "file_name"]),
                 _ => json!(["bank_account_id", "content_base64", "file_name"]),
             };
             properties_text(tool);
@@ -45,13 +59,25 @@ pub fn offered(local: bool) -> &'static [Value] {
     if local { &TOOLS } else { &REMOTE }
 }
 
+/// Whether a file can come with a call of this tool.
+pub fn takes_file(name: &str) -> bool {
+    find(name).is_some_and(|tool| tool["inputSchema"]["properties"].get("content_base64").is_some())
+}
+
 pub fn find(name: &str) -> Option<&'static Value> {
     TOOLS.iter().find(|tool| tool["name"] == name)
 }
 
 fn describe(tool: &Value) -> Value {
     let kind = tool["kind"].as_str().unwrap_or_default();
-    let properties = if tool["properties"] == "invoice" { invoice() } else { tool["properties"].clone() };
+    let properties = match tool["properties"].as_str() {
+        Some("invoice") => invoice(),
+        Some("run") => json!({
+            "action": { "type": "string", "description": "Exact name, from find_actions" },
+            "arguments": { "type": "object", "description": "As find_actions describes them for this action" },
+        }),
+        _ => tool["properties"].clone(),
+    };
     let mut described = json!({
         "name": tool["name"],
         "title": tool["title"],
@@ -65,10 +91,10 @@ fn describe(tool: &Value) -> Value {
         "annotations": {
             "title": tool["title"],
             "readOnlyHint": kind == "read",
-            "destructiveHint": matches!(kind, "replace" | "commit" | "send"),
+            "destructiveHint": matches!(kind, "replace" | "commit" | "change" | "final" | "send"),
             "idempotentHint": matches!(kind, "read" | "replace" | "show"),
-            // Only an email reaches others.
-            "openWorldHint": kind == "send",
+            // Emails reach others, and rates come from the central bank.
+            "openWorldHint": matches!(kind, "send" | "fetch"),
         },
     });
     if tool["view"] == true {
@@ -127,49 +153,6 @@ pub fn file_template() -> Value {
             "description": "The original of what read_file shows" })
 }
 
-/// A misspelt or missing argument is refused: ignoring it would, for example,
-/// leave the VAT off an invoice.
-pub fn check(tool: &Value, arguments: &Value) -> Result<(), String> {
-    check_object(&tool["inputSchema"], arguments, "")
-}
-
-fn check_object(schema: &Value, value: &Value, at: &str) -> Result<(), String> {
-    let empty = Map::new();
-    let known = schema["properties"].as_object().unwrap_or(&empty);
-    let given = value.as_object().ok_or(format!("{at}an object is expected"))?;
-    if let Some(name) = given.keys().find(|name| !known.contains_key(*name)) {
-        return Err(format!("{at}unknown argument \"{name}\""));
-    }
-    for name in schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-        if given.get(name).is_none_or(Value::is_null) {
-            return Err(format!("{at}\"{name}\" is missing"));
-        }
-    }
-    for (name, value) in given.iter().filter(|(_, value)| !value.is_null()) {
-        let schema = &known[name];
-        let fits = match schema["type"].as_str() {
-            // Amounts often come as numbers; both are understood.
-            Some("string") => value.is_string() || (value.is_number() && schema.get("enum").is_none()),
-            Some("integer") => value.is_u64(),
-            Some("array") => value.is_array(),
-            _ => true,
-        };
-        let allowed = schema["enum"].as_array().is_none_or(|list| list.contains(value));
-        // Ids become part of an address.
-        let id = name == "id" || name.ends_with("_id");
-        let safe = !id || value.as_str().is_some_and(|v| {
-            !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-        });
-        if !fits || !allowed || !safe {
-            return Err(format!("{at}\"{name}\" has no valid value"));
-        }
-        for (i, item) in value.as_array().into_iter().flatten().enumerate() {
-            check_object(&schema["items"], item, &format!("{name}[{i}]: "))?;
-        }
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,29 +186,15 @@ mod tests {
 
     #[test]
     fn describes_what_tools_do() {
-        assert_eq!(all().len(), 26);
+        assert_eq!((OWN.len(), all().len()), (27, 69));
         let hint = |name: &str, hint: &str| find(name).unwrap()["annotations"][hint].as_bool().unwrap();
-        for name in ["issue_invoice", "email_invoice", "record_invoice_payment", "post_journal_entry"] {
+        for name in ["issue_invoice", "email_invoice", "record_invoice_payment", "post_journal_entry", "change_action", "final_action"] {
             assert!(hint(name, "destructiveHint") && !hint(name, "readOnlyHint"), "{name}");
         }
-        for name in ["create_invoice_draft", "create_contact", "create_expense_draft", "attach_file"] {
+        for name in ["create_invoice_draft", "create_contact", "create_expense_draft", "attach_file", "add_action", "log_time"] {
             assert!(!hint(name, "destructiveHint") && !hint(name, "readOnlyHint"), "{name}");
         }
-        assert!(hint("report", "readOnlyHint") && hint("email_invoice", "openWorldHint"));
-    }
-
-    #[test]
-    fn refuses_arguments_that_do_not_fit() {
-        let invoice = |line: Value| json!({ "contact_id": "c1", "issue_date": "2027-01-01",
-            "due_date": "2027-01-31", "lines": [line] });
-        let tool = find("create_invoice_draft").unwrap();
-        let line = json!({ "description": "Work", "quantity": 1, "unit_price": "10.50" });
-        assert!(check(tool, &invoice(line)).is_ok());
-        let misspelt = json!({ "description": "Work", "quantity": "1", "unit_price": "1", "vat_rate": "8.1" });
-        assert!(check(tool, &invoice(misspelt)).unwrap_err().contains("vat_rate"));
-        assert!(check(tool, &json!({ "contact_id": "c1" })).unwrap_err().contains("missing"));
-        let budget = find("project_budget").unwrap();
-        assert!(check(budget, &json!({ "project_id": "../users" })).is_err());
-        assert!(check(find("report").unwrap(), &json!({ "report": "salaries" })).is_err());
+        assert!(hint("report", "readOnlyHint") && hint("read_action", "readOnlyHint"));
+        assert!(hint("email_invoice", "openWorldHint") && hint("send_due_reminders", "openWorldHint"));
     }
 }

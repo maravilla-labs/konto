@@ -6,10 +6,13 @@ use reqwest::Method;
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 
+use super::answer::paged;
 use super::api::{Books, Done, picture};
+use super::catalogue::{self, Action};
 use super::file::File;
 use super::tools;
 use super::values::{self, number};
+use super::{act, arguments};
 
 /// Like `read_file`, but returns just the unchanged file. Not offered as a tool.
 pub const ORIGINAL: &str = "original";
@@ -23,14 +26,51 @@ pub fn failed(message: &str) -> Value {
 
 /// Whether a call of `tool` may change something, even if it ends in an error.
 pub fn changes(tool: &str) -> bool {
-    tool != ORIGINAL && tools::find(tool).is_none_or(|tool| !matches!(tool["kind"].as_str(), Some("read" | "show")))
+    let only_reads = |tool: &Value| tool["annotations"]["readOnlyHint"] == true;
+    !matches!(tool, ORIGINAL | "open_in_konto") && !tools::find(tool).is_some_and(only_reads)
+}
+
+/// The tools that run actions of the catalogue, by what these may do.
+fn runs_actions(tool: &str) -> bool {
+    matches!(tool, "read_action" | "add_action" | "change_action" | "final_action")
+}
+
+/// The action asked for, if this tool may run it: what a tool says about itself
+/// must be true for everything it runs.
+fn chosen(tool: &str, arguments: &Value) -> Result<&'static Action, String> {
+    let name = arguments["action"].as_str().unwrap_or_default();
+    let instead = |tool: &str| format!("Nothing was done: use the tool {tool} for \"{name}\".");
+    match catalogue::action(name) {
+        Some(action) if action.runner() == tool => Ok(action),
+        Some(action) => Err(instead(action.runner())),
+        None if tools::find(name).is_some() => Err(instead(name)),
+        None => Err(format!("Nothing was done: there is no action \"{name}\". Look for it with find_actions.")),
+    }
 }
 
 /// Checks the arguments and turns amounts and dates into plain values.
 pub fn prepare(tool: &str, arguments: &mut Value) -> Result<(), String> {
+    if tool == ORIGINAL && let Some(action) = arguments["target"].as_str().and_then(catalogue::file) {
+        return act::fill(&action.path, &catalogue::ids(Some(action), &text(&arguments["file_id"]))).map(drop);
+    }
     let name = if tool == ORIGINAL { "read_file" } else { tool };
-    tools::check(tools::find(name).ok_or("Unknown tool")?, arguments)?;
-    values::clean(arguments)
+    let schema = &tools::find(name).ok_or("Unknown tool")?["inputSchema"];
+    if runs_actions(tool) {
+        // Some assistants write an object inside an object as text.
+        if let Some(inner) = arguments["arguments"].as_str().and_then(|text| serde_json::from_str(text).ok()) {
+            arguments["arguments"] = inner;
+        }
+        if arguments["arguments"].is_null() && arguments.is_object() {
+            arguments["arguments"] = json!({});
+        }
+        arguments::check(schema, arguments)?;
+        let action = chosen(tool, arguments)?;
+        arguments::check(&action.input, &arguments["arguments"])
+            .map_err(|e| format!("Nothing was done: {e}. find_actions with action \"{}\" shows its arguments.", action.name))?;
+        return values::clean(&action.input, &mut arguments["arguments"]);
+    }
+    arguments::check(schema, arguments)?;
+    values::clean(schema, arguments)
 }
 
 pub fn text(value: &Value) -> String {
@@ -71,9 +111,17 @@ impl Books {
             ORIGINAL => return self.original(arguments).await.unwrap_or_else(|e| failed(&e)),
             "attach_file" => self.attach(arguments, file).await,
             "import_bank_statement" => self.import_statement(arguments, file).await,
+            "upload_picture" => self.picture(arguments, file).await,
             "list_files" => self.files(arguments).await,
             "read_file" => self.read_file(arguments).await,
-            tool => self.run(tool, arguments).await,
+            tool if runs_actions(tool) => match chosen(tool, arguments) {
+                Ok(action) => self.act(action, &arguments["arguments"]).await,
+                Err(e) => Err(e),
+            },
+            tool => match catalogue::action(tool).filter(|action| action.is_tool()) {
+                Some(action) => self.act(action, arguments).await,
+                None => self.run(tool, arguments).await,
+            },
         };
         done.map_or_else(|e| failed(&e), |done| self.present(&done))
     }
@@ -90,11 +138,14 @@ impl Books {
             "company_overview" => {
                 let year = given["year"].as_u64().map(|y| y.to_string());
                 let year = year.unwrap_or_else(|| chrono::Local::now().format("%Y").to_string());
-                let years = self.get("/fiscal-years", &[]).await?;
-                let overview = self.get("/dashboard/overview", &[("year", year)]).await?;
-                json!({ "company": self.company, "user": self.user, "today": chrono::Local::now().date_naive(),
-                        "fiscal_years": years, "overview": overview })
+                let me = self.get("/auth/me", &[]).await?;
+                // An employee sees only their own time and expenses.
+                let years = self.get("/fiscal-years", &[]).await.unwrap_or_default();
+                let overview = self.get("/dashboard/overview", &[("year", year)]).await.unwrap_or_default();
+                json!({ "company": self.company, "user": self.user, "user_id": me["id"], "role": me["role"],
+                        "today": chrono::Local::now().date_naive(), "fiscal_years": years, "overview": overview })
             }
+            "find_actions" => catalogue::find_actions(given)?,
             "find_contacts" => self.get("/contacts", &page(&["search", "page"])).await?,
             "find_projects" => self.get("/projects", &page(&["search", "page"])).await?,
             "project_budget" => {
@@ -134,16 +185,18 @@ impl Books {
                 self.get(&format!("/reports/{path}"), &query(given, names)).await?
             }
             "find_accounts" => {
-                let accounts = self.get("/accounts", &[]).await?;
                 let wanted = given["search"].as_str().unwrap_or_default().to_lowercase();
-                let list = accounts.as_array().or(accounts["data"].as_array()).cloned().unwrap_or_default();
+                let list = self.rows("/accounts", &[]).await?;
                 list.into_iter().filter(|a| {
                     format!("{} {}", text(&a["number"]), text(&a["name"])).to_lowercase().contains(&wanted)
                 }).collect()
             }
             "account_ledger" => {
                 let path = format!("/reports/ledger/{}", id("account_id"));
-                self.get(&path, &query(given, &["from_date", "to_date"])).await?
+                match self.get(&path, &query(given, &["from_date", "to_date"])).await? {
+                    Value::Array(rows) => paged(rows, given["page"].as_u64().unwrap_or(1)),
+                    other => other,
+                }
             }
             "booking_options" => json!({
                 "vat_rates": self.get("/vat-rates", &[]).await?,
@@ -199,7 +252,11 @@ impl Books {
             }
             _ => return Err("Unknown tool".into()),
         };
-        Ok(Done { data, parts })
+        let mut done = Done { data, parts };
+        if matches!(tool, "find_projects" | "find_expenses") {
+            self.add_names(&mut done.data).await;
+        }
+        Ok(done)
     }
 }
 

@@ -1,0 +1,18 @@
+[
+  {"action": "find_bank_transactions", "tool": true, "kind": "read", "call": "GET /bank-transactions", "about": "Lines of imported bank statements. Positive amounts came in, negative ones went out. Those with status unmatched still need to be matched or booked.", "fields": {"status": {"enum": ["unmatched", "matched", "ignored"]}}},
+  {"action": "match_bank_transaction", "tool": true, "kind": "final", "call": "POST /bank-transactions/{transaction_id}/match", "special": "match",
+   "about": "Says that a bank line pays an invoice (issued) or an expense (approved), books the payment and marks it as paid IN FULL. Refused if the amounts differ: for a part payment use record_invoice_payment and then ignore_bank_transaction. Cannot be undone, only reversed in the journal. Ask the user first.",
+   "fields": {"target_type": {"enum": ["invoice", "expense"]}, "target_id": "Id of the invoice or expense"}},
+  {"action": "match_bank_automatically", "kind": "final", "call": "POST /bank-transactions/auto-match/{bank_account_id}", "check": {"read": "/bank-accounts", "args": {"name": "name"}},
+   "about": "Matches incoming payments of one bank account with open invoices by reference, otherwise by the same amount, and books them. The same amount can belong to another customer: afterwards show the user what was matched. Ask the user first."},
+  {"action": "book_bank_transaction", "tool": true, "kind": "final", "call": "POST /bank-transactions/{transaction_id}/journal",
+   "about": "Books a bank line that belongs to no invoice or expense, such as bank fees or interest, and posts it. Money that went out: debit the expense account, credit the bank's ledger account. Money that came in: debit the bank's ledger account, credit the other one. No VAT is booked. Ask the user first.",
+   "fields": {"debit_account_id": "From find_accounts", "credit_account_id": "From find_accounts"}},
+  {"action": "ignore_bank_transaction", "kind": "final", "call": "POST /bank-transactions/{transaction_id}/ignore", "about": "Sets a bank line aside because it is already booked otherwise. Books nothing. Cannot be undone."},
+  {"action": "create_bank_account", "kind": "add", "call": "POST /bank-accounts", "about": "Adds a bank account of the company.", "fields": {"account_id": "Its ledger account, such as 1020; needed to book payments", "qr_iban": "Only if the bank gave a separate QR-IBAN", "is_default": "Printed on invoices unless another one is chosen"}},
+  {"action": "update_bank_account", "kind": "change", "call": "PUT /bank-accounts/{bank_account_id}", "merge": "/bank-accounts", "about": "Changes a bank account of the company. Customers pay to the IBAN printed on invoices: let the user confirm a new one.", "fields": {"account_id": "Its ledger account"}},
+  {"action": "delete_bank_account", "kind": "final", "call": "DELETE /bank-accounts/{bank_account_id}", "check": {"read": "/bank-accounts", "args": {"name": "name"}}, "about": "Deletes a bank account of the company from the settings."},
+  {"action": "list_transfers", "kind": "read", "call": "GET /currency-exchanges", "omit": ["search"], "about": "Transfers between the company's own bank accounts of different currencies, with exchange gains and losses."},
+  {"action": "record_transfer", "kind": "final", "call": "POST /currency-exchanges", "about": "Books a transfer between two of the company's own bank accounts, with the exchange gain or loss. Moves no money. Can only be reversed in the journal. Ask the user first.",
+   "fields": {"from_bank_account_id": "From booking_options", "to_bank_account_id": "From booking_options", "from_amount": "In the currency of the account it left", "to_amount": "What arrived, in the company's currency"}}
+]

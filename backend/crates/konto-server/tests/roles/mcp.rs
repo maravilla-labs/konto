@@ -7,21 +7,46 @@ use serde_json::{json, Value};
 
 use crate::harness::*;
 
-struct Assistant {
-    address: String,
-    token: String,
+pub struct Assistant {
+    pub address: String,
+    pub token: String,
 }
 
 impl Assistant {
-    async fn send(&self, message: Value) -> (StatusCode, Value) {
+    pub async fn send(&self, message: Value) -> (StatusCode, Value) {
         let request = reqwest::Client::builder().no_proxy().build().unwrap().post(&self.address);
         let answer = request.bearer_auth(&self.token).json(&message).send().await.unwrap();
         (answer.status(), answer.json().await.unwrap_or_default())
     }
 
-    async fn tool(&self, name: &str, arguments: Value) -> Value {
+    pub async fn tool(&self, name: &str, arguments: Value) -> Value {
         let params = json!({ "name": name, "arguments": arguments });
         self.send(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params })).await.1["result"].clone()
+    }
+
+    /// The data of an answer that must not be a refusal.
+    pub async fn ok(&self, name: &str, arguments: Value) -> Value {
+        let answer = self.tool(name, arguments.clone()).await;
+        assert!(answer["isError"].is_null(), "{name} {arguments}: {answer}");
+        serde_json::from_str(answer["content"][1]["text"].as_str().unwrap()).unwrap()
+    }
+
+    /// The reason of a refusal.
+    pub async fn refused(&self, name: &str, arguments: Value) -> String {
+        let answer = self.tool(name, arguments.clone()).await;
+        assert_eq!(answer["isError"], true, "{name} {arguments}: {answer}");
+        answer["content"][0]["text"].as_str().unwrap().to_string()
+    }
+}
+
+/// The address for assistants, for one user after another.
+pub async fn assistants(app: &App) -> impl Fn(&str) -> Assistant {
+    let port = serve(app.router.clone(), "127.0.0.1", 0).await;
+    let tokens: Vec<(&str, String)> =
+        [ADMIN, ACCOUNTANT, AUDITOR, EMPLOYEE].into_iter().map(|user| (user, app.token(user))).collect();
+    move |user| {
+        let token = tokens.iter().find(|(name, _)| *name == user).unwrap().1.clone();
+        Assistant { address: format!("http://127.0.0.1:{port}/api/v1/mcp"), token }
     }
 }
 
@@ -41,7 +66,7 @@ fn an_assistant_works_as_the_person_who_let_it_in() {
         let note = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
         assert_eq!(accountant.send(note).await.0, StatusCode::ACCEPTED);
         let list = accountant.send(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).await.1;
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 26);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 69);
         assert!(!list.to_string().contains("on this computer"));
 
         let contact = json!({ "contact_type": "company", "name1": "Example GmbH" });

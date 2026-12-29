@@ -137,6 +137,12 @@ impl App {
         json["id"].as_str().unwrap().to_string()
     }
 
+    /// An open fiscal year for the assistants' tasks.
+    pub async fn create_year(&self) {
+        let year = json!({ "name": "2031", "start_date": "2031-01-01", "end_date": "2031-12-31" });
+        self.create(ADMIN, "/fiscal-years", year).await;
+    }
+
     pub async fn upload(&self, user: &str, path: &str, file: &str) -> (StatusCode, Value) {
         let body = format!(
             "--X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file}\"\r\n\

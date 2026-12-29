@@ -11,6 +11,7 @@ use tokio::sync::{Mutex, Semaphore};
 
 use konto_assistant::protocol::{Backend, error, respond};
 use konto_assistant::run::failed;
+use konto_assistant::tools::takes_file;
 
 use super::channel::{self, Call, Trouble};
 use super::{run, store, upload};
@@ -68,7 +69,7 @@ async fn pass_on(file: &std::path::Path, tool: &str, arguments: Value) -> Value 
         return failed(run::NOT_CONNECTED);
     };
     let mut file = None;
-    if matches!(tool, "attach_file" | "import_bank_statement") {
+    if takes_file(tool) {
         file = match upload::read(&arguments, dir.parent().unwrap_or(dir)) {
             Ok(file) => file,
             Err(e) => return failed(&format!("Nothing was attached or imported. {e}")),

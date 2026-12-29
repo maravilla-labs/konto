@@ -2,7 +2,7 @@
 //! Protocol at one address, one JSON answer per request, nothing kept between
 //! them. The caller's own sign-in is passed on, so their role decides.
 
-use axum::Json;
+use axum::{Extension, Json, Router};
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -13,16 +13,18 @@ use konto_assistant::protocol::{Backend, respond};
 use konto_assistant::run::{failed, prepare};
 use konto_assistant::{Desk, Later};
 use serde_json::{Value, json};
-use std::sync::OnceLock;
 
-/// Tools use the interface of this very server.
-static PORT: OnceLock<u16> = OnceLock::new();
+/// Where this very server listens; tools use its interface.
+#[derive(Clone, Copy)]
+pub struct Port(u16);
 
-pub fn listening(port: u16) {
-    let _ = PORT.set(port);
+/// Tells the assistants' address which port its own server has.
+pub fn listening(app: Router, port: u16) -> Router {
+    app.layer(Extension(Port(port)))
 }
 
 struct Caller {
+    port: Option<u16>,
     token: String,
     user: String,
     /// Address of the screens.
@@ -38,7 +40,7 @@ impl Backend for Caller {
             let file = file::given(&arguments)?;
             let books = Books {
                 http: reqwest::Client::builder().no_proxy().build().map_err(|e| e.to_string())?,
-                base: format!("http://127.0.0.1:{}/api/v1", PORT.get().ok_or("Konto is still starting")?),
+                base: format!("http://127.0.0.1:{}/api/v1", self.port.ok_or("Konto is still starting")?),
                 token: self.token.clone(),
                 user: self.user.clone(),
                 company: String::new(),
@@ -69,13 +71,15 @@ impl Desk for Elsewhere {
 
 pub async fn answer(
     State(state): State<AppState>,
-    axum::Extension(claims): axum::Extension<konto_core::auth::jwt::Claims>,
+    Extension(claims): Extension<konto_core::auth::jwt::Claims>,
+    port: Option<Extension<Port>>,
     headers: HeaderMap,
     Json(message): Json<Value>,
 ) -> Response {
     let token = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
     let site = state.config.cors_origin.split(',').next().unwrap_or_default().trim_end_matches('/');
-    let caller = Caller { token: token.unwrap_or_default().into(), user: claims.email, site: site.into() };
+    let port = port.map(|Extension(Port(port))| port);
+    let caller = Caller { port, token: token.unwrap_or_default().into(), user: claims.email, site: site.into() };
     match respond(&message, &caller).await {
         Some(answer) => ([(header::CACHE_CONTROL, "no-store")], Json(answer)).into_response(),
         None => StatusCode::ACCEPTED.into_response(),

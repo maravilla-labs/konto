@@ -2491,6 +2491,7 @@ name = "konto-server"
 version = "0.1.0-beta.11"
 dependencies = [
  "axum",
+ "base64",
  "chrono",
  "dotenvy",
  "konto-api",

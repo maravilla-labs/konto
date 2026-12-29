@@ -6,14 +6,34 @@ use rust_decimal::Decimal;
 use serde_json::{Value, json};
 
 /// Must be more than zero.
-const POSITIVE: [&str; 2] = ["amount", "actual_base_amount"];
+const POSITIVE: [&str; 5] = ["amount", "actual_base_amount", "from_amount", "to_amount", "exchange_rate"];
 /// May be zero, such as the empty side of a journal line.
-const NOT_NEGATIVE: [&str; 4] = ["total", "debit_amount", "credit_amount", "discount_percent"];
-/// May be negative: a line that takes something off the invoice.
-const ANY: [&str; 2] = ["quantity", "unit_price"];
-const DATES: [&str; 10] = [
-    "date", "as_of", "from_date", "to_date", "date_from", "date_to", "issue_date", "due_date", "expense_date", "payment_date",
+const NOT_NEGATIVE: [&str; 21] = [
+    "total", "debit_amount", "credit_amount", "discount_percent", "discount_pct", "budget_amount", "soft_budget_amount",
+    "hard_budget_amount", "budget_hours", "soft_budget_hours", "hard_budget_hours", "estimated_hours", "hourly_rate",
+    "default_rate", "rate", "flat_rate_total", "flat_rate_percentage", "flat_amount", "travel_distance", "travel_flat_rate",
+    "total_net",
 ];
+/// May be negative: a line that takes something off the invoice.
+const ANY: [&str; 12] = [
+    "quantity", "unit_price", "vat_owed", "total_consideration", "supplies_to_foreign", "supplies_abroad",
+    "transfer_notification", "supplies_exempt", "reduction_of_consideration", "various_deduction", "subsidies", "donations",
+];
+/// Besides those that end in `_date`.
+const DATES: [&str; 14] = [
+    "date", "as_of", "from_date", "to_date", "date_from", "date_to", "valid_from", "valid_to", "valid_until", "date_of_birth",
+    "employment_start", "employment_end", "period_start", "period_end",
+];
+
+pub fn is_date(name: &str, schema: &Value) -> bool {
+    schema["type"] == "string"
+        && (DATES.contains(&name) || name.ends_with("_date")
+            || schema["description"].as_str().is_some_and(|about| about.contains("YYYY-MM-DD")))
+}
+
+fn is_amount(name: &str) -> bool {
+    POSITIVE.iter().chain(&NOT_NEGATIVE).chain(&ANY).any(|known| *known == name)
+}
 
 /// `108.10` or, as the Swiss write it, `1'000.00`. Anything else could be read
 /// in two ways.
@@ -39,26 +59,34 @@ fn date(value: &Value) -> Option<NaiveDate> {
     (text.len() == 10).then(|| NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()).flatten()
 }
 
-pub fn clean(value: &mut Value) -> Result<(), String> {
+fn amount(name: &str, value: &Value) -> Result<Value, String> {
+    let (positive, not_negative) = (POSITIVE.contains(&name), NOT_NEGATIVE.contains(&name));
+    let number = number(value)
+        .filter(|n| !positive || *n > Decimal::ZERO)
+        .filter(|n| !not_negative || *n >= Decimal::ZERO)
+        // The books keep money to the cent.
+        .filter(|n| !(name == "amount" || name.ends_with("_amount")) || n.normalize().scale() <= 2)
+        .ok_or_else(|| format!("Nothing was done: \"{name}\" is no valid amount. Write it like 1000.00"))?;
+    Ok(json!(number.to_string()))
+}
+
+/// The arguments must have been checked against the same schema.
+pub fn clean(schema: &Value, value: &mut Value) -> Result<(), String> {
     match value {
-        Value::Array(all) => all.iter_mut().try_for_each(clean),
+        Value::Array(all) => all.iter_mut().try_for_each(|one| clean(&schema["items"], one)),
         Value::Object(all) => all.iter_mut().filter(|(_, value)| !value.is_null()).try_for_each(|(name, value)| {
-            let name = name.as_str();
-            let (positive, not_negative) = (POSITIVE.contains(&name), NOT_NEGATIVE.contains(&name));
-            if positive || not_negative || ANY.contains(&name) {
-                let number = number(value)
-                    .filter(|n| !positive || *n > Decimal::ZERO)
-                    .filter(|n| !not_negative || *n >= Decimal::ZERO)
-                    // The books keep money to the cent.
-                    .filter(|n| !(positive || name.ends_with("_amount")) || n.normalize().scale() <= 2)
-                    .ok_or_else(|| format!("Nothing was done: \"{name}\" is no valid amount. Write it like 1000.00"))?;
-                *value = json!(number.to_string());
-            } else if DATES.contains(&name) {
+            let schema = &schema["properties"][name.as_str()];
+            if schema["type"] == "number" {
+                let number = number(value).filter(|n| *n >= Decimal::ZERO).and_then(|n| n.to_string().parse::<f64>().ok());
+                *value = json!(number.ok_or_else(|| format!("Nothing was done: \"{name}\" is no valid number."))?);
+            } else if schema["type"] == "string" && is_amount(name) {
+                *value = amount(name, value)?;
+            } else if is_date(name, schema) {
                 let date = date(value)
                     .ok_or_else(|| format!("Nothing was done: \"{name}\" is no valid date. Write it like 2027-01-31"))?;
                 *value = json!(date.to_string());
             } else {
-                clean(value)?;
+                clean(schema, value)?;
             }
             Ok(())
         }),
@@ -81,7 +109,8 @@ mod tests {
 
     fn cleaned(name: &str, value: Value) -> Option<Value> {
         let mut all = json!({ "lines": [{ name: value }] });
-        clean(&mut all).ok()?;
+        let line = json!({ "properties": { name: { "type": "string" } } });
+        clean(&json!({ "properties": { "lines": { "items": line } } }), &mut all).ok()?;
         Some(all["lines"][0][name].clone())
     }
 
@@ -121,13 +150,19 @@ mod tests {
     fn every_amount_and_date_is_known() {
         fn look(schema: &Value) {
             for (name, value) in schema["properties"].as_object().into_iter().flatten() {
-                let money = ["amount", "total", "price", "quantity", "percent"].iter().any(|word| name.contains(word));
-                assert!(!money || POSITIVE.iter().chain(&NOT_NEGATIVE).chain(&ANY).any(|n| n == name), "{name}");
-                let day = value["description"] == "YYYY-MM-DD" || name.split('_').any(|word| word == "date");
-                assert!(!day || DATES.iter().any(|n| n == name), "{name}");
+                if value["type"] != "string" || value.get("enum").is_some() {
+                    look(&value["items"]);
+                    continue;
+                }
+                let words = ["amount", "total", "price", "quantity", "percent", "pct", "rate", "hours", "supplies"];
+                let money = !name.ends_with("_id") && name.split('_').any(|part| words.contains(&part));
+                assert!(!money || is_amount(name) || value["description"].as_str().is_some_and(|d| d.contains("text")), "{name}");
+                let day = name.split('_').any(|word| word == "date") && name != "date_format";
+                assert!(!day || is_date(name, value), "{name}");
                 look(&value["items"]);
             }
         }
-        super::super::tools::all().iter().for_each(|tool| look(&tool["inputSchema"]));
+        crate::tools::all().iter().for_each(|tool| look(&tool["inputSchema"]));
+        crate::catalogue::all().iter().for_each(|action| look(&action.input));
     }
 }

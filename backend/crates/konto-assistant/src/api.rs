@@ -8,6 +8,10 @@ use crate::Desk;
 
 pub const SILENT: &str = "Konto did not answer. Look up whether the step was done before trying again.";
 
+/// The most rows the server gives at once.
+const PAGE: usize = 200;
+const MOST_PAGES: usize = 100;
+
 /// The books on screen, as one user.
 pub struct Books {
     pub http: reqwest::Client,
@@ -79,6 +83,27 @@ impl Books {
 
     pub async fn get(&self, path: &str, query: &Query<'_>) -> Result<Value, String> {
         self.request(Method::GET, path, query, None).await
+    }
+
+    /// All rows of a list, whether the server gives it in pages or not.
+    pub async fn rows(&self, path: &str, query: &Query<'_>) -> Result<Vec<Value>, String> {
+        let mut all = vec![];
+        for page in 1..=MOST_PAGES {
+            let mut query = query.to_vec();
+            query.extend([("page", page.to_string()), ("per_page", PAGE.to_string())]);
+            match self.get(path, &query).await? {
+                Value::Array(rows) => return Ok(rows),
+                mut found => {
+                    let Value::Array(mut rows) = found["data"].take() else { return Ok(all) };
+                    let last = rows.len() < PAGE;
+                    all.append(&mut rows);
+                    if last {
+                        break;
+                    }
+                }
+            }
+        }
+        Ok(all)
     }
 
     pub async fn post(&self, path: &str, body: Value) -> Result<Value, String> {

@@ -1,0 +1,17 @@
+[
+  {"action": "company_settings", "kind": "read", "call": "GET /settings", "about": "Address, VAT number and method, numbering and formats of the company."},
+  {"action": "update_company_settings", "kind": "change", "call": "PUT /settings", "merge": "/settings", "about": "Changes details of the company, printed on every invoice from now on. What is not given stays. The VAT method decides how VAT is booked: change it only if the user says the tax administration approved it.",
+   "fields": {"vat_method": {"enum": ["effective", "flat_rate"]}, "default_currency_id": "From booking_options", "flat_rate_percentage": "Only with vat_method flat_rate, for example 6.2"}},
+  {"action": "create_vat_rate", "kind": "add", "call": "POST /vat-rates", "about": "Adds a VAT rate for sales or purchases.", "fields": {"rate": "Percent, for example 8.1", "vat_type": {"enum": ["output", "input"], "description": "output for sales, input for purchases"}}},
+  {"action": "update_vat_rate", "kind": "change", "call": "PUT /vat-rates/{vat_rate_id}", "merge": "/vat-rates", "about": "Changes a VAT rate. For a new legal rate add another one instead, so that old bookings keep theirs.", "fields": {"rate": "Percent, for example 8.1", "vat_type": {"enum": ["output", "input"]}}},
+  {"action": "retire_vat_rate", "kind": "change", "call": "DELETE /vat-rates/{vat_rate_id}", "about": "Takes a VAT rate out of use. Bookings keep it, and update_vat_rate with is_active true brings it back."},
+  {"action": "create_currency", "kind": "add", "call": "POST /currencies", "about": "Adds a currency for invoices and expenses.", "fields": {"code": "Such as GBP"}},
+  {"action": "update_currency", "kind": "change", "call": "PUT /currencies/{currency_id}", "merge": "/currencies", "about": "Changes a currency or the bank account customers pay to in it.", "fields": {"code": "Such as GBP", "default_bank_account_id": "From booking_options"}},
+  {"action": "list_email_templates", "kind": "read", "call": "GET /email-templates", "about": "Texts of the emails Konto sends, by kind and language."},
+  {"action": "get_email_template", "kind": "read", "call": "GET /email-templates/{email_template_id}", "about": "One email text with its placeholders."},
+  {"action": "preview_email_template", "kind": "read", "call": "POST /email-templates/{email_template_id}/preview", "about": "An email text filled with example data. Sends nothing."},
+  {"action": "update_email_template", "kind": "change", "call": "PUT /email-templates/{email_template_id}", "merge": "/email-templates/{email_template_id}", "about": "Changes an email text. Keep its placeholders in double braces."},
+  {"action": "audit_log", "kind": "read", "call": "GET /audit-log", "about": "Who did what and when, for administrators and auditors.", "fields": {"user_id": "Who did it, from company_overview or find_employees", "entity_type": "Such as invoice or contact", "from": "First day, YYYY-MM-DD", "to": "Last day, YYYY-MM-DD"}},
+  {"action": "my_profile", "kind": "read", "call": "GET /auth/me", "about": "The user's own name, role, language and user id."},
+  {"action": "update_my_profile", "kind": "change", "call": "PUT /auth/me", "about": "Changes the user's own name or language."}
+]

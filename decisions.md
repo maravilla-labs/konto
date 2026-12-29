@@ -543,3 +543,17 @@
 - **Decision**: A host can provide the text of invitations with `invitations::provide`. Konto emails it when an administrator adds a person, and shows it for passing on by hand. The request names only the person; the text cannot be changed.
 - **Rationale**: Whoever could choose the text could send anything from the shared address.
 - **Status**: Active
+
+### TD-092: Assistants Work With the Books on This Computer
+- **Decision**: The desktop app is also an MCP server. An assistant (Claude Code, Claude Desktop, and the ChatGPT desktop app with Codex, which share one configuration) starts the app's own program with `--mcp`; that process speaks the protocol, in its versions with and without a handshake, and passes each tool call to the running app over a socket or named pipe that only this computer account can open. There is no network port. Each assistant has its own secret in a file only the owner can read. The app keeps its hash with the user who connected it, sealed with the data key; disconnecting ends the access at once.
+- **Tools**: They use the REST API as that user, so the role in the database decides every time. Drafting and committing are separate: issuing, emailing, posting and recording a payment name recipient or total, which must match the books, and are marked as destructive. Everything read from the books is labelled as data.
+- **Books**: Only those on this computer. While a hosted Konto is on screen, or the books were moved to the cloud, every call is refused; each answer names the company.
+- **Files**: The assistant's process reads a file by its full path. Only documents are read, recognised by content, up to 10 MB, never from hidden, system or program folders, links resolved. Plain text and files elsewhere can only be chosen by the user in Konto. The roots of MCP clients are not used: the protocol deprecates them and does not treat them as access control. Files are returned as pictures and as a resource, so no unencrypted copy is left on the disk.
+- **Configuration**: Connecting changes only the entry `konto`, keeps every other value to the letter, writes in one step, leaves a copy from before (`*.before-konto`) and tries the connection. A file Konto cannot parse, or another server named `konto`, is left alone.
+- **Rationale**: Remote-only assistants (ChatGPT in the browser) are not supported, because that would mean opening the books on this computer to the internet.
+- **Status**: Active
+
+### TD-093: The Desktop App Can Stay Without a Window
+- **Decision**: Closing the window ends Konto as before, unless an assistant is connected or the user wants it to stay; then it hides and an icon in the menu bar or taskbar opens or quits it. The first time, a dialog says so and offers to quit. "Quit" always quits.
+- **Rationale**: Assistants need the running app. Nobody should have a program running without knowing.
+- **Status**: Active

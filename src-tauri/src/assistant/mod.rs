@@ -6,12 +6,15 @@ mod api;
 mod attachments;
 mod bridge;
 mod channel;
+mod checks;
 mod clients;
 mod files;
+mod known;
 mod pages;
 mod run;
 mod store;
 mod tools;
+mod trial;
 mod upload;
 
 pub use pages::{assistant_take_page, set_choose_text};
@@ -63,6 +66,11 @@ pub struct Assistant {
     /// `off`, `on`, or `broken` if the entry was changed or Konto has moved.
     state: &'static str,
     user: Option<String>,
+    /// The settings Konto changes; `None` if the user does that.
+    file: Option<String>,
+    /// What the assistant will start, shown before anything is changed.
+    command: [String; 3],
+    snippet: String,
 }
 
 fn program() -> Result<String, Failure> {
@@ -79,8 +87,12 @@ fn dek() -> Result<konto_crypto::Dek, Failure> {
     session::unlocked_dek().ok_or_else(|| Failure::internal("the database is locked"))
 }
 
-fn client(kind: &str) -> Result<clients::Client, Failure> {
-    clients::client(kind).ok_or_else(|| Failure::internal("unknown assistant"))
+/// `None` if the user enters Konto there themselves.
+fn client(kind: &str) -> Result<Option<clients::Client>, Failure> {
+    match known::client(kind) {
+        None if kind != known::OTHER => Err(Failure::internal("unknown assistant")),
+        client => Ok(client),
+    }
 }
 
 impl From<Problem> for Failure {
@@ -98,17 +110,30 @@ pub fn assistant_list() -> Result<Vec<Assistant>, Failure> {
     let (_, data) = server::context().map_err(Failure::internal)?;
     let entries = store::list(data, &dek()?);
     let program = program().unwrap_or_default();
-    Ok(clients::ALL.into_iter().filter_map(|kind| {
-        let client = clients::client(kind)?;
+    let mut all: Vec<_> = known::kinds().map(|kind| {
+        let client = known::client(kind);
         let entry = entries.iter().find(|e| e.kind == kind);
         let pass = store::pass_file(data, kind);
+        let path = pass.to_string_lossy();
+        let there = pass.exists() && client.as_ref().is_none_or(|c| c.has(&program, &path));
         let state = match entry {
             None => "off",
-            Some(_) if pass.exists() && client.has(&program, &pass.to_string_lossy()) => "on",
+            Some(_) if there => "on",
             Some(_) => "broken",
         };
-        Some(Assistant { kind, installed: client.installed(), state, user: entry.map(|e| e.user_name.clone()) })
-    }).collect())
+        Assistant {
+            kind,
+            installed: client.as_ref().is_none_or(|c| c.installed()),
+            state,
+            user: entry.map(|e| e.user_name.clone()),
+            file: client.map(|c| c.file.to_string_lossy().into_owned()),
+            command: [program.clone(), clients::FLAG.into(), path.to_string()],
+            snippet: clients::snippet(&program, &path),
+        }
+    }).collect();
+    // First what is on this computer, last what the user enters by hand.
+    all.sort_by_key(|a| (a.kind == known::OTHER, !a.installed && a.state == "off"));
+    Ok(all)
 }
 
 /// The assistant works as the user of `token` from now on.
@@ -127,13 +152,26 @@ pub async fn assistant_connect(app: AppHandle, token: Option<String>, kind: Stri
         let (user, _) = rt.block_on(UserService::get_by_id(&running.db, &claims.sub))?;
         let (dek, program, client) = (dek()?, program()?, client(&kind)?);
         store::add(data, &dek, &kind, claims.sub, user.full_name).map_err(Failure::internal)?;
-        if let Err(e) = client.add(&program, &store::pass_file(data, &kind).to_string_lossy()) {
-            // Without the entry the pass is of no use to anybody.
+        let pass = store::pass_file(data, &kind).to_string_lossy().into_owned();
+        let attempt = || -> Result<(), Failure> {
+            if let Some(client) = &client {
+                client.add(&program, &pass)?;
+            }
+            rt.block_on(trial::run(&program, &pass)).map_err(|detail| Failure { code: "trial", detail })?;
+            // An assistant that is running may have written its file again.
+            if client.as_ref().is_some_and(|c| !c.has(&program, &pass)) {
+                return Err(Failure { code: "lost", detail: String::new() });
+            }
+            Ok(())
+        };
+        let added = attempt();
+        if added.is_err() {
+            // Leave nothing behind that does not work.
+            let _ = client.map(|c| c.remove());
             let _ = store::remove(data, &dek, &kind);
-            return Err(e.into());
         }
         tray::refresh(&app);
-        Ok(())
+        added
     })
     .await
 }
@@ -147,7 +185,7 @@ pub async fn assistant_disconnect(app: AppHandle, kind: String) -> Result<(), Fa
         // First the access, which must end even if the file cannot be changed.
         store::remove(data, &dek()?, &kind).map_err(Failure::internal)?;
         tray::refresh(&app);
-        Ok(client.remove()?)
+        Ok(client.map_or(Ok(()), |c| c.remove())?)
     })
     .await
 }

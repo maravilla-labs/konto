@@ -19,6 +19,9 @@ pub const ORIGINAL: &str = "original";
 pub const NOT_CONNECTED: &str = "This assistant is not connected to Konto (any more). \
 The user can connect it in Konto under Settings > Assistants.";
 
+const NOT_EMAILED: &str = "The email could not be sent: the mail server cannot be reached or refuses it. The invoice \
+stays issued. The user can test the mail server in Konto under Settings > Email.";
+
 pub fn failed(message: &str) -> Value {
     json!({ "content": [{ "type": "text", "text": message }], "isError": true })
 }
@@ -79,16 +82,16 @@ fn query<'a>(arguments: &Value, names: &[&'a str]) -> Vec<(&'a str, String)> {
     names.iter().filter(|name| !arguments[**name].is_null()).map(|name| (*name, text(&arguments[*name]))).collect()
 }
 
-fn amount(value: &Value) -> Option<Decimal> {
+pub fn amount(value: &Value) -> Option<Decimal> {
     text(value).trim().replace(['\'', '’', ' '], "").parse().ok()
 }
 
-fn same(a: &Value, b: &Value) -> bool {
+pub fn same(a: &Value, b: &Value) -> bool {
     let plain = |v: &Value| text(v).trim().to_lowercase();
     !plain(a).is_empty() && !a.is_null() && plain(a) == plain(b)
 }
 
-fn without(arguments: &Value, names: &[&str]) -> Value {
+pub fn without(arguments: &Value, names: &[&str]) -> Value {
     let mut body = arguments.clone();
     if let Some(body) = body.as_object_mut() {
         names.iter().for_each(|name| drop(body.remove(*name)));
@@ -97,17 +100,6 @@ fn without(arguments: &Value, names: &[&str]) -> Value {
 }
 
 impl Books {
-    /// With the recipient's email address, which is where Konto sends it.
-    async fn invoice(&self, id: &str) -> Result<Value, String> {
-        let mut invoice = self.get(&format!("/invoices/{id}"), &[]).await?;
-        let contact = self.get(&format!("/contacts/{}", text(&invoice["contact_id"])), &[]).await?;
-        invoice["contact_email"] = contact["email"].clone();
-        if let Some(number) = invoice["invoice_number"].as_str() {
-            invoice["files_sent_by_email"] = json!([format!("{number}.pdf")]);
-        }
-        Ok(invoice)
-    }
-
     async fn run(&self, tool: &str, given: &Value) -> Result<Done, String> {
         let id = |name: &str| text(&given[name]);
         let page = |names: &[&'static str]| {
@@ -133,7 +125,10 @@ impl Books {
                         "summary": self.get(&format!("{path}/summary"), &[]).await?,
                         "budget": self.get(&format!("{path}/budget-analytics"), &[]).await? })
             }
-            "find_invoices" => self.get("/invoices", &page(&["status", "contact_id", "project_id", "search", "page"])).await?,
+            "find_invoices" => {
+                let names = ["status", "contact_id", "project_id", "search", "page"];
+                self.with_names(self.get("/invoices", &page(&names)).await?).await
+            }
             "get_invoice" => self.invoice(&id("invoice_id")).await?,
             "preview_invoice" => {
                 let invoice = self.invoice(&id("invoice_id")).await?;
@@ -180,12 +175,15 @@ impl Books {
             }),
             "find_expenses" => self.get("/expenses", &page(&["status", "contact_id", "date_from", "date_to", "page"])).await?,
             "create_contact" => self.post("/contacts", given.clone()).await?,
-            "create_invoice_draft" => self.post("/invoices", without(given, &["invoice_id"])).await?,
+            "create_invoice_draft" => self.post("/invoices", self.invoice_body(given).await?).await?,
             "update_invoice_draft" => {
                 let path = format!("/invoices/{}", id("invoice_id"));
-                self.request(Method::PUT, &path, &[], Some(without(given, &["invoice_id"]))).await?
+                self.request(Method::PUT, &path, &[], Some(self.invoice_body(given).await?)).await?
             }
-            "create_expense_draft" => self.post("/expenses", given.clone()).await?,
+            "create_expense_draft" => {
+                self.check_vat(Some(&vec![given.clone()]), "input").await?;
+                self.post("/expenses", given.clone()).await?
+            }
             "create_journal_draft" => self.post("/journal", given.clone()).await?,
             "issue_invoice" => {
                 let invoice = self.expect(given, "recipient", "contact_name").await?;
@@ -195,12 +193,17 @@ impl Books {
             "email_invoice" => {
                 let invoice = self.expect(given, "to", "contact_email").await?;
                 self.expect_total(given, &invoice["total"])?;
-                self.post(&format!("/invoices/{}/email", id("invoice_id")), json!({})).await?;
+                let sent = self.post(&format!("/invoices/{}/email", id("invoice_id")), json!({})).await;
+                // The server keeps the reason to itself.
+                sent.map_err(|e| if e.contains("(500)") { NOT_EMAILED.to_string() } else { e })?;
                 json!({ "emailed_to": invoice["contact_email"], "invoice_number": invoice["invoice_number"],
                         "total": invoice["total"], "attached": invoice["files_sent_by_email"] })
             }
             "record_invoice_payment" => {
-                self.expect(given, "payer", "contact_name").await?;
+                let invoice = self.expect(given, "payer", "contact_name").await?;
+                if amount(&given["amount"]) > amount(&invoice["amount_remaining"]) {
+                    return Err("Nothing was done: this is more than is still open on the invoice.".into());
+                }
                 let body = without(given, &["invoice_id", "payer"]);
                 self.post(&format!("/invoices/{}/payments", id("invoice_id")), body).await?
             }
@@ -215,26 +218,6 @@ impl Books {
             _ => return Err("Unknown tool".into()),
         };
         Ok(Done { data, parts })
-    }
-
-    /// What the assistant told the user must be what is in the books.
-    async fn expect(&self, given: &Value, argument: &str, field: &str) -> Result<Value, String> {
-        let invoice = self.invoice(&text(&given["invoice_id"])).await?;
-        if invoice[field].as_str().is_none_or(str::is_empty) {
-            return Err("Nothing was done: the customer has no such entry in Konto (name or email address).".into());
-        }
-        if !same(&given[argument], &invoice[field]) {
-            return Err(format!("Nothing was done: \"{argument}\" is not what this invoice has in Konto. Read it again and ask the user."));
-        }
-        Ok(invoice)
-    }
-
-    fn expect_total(&self, given: &Value, actual: &Value) -> Result<(), String> {
-        let named = amount(&given["total"]);
-        if named.is_none() || named != amount(actual) {
-            return Err("Nothing was done: the total is not the one in Konto. Read it again and ask the user.".into());
-        }
-        Ok(())
     }
 }
 

@@ -17,7 +17,7 @@ static CHANGE: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Entry {
-    /// `claude-code`, `claude-desktop` or `codex`.
+    /// A name from `known.rs`.
     pub kind: String,
     pub user_id: String,
     pub user_name: String,
@@ -85,7 +85,7 @@ pub fn remove(data: &Path, dek: &Dek, kind: &str) -> Result<(), String> {
 
 /// Whether any assistant is connected; also answers while the books are locked.
 pub fn any(data: &Path) -> bool {
-    super::clients::ALL.iter().any(|kind| pass_file(data, kind).exists())
+    super::known::kinds().any(|kind| pass_file(data, kind).exists())
 }
 
 pub fn check(data: &Path, dek: &Dek, kind: &str, secret: &str) -> Option<Entry> {

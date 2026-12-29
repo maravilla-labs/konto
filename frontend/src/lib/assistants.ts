@@ -7,7 +7,24 @@ export interface Assistant {
   /** `broken`: the assistant's settings or the place of the app have changed. */
   state: 'off' | 'on' | 'broken';
   user: string | null;
+  /** The settings Konto changes; null if people enter Konto there themselves. */
+  file: string | null;
+  /** What the assistant starts. */
+  command: string[];
+  /** The entry to copy, without any secret. */
+  snippet: string;
 }
+
+/** What to do before an assistant notices its new connection. */
+export function afterConnect({ kind, file }: Assistant): string {
+  if (kind === 'codex') return 'assistants.connected.codex';
+  if (file === null) return 'assistants.connected.copy';
+  return ['claude-code', 'gemini-cli'].includes(kind) ? 'assistants.connected.session' : 'assistants.connected.quit';
+}
+
+/** For a terminal: with quotes where the path has spaces. */
+export const commandLine = (command: string[]) =>
+  command.map((part) => (/^[\w./:-]+$/.test(part) ? part : `"${part}"`)).join(' ');
 
 export const listAssistants = () => invoke<Assistant[]>('assistant_list');
 
@@ -27,7 +44,7 @@ export const putWindowAway = (quit: boolean) => invoke<void>('window_put_away', 
 export const setMenuTexts = (open: string, quit: string, choose: string) =>
   invoke<void>('window_menu_texts', { open, quit, choose });
 
-const KNOWN_ERRORS = ['forbidden', 'move_app', 'config', 'taken'];
+const KNOWN_ERRORS = ['forbidden', 'move_app', 'config', 'taken', 'trial', 'lost'];
 
 export function assistantError(err: unknown, t: (key: string) => string): string {
   const { code, detail } = (err ?? {}) as { code?: string; detail?: string };

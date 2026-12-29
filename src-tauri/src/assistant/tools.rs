@@ -54,8 +54,8 @@ fn invoice() -> Value {
         "invoice_id": text("Only when changing a draft"),
         "contact_id": text("Customer, from find_contacts"),
         "project_id": text("From find_projects"),
-        "issue_date": { "type": "string", "format": "date" },
-        "due_date": { "type": "string", "format": "date" },
+        "issue_date": text("YYYY-MM-DD"),
+        "due_date": text("YYYY-MM-DD"),
         "language": { "type": "string", "enum": ["de", "en", "fr", "it"] },
         "currency_id": text("From booking_options; default: the company's currency"),
         "bank_account_id": text("Where the customer pays to; default: the company's"),
@@ -144,6 +144,24 @@ fn check_object(schema: &Value, value: &Value, at: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Gemini and Codex understand less of JSON Schema than Claude does.
+    #[test]
+    fn schemas_are_plain() {
+        fn plain(schema: &Value) {
+            for (key, value) in schema.as_object().unwrap() {
+                match key.as_str() {
+                    "type" => assert!(value.is_string(), "{schema}"),
+                    "enum" => assert!(value.as_array().unwrap().iter().all(Value::is_string), "{schema}"),
+                    "properties" => value.as_object().unwrap().values().for_each(plain),
+                    "items" => plain(value),
+                    "description" | "required" | "additionalProperties" | "minimum" | "minItems" => {}
+                    _ => panic!("{key} in {schema}"),
+                }
+            }
+        }
+        all().iter().for_each(|tool| plain(&tool["inputSchema"]));
+    }
 
     #[test]
     fn describes_what_tools_do() {

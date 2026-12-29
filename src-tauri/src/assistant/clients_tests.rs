@@ -8,7 +8,7 @@ fn client(name: &str, content: Option<&str>) -> Client {
     if let Some(content) = content {
         std::fs::write(&file, content).unwrap();
     }
-    Client { file, toml: name.ends_with("toml"), sign: dir }
+    Client { file, signs: vec![dir], extra: r#"{"type": "local", "tools": ["*"]}"# }
 }
 
 fn text(client: &Client) -> String {
@@ -22,6 +22,7 @@ fn json_keeps_everything_else_to_the_letter() {
     c.add("/Apps/Konto", "/data/p.json").unwrap();
     assert!(c.has("/Apps/Konto", "/data/p.json") && !c.has("/Old/Konto", "/data/p.json"));
     let now = text(&c);
+    assert!(now.contains(r#""tools":["*"]"#));
     for kept in ["1.10", "123456789012345678901234567890", "\"command\": \"x\",  \"env\": {\"KEY\": \"s\\u00e9cret\"}", "[1,2]"] {
         assert!(now.contains(kept), "{kept} in {now}");
     }

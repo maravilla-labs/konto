@@ -6,16 +6,16 @@ use indexmap::IndexMap;
 use serde_json::value::RawValue;
 use std::path::{Path, PathBuf};
 
-pub const ALL: [&str; 3] = ["claude-code", "claude-desktop", "codex"];
 const NAME: &str = "konto";
 /// Tells an entry of ours from one people wrote themselves.
 pub const FLAG: &str = "--mcp";
 
 pub struct Client {
-    file: PathBuf,
-    toml: bool,
-    /// Exists if the assistant is installed.
-    sign: PathBuf,
+    pub file: PathBuf,
+    /// One of these exists if the assistant is installed.
+    pub signs: Vec<PathBuf>,
+    /// Further members of the entry, as JSON.
+    pub extra: &'static str,
 }
 
 #[derive(Debug, PartialEq)]
@@ -27,48 +27,13 @@ pub enum Problem {
     Write(String),
 }
 
-/// Another folder only for tests.
-fn home() -> Option<PathBuf> {
-    std::env::var_os("KONTO_ASSISTANT_HOME").map(PathBuf::from).or_else(std::env::home_dir)
-}
-
-pub fn client(kind: &str) -> Option<Client> {
-    let home = home()?;
-    Some(match kind {
-        "claude-code" => Client { file: home.join(".claude.json"), toml: false, sign: home.join(".claude") },
-        "claude-desktop" => {
-            let dir = desktop_dir(&home);
-            Client { file: dir.join("claude_desktop_config.json"), toml: false, sign: dir }
-        }
-        "codex" => Client { file: home.join(".codex/config.toml"), toml: true, sign: home.join(".codex") },
-        _ => return None,
-    })
-}
-
-#[cfg(target_os = "macos")]
-fn desktop_dir(home: &Path) -> PathBuf {
-    home.join("Library/Application Support/Claude")
-}
-
-#[cfg(target_os = "windows")]
-fn desktop_dir(home: &Path) -> PathBuf {
-    // Installed as a Windows package, it sees a folder of its own instead.
-    let packages = std::fs::read_dir(home.join("AppData/Local/Packages")).into_iter().flatten().flatten();
-    packages
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with("Claude_"))
-        .map(|entry| entry.path().join("LocalCache/Roaming/Claude"))
-        .find(|dir| dir.exists())
-        .unwrap_or_else(|| home.join("AppData/Roaming/Claude"))
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn desktop_dir(home: &Path) -> PathBuf {
-    home.join(".config/Claude")
-}
-
 impl Client {
+    fn toml(&self) -> bool {
+        self.file.extension().is_some_and(|e| e == "toml")
+    }
+
     pub fn installed(&self) -> bool {
-        self.sign.exists() || self.file.exists()
+        self.signs.iter().any(|sign| sign.exists())
     }
 
     fn read(&self) -> Result<String, Problem> {
@@ -81,7 +46,7 @@ impl Client {
 
     /// Whether the assistant starts exactly this program with this pass.
     pub fn has(&self, program: &str, pass: &str) -> bool {
-        let entry = self.read().and_then(|text| if self.toml { toml_entry(&text) } else { json_entry(&text) });
+        let entry = self.read().and_then(|text| if self.toml() { toml_entry(&text) } else { json_entry(&text) });
         matches!(entry, Ok(Some((command, args))) if command == program && args == [FLAG, pass])
     }
 
@@ -95,14 +60,14 @@ impl Client {
 
     fn change(&self, entry: Option<(&str, &str)>) -> Result<(), Problem> {
         let before = self.read()?;
-        let known = if self.toml { toml_entry(&before)? } else { json_entry(&before)? };
+        let known = if self.toml() { toml_entry(&before)? } else { json_entry(&before)? };
         let ours = known.as_ref().is_some_and(|(_, args)| args.first().is_some_and(|a| a == FLAG));
         match (entry, known.is_some()) {
             (None, _) if !ours => return Ok(()),
             (Some(_), true) if !ours => return Err(Problem::Taken),
             _ => {}
         }
-        let after = if self.toml { toml_change(&before, entry)? } else { json_change(&before, entry)? };
+        let after = if self.toml() { toml_change(&before, entry)? } else { json_change(&before, entry, self.extra)? };
         let write = |path: &Path, text: &str| {
             super::files::write(path, text.as_bytes()).map_err(|e| Problem::Write(e.to_string()))
         };
@@ -117,6 +82,12 @@ impl Client {
         }
         write(&self.file, &after)
     }
+}
+
+/// To copy into the settings of an assistant Konto does not know.
+pub fn snippet(program: &str, pass: &str) -> String {
+    let entry = serde_json::json!({ "mcpServers": { NAME: { "command": program, "args": [FLAG, pass] } } });
+    serde_json::to_string_pretty(&entry).unwrap_or_default()
 }
 
 type Entry = Option<(String, Vec<String>)>;
@@ -142,13 +113,15 @@ fn json_entry(text: &str) -> Result<Entry, Problem> {
 }
 
 /// Every other value keeps its exact text.
-fn json_change(text: &str, entry: Option<(&str, &str)>) -> Result<String, Problem> {
+fn json_change(text: &str, entry: Option<(&str, &str)>, extra: &str) -> Result<String, Problem> {
     let unreadable = |_| Problem::Unreadable;
     let mut all = members(text)?;
     let mut servers = servers(&all)?;
     match entry {
         Some((program, pass)) => {
-            let entry = serde_json::json!({ "type": "stdio", "command": program, "args": [FLAG, pass] });
+            let mut entry: serde_json::Value = serde_json::from_str(extra).map_err(unreadable)?;
+            entry["command"] = program.into();
+            entry["args"] = serde_json::json!([FLAG, pass]);
             servers.insert(NAME.into(), RawValue::from_string(entry.to_string()).map_err(unreadable)?);
         }
         None => drop(servers.shift_remove(NAME)),

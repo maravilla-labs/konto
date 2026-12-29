@@ -55,7 +55,7 @@ impl Books {
             _ => (format!("/projects/{id}"), "files"),
         };
         let found = self.get(&record, &[]).await?;
-        let name = ["name", "description"].iter().find_map(|key| found[*key].as_str());
+        let name = found["name"].as_str().or(found["description"].as_str()).or(found["entry"]["description"].as_str());
         Ok((name.unwrap_or(&id).to_string(), format!("{record}/{files}")))
     }
 

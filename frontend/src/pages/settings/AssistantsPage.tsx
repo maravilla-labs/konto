@@ -16,8 +16,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/i18n';
+import { CopyEntry } from '@/components/assistants/CopyEntry';
 import {
+  afterConnect,
   assistantError,
+  commandLine,
   connectAssistant,
   disconnectAssistant,
   listAssistants,
@@ -33,7 +36,7 @@ export function AssistantsPage() {
   const [list, setList] = useState<Assistant[]>([]);
   const [stays, setStays] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [asked, setAsked] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Assistant | null>(null);
   const resting = isCloudActive() ? 'assistants.hosted' : cloudStatus().moved ? 'assistants.moved' : null;
 
   useEffect(() => {
@@ -50,7 +53,8 @@ export function AssistantsPage() {
     setBusy(kind);
     try {
       await work(kind);
-      toast.success(t(done));
+      // Long enough to read what to do next.
+      toast.success(t(done), { duration: 20_000 });
     } catch (err) {
       toast.error(assistantError(err, t));
     } finally {
@@ -94,17 +98,24 @@ export function AssistantsPage() {
           <Card>
             <CardContent className="space-y-4">
               {list.map((assistant) => {
-                const { kind, installed, state } = assistant;
+                const { kind, installed, state, file } = assistant;
                 return (
                   <div key={kind} className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">{t(`assistants.name.${kind}`)}</p>
-                      <p className="text-sm text-muted-foreground">{stateOf(assistant)}</p>
+                      <p className="text-sm text-muted-foreground">{t(`assistants.about.${kind}`)}</p>
+                      <p className="text-sm">{stateOf(assistant)}</p>
+                      {state !== 'off' && file && (
+                        <p className="break-all text-sm text-muted-foreground">
+                          {t('assistants.file')} {file}
+                        </p>
+                      )}
+                      {state === 'on' && !file && <CopyEntry assistant={assistant} />}
                     </div>
                     <div className="flex gap-2">
                       {busy === kind && <Loader2 className="h-5 w-5 animate-spin self-center text-muted-foreground" />}
                       {state !== 'on' && installed && !resting && (
-                        <Button size="sm" disabled={busy !== null} onClick={() => setAsked(kind)}>
+                        <Button size="sm" disabled={busy !== null} onClick={() => setAsked(assistant)}>
                           {t(state === 'off' ? 'assistants.connect' : 'assistants.reconnect')}
                         </Button>
                       )}
@@ -142,9 +153,16 @@ export function AssistantsPage() {
             <AlertDialogTitle>{t('assistants.confirm_title')}</AlertDialogTitle>
             <AlertDialogDescription>{t('assistants.confirm_text')}</AlertDialogDescription>
           </AlertDialogHeader>
+          {asked && (
+            <div className="min-w-0 space-y-2 text-sm">
+              {asked.file && <p className="break-all">{t('assistants.will_change')} {asked.file}</p>}
+              <p>{t('assistants.will_run')}</p>
+              <code className="block break-all rounded bg-muted p-2 text-xs">{commandLine(asked.command)}</code>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => asked && void change(asked, connectAssistant, 'assistants.connected')}>
+            <AlertDialogAction onClick={() => asked && void change(asked.kind, connectAssistant, afterConnect(asked))}>
               {t('assistants.connect')}
             </AlertDialogAction>
           </AlertDialogFooter>

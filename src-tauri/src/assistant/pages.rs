@@ -47,6 +47,13 @@ pub fn show(page: &str, id: Option<&str>) -> Result<String, String> {
     Ok(path)
 }
 
+/// An assistant may have changed something, so the screens load it again.
+pub fn changed() {
+    if let Some(app) = APP.get() {
+        let _ = app.emit("assistant-changed", ());
+    }
+}
+
 #[tauri::command]
 pub fn assistant_take_page() -> Option<String> {
     NEXT.lock().unwrap_or_else(PoisonError::into_inner).take()

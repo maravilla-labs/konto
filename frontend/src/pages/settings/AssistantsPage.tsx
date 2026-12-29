@@ -28,7 +28,7 @@ import {
   windowStays,
   type Assistant,
 } from '@/lib/assistants';
-import { cloudStatus, isCloudActive } from '@/lib/cloud';
+import { activeKonto, cloudStatus, isLocalDesktop } from '@/lib/cloud';
 import { isTauri } from '@/lib/platform';
 
 export function AssistantsPage() {
@@ -37,7 +37,7 @@ export function AssistantsPage() {
   const [stays, setStays] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [asked, setAsked] = useState<Assistant | null>(null);
-  const resting = isCloudActive() ? 'assistants.hosted' : cloudStatus().moved ? 'assistants.moved' : null;
+  const resting = isLocalDesktop() && cloudStatus().moved ? 'assistants.moved' : null;
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -116,7 +116,7 @@ export function AssistantsPage() {
                       {busy === kind && <Loader2 className="h-5 w-5 animate-spin self-center text-muted-foreground" />}
                       {state !== 'on' && installed && !resting && (
                         <Button size="sm" disabled={busy !== null} onClick={() => setAsked(assistant)}>
-                          {t(state === 'off' ? 'assistants.connect' : 'assistants.reconnect')}
+                          {t(state === 'broken' ? 'assistants.reconnect' : state === 'off' ? 'assistants.connect' : 'assistants.connect_here')}
                         </Button>
                       )}
                       {state !== 'off' && (
@@ -155,6 +155,7 @@ export function AssistantsPage() {
           </AlertDialogHeader>
           {asked && (
             <div className="min-w-0 space-y-2 text-sm">
+              <p>{t('assistants.books')} {activeKonto()?.name ?? t('cloud.this_computer')}</p>
               {asked.file && <p className="break-all">{t('assistants.will_change')} {asked.file}</p>}
               <p>{t('assistants.will_run')}</p>
               <code className="block break-all rounded bg-muted p-2 text-xs">{commandLine(asked.command)}</code>

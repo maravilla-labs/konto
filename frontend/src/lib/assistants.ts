@@ -1,11 +1,12 @@
 import { invoke } from './cloud';
+import { reportSignIn } from './desktopSignIn';
 import { freshToken } from './desktopToken';
 
 export interface Assistant {
   kind: string;
   installed: boolean;
-  /** `broken`: the assistant's settings or the place of the app have changed. */
-  state: 'off' | 'on' | 'broken';
+  /** `elsewhere`: allowed for other books than those open now. `broken`: the assistant's settings or the place of the app have changed. */
+  state: 'off' | 'on' | 'elsewhere' | 'broken';
   user: string | null;
   /** The settings Konto changes; null if people enter Konto there themselves. */
   file: string | null;
@@ -30,7 +31,9 @@ export const listAssistants = () => invoke<Assistant[]>('assistant_list');
 
 /** The assistant works as the person who is signed in. */
 export async function connectAssistant(kind: string): Promise<void> {
-  await invoke('assistant_connect', { token: await freshToken(), kind });
+  const token = await freshToken();
+  await reportSignIn();
+  await invoke('assistant_connect', { token, kind });
 }
 
 export const disconnectAssistant = (kind: string) => invoke<void>('assistant_disconnect', { kind });

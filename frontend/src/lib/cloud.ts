@@ -4,6 +4,7 @@ import { host } from '@/host';
  * the browser: what the hosting page says about the desktop app. A Konto that
  * people run themselves knows neither.
  */
+import { reportSignIn } from './desktopSignIn';
 import { freshToken } from './desktopToken';
 import { isTauri } from './platform';
 
@@ -46,6 +47,7 @@ export async function loadCloudStatus(): Promise<void> {
   } catch {
     // Keep working with the books on this computer.
   }
+  await reportSignIn();
 }
 
 export function cloudStatus(): CloudStatus {

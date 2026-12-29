@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { takeAssistantPage } from '@/lib/assistants';
-import { isLocalDesktop } from '@/lib/cloud';
+import { isTauri } from '@/lib/platform';
 import { useWindowEvent } from '@/hooks/useWindowEvent';
 
 /** Opens the page an assistant was asked to show in Konto. */
@@ -14,7 +14,7 @@ export function AssistantPages() {
   const writing = /\/(new|edit)$/.test(pathname);
 
   const take = useCallback(async () => {
-    if (!isLocalDesktop()) return;
+    if (!isTauri()) return;
     const page = await takeAssistantPage();
     if (!page) return;
     // Leaving would lose what is being written.

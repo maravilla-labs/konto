@@ -83,6 +83,7 @@ fn main() {
             assistant::assistant_connect,
             assistant::assistant_disconnect,
             assistant::assistant_take_page,
+            assistant::assistant_sign_in,
             tray::window_stays,
             tray::window_set_stays,
             tray::window_put_away,

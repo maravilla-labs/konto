@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use super::api::{Books, Done, picture};
 use super::channel::Call;
 use super::values::{self, number};
-use super::{pages, store, tools};
+use super::{hosted, pages, store, tools};
 use crate::session::{self, State};
 use crate::{cloud, commands, server};
 
@@ -19,6 +19,9 @@ pub const ORIGINAL: &str = "original";
 
 pub const NOT_CONNECTED: &str = "This assistant is not connected to Konto (any more). \
 The user can connect it in Konto under Settings > Assistants.";
+
+const NOT_THESE: &str = "This assistant is connected to Konto, but not for the books that are open now, so nothing \
+was read or changed. The user can allow it in Konto under Settings > Assistants.";
 
 const NOT_EMAILED: &str = "The email could not be sent: the mail server cannot be reached or refuses it. The invoice \
 stays issued. The user can test the mail server in Konto under Settings > Email.";
@@ -41,6 +44,10 @@ pub async fn call(mut call: Call) -> Value {
         "read_file" => books.read_file(&call.arguments).await,
         tool => books.run(tool, &call.arguments).await,
     };
+    // Also after an error: part of it may have been done.
+    if tools::find(&call.tool).is_none_or(|tool| !matches!(tool["kind"].as_str(), Some("read" | "show"))) {
+        pages::changed();
+    }
     done.map_or_else(|e| failed(&e), |done| books.present(&done))
 }
 
@@ -50,23 +57,30 @@ async fn admit(call: &mut Call) -> Result<Books, String> {
         return Err("Konto is open but locked or still starting. Ask the user to unlock it, then try again.".into());
     };
     let entry = store::check(dir, &dek, &call.kind, &call.secret).ok_or(NOT_CONNECTED)?;
-    // An assistant must not work on other books than those the user looks at.
-    if cloud::shows_hosted() || cloud::moved(dir) {
-        return Err("Konto shows books in Maravilla Cloud. Assistants work only with the books on this computer, \
-                    so nothing was read or changed. The user can switch to them in Konto.".into());
-    }
     let name = if call.tool == ORIGINAL { "read_file" } else { &call.tool };
     let tool = tools::find(name).ok_or("Unknown tool")?;
     tools::check(tool, &call.arguments)?;
     values::clean(&mut call.arguments)?;
-    // The server looks up the role itself and ignores the one given here.
-    let token = running.jwt.create_access_token(&entry.user_id, "", UserRole::Auditor);
-    let mut books = Books {
-        http: reqwest::Client::builder().no_proxy().build().map_err(|e| e.to_string())?,
-        base: format!("http://127.0.0.1:{}/api/v1", commands::local_port()),
-        token: token.map_err(|e| e.to_string())?,
-        user: entry.user_name,
-        company: String::new(),
+    let http = reqwest::Client::builder().no_proxy().build().map_err(|e| e.to_string())?;
+    // Always the books the user looks at, and only if allowed for those.
+    let shown = cloud::shown();
+    let allowed = entry.person(shown.as_deref()).ok_or(NOT_THESE)?;
+    let mut books = if shown.is_some() {
+        let hosted = hosted::on_screen(&http).await?;
+        // Switched meanwhile, or somebody else has signed in.
+        if shown.as_ref() != Some(&hosted.handle) || hosted.person.id != allowed.id {
+            return Err(NOT_THESE.into());
+        }
+        let (base, token, user) = (hosted.base, hosted.token, hosted.person.name);
+        Books { http, base, token, user, company: String::new(), place: "in Maravilla Cloud" }
+    } else if cloud::moved(dir) {
+        return Err("The books on this computer were copied to Maravilla Cloud and rest here, so nothing was read \
+                    or changed. The user can switch to Maravilla Cloud in Konto.".into());
+    } else {
+        // The server looks up the role itself and ignores the one given here.
+        let token = running.jwt.create_access_token(&allowed.id, "", UserRole::Auditor);
+        let (base, token) = (format!("http://127.0.0.1:{}/api/v1", commands::local_port()), token.map_err(|e| e.to_string())?);
+        Books { http, base, token, user: allowed.name, company: String::new(), place: "on this computer" }
     };
     let company = books.get("/setup/branding", &[]).await?;
     books.company = ["trade_name", "legal_name", "company_name"].iter()

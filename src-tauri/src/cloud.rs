@@ -136,9 +136,9 @@ impl Saved {
     }
 }
 
-/// The screens show a hosted Konto, or would if it could be reached.
-pub fn shows_hosted() -> bool {
-    load().active.is_some()
+/// Handle of the hosted Konto on screen, even if it cannot be reached.
+pub fn shown() -> Option<String> {
+    load().active
 }
 
 /// Address the screens use while a hosted Konto is open.
@@ -363,5 +363,6 @@ pub fn cloud_disconnect(handle: String) -> Result<(), String> {
         saved.active = None;
         *lock(&RELAY) = None;
     }
-    save(saved)
+    save(saved)?;
+    crate::assistant::forget(&handle)
 }

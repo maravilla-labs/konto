@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { reportSignIn } from '@/lib/desktopSignIn';
 import { getApiBaseUrl } from '@/lib/platform';
 
 const client = axios.create({
@@ -102,6 +103,7 @@ client.interceptors.response.use(
         })
       );
 
+      void reportSignIn();
       processQueue(null, data.access_token);
       originalRequest.headers.Authorization = `Bearer ${data.access_token}`;
       return client(originalRequest);
@@ -109,6 +111,7 @@ client.interceptors.response.use(
       processQueue(refreshError, null);
       localStorage.removeItem('konto_tokens');
       localStorage.removeItem('konto_user');
+      void reportSignIn();
       window.location.href = '/login';
       return Promise.reject(refreshError);
     } finally {

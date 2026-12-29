@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User } from '@/types/auth';
 import { authApi } from '@/api/auth';
+import { reportSignIn } from '@/lib/desktopSignIn';
 
 interface AuthState {
   user: User | null;
@@ -38,6 +39,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     localStorage.removeItem('konto_tokens');
     localStorage.removeItem('konto_user');
+    void reportSignIn();
     set({ user: null, isAuthenticated: false });
   },
 

@@ -94,6 +94,7 @@ import { PdfViewPage } from '@/pages/PdfViewPage';
 import { I18nProvider } from '@/i18n';
 import { translate } from '@/i18n/translate';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
+import { AssistantChanges } from '@/components/assistants/AssistantChanges';
 import { AssistantPages } from '@/components/assistants/AssistantPages';
 import { WindowStays } from '@/components/assistants/WindowStays';
 import { AssistantsPage } from '@/pages/settings/AssistantsPage';
@@ -245,6 +246,7 @@ export default function App() {
               <AppRoutes />
               <CloudHost />
               <AssistantPages />
+              <AssistantChanges />
             </UnlockGate>
             <Toaster position="bottom-right" richColors />
             <UpdateNotice />

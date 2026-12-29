@@ -19,6 +19,7 @@ import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee, 
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { useAccess } from '@/hooks/useAccess';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { Employee, CreateEmployeeResponse } from '@/types/employee';
 import { TempPasswordDialog } from '@/components/employees/TempPasswordDialog';
@@ -40,12 +41,13 @@ const emptyForm = {
 
 export function EmployeesPage() {
   const { t } = useI18n();
+  const isAdmin = useAccess().role === 'admin';
   const { data: employees, isLoading } = useEmployees();
   const createEmployee = useCreateEmployee();
   const updateEmployee = useUpdateEmployee();
   const deleteEmployee = useDeleteEmployee();
 
-  const { data: roles } = useRoles();
+  const { data: roles } = useRoles(isAdmin);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ ...emptyForm });

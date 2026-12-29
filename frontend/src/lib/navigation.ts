@@ -76,6 +76,7 @@ export const navItems: NavItem[] = [
   { id: 'accounts', label: 'Chart of Accounts', category: 'Finance', path: '/accounts', icon: BookOpen, keywords: ['kontenplan', 'konto', 'konten', 'chart'], roles: STAFF, showInSidebar: true },
   { id: 'journal', label: 'Journal Entries', category: 'Finance', path: '/journal', icon: FileText, keywords: ['buchung', 'buchungen', 'journal', 'buchhaltung', 'booking'], roles: STAFF, showInSidebar: true },
   { id: 'expenses', label: 'Expenses', category: 'Finance', path: '/expenses', icon: Wallet, keywords: ['ausgaben', 'spesen', 'kosten', 'expense'], roles: [], showInSidebar: true },
+  { id: 'expense-payments', label: 'Pay expenses', category: 'Finance', path: '/expenses/payments', icon: Wallet, keywords: ['zahlung', 'lieferant', 'pain.001', 'payment'], roles: BOOKKEEPERS, showInSidebar: false },
   { id: 'banking', label: 'Banking', category: 'Finance', path: '/banking', icon: Landmark, keywords: ['bank', 'konto', 'transaktionen', 'transactions'], roles: STAFF, showInSidebar: true },
   { id: 'reconcile', label: 'Reconcile', category: 'Finance', path: '/banking/reconcile', icon: ArrowLeftRight, keywords: ['abstimmung', 'reconciliation', 'abgleich'], roles: STAFF, showInSidebar: true, parent: 'banking' },
 

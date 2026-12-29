@@ -37,6 +37,9 @@ const entityTypes = [
   'time_entry', 'company_settings', 'email_settings', 'document',
   'template', 'user', 'bank_account', 'fiscal_year', 'exchange_rate',
 ];
+/** Radix does not allow an empty value for an option. */
+const ALL = '__all';
+
 const actions = [
   '', 'create', 'update', 'delete', 'send', 'pay', 'cancel',
   'email', 'upload_logo', 'test_email', 'close',
@@ -86,30 +89,30 @@ export function AuditLogPage() {
     <div className="space-y-4">
       <StickyToolbar>
         <Select
-          value={filters.entity_type ?? ''}
-          onValueChange={(v) => setFilter('entity_type', v)}
+          value={filters.entity_type ?? ALL}
+          onValueChange={(v) => setFilter('entity_type', v === ALL ? '' : v)}
         >
           <SelectTrigger className="h-8 w-40 text-sm">
             <SelectValue placeholder={t('audit.all_types', 'All types')} />
           </SelectTrigger>
           <SelectContent>
             {entityTypes.map((et) => (
-              <SelectItem key={et || '__all'} value={et}>
+              <SelectItem key={et || ALL} value={et || ALL}>
                 {et || t('audit.all_types', 'All types')}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select
-          value={filters.action ?? ''}
-          onValueChange={(v) => setFilter('action', v)}
+          value={filters.action ?? ALL}
+          onValueChange={(v) => setFilter('action', v === ALL ? '' : v)}
         >
           <SelectTrigger className="h-8 w-36 text-sm">
             <SelectValue placeholder={t('audit.all_actions', 'All actions')} />
           </SelectTrigger>
           <SelectContent>
             {actions.map((a) => (
-              <SelectItem key={a || '__all'} value={a}>
+              <SelectItem key={a || ALL} value={a || ALL}>
                 {a || t('audit.all_actions', 'All actions')}
               </SelectItem>
             ))}

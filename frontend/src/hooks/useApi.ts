@@ -531,8 +531,9 @@ export function useUsers() {
   });
 }
 
-export function useRoles() {
+export function useRoles(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['roles'],
     queryFn: () => usersApi.listRoles().then((r) => r.data),
   });

@@ -14,6 +14,7 @@ import {
   disableMasterPassword,
   type CryptoMode,
 } from '@/lib/crypto';
+import { backupErrorMessage } from '@/lib/backup';
 import { useI18n } from '@/i18n';
 
 export function SecuritySettingsPage() {
@@ -149,7 +150,7 @@ function EnablePasswordCard({ t, onDone }: { t: T; onDone: () => Promise<void> }
       setConfirm('');
       await onDone();
     } catch (err) {
-      toast.error(String(err));
+      toast.error(backupErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -212,7 +213,7 @@ function ChangePasswordCard({ t, onDone }: { t: T; onDone: () => Promise<void> }
       setNewPw('');
       await onDone();
     } catch (err) {
-      toast.error(String(err));
+      toast.error(backupErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
@@ -263,7 +264,7 @@ function DisablePasswordCard({ t, onDone }: { t: T; onDone: () => Promise<void> 
       setPw('');
       await onDone();
     } catch (err) {
-      toast.error(String(err));
+      toast.error(backupErrorMessage(err, t));
     } finally {
       setBusy(false);
     }

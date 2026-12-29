@@ -19,6 +19,7 @@ import { Plus, Pencil, Trash2, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import type { ProjectMember } from '@/types/project-member';
+import { confirmDelete } from '@/lib/confirm';
 
 interface ProjectMembersTabProps {
   projectId: string;
@@ -72,8 +73,8 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
     );
   }
 
-  function handleRemove(memberId: string) {
-    if (!confirm(t('projects.confirm_remove_member', 'Remove this team member?'))) return;
+  async function handleRemove(memberId: string) {
+    if (!(await confirmDelete(t('projects.confirm_remove_member', 'Remove this team member?')))) return;
     removeMember.mutate(
       { projectId, memberId },
       {

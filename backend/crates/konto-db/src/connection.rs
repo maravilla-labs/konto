@@ -46,3 +46,19 @@ pub async fn establish_sqlite(
 
     Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
 }
+
+/// A second pool on the same database with one connection only, for migrations.
+/// After one connection changes a table, the others still have the old columns
+/// in memory: column checks answer wrongly and `RENAME COLUMN` fails.
+pub async fn single_connection(db: &DatabaseConnection) -> Result<DatabaseConnection, DbErr> {
+    let DatabaseConnection::SqlxSqlitePoolConnection(_) = db else {
+        return Ok(db.clone());
+    };
+    let options = db.get_sqlite_connection_pool().connect_options();
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with((*options).clone())
+        .await
+        .map_err(|e| DbErr::Conn(sea_orm::RuntimeErr::SqlxError(e)))?;
+    Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
+}

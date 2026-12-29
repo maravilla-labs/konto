@@ -22,8 +22,11 @@ import {
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import type { ExpenseCategory } from '@/types/expense';
+import { confirmDelete } from '@/lib/confirm';
+import { useI18n } from '@/i18n';
 
 export function ExpenseCategoriesPage() {
+  const { t } = useI18n();
   const { data: categories, isLoading } = useExpenseCategories();
   const { data: accountsData } = useAccounts({ per_page: 500 });
   const createCategory = useCreateExpenseCategory();
@@ -87,8 +90,8 @@ export function ExpenseCategoriesPage() {
     );
   }
 
-  function handleDelete(cat: ExpenseCategory) {
-    if (!confirm(`Delete category "${cat.name}"?`)) return;
+  async function handleDelete(cat: ExpenseCategory) {
+    if (!(await confirmDelete(t('expense_categories.confirm_delete').replace('{name}', cat.name)))) return;
     deleteCategory.mutate(cat.id, {
       onSuccess: () => toast.success('Category deleted'),
       onError: () => toast.error('Failed to delete category'),

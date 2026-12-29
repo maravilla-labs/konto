@@ -11,6 +11,7 @@ import { Plus, Pencil, Trash2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import type { ProjectMilestone } from '@/types/project-milestone';
+import { confirmDelete } from '@/lib/confirm';
 
 interface ProjectMilestonesTabProps {
   projectId: string;
@@ -50,8 +51,8 @@ export function ProjectMilestonesTab({ projectId }: ProjectMilestonesTabProps) {
     });
   }
 
-  function handleDelete(milestoneId: string) {
-    if (!confirm(t('projects.confirm_delete_milestone', 'Delete this milestone?'))) return;
+  async function handleDelete(milestoneId: string) {
+    if (!(await confirmDelete(t('projects.confirm_delete_milestone', 'Delete this milestone?')))) return;
     deleteMilestone.mutate(milestoneId, {
       onSuccess: () => toast.success(t('projects.milestone_deleted', 'Milestone deleted')),
       onError: () => toast.error(t('projects.milestone_delete_failed', 'Failed to delete milestone')),

@@ -1,5 +1,5 @@
+use crate::backup::{authorize_admin, authorize_replace, Failure};
 use std::sync::atomic::{AtomicU16, Ordering};
-use tauri::Manager;
 
 static SERVER_PORT: AtomicU16 = AtomicU16::new(0);
 
@@ -35,34 +35,46 @@ pub fn crypto_unlock(password: String) -> Result<u16, String> {
 
 /// Enable a master password (switches from transparent keychain mode).
 #[tauri::command]
-pub fn crypto_enable_password(password: String) -> Result<(), String> {
-    crate::server::enable_password(&password)
+pub fn crypto_enable_password(token: Option<String>, password: String) -> Result<(), Failure> {
+    require_admin(token.as_deref())?;
+    crate::server::enable_password(&password).map_err(Failure::internal)
 }
 
 /// Change the master password.
 #[tauri::command]
-pub fn crypto_change_password(old_password: String, new_password: String) -> Result<(), String> {
-    crate::server::change_password(&old_password, &new_password)
+pub fn crypto_change_password(
+    token: Option<String>,
+    old_password: String,
+    new_password: String,
+) -> Result<(), Failure> {
+    require_admin(token.as_deref())?;
+    crate::server::change_password(&old_password, &new_password).map_err(Failure::internal)
 }
 
 /// Disable the master password (back to transparent keychain mode).
 #[tauri::command]
-pub fn crypto_disable_password(password: String) -> Result<(), String> {
-    crate::server::disable_password(&password)
+pub fn crypto_disable_password(token: Option<String>, password: String) -> Result<(), Failure> {
+    require_admin(token.as_deref())?;
+    crate::server::disable_password(&password).map_err(Failure::internal)
 }
 
-#[tauri::command]
-pub fn reset_database(app: tauri::AppHandle) -> Result<(), String> {
-    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+fn require_admin(token: Option<&str>) -> Result<(), Failure> {
+    let (rt, _) = crate::server::context().map_err(Failure::internal)?;
+    rt.block_on(authorize_admin(token))
+}
 
-    // Also remove SQLite WAL/SHM files if present
-    for ext in &["", "-wal", "-shm"] {
-        let p = app_data_dir.join(format!("maravilla.db{ext}"));
-        if p.exists() {
-            let _ = std::fs::remove_file(&p);
+/// Delete the database and start again with an empty one.
+#[tauri::command]
+pub fn reset_database(app: tauri::AppHandle, token: Option<String>) -> Result<(), Failure> {
+    let (rt, dir) = crate::server::context().map_err(Failure::internal)?;
+    rt.block_on(authorize_replace(token.as_deref()))?;
+    rt.block_on(crate::session::close_database());
+    for ext in ["", "-wal", "-shm"] {
+        let path = dir.join(format!("maravilla.db{ext}"));
+        if path.exists() {
+            std::fs::remove_file(&path).map_err(Failure::internal)?;
         }
     }
-
-    // Restart the app so the server reinitializes with a fresh DB
+    // Restart so that the server creates a fresh database.
     app.restart();
 }

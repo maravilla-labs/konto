@@ -9,6 +9,7 @@ import { projectDocumentsApi } from '@/api/project-documents';
 import { Upload, Download, Trash2, FileIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
+import { confirmDelete } from '@/lib/confirm';
 
 interface ProjectDocumentsTabProps {
   projectId: string;
@@ -61,8 +62,8 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
     }
   }
 
-  function handleDelete(fileId: string) {
-    if (!confirm(t('projects.confirm_delete_file', 'Delete this file?'))) return;
+  async function handleDelete(fileId: string) {
+    if (!(await confirmDelete(t('projects.confirm_delete_file', 'Delete this file?')))) return;
     deleteDoc.mutate(fileId, {
       onSuccess: () => toast.success(t('projects.file_deleted', 'File deleted')),
       onError: () => toast.error(t('projects.file_delete_failed', 'Failed to delete file')),

@@ -1,5 +1,5 @@
 /** Backup and restore IPC wrappers (Tauri desktop only). */
-import { authApi } from '@/api/auth';
+import { freshToken } from './desktopToken';
 import { isTauri } from './platform';
 
 export interface BackupStatus {
@@ -50,19 +50,6 @@ export async function getBackupStatus(): Promise<BackupStatus | null> {
   if (!isTauri()) return null;
   try {
     return await invoke<BackupStatus>('backup_status');
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The current user's access token, renewed first if it has expired. The desktop
- * shell checks it because these commands do not go through the API.
- */
-async function freshToken(): Promise<string | null> {
-  try {
-    await authApi.me();
-    return JSON.parse(localStorage.getItem('konto_tokens') ?? '{}').access_token ?? null;
   } catch {
     return null;
   }

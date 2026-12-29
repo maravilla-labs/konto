@@ -22,6 +22,7 @@ import { useI18n } from '@/i18n';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { Employee, CreateEmployeeResponse } from '@/types/employee';
 import { TempPasswordDialog } from '@/components/employees/TempPasswordDialog';
+import { confirmDelete } from '@/lib/confirm';
 
 const emptyForm = {
   first_name: '', last_name: '', email: '', phone: '',
@@ -190,8 +191,8 @@ export function EmployeesPage() {
     );
   }
 
-  function handleDelete(id: string) {
-    if (!confirm(t('employees.confirm_delete'))) return;
+  async function handleDelete(id: string) {
+    if (!(await confirmDelete(t('employees.confirm_delete')))) return;
     deleteEmployee.mutate(id, {
       onSuccess: () => toast.success(t('employees.deleted')),
       onError: () => toast.error(t('employees.delete_failed')),

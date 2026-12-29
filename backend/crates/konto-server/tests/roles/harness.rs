@@ -12,7 +12,7 @@ use konto_common::enums::UserRole;
 use konto_core::services::storage::local::LocalStorage;
 use konto_db::entities::user;
 use konto_server::startup::{build_app, build_state};
-use sea_orm::{ActiveModelTrait, ConnectOptions, ConnectionTrait, Database, Set};
+use sea_orm::{ActiveModelTrait, ConnectOptions, Database, Set};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 

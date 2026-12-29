@@ -9,7 +9,7 @@ use konto_core::services::recurring_invoice_service::RecurringInvoiceService;
 use konto_core::services::scheduler_service::SchedulerService;
 use konto_core::services::storage::StorageService;
 use konto_crypto::{Dek, KeyResolver, ENV_MASTER_KEY};
-use konto_db::connection::{establish_connection, establish_sqlite};
+use konto_db::connection::{establish_connection, establish_sqlite, single_connection};
 use konto_db::encrypt_migrate::{encrypt_existing_database, is_plaintext_sqlite};
 use konto_migration::Migrator;
 use sea_orm::DatabaseConnection;
@@ -90,7 +90,7 @@ pub async fn build_state(
     storage: Arc<dyn StorageService>,
     db: DatabaseConnection,
 ) -> Result<AppState, sea_orm::DbErr> {
-    Migrator::up(&db, None).await?;
+    Migrator::up(&single_connection(&db).await?, None).await?;
 
     tracing::info!("Migrations completed successfully");
 

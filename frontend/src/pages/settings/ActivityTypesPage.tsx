@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { ActivityType } from '@/types/activity-type';
+import { confirmDelete } from '@/lib/confirm';
 
 const UNIT_PRESETS = ['hour', 'fixed', 'day', 'sqm', 'piece', 'km'];
 
@@ -85,8 +86,8 @@ export function ActivityTypesPage() {
     );
   }
 
-  function handleDelete(id: string) {
-    if (!confirm(t('activity_types.confirm_delete', 'Delete this activity type?'))) return;
+  async function handleDelete(id: string) {
+    if (!(await confirmDelete(t('activity_types.confirm_delete', 'Delete this activity type?')))) return;
     deleteType.mutate(id, {
       onSuccess: () => toast.success(t('activity_types.deleted', 'Activity type deleted')),
       onError: () => toast.error(t('activity_types.delete_failed', 'Failed to delete')),

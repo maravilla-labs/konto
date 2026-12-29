@@ -3,7 +3,7 @@
 
 use konto_backup::*;
 use konto_crypto::{aead, Dek};
-use konto_db::connection::establish_sqlite;
+use konto_db::connection::{establish_sqlite, single_connection};
 use konto_migration::Migrator;
 use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
 use sea_orm_migration::MigratorTrait;
@@ -56,7 +56,7 @@ const NAME: &str = "SELECT legal_name FROM company_settings";
 async fn books(dir: &Path, dek: &Dek, name: &str, leave_out: usize) -> DatabaseConnection {
     let db = establish_sqlite(&dir.join(DB_FILE), Some(dek)).await.unwrap();
     let steps = Migrator::migrations().len() - leave_out;
-    Migrator::up(&db, Some(steps as u32)).await.unwrap();
+    Migrator::up(&single_connection(&db).await.unwrap(), Some(steps as u32)).await.unwrap();
     exec(&db, "DELETE FROM company_settings").await;
     add_settings(&db, name).await;
     let sealed = aead::seal(dek.as_bytes(), RECEIPT).unwrap();

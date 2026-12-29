@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { RateFunction } from '@/types/rate-function';
+import { confirmDelete } from '@/lib/confirm';
 
 interface CreateForm {
   name: string;
@@ -105,8 +106,8 @@ export function RateFunctionsPage() {
     );
   }
 
-  function handleDelete(id: string) {
-    if (!confirm(t('projects.confirm_delete_rate_function', 'Delete this rate function?'))) return;
+  async function handleDelete(id: string) {
+    if (!(await confirmDelete(t('projects.confirm_delete_rate_function', 'Delete this rate function?')))) return;
     deleteFn.mutate(id, {
       onSuccess: () => toast.success(t('projects.rate_function_deleted', 'Rate function deleted')),
       onError: () => toast.error(t('projects.rate_function_delete_failed', 'Failed to delete')),

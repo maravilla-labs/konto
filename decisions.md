@@ -462,3 +462,9 @@
 - **Decision**: Migration 000100 rebuilds `expenses.advances` and `total_reimbursement` as REAL. A test rejects `DECIMAL` columns in any table.
 - **Rationale**: SQLite stores whole numbers in a `DECIMAL` column as INTEGER, which sqlx cannot read back as a decimal, so every new expense failed to load.
 - **Status**: Active
+
+### TD-079: Migrations Use One Connection, Deleting Asks in the App
+- **Decision**: All migrations run on a separate pool with a single connection (`konto_db::connection::single_connection`). Tests that need the real pool open an encrypted file, not an in-memory database.
+- **Rationale**: After one pooled connection changes a table, the others still hold the old columns. Migration 000100 failed at start for this reason, but only with the real pool.
+- **Decision**: Questions before deleting use `confirmDelete` (`frontend/src/lib/confirm.ts`), never `window.confirm`, which answers "yes" silently in the packaged macOS app. Resetting the database and changing the master password need an administrator's token, checked in Rust; reset needs none while nobody can sign in.
+- **Status**: Active

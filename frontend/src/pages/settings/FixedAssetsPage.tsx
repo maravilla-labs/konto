@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Calendar, Play } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { FixedAsset } from '@/types/fixed-asset';
+import { confirmDelete } from '@/lib/confirm';
 
 const defaultCreate = {
   name: '', description: '', account_id: '', depreciation_account_id: '',
@@ -99,8 +100,8 @@ export function FixedAssetsPage() {
     );
   }
 
-  function handleDelete(id: string) {
-    if (!confirm(t('fixed_assets.confirm_delete'))) return;
+  async function handleDelete(id: string) {
+    if (!(await confirmDelete(t('fixed_assets.confirm_delete')))) return;
     deleteAsset.mutate(id, {
       onSuccess: () => toast.success(t('fixed_assets.deleted')),
       onError: () => toast.error(t('fixed_assets.delete_failed')),

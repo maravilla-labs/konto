@@ -20,6 +20,8 @@ import type { UpdateCompanySettings } from '@/types/settings';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { isTauri, resolveUploadUrl } from '@/lib/platform';
 import { resetDatabase } from '@/lib/native';
+import { backupErrorMessage } from '@/lib/backup';
+import { confirmDelete } from '@/lib/confirm';
 import { NumberingCard } from '@/components/settings/NumberingCard';
 import { useI18n } from '@/i18n';
 
@@ -425,7 +427,7 @@ export function CompanySettingsPage() {
               variant="destructive"
               disabled={resetting}
               onClick={async () => {
-                const confirmed = window.confirm(
+                const confirmed = await confirmDelete(
                   t('settings.reset_confirm', 'Are you sure? This will delete ALL data and cannot be undone.')
                 );
                 if (!confirmed) return;
@@ -434,7 +436,7 @@ export function CompanySettingsPage() {
                   await resetDatabase();
                   // App restarts automatically via Tauri
                 } catch (e) {
-                  toast.error(t('settings.reset_failed', 'Failed to reset database'));
+                  toast.error(`${t('settings.reset_failed', 'Failed to reset database')}. ${backupErrorMessage(e, t)}`);
                   setResetting(false);
                 }
               }}

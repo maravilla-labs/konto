@@ -19,7 +19,7 @@ pub struct Failure {
 }
 
 impl Failure {
-    fn internal(detail: impl ToString) -> Self {
+    pub fn internal(detail: impl ToString) -> Self {
         Self { code: "internal", detail: detail.to_string() }
     }
 }
@@ -80,17 +80,18 @@ fn file_dialog(window: &WebviewWindow) -> FileDialogBuilder<Wry> {
     dialog.add_filter("Konto Backup", &[konto_backup::EXTENSION])
 }
 
-/// Only a signed-in administrator may take a copy of all data.
-async fn authorize_backup(token: Option<&str>) -> Result<(), Failure> {
+/// Only a signed-in administrator may take a copy of all data or change how it
+/// is locked.
+pub async fn authorize_admin(token: Option<&str>) -> Result<(), Failure> {
     match session::state() {
         State::Running(s) => Ok(require_admin_token(&s.db, &s.jwt, token).await?),
         _ => Err(Failure::internal("the database is not open")),
     }
 }
 
-/// Replacing the data needs an administrator too, except when nobody can sign
+/// Replacing or deleting the data needs an administrator too, except when nobody can sign
 /// in: the app is locked, failed to start or is not set up yet.
-async fn authorize_restore(token: Option<&str>) -> Result<(), Failure> {
+pub async fn authorize_replace(token: Option<&str>) -> Result<(), Failure> {
     match session::state() {
         State::Running(s) => Ok(require_admin_token_or_setup(&s.db, &s.jwt, token).await?),
         State::Locked | State::Failed => Ok(()),
@@ -107,7 +108,7 @@ pub async fn backup_create(
 ) -> Result<Option<Created>, Failure> {
     blocking(move || {
         let (rt, dir) = crate::server::context().map_err(Failure::internal)?;
-        rt.block_on(authorize_backup(token.as_deref()))?;
+        rt.block_on(authorize_admin(token.as_deref()))?;
         let dek = session::unlocked_dek()
             .ok_or_else(|| Failure::internal("the database is locked"))?;
         let day = chrono::Local::now().format("%Y-%m-%d");
@@ -153,7 +154,7 @@ pub async fn backup_inspect(password: String) -> Result<BackupInfo, Failure> {
 pub async fn backup_restore(token: Option<String>, password: String) -> Result<(), Failure> {
     blocking(move || {
         let (rt, dir) = crate::server::context().map_err(Failure::internal)?;
-        rt.block_on(authorize_restore(token.as_deref()))?;
+        rt.block_on(authorize_replace(token.as_deref()))?;
         let file = chosen()?;
         let resolver = KeyResolver::new(dir);
         let key = resolver.restore_key(session::unlocked_dek()).map_err(Failure::internal)?;

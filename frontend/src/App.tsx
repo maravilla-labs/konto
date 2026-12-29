@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { RouteGuard } from '@/components/auth/RouteGuard';
+import { ConfirmDialogHost } from '@/components/layout/ConfirmDialogHost';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -235,6 +236,7 @@ export default function App() {
               <AppRoutes />
             </UnlockGate>
             <Toaster position="bottom-right" richColors />
+            <ConfirmDialogHost />
           </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>

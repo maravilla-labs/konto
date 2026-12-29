@@ -9,6 +9,7 @@ import { ChevronRight, ChevronDown, Plus, Pencil, Trash2, Layers, Package, Check
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import type { ProjectItem, ProjectItemType } from '@/types/project-item';
+import { confirmDelete } from '@/lib/confirm';
 
 interface ProjectItemsTreeProps {
   projectId: string;
@@ -154,8 +155,8 @@ export function ProjectItemsTree({ projectId }: ProjectItemsTreeProps) {
     setDialogOpen(true);
   }
 
-  function handleDelete(itemId: string) {
-    if (!confirm(t('projects.confirm_delete_item', 'Delete this item and all its children?'))) return;
+  async function handleDelete(itemId: string) {
+    if (!(await confirmDelete(t('projects.confirm_delete_item', 'Delete this item and all its children?')))) return;
     deleteItem.mutate(itemId, {
       onSuccess: () => toast.success(t('projects.item_deleted', 'Item deleted')),
       onError: () => toast.error(t('projects.item_delete_failed', 'Failed to delete item')),

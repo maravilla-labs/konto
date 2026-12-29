@@ -6,6 +6,7 @@
  * the boot-time unlock gate and the security settings page. In web mode they
  * are inert (no local key store exists).
  */
+import { freshToken } from './desktopToken';
 import { isTauri } from './platform';
 
 export type CryptoMode = 'env' | 'keychain' | 'password' | 'uninitialized';
@@ -44,7 +45,7 @@ export async function unlockDatabase(password: string): Promise<number> {
 
 /** Turn on master-password protection (from transparent keychain mode). */
 export async function enableMasterPassword(password: string): Promise<void> {
-  await invoke('crypto_enable_password', { password });
+  await invoke('crypto_enable_password', { token: await freshToken(), password });
 }
 
 /** Change the master password. */
@@ -52,10 +53,10 @@ export async function changeMasterPassword(
   oldPassword: string,
   newPassword: string,
 ): Promise<void> {
-  await invoke('crypto_change_password', { oldPassword, newPassword });
+  await invoke('crypto_change_password', { token: await freshToken(), oldPassword, newPassword });
 }
 
 /** Turn off master-password protection (back to transparent keychain mode). */
 export async function disableMasterPassword(password: string): Promise<void> {
-  await invoke('crypto_disable_password', { password });
+  await invoke('crypto_disable_password', { token: await freshToken(), password });
 }

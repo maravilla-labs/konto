@@ -98,7 +98,8 @@ export async function showNotification(title: string, body: string): Promise<voi
 export async function resetDatabase(): Promise<void> {
   if (!isTauri()) return;
   const { invoke } = await import('@tauri-apps/api/core');
-  await invoke('reset_database');
+  const { freshToken } = await import('./desktopToken');
+  await invoke('reset_database', { token: await freshToken() });
 }
 
 /**

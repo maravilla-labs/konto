@@ -125,6 +125,10 @@ pub fn init(
 
 /// Unlock with a master password and start the server. Returns the port.
 pub fn unlock(password: &str) -> Result<u16, String> {
+    // A running app must not fall back to a state in which no login is needed.
+    if !matches!(session::state(), State::Locked) {
+        return Err("the database is not locked".to_string());
+    }
     let mgr = MANAGER.get().ok_or("crypto not initialized")?;
     let resolver = KeyResolver::new(&mgr.app_data_dir);
     let dek = resolver

@@ -19,6 +19,7 @@ import type { Contact } from '@/types/contacts';
 import type { ContactRelationship } from '@/types/contact-relationship';
 import { AddRelationshipDialog } from './AddRelationshipDialog';
 import { EditRelationshipDialog } from './EditRelationshipDialog';
+import { confirmDelete } from '@/lib/confirm';
 
 interface Props {
   contact: Contact;
@@ -33,8 +34,8 @@ export function ContactRelationships({ contact }: Props) {
 
   const isCompany = contact.category === 'company' || contact.contact_type === 'company';
 
-  function handleDelete(id: string) {
-    if (!window.confirm(t('contact_relationships.delete_confirm'))) return;
+  async function handleDelete(id: string) {
+    if (!(await confirmDelete(t('contact_relationships.delete_confirm')))) return;
     deleteRelationship.mutate(id, {
       onSuccess: () => toast.success(t('contact_relationships.deleted')),
       onError: () => toast.error(t('contact_relationships.delete_failed')),

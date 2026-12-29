@@ -22,12 +22,15 @@ import { toast } from 'sonner';
 import { Pencil, Plus, Trash2, Check, X, Info } from 'lucide-react';
 import type { AnnualReportNote } from '@/types/annual-report';
 import { EmployeesEditor } from './EmployeesEditor';
+import { confirmDelete } from '@/lib/confirm';
+import { useI18n } from '@/i18n';
 
 export function AnnualReportNotesEditor({
   fiscalYearId,
 }: {
   fiscalYearId: string;
 }) {
+  const { t } = useI18n();
   const { data: notes, isLoading } = useAnnualReportNotes(fiscalYearId);
   const updateNote = useUpdateNote();
   const createNote = useCreateNote();
@@ -50,8 +53,8 @@ export function AnnualReportNotesEditor({
     );
   }
 
-  function handleDeleteSection(sectionKey: string) {
-    if (!confirm('Delete this custom section?')) return;
+  async function handleDeleteSection(sectionKey: string) {
+    if (!(await confirmDelete(t('annual_report.confirm_delete_section')))) return;
     deleteNote.mutate(
       { fiscalYearId, sectionKey },
       {

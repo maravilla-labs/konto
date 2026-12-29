@@ -314,7 +314,20 @@ pub fn cloud_connect(app: AppHandle, org: Option<String>) -> Result<(), String> 
         url.query_pairs_mut().append_pair("org", &org);
     }
     *lock(&ATTEMPT) = Some(attempt);
-    app.opener().open_url(url.as_str(), None::<&str>).map_err(|e| e.to_string())
+    open_in_browser(&app, url.as_str())
+}
+
+/// macOS refuses when the browser it picks does not answer, for example a second
+/// Chrome that a test tool left behind. Safari is always there.
+fn open_in_browser(app: &AppHandle, url: &str) -> Result<(), String> {
+    let first = app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string());
+    let Err(error) = &first else { return first };
+    tracing::error!("The browser could not be opened: {error}");
+    #[cfg(target_os = "macos")]
+    if std::process::Command::new("/usr/bin/open").args(["-b", "com.apple.Safari", url]).status().is_ok_and(|s| s.success()) {
+        return Ok(());
+    }
+    first
 }
 
 #[tauri::command]

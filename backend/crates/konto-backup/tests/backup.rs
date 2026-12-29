@@ -114,7 +114,7 @@ async fn restores_on_another_computer_with_another_key() {
     let (public_a, public_b) = (tmp.0.join("pub-a"), tmp.0.join("pub-b"));
     fs::create_dir_all(public_a.join("avatars")).unwrap();
     fs::create_dir_all(&public_b).unwrap();
-    fs::write(public_a.join("logo.png"), b"logo").unwrap();
+    fs::write(public_a.join("logo.png"), aead::seal(key_a.as_bytes(), b"logo").unwrap()).unwrap();
     fs::write(public_b.join("logo.png"), b"other logo").unwrap();
     fs::create_dir_all(public_a.join("receipts")).unwrap();
     fs::write(public_a.join("receipts/scan.html"), b"page").unwrap();
@@ -155,7 +155,8 @@ async fn restores_on_another_computer_with_another_key() {
     swap::started(&b, &key_b, Some(&public_b)).unwrap();
     let blob = fs::read(b.join("uploads/expense-receipts/e1/r1.pdf")).unwrap();
     assert_eq!(aead::open(key_b.as_bytes(), &blob).unwrap(), RECEIPT);
-    assert_eq!(fs::read(public_b.join("logo.png")).unwrap(), b"logo");
+    let logo = fs::read(public_b.join("logo.png")).unwrap();
+    assert_eq!(aead::open(key_b.as_bytes(), &logo).unwrap(), b"logo");
     assert!(!public_b.join("unrelated.txt").exists());
     assert_no_plaintext(&b);
 

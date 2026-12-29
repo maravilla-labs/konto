@@ -5,6 +5,7 @@ use konto_api::state::AppState;
 use konto_common::config::AppConfig;
 use konto_core::auth::jwt::JwtService;
 use konto_core::services::dunning_service::DunningService;
+use konto_core::services::public_files;
 use konto_core::services::recurring_invoice_service::RecurringInvoiceService;
 use konto_core::services::scheduler_service::SchedulerService;
 use konto_core::services::storage::StorageService;
@@ -61,6 +62,7 @@ pub async fn connect_database(config: &AppConfig) -> DatabaseConnection {
             };
             // Encrypt a pre-existing plaintext database on first keyed launch.
             if let Some(dek) = dek.as_ref() {
+                public_files::use_key(dek);
                 if is_plaintext_sqlite(&path) {
                     encrypt_existing_database(&path, dek)
                         .await
@@ -159,8 +161,9 @@ pub fn build_app(state: AppState, cors_origin: &str) -> Router {
         .layer(TraceLayer::new_for_http())
 }
 
-/// Spawn the 3 background scheduler tasks.
-pub fn spawn_schedulers(db: &DatabaseConnection) {
+/// Spawn the 3 background scheduler tasks. They run on without the handles,
+/// which are only needed to stop them.
+pub fn spawn_schedulers(db: &DatabaseConnection) -> [tokio::task::JoinHandle<()>; 3] {
     let scheduler_db = db.clone();
     let overdue_db = db.clone();
     let dunning_db = db.clone();
@@ -170,7 +173,7 @@ pub fn spawn_schedulers(db: &DatabaseConnection) {
     const DUNNING_INTERVAL: Duration = Duration::from_secs(86_400);
 
     // Recurring invoice scheduler (hourly)
-    tokio::spawn(async move {
+    let recurring = tokio::spawn(async move {
         let mut interval = tokio::time::interval(RECURRING_INVOICE_INTERVAL);
         loop {
             interval.tick().await;
@@ -187,7 +190,7 @@ pub fn spawn_schedulers(db: &DatabaseConnection) {
     });
 
     // Overdue invoice detection scheduler (daily)
-    tokio::spawn(async move {
+    let overdue = tokio::spawn(async move {
         let mut interval = tokio::time::interval(OVERDUE_CHECK_INTERVAL);
         loop {
             interval.tick().await;
@@ -204,7 +207,7 @@ pub fn spawn_schedulers(db: &DatabaseConnection) {
     });
 
     // Dunning scheduler (daily)
-    tokio::spawn(async move {
+    let dunning = tokio::spawn(async move {
         let mut interval = tokio::time::interval(DUNNING_INTERVAL);
         interval.tick().await; // skip first immediate tick
         loop {
@@ -220,6 +223,8 @@ pub fn spawn_schedulers(db: &DatabaseConnection) {
             }
         }
     });
+
+    [recurring, overdue, dunning]
 }
 
 /// Bind the app to a TCP listener and serve. Returns the actual port.
@@ -261,7 +266,7 @@ pub async fn run_standalone() {
     let state = build_state(&config, storage, db)
         .await
         .expect("Failed to run migrations");
-    spawn_schedulers(&state.db);
+    let _running = spawn_schedulers(&state.db);
 
     let app = build_app(state, &config.cors_origin);
 

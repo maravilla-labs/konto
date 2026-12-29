@@ -3,7 +3,7 @@ use std::path::Path;
 /// The company logo for PDFs. `logo_url` comes from the database and only
 /// selects a file in the uploads folder; it is never used as a path.
 pub(crate) fn load(logo_url: Option<&str>) -> Option<Vec<u8>> {
-    load_from(Path::new("uploads"), logo_url)
+    load_from(Path::new(super::public_files::DIR), logo_url)
 }
 
 fn load_from(uploads: &Path, logo_url: Option<&str>) -> Option<Vec<u8>> {
@@ -18,10 +18,7 @@ fn load_from(uploads: &Path, logo_url: Option<&str>) -> Option<Vec<u8>> {
 /// generation fail. Links are not followed out of the folder.
 fn read_png(uploads: &Path, name: &str) -> Option<Vec<u8>> {
     let path = uploads.join(name);
-    if !std::fs::symlink_metadata(&path).ok()?.is_file() {
-        return None;
-    }
-    std::fs::read(path).ok().filter(|data| data.starts_with(b"\x89PNG\r\n\x1a\n"))
+    super::public_files::read(&path).ok().filter(|data| data.starts_with(b"\x89PNG\r\n\x1a\n"))
 }
 
 #[cfg(test)]

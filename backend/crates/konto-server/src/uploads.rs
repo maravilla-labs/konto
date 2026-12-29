@@ -2,14 +2,15 @@
 //! the login page) and avatars, which the browser loads as plain images.
 //! Receipts sit in the same folder and go through the API instead.
 
-use axum::extract::{Path, Request};
+use axum::extract::Path as UrlPath;
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use konto_api::state::AppState;
-use tower::ServiceExt;
-use tower_http::services::ServeFile;
+use konto_core::services::public_files;
+use std::path::Path;
 
 pub fn public_uploads() -> Router<AppState> {
     Router::new()
@@ -17,24 +18,31 @@ pub fn public_uploads() -> Router<AppState> {
         .route("/uploads/avatars/{file}", get(avatar))
 }
 
-async fn logo(Path(file): Path<String>, request: Request) -> Response {
+async fn logo(UrlPath(file): UrlPath<String>) -> Response {
     if !file.starts_with("logo.") {
         return StatusCode::NOT_FOUND.into_response();
     }
-    serve("uploads", &file, request).await
+    serve("", &file)
 }
 
-async fn avatar(Path(file): Path<String>, request: Request) -> Response {
-    serve("uploads/avatars", &file, request).await
+async fn avatar(UrlPath(file): UrlPath<String>) -> Response {
+    serve("avatars", &file)
 }
 
 /// `file` is one decoded path segment, so it may contain `/` or `..`.
-async fn serve(dir: &str, file: &str, request: Request) -> Response {
-    if file.contains(['/', '\\', '\0']) || file.contains("..") {
+fn serve(dir: &str, file: &str) -> Response {
+    if file.contains(['/', '\\', ':', '\0']) || file.contains("..") {
         return StatusCode::NOT_FOUND.into_response();
     }
-    match ServeFile::new(format!("{dir}/{file}")).oneshot(request).await {
-        Ok(response) => response.into_response(),
-        Err(never) => match never {},
+    let kind = match file.rsplit('.').next().unwrap_or("").to_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        // Older versions accepted any type as a logo; a page must not run here.
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    match public_files::read(&Path::new(public_files::DIR).join(dir).join(file)) {
+        Ok(data) => ([(CONTENT_TYPE, kind), (CACHE_CONTROL, "no-cache")], data).into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }

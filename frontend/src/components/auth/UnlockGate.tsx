@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, Copy, Loader2, Lock } from 'lucide-react';
 import { isTauri } from '@/lib/platform';
 import { getCryptoStatus, unlockDatabase } from '@/lib/crypto';
+import { loadCloudStatus } from '@/lib/cloud';
 import { useI18n } from '@/i18n';
 import { RestoreButton } from '@/components/backup/RestoreButton';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,12 @@ export function UnlockGate({ children }: { children: ReactNode }) {
         setPhase('failed');
         return;
       }
-      setPhase(status?.mode === 'password' && !status.unlocked ? 'locked' : 'open');
+      if (status?.mode === 'password' && !status.unlocked) {
+        setPhase('locked');
+        return;
+      }
+      await loadCloudStatus();
+      if (active) setPhase('open');
     })();
     return () => {
       active = false;

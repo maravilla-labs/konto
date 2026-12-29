@@ -12,6 +12,7 @@ import { AccountingConfigStep } from '@/components/setup/AccountingConfigStep';
 import { ReviewStep } from '@/components/setup/ReviewStep';
 import { useCompleteSetup } from '@/hooks/useSetup';
 import { extractErrorMessage } from '@/api/client';
+import { startConnecting } from '@/lib/connect';
 import { RestoreButton } from '@/components/backup/RestoreButton';
 import { isTauri } from '@/lib/platform';
 import { MacTrafficLights, WinControls, useIsMac } from '@/components/layout/WindowControls';
@@ -276,6 +277,9 @@ export function SetupPage() {
                     <div className="mt-5 flex flex-col items-center gap-2 text-center text-sm text-[#1B2B4B]/60">
                       {t('backup.setup_hint')}
                       <RestoreButton size="sm" />
+                      <Button variant="ghost" size="sm" className="text-[#1B2B4B]" onClick={() => void startConnecting()}>
+                        {t('cloud.connect')}
+                      </Button>
                     </div>
                   )}
                   {step === 1 && <AdminAccountStep value={admin} onChange={setAdmin} errors={errors} />}

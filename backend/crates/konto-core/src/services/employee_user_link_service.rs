@@ -2,40 +2,59 @@ use konto_common::error::AppError;
 use konto_db::entities::{employee, user};
 use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::user_repo::UserRepo;
-use rand::Rng;
 use sea_orm::{DatabaseConnection, Set};
 
-use super::user_service::UserService;
+use super::user_service::{generate_password, UserService};
 
 pub struct EmployeeUserLinkService;
 
 pub struct ProvisionedUser {
     pub user_id: String,
-    pub temp_password: String,
+    /// `None` for somebody who could sign in before.
+    pub temp_password: Option<String>,
 }
 
 impl EmployeeUserLinkService {
-    /// Create a new user account for an employee with a temporary password.
+    /// Let an employee sign in: with the user account that has their email
+    /// address, or a new one with a temporary password. An active account
+    /// keeps its role.
     pub async fn provision_user(
         db: &DatabaseConnection,
         employee: &employee::Model,
         role_id: &str,
+        language: Option<String>,
     ) -> Result<ProvisionedUser, AppError> {
         let email = employee.email.as_deref().ok_or_else(|| {
             AppError::BadRequest("Employee must have an email to create a user account".into())
         })?;
 
-        let temp_password = generate_temp_password();
+        let known = UserRepo::find_by_email(db, email.trim())
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if let Some(known) = known {
+            if known.employee_id.as_ref().is_some_and(|id| *id != employee.id) {
+                return Err(AppError::Conflict("This email address belongs to another employee".into()));
+            }
+            if !known.is_active {
+                // Lost access before: comes back with the role chosen now.
+                let (id, name) = (&known.id, &known.full_name);
+                UserService::update(db, id, &known.email, name, role_id, true, None).await?;
+            }
+            Self::set_links(db, &employee.id, &known.id).await?;
+            return Ok(ProvisionedUser { user_id: known.id, temp_password: None });
+        }
+
+        let temp_password = generate_password();
         let full_name = format!("{} {}", employee.first_name, employee.last_name);
 
-        let new_user = UserService::create(db, email, &temp_password, &full_name, role_id, None).await?;
+        let new_user = UserService::create(db, email, &temp_password, &full_name, role_id, language).await?;
 
         // Set bidirectional links
         Self::set_links(db, &employee.id, &new_user.id).await?;
 
         Ok(ProvisionedUser {
             user_id: new_user.id,
-            temp_password,
+            temp_password: Some(temp_password),
         })
     }
 
@@ -114,15 +133,4 @@ impl EmployeeUserLinkService {
 
         Ok(())
     }
-}
-
-fn generate_temp_password() -> String {
-    const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$";
-    let mut rng = rand::rng();
-    (0..16)
-        .map(|_| {
-            let idx = rng.random_range(0..CHARSET.len());
-            CHARSET[idx] as char
-        })
-        .collect()
 }

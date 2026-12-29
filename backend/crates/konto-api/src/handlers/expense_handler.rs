@@ -6,6 +6,7 @@ use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::public_files;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
 use konto_core::services::expense_service::ExpenseService;
@@ -384,8 +385,7 @@ pub async fn get_receipt(
     // Receipts from before they were kept in the (encrypted) storage.
     let data = match state.storage.download(&format!("receipts/{name}")).await {
         Ok(data) => data,
-        Err(_) => tokio::fs::read(StdPath::new("uploads").join("receipts").join(name))
-            .await
+        Err(_) => public_files::read(&StdPath::new(public_files::DIR).join("receipts").join(name))
             .map_err(|_| missing())?,
     };
 

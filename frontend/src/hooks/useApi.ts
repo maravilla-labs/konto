@@ -1526,6 +1526,17 @@ export function useUpdateEmployee() {
   });
 }
 
+export function useGrantEmployeeAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, roleId }: { id: string; roleId: string }) => employeesApi.grantAccess(id, roleId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['employees'] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+}
+
 export function useDeleteEmployee() {
   const qc = useQueryClient();
   return useMutation({

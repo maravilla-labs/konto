@@ -18,7 +18,8 @@ import { toast } from 'sonner';
 import { Upload, AlertTriangle } from 'lucide-react';
 import type { UpdateCompanySettings } from '@/types/settings';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
-import { isTauri, resolveUploadUrl } from '@/lib/platform';
+import { isLocalDesktop } from '@/lib/cloud';
+import { resolveUploadUrl } from '@/lib/platform';
 import { resetDatabase } from '@/lib/native';
 import { backupErrorMessage } from '@/lib/backup';
 import { confirmDelete } from '@/lib/confirm';
@@ -39,7 +40,7 @@ export function CompanySettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [resetting, setResetting] = useState(false);
   const { t } = useI18n();
-  const isDesktop = isTauri();
+  const isDesktop = isLocalDesktop();
 
   const [form, setForm] = useState<UpdateCompanySettings>({
     legal_name: '',

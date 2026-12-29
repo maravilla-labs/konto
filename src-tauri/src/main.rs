@@ -2,9 +2,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backup;
+mod books;
+mod cloud;
 mod commands;
+mod relay;
 mod server;
 mod session;
+mod update;
 
 use commands::{
     crypto_change_password, crypto_disable_password, crypto_enable_password, crypto_status,
@@ -45,6 +49,7 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
@@ -67,7 +72,16 @@ fn main() {
             backup::backup_choose,
             backup::backup_inspect,
             backup::backup_restore,
-            backup::restart_app
+            backup::restart_app,
+            cloud::cloud_status,
+            cloud::cloud_connect,
+            cloud::cloud_take_event,
+            cloud::cloud_use,
+            cloud::cloud_disconnect,
+            cloud::cloud_copy_books,
+            cloud::cloud_resume_local,
+            update::update_check,
+            update::update_install
         ])
         .setup(move |app| {
             // NOTE: nothing in here may panic. macOS runs `setup` from
@@ -102,6 +116,8 @@ fn main() {
                     }
                 }
             }
+
+            cloud::listen(app.handle());
 
             // Forward --experimental CLI flag to the frontend via localStorage
             let experimental = std::env::args().any(|a| a == "--experimental");

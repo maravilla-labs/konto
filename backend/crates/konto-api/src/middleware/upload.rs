@@ -31,7 +31,19 @@ pub fn validate_document_upload(
     validate_upload(file_name, mime_type, data, MAX_ATTACHMENT_SIZE, ALLOWED_DOCUMENT_TYPES)
 }
 
-pub fn validate_image_upload(
+pub fn image_extension(file_name: &str, data: &[u8]) -> Result<String, AppError> {
+    let ext = file_name.rsplit_once('.').map(|(_, ext)| ext.to_lowercase()).unwrap_or_default();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        _ => "application/octet-stream",
+    };
+    validate_image_upload(file_name, mime, data)?;
+    Ok(ext)
+}
+
+fn validate_image_upload(
     file_name: &str,
     mime_type: &str,
     data: &[u8],

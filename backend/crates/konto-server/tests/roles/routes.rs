@@ -153,6 +153,7 @@ fn representative_routes_per_role() {
         (G, "/salary-certificates/2027", false, true, false),
         (G, "/employees", false, true, false),
         (P, "/employees", false, false, false),
+        (P, "/employees/none/access", false, false, false),
         (G, "/audit-log", false, true, false),
         (G, "/settings", true, true, true),
         (U, "/settings", false, false, false),

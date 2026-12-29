@@ -81,12 +81,15 @@ export interface CreateEmployee {
   user_role_id?: string;
 }
 
+export interface ProvisionedUser {
+  user_id: string;
+  /** Missing for somebody who could sign in before. */
+  temp_password: string | null;
+}
+
 export interface CreateEmployeeResponse {
   employee: Employee;
-  provisioned_user?: {
-    user_id: string;
-    temp_password: string;
-  };
+  provisioned_user?: ProvisionedUser | null;
 }
 
 export interface UpdateEmployee {

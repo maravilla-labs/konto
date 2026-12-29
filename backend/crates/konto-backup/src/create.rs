@@ -22,7 +22,7 @@ pub struct Source<'a> {
     pub data_dir: &'a Path,
     /// The device key of the database and the uploads.
     pub dek: &'a Dek,
-    /// Unencrypted files the server serves as `/uploads` (logo, avatars).
+    /// Files the server serves as `/uploads` (logo, avatars).
     pub public_dir: Option<&'a Path>,
     pub app_version: &'a str,
 }
@@ -40,6 +40,15 @@ pub struct Created {
 /// complete and has been read back. The app may stay in use. Not to be called
 /// twice at the same time for one data directory.
 pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> Result<Created> {
+    let created = create_copy(source, dest, password).await?;
+    if let Err(e) = reminder::record_backup(source.data_dir, created.created_at) {
+        tracing::warn!("Could not record the backup date: {e}");
+    }
+    Ok(created)
+}
+
+/// Like [`create_backup`] for a file nobody keeps, so it does not count as one.
+pub async fn create_copy(source: &Source<'_>, dest: &Path, password: &str) -> Result<Created> {
     if password.chars().count() < MIN_PASSWORD_LEN {
         return Err(BackupError::PasswordTooShort);
     }
@@ -97,9 +106,6 @@ pub async fn create_backup(source: &Source<'_>, dest: &Path, password: &str) -> 
     fs::rename(partial, dest)?;
     cleanup.keep();
     files::sync_dir(folder);
-    if let Err(e) = reminder::record_backup(source.data_dir, created_at) {
-        tracing::warn!("Could not record the backup date: {e}");
-    }
     Ok(Created { created_at, skipped })
 }
 
@@ -132,10 +138,7 @@ fn add_files(
         };
         // As in EncryptedStorage: what does not authenticate is a file from
         // before encryption was introduced.
-        let plain = match kind {
-            Kind::Upload => aead::open(dek.as_bytes(), &blob).map_or(blob, Zeroizing::new),
-            _ => blob,
-        };
+        let plain = aead::open(dek.as_bytes(), &blob).map_or(blob, Zeroizing::new);
         let size = plain.len() as u64;
         if size > MAX_FILE {
             return Err(BackupError::Io(io::Error::other(format!("file too large: {rel}"))));

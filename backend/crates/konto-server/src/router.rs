@@ -48,6 +48,7 @@ pub fn build_router(state: AppState) -> Router {
         // Employees (write)
         .route("/api/v1/employees", post(employee_handler::create_employee))
         .route("/api/v1/employees/{id}", put(employee_handler::update_employee).delete(employee_handler::delete_employee))
+        .route("/api/v1/employees/{id}/access", post(employee_handler::grant_access))
         // Payroll Settings (write)
         .route("/api/v1/payroll-settings/{year}", put(payroll_settings_handler::update_payroll_settings).post(payroll_settings_handler::create_payroll_settings_year))
         // Payroll Runs (create + state transitions)

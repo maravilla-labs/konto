@@ -33,6 +33,36 @@ pub fn public_dir(app_data_dir: &Path) -> Option<PathBuf> {
     (dir != app_data_dir.join("uploads")).then_some(dir)
 }
 
+/// The server writes the logo and avatars below the working directory. Started
+/// from the Finder that is `/`, where nothing can be written, so the app uses a
+/// folder of its own. Pictures from where it worked before are copied.
+fn use_own_folder(app_data_dir: &Path) -> std::io::Result<()> {
+    let own = app_data_dir.join("files");
+    let before = std::env::current_dir().ok().map(|dir| dir.join("uploads"));
+    if !own.exists() {
+        std::fs::create_dir_all(own.join("uploads/avatars"))?;
+        if let Some(before) = before {
+            for place in ["", "avatars", "receipts"] {
+                copy_pictures(&before.join(place), &own.join("uploads").join(place), place.is_empty())?;
+            }
+        }
+    }
+    std::env::set_current_dir(own)
+}
+
+fn copy_pictures(from: &Path, to: &Path, logo_only: bool) -> std::io::Result<()> {
+    let Ok(entries) = std::fs::read_dir(from) else { return Ok(()) };
+    for entry in entries {
+        let entry = entry?;
+        let is_logo = entry.file_name().to_string_lossy().starts_with("logo.");
+        if entry.file_type()?.is_file() && (is_logo || !logo_only) {
+            std::fs::create_dir_all(to)?;
+            std::fs::copy(entry.path(), to.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
 /// Set when boot-time initialization failed. The window still opens; the
 /// frontend reads this through `crypto_status` and renders an error screen
 /// instead of a half-working app.
@@ -94,6 +124,9 @@ pub fn init(
 ) -> Result<InitOutcome, String> {
     std::fs::create_dir_all(&app_data_dir)
         .map_err(|e| format!("Failed to create app data directory: {e}"))?;
+    if let Err(e) = use_own_folder(&app_data_dir) {
+        tracing::error!("Logo and profile pictures cannot be saved: {e}");
+    }
 
     let _ = MANAGER.set(CryptoManager { rt, app_data_dir: app_data_dir.clone() });
 
@@ -176,7 +209,7 @@ pub fn status() -> Result<CryptoStatus, String> {
             });
         }
     };
-    let port = crate::commands::get_server_port();
+    let port = crate::commands::local_port();
     Ok(CryptoStatus {
         mode: mode_str(status).to_string(),
         unlocked: port != 0,
@@ -259,6 +292,7 @@ async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<(u16, Server), St
     if let Err(e) = encrypt_existing_dir(&uploads_dir, &dek) {
         tracing::error!("Failed to encrypt existing uploads: {e}");
     }
+    konto_core::services::public_files::use_key(&dek);
     let inner = Arc::new(LocalStorage::new(
         uploads_dir.to_str().unwrap_or("./data/uploads"),
     ));
@@ -288,7 +322,9 @@ async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<(u16, Server), St
     let state = startup::build_state(&config, storage, db)
         .await
         .map_err(|e| format!("Failed to run database migrations: {e}"))?;
-    startup::spawn_schedulers(&state.db);
+    if !crate::cloud::moved(app_data_dir) {
+        session::start_schedulers(&state.db);
+    }
 
     let server = Server { db: state.db.clone(), jwt: state.jwt.clone() };
     let app = startup::build_app(state, &config.cors_origin);

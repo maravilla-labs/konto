@@ -14,8 +14,8 @@ use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 /// `code` is translated by the frontend; `detail` is for support.
 #[derive(Serialize)]
 pub struct Failure {
-    code: &'static str,
-    detail: String,
+    pub code: &'static str,
+    pub detail: String,
 }
 
 impl Failure {
@@ -44,7 +44,7 @@ impl From<AppError> for Failure {
 static BUSY: Mutex<()> = Mutex::new(());
 
 /// Run `work` off the UI thread.
-async fn blocking<T: Send + 'static>(
+pub async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, Failure> + Send + 'static,
 ) -> Result<T, Failure> {
     let run = move || {

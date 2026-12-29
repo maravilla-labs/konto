@@ -1,5 +1,5 @@
 import client from './client';
-import type { Employee, CreateEmployee, UpdateEmployee } from '@/types/employee';
+import type { Employee, CreateEmployee, ProvisionedUser, UpdateEmployee } from '@/types/employee';
 
 export const employeesApi = {
   list() {
@@ -13,6 +13,9 @@ export const employeesApi = {
   },
   update(id: string, data: UpdateEmployee) {
     return client.put<Employee>(`/employees/${id}`, data);
+  },
+  grantAccess(id: string, roleId: string) {
+    return client.post<ProvisionedUser>(`/employees/${id}/access`, { role_id: roleId });
   },
   delete(id: string) {
     return client.delete(`/employees/${id}`);

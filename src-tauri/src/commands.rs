@@ -7,9 +7,15 @@ pub fn set_server_port(port: u16) {
     SERVER_PORT.store(port, Ordering::Relaxed);
 }
 
+/// The server for the books on this computer; 0 while it does not run.
+pub fn local_port() -> u16 {
+    SERVER_PORT.load(Ordering::Relaxed)
+}
+
 #[tauri::command]
 pub fn get_server_port() -> u16 {
-    SERVER_PORT.load(Ordering::Relaxed)
+    // Connected to a hosted Konto, the screens talk to it through the relay.
+    crate::cloud::relay_port().unwrap_or_else(local_port)
 }
 
 #[tauri::command]

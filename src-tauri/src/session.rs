@@ -44,6 +44,21 @@ pub fn set_dek(dek: &Dek) {
     *DEK.lock().unwrap_or_else(PoisonError::into_inner) = Some(dek.clone());
 }
 
+static SCHEDULERS: Mutex<Vec<tokio::task::JoinHandle<()>>> = Mutex::new(Vec::new());
+
+/// Recurring invoices and reminders. Call within the server's runtime.
+pub fn start_schedulers(db: &DatabaseConnection) {
+    stop_schedulers();
+    let running = konto_server::startup::spawn_schedulers(db);
+    SCHEDULERS.lock().unwrap_or_else(PoisonError::into_inner).extend(running);
+}
+
+pub fn stop_schedulers() {
+    for task in SCHEDULERS.lock().unwrap_or_else(PoisonError::into_inner).drain(..) {
+        task.abort();
+    }
+}
+
 /// Close the database so its file can be replaced (Windows locks open files).
 /// The app is of no use afterwards and must restart.
 pub async fn close_database() {

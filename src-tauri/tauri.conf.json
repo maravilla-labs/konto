@@ -28,11 +28,15 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["maravilla-konto"]
+      }
+    },
     "updater": {
       "endpoints": [
         "https://maravilla-labs.github.io/konto/i9PzuZMDu283vAbf5a13AQ/releases/latest.json"
       ],
-      "dialog": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgxN0EzNzAwQzEyNjQwNTUKUldSVlFDYkJBRGQ2Z2ROY0tvV1RZZFh6U1ROeHB2K3BPQU5FUXpYTjZJTVNGNlZDY0d4alVwL3MK"
     }
   },

@@ -6,6 +6,7 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::employee_service::{CreateEmployeeInput, EmployeeService, UpdateEmployeeInput};
 use konto_core::services::employee_user_link_service::EmployeeUserLinkService;
+use konto_core::services::user_service::UserService;
 use rust_decimal::Decimal;
 use std::str::FromStr;
 
@@ -104,7 +105,8 @@ pub async fn create_employee(
         let role_id = user_role_id.ok_or_else(|| {
             AppError::BadRequest("user_role_id is required when create_user is true".into())
         })?;
-        let result = EmployeeUserLinkService::provision_user(&state.db, &emp, &role_id).await?;
+        let language = UserService::language_of(&state.db, &claims.sub).await;
+        let result = EmployeeUserLinkService::provision_user(&state.db, &emp, &role_id, language).await?;
         Some(ProvisionedUserInfo {
             user_id: result.user_id,
             temp_password: result.temp_password,
@@ -124,6 +126,35 @@ pub async fn create_employee(
         employee: resp,
         provisioned_user,
     }))
+}
+
+/// Let an existing employee sign in to Konto.
+#[utoipa::path(
+    post, path = "/api/v1/employees/{id}/access",
+    request_body = GrantAccessRequest,
+    responses((status = 200, body = ProvisionedUserInfo)),
+    security(("bearer" = [])),
+    tag = "employees"
+)]
+pub async fn grant_access(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+    Json(body): Json<GrantAccessRequest>,
+) -> Result<Json<ProvisionedUserInfo>, AppError> {
+    let employee = EmployeeService::get(&state.db, &id).await?;
+    if employee.user_id.is_some() {
+        return Err(AppError::Conflict("This employee can already sign in".into()));
+    }
+    let language = UserService::language_of(&state.db, &claims.sub).await;
+    let user =
+        EmployeeUserLinkService::provision_user(&state.db, &employee, &body.role_id, language).await?;
+    AuditService::log(
+        &state.db, Some(&claims.sub), "grant_access", "employee",
+        Some(&id), None, Some(&user.user_id),
+    )
+    .await?;
+    Ok(Json(ProvisionedUserInfo { user_id: user.user_id, temp_password: user.temp_password }))
 }
 
 /// Update an existing employee.

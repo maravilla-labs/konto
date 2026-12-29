@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BackupCard } from '@/components/backup/BackupCard';
-import { isTauri } from '@/lib/platform';
+import { isCloudActive, isLocalDesktop } from '@/lib/cloud';
 import {
   getCryptoStatus,
   enableMasterPassword,
@@ -41,15 +41,12 @@ export function SecuritySettingsPage() {
     };
   }, []);
 
-  if (!isTauri()) {
+  if (!isLocalDesktop()) {
     return (
       <SettingsShell t={t}>
         <Card>
           <CardContent className="py-6 text-sm text-muted-foreground">
-            {t(
-              'security.desktop_only',
-              'Encryption settings are only available in the desktop app.',
-            )}
+            {t(isCloudActive() ? 'cloud.local_only' : 'security.desktop_only')}
           </CardContent>
         </Card>
       </SettingsShell>

@@ -1,5 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { LoginForm } from '@/components/auth/LoginForm';
+import { startConnecting } from '@/lib/connect';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useSetupStatus, useBranding } from '@/hooks/useSetup';
 import { isTauri } from '@/lib/platform';
@@ -92,6 +94,11 @@ export function LoginPage() {
             transition={{ delay: 0.3, duration: 0.4 }}
           >
             <LoginForm />
+            {isDesktop && (
+              <Button variant="ghost" size="sm" className="mt-3 w-full text-white/70" onClick={() => void startConnecting()}>
+                {t('cloud.connect')}
+              </Button>
+            )}
           </motion.div>
         </motion.div>
       </div>

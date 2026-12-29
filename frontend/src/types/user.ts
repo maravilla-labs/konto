@@ -4,6 +4,7 @@ export interface User {
   full_name: string;
   language: string;
   avatar_url: string | null;
+  employee_id: string | null;
   role_id: string;
   role_name: string;
   is_active: boolean;
@@ -17,7 +18,8 @@ export interface Role {
 
 export interface CreateUser {
   email: string;
-  password: string;
+  /** Left out in a hosted Konto. */
+  password?: string;
   full_name: string;
   role_id: string;
   language?: string;

@@ -18,7 +18,8 @@ pub struct UserResponse {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateUserRequest {
     pub email: String,
-    pub password: String,
+    /// Left out where people sign in another way (hosted Konto).
+    pub password: Option<String>,
     pub full_name: String,
     pub role_id: String,
     pub language: Option<String>,

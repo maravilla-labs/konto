@@ -2,6 +2,7 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::{role, user};
 use konto_db::repository::user_repo::UserRepo;
+use rand::Rng;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, Set};
 use tokio::sync::Mutex;
 use uuid::Uuid;
@@ -13,6 +14,13 @@ const ADMIN_ROLE_ID: &str = "role-admin";
 
 /// One change at a time, so two admins cannot remove each other.
 static CHANGING: Mutex<()> = Mutex::const_new(());
+
+/// For accounts whose password nobody chose.
+pub fn generate_password() -> String {
+    const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$";
+    let mut rng = rand::rng();
+    (0..16).map(|_| CHARSET[rng.random_range(0..CHARSET.len())] as char).collect()
+}
 
 pub struct UserService;
 
@@ -63,6 +71,11 @@ impl UserService {
         Ok((user, role))
     }
 
+    /// New people start with the language of whoever adds them.
+    pub async fn language_of(db: &DatabaseConnection, id: &str) -> Option<String> {
+        UserRepo::find_by_id(db, id).await.ok().flatten().map(|u| u.language)
+    }
+
     /// Create a new user (email must be unique).
     pub async fn create(
         db: &DatabaseConnection,
@@ -72,6 +85,10 @@ impl UserService {
         role_id: &str,
         language: Option<String>,
     ) -> Result<user::Model, AppError> {
+        let email = email.trim();
+        if email.is_empty() {
+            return Err(AppError::BadRequest("An email address is required".to_string()));
+        }
         // Check email uniqueness
         if UserRepo::find_by_email(db, email)
             .await

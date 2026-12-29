@@ -495,3 +495,26 @@
 - **Decision**: The receipt of an expense goes through `StorageService`, like attachments, so it is encrypted wherever the storage is. Only PDF and image files are accepted. Receipts stored earlier under `uploads/receipts` stay readable.
 - **Rationale**: They were written as plain files next to an encrypted database.
 - **Status**: Active
+
+### TD-083: Logo and Profile Pictures Are Encrypted
+- **Decision**: They stay in `uploads` of the working directory, but `konto_core::services::public_files` encrypts them with the data key as soon as the program has one, including those already there. The server decrypts them when a page or PDF needs them. A server started without a key keeps them as plain files, like its database. The desktop app works in `files` of its data folder, because an app started from the macOS Finder starts in `/`.
+- **Decision**: Logos accept the same image types as profile pictures, and only these are served.
+- **Status**: Active
+
+### TD-084: The Desktop App Can Show a Hosted Konto
+- **Decision**: "Connect to Maravilla Cloud" opens the normal browser. The sign-in returns a one-time code through a `maravilla-konto:` link, usable only by the app that asked (PKCE). The app then passes the requests of its own screens to the hosted Konto (`src-tauri/src/relay.rs`), so there is one set of screens. The connection is stored encrypted with the data key.
+- **Decision**: The app remembers every connected organisation, each with its own sign-in, and switches between them and the books on the computer. The switch is the company name next to the logo. On the web it lists the organisations as of the last sign-in, each with its own address.
+- **Decision**: The books on the computer are never changed, uploaded or merged by connecting alone. People switch between the two. A link from a web page only ever leads to a question.
+- **Decision**: Right after connecting, people with books on the computer choose: open the hosted ones, or copy theirs there. The copy is an ordinary backup under a one-time password that replaces the hosted books as a whole; replacing existing ones needs a second confirmation. From then on the hosted books are the ones that count: recurring invoices and reminders stop on the computer, so customers do not get them twice.
+- **Not covered yet**: working offline with a hosted Konto. Books are never synchronized or merged in both directions.
+- **Status**: Active
+
+### TD-085: The Desktop App Offers Updates
+- **Decision**: The app looks for a new version at start and every six hours and asks before installing it. The notice is outside the unlock gate, so a version that fails to start can still be replaced.
+- **Rationale**: The updater was configured, but nothing called it (`dialog` is an option of Tauri 1). Versions up to 0.1.0-beta.8 must be replaced by hand once.
+- **Status**: Active
+
+### TD-086: Access Is an Active User With an Email Address
+- **Decision**: Inviting somebody means creating a user with an email address and a role; there is no separate invitation. In a hosted Konto people then sign in with the Maravilla account that has this confirmed address, so users there have no password, and `POST /users` accepts none. They need not belong to the organisation, which is how trustees see all their clients with one sign-in. Existing employees get a login with `POST /employees/{id}/access`; an active user with the same address is linked and keeps the role.
+- **Rationale**: One list shows everybody with access, and removing access there works at once, in the browser and in the desktop app.
+- **Status**: Active

@@ -3,10 +3,10 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::public_files;
 use konto_core::services::settings_service::SettingsService;
-use std::path::Path;
-use tokio::fs;
 
+use crate::middleware::upload::image_extension;
 use crate::dto::settings::{CompanySettingsResponse, UpdateCompanySettingsRequest};
 use crate::state::AppState;
 
@@ -110,21 +110,9 @@ pub async fn upload_logo(
         .await
         .map_err(|e| AppError::BadRequest(format!("Failed to read file data: {e}")))?;
 
-    // Ensure uploads directory exists
-    let upload_dir = Path::new("uploads");
-    fs::create_dir_all(upload_dir)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to create uploads dir: {e}")))?;
-
-    let ext = Path::new(&file_name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("png");
+    let ext = image_extension(&file_name, &data)?;
     let stored_name = format!("logo.{ext}");
-    let file_path = upload_dir.join(&stored_name);
-
-    fs::write(&file_path, &data)
-        .await
+    public_files::write(&stored_name, &data)
         .map_err(|e| AppError::Internal(format!("Failed to save file: {e}")))?;
 
     let logo_url = format!("/uploads/{stored_name}");

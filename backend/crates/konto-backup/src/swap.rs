@@ -146,20 +146,23 @@ pub fn started(data_dir: &Path, dek: &Dek, public_dir: Option<&Path>) -> Result<
     Ok(())
 }
 
-/// Decrypt one file into the public directory, saving the one it replaces.
+/// Put one file into the public directory, saving the one it replaces. Both
+/// stay encrypted; the replaced one may be from before that was so.
 fn publish(from: &Path, to: &Path, saved: &Path, rel: &str, dek: &Dek) -> Result<()> {
     let PublicFile::Known(path) = files::public_file(rel) else {
         return Err(BackupError::Damaged("unexpected public file".into()));
     };
-    let plain = aead::open(dek.as_bytes(), &fs::read(from.join(&path))?)?;
+    let sealed = fs::read(from.join(&path))?;
+    let new = aead::open(dek.as_bytes(), &sealed)?;
     files::refuse_links(to, &path)?;
     if let Ok(old) = fs::read(to.join(&path)) {
-        if old == plain {
+        let old = aead::open(dek.as_bytes(), &old).unwrap_or(old);
+        if old == new {
             return Ok(());
         }
         files::write_below(saved, &path, &aead::seal(dek.as_bytes(), &old)?)?;
     }
-    files::write_below(to, &path, &plain)
+    files::write_below(to, &path, &sealed)
 }
 
 fn previous_dir(data_dir: &Path, j: &Journal) -> PathBuf {

@@ -149,7 +149,8 @@ pub struct CreateEmployeeResponse {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct ProvisionedUserInfo {
     pub user_id: String,
-    pub temp_password: String,
+    /// Missing for somebody who could sign in before.
+    pub temp_password: Option<String>,
 }
 
 fn default_country() -> String { "CH".to_string() }
@@ -206,4 +207,9 @@ impl From<konto_db::entities::employee::Model> for EmployeeResponse {
             updated_at: m.updated_at.to_string(),
         }
     }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct GrantAccessRequest {
+    pub role_id: String,
 }

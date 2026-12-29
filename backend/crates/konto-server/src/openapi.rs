@@ -218,6 +218,7 @@ use utoipa::OpenApi;
         employee_handler::list_employees,
         employee_handler::get_employee,
         employee_handler::create_employee,
+        employee_handler::grant_access,
         employee_handler::update_employee,
         employee_handler::delete_employee,
         payroll_settings_handler::list_payroll_settings,

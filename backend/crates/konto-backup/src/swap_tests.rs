@@ -156,7 +156,8 @@ fn public_files_are_checked_again_before_they_are_written() {
     let previous = d.journal().previous;
     started(&d.0, &key, Some(&d.0.join("served"))).unwrap();
 
-    assert_eq!(d.get("served/logo.png").as_deref(), Some("new"));
+    let served = fs::read(d.0.join("served/logo.png")).unwrap();
+    assert_eq!(aead::open(key.as_bytes(), &served).unwrap(), b"new");
     assert_eq!(d.get("served/logo.html"), None);
     assert_eq!(d.get("served/index.html"), None);
     #[cfg(unix)]

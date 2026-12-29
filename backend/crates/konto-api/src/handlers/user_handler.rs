@@ -4,7 +4,7 @@ use konto_common::error::AppError;
 use konto_common::enums::UserRole;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
-use konto_core::services::user_service::UserService;
+use konto_core::services::user_service::{generate_password, UserService};
 
 use crate::dto::user::{
     ChangePasswordRequest, CreateUserRequest, RoleResponse, UpdateUserRequest, UserResponse,
@@ -64,13 +64,18 @@ pub async fn create_user(
 ) -> Result<Json<UserResponse>, AppError> {
     require_admin(&claims)?;
 
+    let password = body.password.filter(|p| !p.is_empty()).unwrap_or_else(generate_password);
+    let language = match body.language {
+        Some(language) => Some(language),
+        None => UserService::language_of(&state.db, &claims.sub).await,
+    };
     let user = UserService::create(
         &state.db,
         &body.email,
-        &body.password,
+        &password,
         &body.full_name,
         &body.role_id,
-        body.language.clone(),
+        language,
     )
     .await?;
 

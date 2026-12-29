@@ -2,15 +2,14 @@ use axum::extract::{Multipart, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::public_files;
 use konto_core::services::auth_service::AuthService;
-use std::path::Path;
-use tokio::fs;
 
 use crate::dto::auth::{
     LoginRequest, MeResponse, RefreshRequest, TokenResponse, UpdateMyLanguageRequest,
     UpdateMyProfileRequest,
 };
-use crate::middleware::upload::validate_image_upload;
+use crate::middleware::upload::image_extension;
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -121,32 +120,9 @@ pub async fn upload_my_avatar(
         .await
         .map_err(|e| AppError::BadRequest(format!("Failed to read file data: {e}")))?;
 
-    let mime_type = file_name
-        .rsplit('.')
-        .next()
-        .map(|ext| match ext.to_lowercase().as_str() {
-            "png" => "image/png",
-            "jpg" | "jpeg" => "image/jpeg",
-            "webp" => "image/webp",
-            _ => "application/octet-stream",
-        })
-        .unwrap_or("application/octet-stream");
-    validate_image_upload(&file_name, mime_type, &data)?;
-
-    let upload_dir = Path::new("uploads").join("avatars");
-    fs::create_dir_all(&upload_dir)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to create uploads dir: {e}")))?;
-
-    let ext = Path::new(&file_name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("png");
-    let stored_name = format!("{}.{}", claims.sub, ext);
-    let file_path = upload_dir.join(&stored_name);
-
-    fs::write(&file_path, &data)
-        .await
+    let ext = image_extension(&file_name, &data)?;
+    let stored_name = format!("{}.{ext}", claims.sub);
+    public_files::write(&format!("avatars/{stored_name}"), &data)
         .map_err(|e| AppError::Internal(format!("Failed to save avatar: {e}")))?;
 
     let avatar_url = format!("/uploads/avatars/{stored_name}");

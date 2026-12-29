@@ -76,9 +76,7 @@ fn build_typst_source(data: &AnnualReportData) -> String {
 }
 
 fn load_logo() -> Option<Vec<u8>> {
-    std::fs::read("uploads/logo.png")
-        .or_else(|_| std::fs::read("plan/maravilla-logo.png"))
-        .ok()
+    super::logo::load(None).or_else(|| std::fs::read("plan/maravilla-logo.png").ok())
 }
 
 /// Escape text for Typst markup.

@@ -28,6 +28,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
+import { KontoSwitch } from '@/components/cloud/KontoSwitch';
 import { useAuth } from '@/hooks/useAuth';
 import { useAccess } from '@/hooks/useAccess';
 import { canOpen } from '@/lib/access';
@@ -56,14 +57,7 @@ export function AppSidebar() {
             alt={settings?.legal_name ?? 'Maravilla Konto'}
             className="h-7 w-7 rounded pointer-events-none"
           />
-          <div className="min-w-0 flex-1 select-none">
-            <h2 className="text-sm font-semibold leading-tight text-sidebar-foreground truncate">
-              {settings?.legal_name ?? ''}
-            </h2>
-            <p className="text-[11px] leading-tight text-sidebar-foreground/60 truncate">
-              Maravilla Konto
-            </p>
-          </div>
+          <KontoSwitch name={settings?.legal_name ?? ''} />
         </div>
       </SidebarHeader>
       <Separator className="bg-sidebar-border" />

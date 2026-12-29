@@ -15,14 +15,18 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee, useRoles } from '@/hooks/useApi';
+import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from '@/hooks/useApi';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, UserCheck, UserPlus } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAccess } from '@/hooks/useAccess';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
-import type { Employee, CreateEmployeeResponse } from '@/types/employee';
+import type { Employee, CreateEmployeeResponse, ProvisionedUser } from '@/types/employee';
 import { TempPasswordDialog } from '@/components/employees/TempPasswordDialog';
+import { AccessDialog } from '@/components/employees/AccessDialog';
+import { InvitationDialog } from '@/components/users/InvitationDialog';
+import { RoleSelect } from '@/components/users/RoleSelect';
+import { hostedKonto } from '@/lib/cloud';
 import { confirmDelete } from '@/lib/confirm';
 
 const emptyForm = {
@@ -47,16 +51,23 @@ export function EmployeesPage() {
   const updateEmployee = useUpdateEmployee();
   const deleteEmployee = useDeleteEmployee();
 
-  const { data: roles } = useRoles(isAdmin);
-
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ ...emptyForm });
   const [createUser, setCreateUser] = useState(false);
-  const [userRoleId, setUserRoleId] = useState('');
-  const [tempPasswordInfo, setTempPasswordInfo] = useState<{ userId: string; password: string } | null>(null);
+  const [userRoleId, setUserRoleId] = useState('role-employee');
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [accessFor, setAccessFor] = useState<Employee | null>(null);
+  const [invited, setInvited] = useState<Employee | null>(null);
 
   const [editEmp, setEditEmp] = useState<Employee | null>(null);
   const [editForm, setEditForm] = useState({ ...emptyForm });
+
+  /** How the employee signs in from now on. */
+  function showLogin(employee: Employee, user: ProvisionedUser) {
+    if (!user.temp_password) toast.success(t('employees.linked'));
+    if (hostedKonto()) setInvited(employee);
+    else setTempPassword(user.temp_password);
+  }
 
   function openEdit(e: Employee) {
     setEditEmp(e);
@@ -129,14 +140,9 @@ export function EmployeesPage() {
           setCreateOpen(false);
           setCreateForm({ ...emptyForm });
           setCreateUser(false);
-          setUserRoleId('');
+          setUserRoleId('role-employee');
           const data = res.data as unknown as CreateEmployeeResponse;
-          if (data.provisioned_user) {
-            setTempPasswordInfo({
-              userId: data.provisioned_user.user_id,
-              password: data.provisioned_user.temp_password,
-            });
-          }
+          if (data.provisioned_user) showLogin(data.employee, data.provisioned_user);
         },
         onError: () => toast.error(t('employees.create_failed')),
       },
@@ -230,7 +236,7 @@ export function EmployeesPage() {
                   <TableHead className="text-right">{t('employees.employment_percentage', 'Employment %')}</TableHead>
                   <TableHead className="text-right hidden sm:table-cell">{t('employees.salary')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="w-24">{t('common.actions')}</TableHead>
+                  <TableHead className="w-32">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -254,6 +260,15 @@ export function EmployeesPage() {
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(e)} title={t('common.edit')}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
+                        {isAdmin && (
+                          <Button
+                            variant="ghost" size="icon" className="h-8 w-8" disabled={!!e.user_id}
+                            onClick={() => setAccessFor(e)}
+                            title={t(e.user_id ? 'employees.has_access' : 'employees.give_access')}
+                          >
+                            {e.user_id ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(e.id)} title={t('common.delete')}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -276,26 +291,15 @@ export function EmployeesPage() {
           <EmployeeFormFields form={createForm} setForm={setCreateForm} t={t} />
 
           {/* Grant system access */}
-          {createForm.email && (
+          {isAdmin && createForm.email && (
             <div className="space-y-3 rounded-lg border p-4">
               <div className="flex items-center gap-2">
                 <Switch checked={createUser} onCheckedChange={setCreateUser} />
                 <Label>{t('employees.grant_system_access', 'Grant system access')}</Label>
               </div>
-              <p className="text-xs text-muted-foreground">{t('employees.create_user_info', 'Creates a user account for this employee with a temporary password.')}</p>
-              {createUser && roles && (
-                <div>
-                  <Label>{t('common.role', 'Role')}</Label>
-                  <Select value={userRoleId || '__none__'} onValueChange={(v) => setUserRoleId(v === '__none__' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder={t('common.select', 'Select...')} /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">—</SelectItem>
-                      {roles.map((r) => (
-                        <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <p className="text-xs text-muted-foreground">{t('employees.create_user_info')}</p>
+              {createUser && (
+                <RoleSelect value={userRoleId} onChange={setUserRoleId} />
               )}
             </div>
           )}
@@ -319,10 +323,17 @@ export function EmployeesPage() {
 
       {/* Temp Password Dialog */}
       <TempPasswordDialog
-        open={!!tempPasswordInfo}
-        onConfirm={() => setTempPasswordInfo(null)}
-        password={tempPasswordInfo?.password ?? ''}
+        open={!!tempPassword}
+        onConfirm={() => setTempPassword(null)}
+        password={tempPassword ?? ''}
       />
+      {accessFor && <AccessDialog employee={accessFor} onClose={() => setAccessFor(null)} onGranted={showLogin} />}
+      {invited && (
+        <InvitationDialog
+          person={{ full_name: `${invited.first_name} ${invited.last_name}`, email: invited.email ?? '' }}
+          onClose={() => setInvited(null)}
+        />
+      )}
     </div>
   );
 }

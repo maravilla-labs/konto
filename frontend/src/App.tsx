@@ -93,6 +93,10 @@ import { PdfViewPage } from '@/pages/PdfViewPage';
 import { I18nProvider } from '@/i18n';
 import { translate } from '@/i18n/translate';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
+import { CloudHost } from '@/components/cloud/CloudHost';
+import { UpdateNotice } from '@/components/cloud/UpdateNotice';
+import { CloudSignInPage } from '@/pages/CloudSignInPage';
+import { isCloudActive } from '@/lib/cloud';
 import { UnlockGate } from '@/components/auth/UnlockGate';
 
 const queryClient = new QueryClient({
@@ -132,8 +136,8 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/setup" element={<SetupPage />} />
+      <Route path="/login" element={isCloudActive() ? <CloudSignInPage /> : <LoginPage />} />
+      <Route path="/setup" element={isCloudActive() ? <Navigate to="/login" replace /> : <SetupPage />} />
       <Route element={<AuthGuard />}>
         {/* Standalone pages (no AppLayout chrome) — used by Tauri child windows */}
         <Route path="/pdf-view/:id" element={<PdfViewPage />} />
@@ -234,8 +238,10 @@ export default function App() {
           <BrowserRouter>
             <UnlockGate>
               <AppRoutes />
+              <CloudHost />
             </UnlockGate>
             <Toaster position="bottom-right" richColors />
+            <UpdateNotice />
             <ConfirmDialogHost />
           </BrowserRouter>
         </TooltipProvider>

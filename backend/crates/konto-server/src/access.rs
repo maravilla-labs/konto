@@ -4,7 +4,8 @@
 //! [`ROUTES`]. `Area` (konto-core, `auth/rbac.rs`) says what each role may do
 //! there. Employees may call only what [`EMPLOYEE_ROUTES`] lists; a handler
 //! added to that list must check ownership with `Claims::require_own`.
-//! A route that is not listed is refused to everybody but admins.
+//! A route that is not listed is refused to everybody but admins. Routes about
+//! sign-ins also belong in [`crate::key_access::NOT_FOR_KEYS`].
 
 use axum::extract::{MatchedPath, Request};
 use axum::http::Method;
@@ -14,6 +15,9 @@ use konto_api::middleware::auth::get_claims;
 use konto_common::enums::UserRole;
 use konto_common::error::AppError;
 use konto_core::auth::rbac::Area;
+use konto_core::services::api_key_service::KeyAccess;
+
+use crate::key_access::key_allows;
 
 pub const ROUTES: &[(Area, &[&str])] = &[
     (Area::Public, &[
@@ -24,6 +28,8 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/setup/status",
     ]),
     (Area::Own, &[
+        "/api/v1/api-keys",
+        "/api/v1/api-keys/{id}",
         "/api/v1/auth/me",
         "/api/v1/auth/me/avatar",
         "/api/v1/auth/me/language",
@@ -281,6 +287,10 @@ pub const READ_ONLY_POSTS: &[&str] = &[
     "/api/v1/reports/vat/xml",
 ];
 
+pub(crate) fn is_read(method: &Method, path: &str) -> bool {
+    method == Method::GET || method == Method::HEAD || READ_ONLY_POSTS.contains(&path)
+}
+
 pub fn area_of(path: &str) -> Option<Area> {
     ROUTES
         .iter()
@@ -293,7 +303,7 @@ pub fn is_allowed(role: UserRole, method: &Method, path: &str) -> bool {
         return true;
     }
     let method = if method == Method::HEAD { &Method::GET } else { method };
-    let read = method == Method::GET || READ_ONLY_POSTS.contains(&path);
+    let read = is_read(method, path);
     area_of(path).is_some_and(|area| area.allows(role, read))
         || (role == UserRole::User
             && EMPLOYEE_ROUTES.iter().any(|(m, p)| m == method && *p == path))
@@ -305,6 +315,9 @@ pub async fn enforce_access(request: Request, next: Next) -> Result<Response, Ap
     let claims = get_claims(&request)?;
     let path = request.extensions().get::<MatchedPath>().map_or("", MatchedPath::as_str);
 
+    if let Some(key) = request.extensions().get::<KeyAccess>() {
+        key_allows(*key, request.method(), path)?;
+    }
     if !is_allowed(claims.role, request.method(), path) {
         return Err(AppError::Forbidden("Your role does not allow this".to_string()));
     }

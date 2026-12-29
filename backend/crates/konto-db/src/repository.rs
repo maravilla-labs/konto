@@ -4,6 +4,7 @@ pub mod exchange_rate_repo;
 pub mod fiscal_year_repo;
 pub mod journal_repo;
 pub mod project_repo;
+pub mod api_key_repo;
 pub mod user_repo;
 pub mod audit_repo;
 pub mod import_repo;

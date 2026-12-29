@@ -318,3 +318,19 @@ async fn earlier_email_settings_are_a_mail_server() {
     exec(&db, "DELETE FROM seaql_migrations WHERE version LIKE '%000104%'").await;
     Migrator::up(&db, None).await.unwrap();
 }
+
+/// Stopped after creating the table, but before it was recorded: the next start
+/// must neither fail nor lose keys.
+#[tokio::test]
+async fn api_keys_survive_a_repeated_migration() {
+    let db = connect().await;
+    Migrator::up(&db, None).await.unwrap();
+    exec(&db, "INSERT INTO users (id, email, password_hash, full_name, language, role_id, is_active, created_at, \
+               updated_at) VALUES ('u', 'a@example.com', '-', 'A', 'en', 'role-admin', 1, '2027-01-01', '2027-01-01')").await;
+    let add = "INSERT INTO api_keys (id, user_id, name, start, key_hash, read_only, created_at) \
+               VALUES ('k', 'u', 'Shop', 'konto_ab', 'hash', 1, '2027-01-01')";
+    exec(&db, add).await;
+    exec(&db, "DELETE FROM seaql_migrations WHERE version LIKE '%000105%'").await;
+    Migrator::up(&db, None).await.unwrap();
+    assert_eq!(scalar(&db, "SELECT name AS v FROM api_keys").await.as_deref(), Some("Shop"));
+}

@@ -101,6 +101,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/auth/me/avatar", post(auth_handler::upload_my_avatar))
         .route("/api/v1/auth/me/payslips", get(my_payslip_handler::list_my_payslips))
         .route("/api/v1/auth/me/payslips/{run_id}/{employee_id}", get(my_payslip_handler::download_my_payslip))
+        // API keys
+        .route("/api/v1/api-keys", get(api_key_handler::list_api_keys).post(api_key_handler::create_api_key))
+        .route("/api/v1/api-keys/{id}", delete(api_key_handler::revoke_api_key))
         // Accounts
         .route("/api/v1/accounts", get(account_handler::list_accounts).post(account_handler::create_account))
         .route("/api/v1/accounts/tree", get(account_handler::accounts_tree))

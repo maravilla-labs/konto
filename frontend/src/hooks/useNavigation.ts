@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { canOpen } from '@/lib/access';
 import { navItems, type NavItem, type NavCategory } from '@/lib/navigation';
 import { useAuthStore } from '@/stores/authStore';
 import { useFeatureFlagStore } from '@/stores/featureFlagStore';
@@ -20,8 +21,7 @@ export function useNavigation() {
     return navItems
       .filter((item) => {
         if (item.experimental && !experimental) return false;
-        if (item.roles.length === 0) return true;
-        return item.roles.includes(userRole);
+        return canOpen(userRole, item.path);
       })
       .map((item) => ({
         ...item,

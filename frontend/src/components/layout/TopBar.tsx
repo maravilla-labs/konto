@@ -90,6 +90,7 @@ const routes: Record<string, BreadcrumbEntry> = {
   '/settings/templates': { category: 'Settings', title: 'Templates' },
   '/settings/letterhead': { category: 'Settings', title: 'Letterhead' },
   '/settings/users': { category: 'Settings', title: 'Users' },
+  '/settings/api': { category: 'Settings', title: 'API' },
   '/settings/audit-log': { category: 'Settings', title: 'Audit Log' },
   // Data
   '/import': { category: 'Data', title: 'Import' },

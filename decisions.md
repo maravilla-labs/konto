@@ -573,6 +573,16 @@
 - **Encryption**: "None" used to demand STARTTLS and so never worked with servers without it. It now allows an unencrypted connection, but only without a user name and never where only public servers are allowed. A password always needs encryption, because somebody in between can hide that the server offers it.
 - **Status**: Active
 
+### TD-095: Personal API Keys
+- **Decision**: Everybody can create API keys (`konto_` and 256 random bits, sent as bearer token) under Settings, API. Only the SHA-256 hash is stored; the key is shown once. A key is read-only unless full access is chosen, may have a last day, and shows the day of its last use. It acts as its owner: the role in the database decides on every request, and deactivating the owner stops it at once.
+- **Limits**: `NOT_FOR_KEYS` in `key_access.rs` names the routes no key reaches, not even for reading: users, passwords, invitations, access for employees and the keys themselves. A key can also not create an employee together with a login, and gets no tokens. So a leaked key cannot make itself permanent.
+- **Managing**: Owners see and revoke their own keys, administrators those of everybody, never the key itself. Revoking deletes the entry; the audit log keeps who created and revoked it.
+- **Backups**: Restored books have no API keys. A revoked key would work again otherwise, and books from elsewhere would bring keys nobody knows about.
+- **Hosts**: A host that checks sign-ins itself must decide how long the keys of somebody who lost access there may work; `ApiKeyService::is_key` and `hash` help to recognise them. Maravilla Cloud lets the keys of the organisation's own people rest 14 days after their last sign-in.
+- **Desktop app**: The page is left out for the books on the computer, whose address changes at every start.
+- **Reference**: Swagger UI at `/api-docs`, now with "Authorize".
+- **Status**: Active
+
 ### TD-096: Assistants on the web reach a hosted Konto at `/mcp`
 - **Decision:** Every Konto server answers assistants at `POST /api/v1/mcp` with the same tools as the desktop app (crate `konto-assistant`). Each tool calls the API as the person who allowed the assistant, so roles apply unchanged. Whoever hosts Konto can put a public address with a sign-in (OAuth) in front of it; Maravilla Cloud does so at `/mcp`.
 - **Buttons:** Claude has a link that fills in name and address. ChatGPT has none for servers of one's own (checked December 2026), so its button copies the address, opens the plugins page and shows the steps. A true one-click button needs an entry in ChatGPT's directory.

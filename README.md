@@ -2,7 +2,7 @@
 
 **Open-source Swiss accounting software**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 Maravilla Konto is a Swiss-compliant double-entry bookkeeping application built with Rust and React. Designed for small and medium-sized Swiss companies (KMU), it covers invoicing, payroll, document management, and annual reporting — all in one integrated tool.
 
@@ -76,4 +76,4 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the Apache License 2.0 — see the [LICENSE](LICENSE) and [NOTICE](NOTICE) files for details.

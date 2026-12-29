@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useCreateInvoice, useSendInvoice } from '@/hooks/useApi';
@@ -14,13 +15,13 @@ import { useI18n } from '@/i18n';
 import { ArrowLeft } from 'lucide-react';
 
 function today(): string {
-  return new Date().toISOString().split('T')[0];
+  return isoDate();
 }
 
 function in30Days(): string {
   const d = new Date();
   d.setDate(d.getDate() + 30);
-  return d.toISOString().split('T')[0];
+  return isoDate(d);
 }
 
 export function InvoiceCreatePage() {

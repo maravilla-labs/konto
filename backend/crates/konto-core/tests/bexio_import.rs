@@ -53,8 +53,8 @@ async fn balance_sheet(db: &DatabaseConnection, as_of: &str) -> (Decimal, Decima
     let s = ReportService::swiss_balance_sheet(db, date(as_of)).await.unwrap();
     assert_eq!(s.total_assets, s.total_liabilities, "balance sheet {as_of}");
     let b = ReportService::balance_sheet(db, date(as_of)).await.unwrap();
-    assert_eq!(b.total_assets, -b.total_liabilities_equity);
-    let of = |n| -b.equity.iter().find(|r| r.account_number == n).map_or(Decimal::ZERO, |r| r.balance);
+    assert_eq!(b.total_assets, b.total_liabilities_equity);
+    let of = |n| b.equity.iter().find(|r| r.account_number == n).map_or(Decimal::ZERO, |r| r.balance);
     (s.total_assets, of(2979), of(2970))
 }
 

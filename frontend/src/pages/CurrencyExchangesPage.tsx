@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useCurrencyExchanges, useRecordTransfer } from '@/hooks/useApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
@@ -29,7 +30,7 @@ export function CurrencyExchangesPage() {
     to_bank_account_id: '',
     from_amount: '',
     to_amount: '',
-    date: new Date().toISOString().split('T')[0],
+    date: isoDate(),
     notes: '',
   });
 
@@ -57,7 +58,7 @@ export function CurrencyExchangesPage() {
           setOpen(false);
           setForm({
             from_bank_account_id: '', to_bank_account_id: '',
-            from_amount: '', to_amount: '', date: new Date().toISOString().split('T')[0], notes: '',
+            from_amount: '', to_amount: '', date: isoDate(), notes: '',
           });
         },
         onError: (err) => toast.error(extractErrorMessage(err)),

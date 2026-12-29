@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 
 function today(): string {
-  return new Date().toISOString().split('T')[0];
+  return isoDate();
 }
 
 export function ExpenseCreatePage() {

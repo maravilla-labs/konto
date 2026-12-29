@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useProfitLoss } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +20,7 @@ function firstOfMonth(): string {
 
 function lastOfMonth(): string {
   const d = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
-  return d.toISOString().split('T')[0];
+  return isoDate(d);
 }
 
 export function ProfitLossPage() {
@@ -43,7 +44,7 @@ export function ProfitLossPage() {
 
   const actions = useMemo<ToolbarAction[]>(() => [
     { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
-  ], [isLoading]);
+  ], [isLoading, from, to, compFrom, compTo]);
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
     { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/profit-loss', { from_date: from, to_date: to }) },

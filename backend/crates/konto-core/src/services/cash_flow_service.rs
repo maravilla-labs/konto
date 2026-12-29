@@ -409,7 +409,7 @@ impl CashFlowService {
     pub async fn ar_aging_report(
         db: &DatabaseConnection,
     ) -> Result<Vec<AgingBucket>, AppError> {
-        let today = chrono::Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
 
         let invoices: Vec<invoice::Model> = invoice::Entity::find()
             .filter(

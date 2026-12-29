@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import {
 import { toast } from 'sonner';
 
 function today(): string {
-  return new Date().toISOString().split('T')[0];
+  return isoDate();
 }
 
 export function CreditNoteCreatePage() {

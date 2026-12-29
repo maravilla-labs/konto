@@ -531,7 +531,7 @@ pub async fn create_invoice_from_time_entries(
         ));
     }
 
-    let today = chrono::Utc::now().date_naive();
+    let today = chrono::Local::now().date_naive();
     let due_date = today + chrono::Duration::days(30);
 
     let inv = InvoiceService::create(

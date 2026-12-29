@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCreateJournalEntry, usePostJournal } from '@/hooks/useApi';
@@ -25,7 +26,7 @@ export function JournalCreatePage() {
   const createEntry = useCreateJournalEntry();
   const postJournal = usePostJournal();
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(isoDate());
   const [description, setDescription] = useState('');
   const [reference, setReference] = useState('');
   const [lines, setLines] = useState<GridLine[]>([emptyLine(), emptyLine()]);

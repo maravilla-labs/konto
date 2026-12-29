@@ -227,7 +227,7 @@ impl SetupService {
         }
 
         // 3. Create initial fiscal year
-        let current_year = Utc::now().year();
+        let current_year = chrono::Local::now().year();
         let fy_start_date = NaiveDate::from_ymd_opt(current_year, fy_start as u32, 1)
             .or_else(|| NaiveDate::from_ymd_opt(current_year, 1, 1))
             .ok_or_else(|| AppError::Internal("Invalid fiscal year start date".to_string()))?;

@@ -1,4 +1,4 @@
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus};
 use konto_db::entities::{account, contact, invoice, journal_entry, journal_line};
@@ -70,7 +70,7 @@ impl DashboardChartsService {
         to_num: i32,
         sum_debits: bool,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
-        let now = Utc::now().naive_utc().date();
+        let now = chrono::Local::now().date_naive();
         let start_month = now.year() * 12 + now.month() as i32 - months as i32;
         let start_year = start_month.div_euclid(12);
         let start_m = start_month.rem_euclid(12) + 1;
@@ -215,7 +215,7 @@ impl DashboardChartsService {
             year_set.insert(entry.date.year());
         }
         // Always include current year
-        year_set.insert(Utc::now().naive_utc().date().year());
+        year_set.insert(chrono::Local::now().date_naive().year());
         let available_years: Vec<i32> = year_set.into_iter().rev().collect();
 
         Ok(OverviewData {

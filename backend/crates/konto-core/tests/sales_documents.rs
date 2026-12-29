@@ -7,6 +7,7 @@ use konto_core::services::exchange_rate_service::ExchangeRateService;
 use konto_core::services::invoice_service::{self, InvoiceService};
 use konto_core::services::pdf_credit_note::PdfCreditNoteService;
 use konto_core::services::pdf_invoice::PdfInvoiceService;
+use konto_core::services::report_service::ReportService;
 use konto_core::services::settings_service::SettingsService;
 use konto_db::entities::{account, bank_account, company_setting, currency, invoice, journal_line};
 use konto_migration::Migrator;
@@ -148,6 +149,14 @@ async fn amounts_are_centimes_and_each_vat_rate_is_shown() {
     assert_eq!(balance(&db, 1100).await, dec("1339.29"));
     assert_eq!(balance(&db, 3400).await, dec("-1299.99"));
     assert_eq!(balance(&db, 2200).await, dec("-39.30"));
+
+    // Reports show revenue and liabilities as positive amounts, in lines and totals.
+    let pl = ReportService::profit_loss(&db, day(), day()).await.unwrap();
+    assert_eq!((pl.revenue[0].balance, pl.total_revenue), (dec("1299.99"), dec("1299.99")));
+    let sheet = ReportService::balance_sheet(&db, day()).await.unwrap();
+    let vat = sheet.liabilities.iter().find(|r| r.account_number == 2200).unwrap();
+    assert_eq!(vat.balance, dec("39.30"));
+    assert_eq!(sheet.total_assets, sheet.total_liabilities_equity);
 
     let pdf = PdfInvoiceService::generate(&db, &inv.id).await.unwrap();
     let Some(text) = pdf_text("chf", &pdf) else { return };

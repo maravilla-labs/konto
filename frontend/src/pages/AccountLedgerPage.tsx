@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useAccounts, useAccountLedger } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,7 +32,7 @@ function firstOfMonth(): string {
 export function AccountLedgerPage() {
   const [accountId, setAccountId] = useState('');
   const [from, setFrom] = useState(firstOfMonth());
-  const [to, setTo] = useState(new Date().toISOString().split('T')[0]);
+  const [to, setTo] = useState(isoDate());
   const { data: accountsData } = useAccounts({ per_page: 500 });
   const accounts = accountsData?.data ?? [];
 

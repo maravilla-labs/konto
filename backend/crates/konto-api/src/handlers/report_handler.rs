@@ -74,7 +74,7 @@ pub async fn balance_sheet(
         .map(|s| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d"))
         .transpose()
         .map_err(|_| AppError::Validation("Invalid as_of date".to_string()))?
-        .unwrap_or_else(|| chrono::Utc::now().naive_utc().date());
+        .unwrap_or_else(|| chrono::Local::now().date_naive());
 
     let bs = ReportService::balance_sheet(&state.db, as_of).await?;
 

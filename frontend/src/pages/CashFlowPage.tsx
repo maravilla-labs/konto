@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useCashFlow, useMonthlyCashFlow } from '@/hooks/useApi';
 import { useSettings } from '@/hooks/useSettingsApi';
@@ -24,7 +25,7 @@ function yearStart(): string {
 }
 
 function today(): string {
-  return new Date().toISOString().split('T')[0];
+  return isoDate();
 }
 
 export function CashFlowPage() {

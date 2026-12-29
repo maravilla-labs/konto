@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import {
   useExchangeRates, useCreateExchangeRate, useDeleteExchangeRate,
@@ -55,7 +56,7 @@ export function ExchangeRatesPage() {
     from_currency_id: '',
     to_currency_id: '',
     rate: '',
-    valid_date: new Date().toISOString().split('T')[0],
+    valid_date: isoDate(),
     source: '',
   });
 
@@ -87,7 +88,7 @@ export function ExchangeRatesPage() {
             from_currency_id: '',
             to_currency_id: '',
             rate: '',
-            valid_date: new Date().toISOString().split('T')[0],
+            valid_date: isoDate(),
             source: '',
           });
         },

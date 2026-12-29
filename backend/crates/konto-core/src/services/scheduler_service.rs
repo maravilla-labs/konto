@@ -12,7 +12,7 @@ pub struct SchedulerService;
 impl SchedulerService {
     /// Find all sent invoices past their due date and mark them overdue.
     pub async fn check_overdue(db: &DatabaseConnection) -> Result<u64, AppError> {
-        let today = Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
         let overdue_invoices = invoice::Entity::find()
             .filter(
                 Condition::all()

@@ -252,7 +252,7 @@ impl EmployeeService {
             .map_err(|e| AppError::Database(e.to_string()))?;
 
         let prefix = &settings.employee_number_prefix;
-        let year = chrono::Utc::now().format("%Y").to_string();
+        let year = chrono::Local::now().format("%Y").to_string();
         let year_prefix = if settings.employee_number_restart_yearly {
             format!("{}{}-", prefix, year)
         } else {

@@ -1,3 +1,4 @@
+import { addDays } from '@/lib/date';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -320,9 +321,7 @@ export function InvoiceForm({
                       const days = daysMap[terms];
                       let newDueDate = form.due_date;
                       if (days !== undefined && form.issue_date) {
-                        const d = new Date(form.issue_date);
-                        d.setDate(d.getDate() + days);
-                        newDueDate = d.toISOString().split('T')[0];
+                        newDueDate = addDays(form.issue_date, days);
                       }
                       setForm({ ...form, payment_terms: terms, due_date: newDueDate });
                     }}

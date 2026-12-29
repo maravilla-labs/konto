@@ -68,12 +68,12 @@ impl ReportService {
         let liabilities: Vec<TrialBalanceRow> = tb
             .iter()
             .filter(|r| r.account_type == "liability")
-            .cloned()
+            .map(credit_positive)
             .collect();
         let equity: Vec<TrialBalanceRow> = tb
             .iter()
             .filter(|r| r.account_type == "equity")
-            .cloned()
+            .map(credit_positive)
             .collect();
 
         let total_assets: Decimal = assets.iter().map(|r| r.balance).sum();
@@ -131,7 +131,7 @@ impl ReportService {
         let revenue: Vec<TrialBalanceRow> = all
             .iter()
             .filter(|r| r.account_type == "revenue")
-            .cloned()
+            .map(credit_positive)
             .collect();
         let expenses: Vec<TrialBalanceRow> = all
             .iter()
@@ -139,7 +139,7 @@ impl ReportService {
             .cloned()
             .collect();
 
-        let total_revenue: Decimal = revenue.iter().map(|r| r.total_credit - r.total_debit).sum();
+        let total_revenue: Decimal = revenue.iter().map(|r| r.balance).sum();
         let total_expenses: Decimal = expenses.iter().map(|r| r.total_debit - r.total_credit).sum();
 
         Ok(ProfitLoss {
@@ -274,4 +274,9 @@ impl ReportService {
             },
         })
     }
+}
+
+/// Liabilities, equity and revenue are read as credit minus debit.
+fn credit_positive(row: &TrialBalanceRow) -> TrialBalanceRow {
+    TrialBalanceRow { balance: -row.balance, ..row.clone() }
 }

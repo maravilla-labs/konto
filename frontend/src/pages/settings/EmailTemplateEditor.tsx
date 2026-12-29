@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   useUpdateEmailTemplate,
@@ -44,7 +45,7 @@ const SAMPLE_DATA: Record<string, string> = {
   amount: "1'250.00",
   currency: 'CHF',
   due_date: '2026-04-01',
-  today: new Date().toISOString().slice(0, 10),
+  today: isoDate(),
   invoice_date: '2026-03-01',
 };
 

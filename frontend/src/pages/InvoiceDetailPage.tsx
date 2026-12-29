@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -56,12 +57,12 @@ export function InvoiceDetailPage() {
   const [reminderOpen, setReminderOpen] = useState(false);
   const [reminderLevelId, setReminderLevelId] = useState('');
   const [payOpen, setPayOpen] = useState(false);
-  const [payDate, setPayDate] = useState(new Date().toISOString().split('T')[0]);
+  const [payDate, setPayDate] = useState(isoDate());
   const [payBankAccountId, setPayBankAccountId] = useState('');
   const [payActualBaseAmount, setPayActualBaseAmount] = useState('');
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordForm, setRecordForm] = useState({
-    amount: '', payment_date: new Date().toISOString().split('T')[0],
+    amount: '', payment_date: isoDate(),
     bank_account_id: '', actual_base_amount: '', payment_method: '', reference: '',
   });
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -164,7 +165,7 @@ export function InvoiceDetailPage() {
         onSuccess: () => {
           toast.success(t('invoice_dialogs.recorded', 'Payment recorded'));
           setRecordOpen(false);
-          setRecordForm({ amount: '', payment_date: new Date().toISOString().split('T')[0], bank_account_id: '', actual_base_amount: '', payment_method: '', reference: '' });
+          setRecordForm({ amount: '', payment_date: isoDate(), bank_account_id: '', actual_base_amount: '', payment_method: '', reference: '' });
         },
         onError: (err) => toast.error(extractErrorMessage(err)),
       },

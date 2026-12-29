@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import type {
   Block,
   BlockType,
@@ -90,7 +91,7 @@ function getDefaultData(
       return { contactId: '', lines: [], ...partial } as ContactInfoData;
     case 'doc_meta':
       return {
-        docDate: new Date().toISOString().slice(0, 10),
+        docDate: isoDate(),
         validUntil: '',
         projectId: '',
         projectName: '',

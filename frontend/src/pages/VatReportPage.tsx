@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useVatReport, useCreateVatPayment } from '@/hooks/useApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
@@ -163,7 +164,7 @@ export function VatReportPage() {
 
   // Payment dialog
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [paymentDate, setPaymentDate] = useState(isoDate());
   const [bankAccountId, setBankAccountId] = useState('');
 
   // XML export dialog

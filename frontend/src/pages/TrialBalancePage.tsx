@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useTrialBalance } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,7 +19,7 @@ import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 
 export function TrialBalancePage() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = isoDate();
   const [asOf, setAsOf] = useState(today);
   const { data, isLoading, refetch } = useTrialBalance({ as_of: asOf });
 

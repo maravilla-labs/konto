@@ -1,4 +1,4 @@
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus, ProjectStatus as ProjectStatusEnum};
 use konto_db::entities::{account, contact, invoice, journal_entry, journal_line, project};
@@ -55,7 +55,7 @@ impl DashboardService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
-        let now = Utc::now().naive_utc().date();
+        let now = chrono::Local::now().date_naive();
         let month_start =
             NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or(now);
 

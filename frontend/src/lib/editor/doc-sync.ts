@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import type {
   Block,
   DocumentModel,
@@ -116,7 +117,7 @@ export function injectDocMeta(
   if (!hasDocMeta) {
     const ciIdx = blocks.findIndex((b) => b.type === 'contact_info');
     const metaBlock = createBlock('doc_meta', {
-      docDate: new Date().toISOString().slice(0, 10),
+      docDate: isoDate(),
       validUntil: apiData.valid_until ?? '',
       projectId: apiData.project_id ?? '',
       projectName: project?.name ?? '',
@@ -127,7 +128,7 @@ export function injectDocMeta(
   } else {
     for (let i = 0; i < blocks.length; i++) {
       if (blocks[i].type === 'doc_meta') {
-        blocks[i] = { ...blocks[i], data: { docDate: new Date().toISOString().slice(0, 10), validUntil: apiData.valid_until ?? '', projectId: apiData.project_id ?? '', projectName: project?.name ?? '', docNumber: apiData.doc_number ?? 'DRAFT' } as DocMetaData };
+        blocks[i] = { ...blocks[i], data: { docDate: isoDate(), validUntil: apiData.valid_until ?? '', projectId: apiData.project_id ?? '', projectName: project?.name ?? '', docNumber: apiData.doc_number ?? 'DRAFT' } as DocMetaData };
       }
     }
   }

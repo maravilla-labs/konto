@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import {
   useTimeEntries,
@@ -94,7 +95,7 @@ export function TimeEntriesPage() {
     task_id: '',
     activity_type_id: '',
     quantity: '',
-    date: new Date().toISOString().split('T')[0],
+    date: isoDate(),
     hours: '',
     description: '',
   });
@@ -166,7 +167,7 @@ export function TimeEntriesPage() {
         onSuccess: () => {
           toast.success(t('time_entries.created', 'Time entry created'));
           setCreateOpen(false);
-          setCreateForm({ project_id: '', task_id: '', activity_type_id: '', quantity: '', date: new Date().toISOString().split('T')[0], hours: '', description: '' });
+          setCreateForm({ project_id: '', task_id: '', activity_type_id: '', quantity: '', date: isoDate(), hours: '', description: '' });
         },
         onError: () => toast.error(t('time_entries.create_failed', 'Failed to create time entry')),
       }

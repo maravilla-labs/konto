@@ -181,7 +181,7 @@ impl DunningService {
             });
         }
 
-        let today = Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
         let overdue_invoices = Self::get_overdue_invoices(db).await?;
 
         let mut sent = 0u32;
@@ -260,7 +260,7 @@ impl DunningService {
     pub async fn get_overdue_invoices(
         db: &DatabaseConnection,
     ) -> Result<Vec<invoice::Model>, AppError> {
-        let today = Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
 
         invoice::Entity::find()
             .filter(
@@ -302,7 +302,7 @@ impl DunningService {
                 })?,
         };
 
-        let today = Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
         let lines = vec![
             JournalLineInput {
                 account_id: debitoren.id.clone(),

@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useBalanceSheet } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 
 export function BalanceSheetPage() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = isoDate();
   const [asOf, setAsOf] = useState(today);
   const [compAsOf, setCompAsOf] = useState('');
   const { data, isLoading, refetch } = useBalanceSheet({ as_of: asOf });
@@ -30,7 +31,7 @@ export function BalanceSheetPage() {
 
   const actions = useMemo<ToolbarAction[]>(() => [
     { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
-  ], [isLoading]);
+  ], [isLoading, asOf, compAsOf]);
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
     { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/balance-sheet', { as_of: asOf }) },

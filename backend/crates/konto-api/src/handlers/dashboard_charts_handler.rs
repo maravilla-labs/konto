@@ -108,7 +108,7 @@ pub async fn dashboard_overview(
 ) -> Result<Json<OverviewResponse>, AppError> {
     let year = params
         .year
-        .unwrap_or_else(|| chrono::Utc::now().naive_utc().date().year());
+        .unwrap_or_else(|| chrono::Local::now().date_naive().year());
     let data = DashboardChartsService::overview(&state.db, year).await?;
     Ok(Json(OverviewResponse {
         year: data.year,

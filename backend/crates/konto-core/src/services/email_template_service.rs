@@ -99,7 +99,7 @@ fn sample_variables() -> HashMap<String, String> {
     vars.insert("amount".into(), "1'250.00".into());
     vars.insert("currency".into(), "CHF".into());
     vars.insert("due_date".into(), "2026-04-01".into());
-    vars.insert("today".into(), Utc::now().format("%Y-%m-%d").to_string());
+    vars.insert("today".into(), chrono::Local::now().format("%Y-%m-%d").to_string());
     vars.insert("invoice_date".into(), "2026-03-01".into());
     vars
 }

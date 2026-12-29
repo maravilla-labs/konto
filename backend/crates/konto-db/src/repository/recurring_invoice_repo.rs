@@ -43,7 +43,7 @@ impl RecurringInvoiceRepo {
     pub async fn find_due(
         db: &DatabaseConnection,
     ) -> Result<Vec<recurring_invoice::Model>, DbErr> {
-        let today = chrono::Utc::now().naive_utc().date();
+        let today = chrono::Local::now().date_naive();
         RecurringInvoiceEntity::find()
             .filter(recurring_invoice::Column::IsActive.eq(true))
             .filter(recurring_invoice::Column::NextRunDate.lte(today))

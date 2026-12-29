@@ -184,7 +184,7 @@ async fn generate_single(
     let tpl: TemplateData = serde_json::from_str(&rec.template_data)
         .map_err(|e| AppError::Internal(format!("Bad template_data: {e}")))?;
 
-    let today = Utc::now().naive_utc().date();
+    let today = chrono::Local::now().date_naive();
     let due_date = today + chrono::Duration::days(30);
 
     let lines: Vec<LineInput> = tpl

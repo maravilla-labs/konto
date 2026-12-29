@@ -1,3 +1,4 @@
+import { isoDate } from '@/lib/date';
 import { useEffect, useState } from 'react';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
@@ -81,7 +82,7 @@ export function RecurringInvoiceDialog({
       setProjectId('');
       setFrequency('monthly');
       setIntervalDays('');
-      setNextRunDate(new Date().toISOString().slice(0, 10));
+      setNextRunDate(isoDate());
       setEndDate('');
       setAutoSend(false);
       setIsActive(true);

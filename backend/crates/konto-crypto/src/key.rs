@@ -26,6 +26,15 @@ pub enum KeyStatus {
     PasswordLocked,
 }
 
+/// The device key restored data is encrypted with. See [`KeyResolver::restore_key`].
+pub struct RestoreKey {
+    pub dek: Dek,
+    /// The key is new and must be stored in the keychain before it is relied on.
+    store: bool,
+    /// Keystore to install together with the restored data, if it must change.
+    pub keystore: Option<Keystore>,
+}
+
 /// Resolves and manages the DEK across env, OS keychain, and password modes.
 /// The resolution chain is: `KONTO_MASTER_KEY` → keystore.json (keychain or
 /// password) → first-run generate-into-keychain.
@@ -149,6 +158,33 @@ impl KeyResolver {
         Keystore::keychain().save(&self.dir)?;
         tracing::info!("Master password disabled (keychain mode)");
         Ok(())
+    }
+
+    /// Choose the key for restored data. `unlocked` is the key the app is
+    /// running with; it is kept, so nothing about unlocking changes. Without it
+    /// (lost keychain entry, forgotten master password) the data moves to
+    /// keychain mode. An existing keychain key is reused, never overwritten,
+    /// because it may still open the data being replaced.
+    pub fn restore_key(&self, unlocked: Option<Dek>) -> Result<RestoreKey> {
+        if let Some(material) = Self::env_key() {
+            let dek = Dek::from_str_material(&material)?;
+            return Ok(RestoreKey { dek, store: false, keystore: None });
+        }
+        if let Some(dek) = unlocked {
+            return Ok(RestoreKey { dek, store: false, keystore: None });
+        }
+        let keychain_mode = matches!(self.status(), Ok(KeyStatus::Keychain));
+        let keystore = (!keychain_mode).then(Keystore::keychain);
+        Ok(match self.keychain().get_dek()? {
+            Some(dek) => RestoreKey { dek, store: false, keystore },
+            None => RestoreKey { dek: Dek::generate()?, store: true, keystore },
+        })
+    }
+
+    /// Persist a new key from [`restore_key`](Self::restore_key). Call it once
+    /// the restored data is complete and before it replaces anything.
+    pub fn commit_restore_key(&self, key: &RestoreKey) -> Result<()> {
+        if key.store { self.keychain().set_dek(&key.dek) } else { Ok(()) }
     }
 
     pub fn data_dir(&self) -> &Path {

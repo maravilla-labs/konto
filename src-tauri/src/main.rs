@@ -1,8 +1,10 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backup;
 mod commands;
 mod server;
+mod session;
 
 use commands::{
     crypto_change_password, crypto_disable_password, crypto_enable_password, crypto_status,
@@ -59,7 +61,12 @@ fn main() {
             crypto_unlock,
             crypto_enable_password,
             crypto_change_password,
-            crypto_disable_password
+            crypto_disable_password,
+            backup::backup_status,
+            backup::backup_create,
+            backup::backup_inspect,
+            backup::backup_restore,
+            backup::restart_app
         ])
         .setup(move |app| {
             // NOTE: nothing in here may panic. macOS runs `setup` from

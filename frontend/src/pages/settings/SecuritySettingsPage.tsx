@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { BackupCard } from '@/components/backup/BackupCard';
 import { isTauri } from '@/lib/platform';
 import {
   getCryptoStatus,
@@ -67,6 +68,7 @@ export function SecuritySettingsPage() {
   return (
     <SettingsShell t={t}>
       <StatusCard mode={mode} t={t} />
+      <BackupCard />
       {mode === 'password' ? (
         <>
           <ChangePasswordCard t={t} onDone={refresh} />
@@ -87,10 +89,7 @@ function SettingsShell({ t, children }: { t: T; children: React.ReactNode }) {
       <div>
         <h2 className="text-lg font-semibold">{t('security.title', 'Security')}</h2>
         <p className="text-sm text-muted-foreground">
-          {t(
-            'security.subtitle',
-            'Manage encryption at rest and your master password.',
-          )}
+          {t('security.subtitle', 'Manage encryption at rest and your master password.')}
         </p>
       </div>
       {children}

@@ -3499,6 +3499,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "konto-backup"
+version = "0.1.0-beta.8"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "konto-crypto",
+ "konto-migration",
+ "libsqlite3-sys",
+ "rand 0.9.4",
+ "sea-orm",
+ "sea-orm-migration",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.18",
+ "tracing",
+ "zeroize",
+]
+
+[[package]]
 name = "konto-common"
 version = "0.1.0-beta.8"
 dependencies = [
@@ -3902,13 +3922,16 @@ dependencies = [
 name = "maravilla-konto"
 version = "0.1.0-beta.8"
 dependencies = [
+ "chrono",
  "konto-api",
+ "konto-backup",
  "konto-common",
  "konto-core",
  "konto-crypto",
  "konto-db",
  "konto-server",
  "rand 0.9.4",
+ "sea-orm",
  "serde",
  "serde_json",
  "tauri",
@@ -10283,6 +10306,7 @@ version = "1.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b97154e67e32c85465826e8bcc1c59429aaaf107c1e4a9e53c8d8ccd5eff88d0"
 dependencies = [
+ "serde",
  "zeroize_derive",
 ]
 

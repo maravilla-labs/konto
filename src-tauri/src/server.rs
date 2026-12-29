@@ -1,3 +1,4 @@
+use crate::session;
 use konto_common::config::AppConfig;
 use konto_core::services::storage::encrypted::{encrypt_existing_dir, EncryptedStorage};
 use konto_core::services::storage::local::LocalStorage;
@@ -18,6 +19,19 @@ struct CryptoManager {
 }
 
 static MANAGER: OnceLock<CryptoManager> = OnceLock::new();
+
+/// The runtime and data directory, for work outside this module.
+pub fn context() -> Result<(&'static tokio::runtime::Runtime, &'static Path), String> {
+    let mgr = MANAGER.get().ok_or("crypto not initialized")?;
+    Ok((mgr.rt, &mgr.app_data_dir))
+}
+
+/// Where the server keeps the logo and avatars: `uploads` in the working
+/// directory, next to neither the database nor the encrypted uploads.
+pub fn public_dir(app_data_dir: &Path) -> Option<PathBuf> {
+    let dir = std::env::current_dir().ok()?.join("uploads");
+    (dir != app_data_dir.join("uploads")).then_some(dir)
+}
 
 /// Set when boot-time initialization failed. The window still opens; the
 /// frontend reads this through `crypto_status` and renders an error screen
@@ -82,6 +96,11 @@ pub fn init(
 
     let _ = MANAGER.set(CryptoManager { rt, app_data_dir: app_data_dir.clone() });
 
+    // A restore waiting from the last run goes first: it may replace the key
+    // store as well as the database.
+    konto_backup::swap::on_start(&app_data_dir)
+        .map_err(|e| format!("Failed to put restored data in place: {e}"))?;
+
     let resolver = KeyResolver::new(&app_data_dir);
     let status = resolver
         .status()
@@ -109,7 +128,10 @@ pub fn unlock(password: &str) -> Result<u16, String> {
     let dek = resolver
         .resolve(Some(password))
         .map_err(|e| e.to_string())?;
-    mgr.rt.block_on(start_with_dek(&mgr.app_data_dir, dek))
+    // The password was right; anything failing now is a startup failure.
+    mgr.rt
+        .block_on(start_with_dek(&mgr.app_data_dir, dek))
+        .inspect_err(|e| set_boot_error(e.clone()))
 }
 
 /// Report the current encryption mode and unlock state.
@@ -180,9 +202,34 @@ where
     f(&resolver).map_err(|e| e.to_string())
 }
 
+/// Start the server and complete a restore that was put in place at boot. If the
+/// restored data does not start, the former data is brought back.
+async fn start_with_dek(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
+    use konto_backup::swap;
+
+    swap::starting(app_data_dir).map_err(|e| format!("Your previous data was put back: {e}"))?;
+    session::set(&dek, None);
+    match start_server(app_data_dir, dek.clone()).await {
+        Ok(port) => {
+            if let Err(e) = swap::started(app_data_dir, &dek, public_dir(app_data_dir).as_deref()) {
+                tracing::error!("Could not complete the restore: {e}");
+            }
+            Ok(port)
+        }
+        Err(e) => match swap::undo(app_data_dir) {
+            Ok(false) => Err(e),
+            Ok(true) => Err(format!(
+                "The restored backup could not be started. Your previous data was put back; \
+                 restart the app to use it.\n\n{e}"
+            )),
+            Err(undo) => Err(format!("{e}\n\nPutting the previous data back also failed: {undo}")),
+        },
+    }
+}
+
 /// Build the encrypted DB + storage with a resolved DEK, run migrations, and
 /// start the embedded Axum server. Returns the listening port.
-async fn start_with_dek(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
+async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
     let db_path = app_data_dir.join("maravilla.db");
 
     // One-time: encrypt a pre-existing plaintext database (upgrade path).
@@ -203,6 +250,7 @@ async fn start_with_dek(app_data_dir: &Path, dek: Dek) -> Result<u16, String> {
     if let Err(e) = encrypt_existing_dir(&uploads_dir, &dek) {
         tracing::error!("Failed to encrypt existing uploads: {e}");
     }
+    session::set(&dek, Some(db.clone()));
     let inner = Arc::new(LocalStorage::new(
         uploads_dir.to_str().unwrap_or("./data/uploads"),
     ));

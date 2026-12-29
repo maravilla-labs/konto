@@ -405,3 +405,11 @@
 - **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
 - **Status**: Active
+
+### TD-074: Password-Protected Backup File, Restored at Start
+- **Decision**: New crate `konto-backup`. A `.kontobackup` file holds a database snapshot (`VACUUM INTO`, re-keyed to a random key) and all uploaded files, in a chunked AES-256-GCM stream. The random per-backup key is wrapped by the backup password with Argon2id and has nothing to do with the device key, which is never in the file. Uploads are decrypted one at a time in memory; nothing is written to disk in plaintext.
+- **Restore**: The whole file is read, checked, re-keyed to this device and migrated in `restore-staging/`. Only then is a journal (`restore.json`) written, and the next start swaps the data by renames before anything is opened. An interrupted swap continues; if the restored data does not start, the former data comes back. Former data stays encrypted in `before-restore-<time>/` for 30 days, in case the wrong backup was chosen. Backups containing unknown migrations are refused.
+- **Keys**: The current device key is kept. If it is unavailable (lost keychain entry, forgotten master password) a new one is stored and the app returns to keychain mode. An existing keychain key is never overwritten.
+- **Rationale**: The device key lives only in the OS keychain, so a file copy of the data directory cannot be opened on another computer. Swapping at start avoids replacing a database that is in use.
+- **Not covered**: The commands are local to the desktop app and do not check the user's role; only the settings page does. The browser/server version has no backup function yet.
+- **Status**: Active

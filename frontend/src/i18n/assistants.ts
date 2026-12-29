@@ -16,7 +16,7 @@ export const ASSISTANT_MESSAGES: Record<SupportedLanguage, Record<string, string
     'assistants.web.step4': 'Sign in with Maravilla and allow the access. Then type @ in a new chat and choose Konto.',
     'nav.settings-assistants': 'Assistants',
     'assistants.title': 'Assistants',
-    'assistants.subtitle': 'Let Claude, ChatGPT, Gemini and other assistants work in Konto: ask questions, write invoices, log time, plan projects, prepare salaries and year-end.',
+    'assistants.subtitle': 'Let Claude, ChatGPT, Gemini and other assistants work in Konto: answer questions, write invoices, log time, plan projects, prepare salaries and year-end.',
     'assistants.desktop_only': 'Programs on your computer, such as Claude Desktop, Codex or Cursor, are connected in the desktop app.',
     'assistants.moved': 'The books on this computer were copied to Maravilla Cloud and rest here. Assistants cannot use them until you work with them again.',
     'assistants.name.claude-code': 'Claude Code',

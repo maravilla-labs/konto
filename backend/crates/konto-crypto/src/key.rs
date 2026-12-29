@@ -102,10 +102,20 @@ impl KeyResolver {
     }
 
     /// First-run: generate a DEK, store it in the keychain, persist a
-    /// keychain-mode keystore.
+    /// keychain-mode keystore. A key already in the keychain is reused: if only
+    /// the keystore was lost, it is the one key that opens the existing data.
     fn first_run(&self) -> Result<Dek> {
-        let dek = Dek::generate()?;
-        self.keychain().set_dek(&dek)?;
+        let dek = match self.keychain().get_dek()? {
+            Some(dek) => {
+                tracing::warn!("Key store was missing; reusing the key in the keychain");
+                dek
+            }
+            None => {
+                let dek = Dek::generate()?;
+                self.keychain().set_dek(&dek)?;
+                dek
+            }
+        };
         Keystore::keychain().save(&self.dir)?;
         tracing::info!("Encryption initialized (keychain mode)");
         Ok(dek)

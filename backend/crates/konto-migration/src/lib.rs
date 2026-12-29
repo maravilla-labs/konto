@@ -92,6 +92,7 @@ mod m20240101_000091_seed_fx_default_accounts;
 mod m20240101_000092_create_currency_exchanges;
 mod m20240101_000093_fix_reversals_unique_numbers;
 mod m20240101_000095_payroll_settings_per_year;
+mod m20240101_000096_expense_payments;
 
 pub struct Migrator;
 
@@ -191,6 +192,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000092_create_currency_exchanges::Migration),
             Box::new(m20240101_000093_fix_reversals_unique_numbers::Migration),
             Box::new(m20240101_000095_payroll_settings_per_year::Migration),
+            Box::new(m20240101_000096_expense_payments::Migration),
         ]
     }
 }

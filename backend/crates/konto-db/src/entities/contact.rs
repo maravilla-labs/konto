@@ -36,6 +36,7 @@ pub struct Model {
     pub customer_number: Option<String>,
     pub bexio_id: Option<i32>,
     pub vat_mode: String,
+    pub iban: Option<String>,
     pub is_active: bool,
     pub created_at: chrono::NaiveDateTime,
     pub updated_at: chrono::NaiveDateTime,

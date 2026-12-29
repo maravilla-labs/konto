@@ -18,6 +18,7 @@ use konto_api::dto::invoice::CreateInvoiceFromTimeEntriesRequest;
 use konto_api::dto::dashboard_charts::*;
 use konto_api::dto::email_template::*;
 use konto_api::dto::expense::*;
+use konto_api::dto::expense_payment::*;
 use konto_api::dto::dunning::*;
 use konto_api::dto::bank_transaction::*;
 use konto_api::dto::contact_tag::*;
@@ -172,6 +173,9 @@ use utoipa::OpenApi;
         expense_handler::pay_expense,
         expense_handler::cancel_expense,
         expense_handler::upload_receipt,
+        expense_payment_handler::list_open_payments,
+        expense_payment_handler::update_payment_details,
+        expense_payment_handler::export_payments,
         expense_category_handler::list_expense_categories,
         expense_category_handler::create_expense_category,
         expense_category_handler::update_expense_category,
@@ -311,6 +315,7 @@ use utoipa::OpenApi;
             DepreciationEntryResponse, RunDepreciationRequest,
             EmployeeResponse, CreateEmployeeRequest, UpdateEmployeeRequest,
             PayrollSettingsResponse, UpdatePayrollSettingsRequest,
+            OpenPaymentResponse, PaymentDetailsRequest, ExportPaymentsRequest,
             PayrollRunResponse, PayrollRunLineResponse, PayrollRunDetailResponse,
             CreatePayrollRunRequest,
             PayoutEntryResponse, GeneratePayoutsRequest,

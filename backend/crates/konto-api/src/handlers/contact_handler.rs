@@ -9,6 +9,7 @@ use konto_core::services::audit_service::AuditService;
 use konto_core::services::contact_service::ContactService;
 use konto_core::services::contact_relationship_service::ContactRelationshipService;
 use konto_core::services::export_service::ExportService;
+use konto_core::services::iban::parse_optional_iban;
 
 use crate::dto::contact::{ContactResponse, CreateContactRequest, UpdateContactRequest};
 use crate::state::AppState;
@@ -63,7 +64,8 @@ pub async fn create_contact(
     Extension(claims): Extension<Claims>,
     Json(body): Json<CreateContactRequest>,
 ) -> Result<Json<ContactResponse>, AppError> {
-    let contact = ContactService::create(
+    let iban = parse_optional_iban(body.iban.as_deref().unwrap_or_default())?;
+    let mut contact = ContactService::create(
         &state.db,
         &body.contact_type,
         &body.name1,
@@ -94,6 +96,9 @@ pub async fn create_contact(
         body.vat_mode,
     )
     .await?;
+    if let Some(iban) = iban {
+        contact = ContactService::set_iban(&state.db, &contact.id, &iban).await?;
+    }
 
     let resp = ContactResponse::from(contact.clone());
     let new_vals = serde_json::to_string(&resp).ok();
@@ -129,15 +134,19 @@ pub async fn update_contact(
     Path(id): Path<String>,
     Json(body): Json<UpdateContactRequest>,
 ) -> Result<Json<ContactResponse>, AppError> {
-    let contact = ContactService::update(
+    parse_optional_iban(body.iban.as_deref().unwrap_or_default())?;
+    let mut contact = ContactService::update(
         &state.db, &id, body.name1, body.contact_type, body.name2, body.email, body.phone,
         body.city, body.country, body.language, body.is_active, body.notes, body.address,
         body.postal_code, body.website, body.vat_number, body.salutation, body.title,
         body.email2, body.phone2, body.mobile, body.fax, body.industry, body.birthday,
-        body.employee_count, body.trade_register_number, body.salutation_form, body.category,
-        body.customer_number, body.vat_mode,
+        body.employee_count, body.trade_register_number, body.salutation_form,
+        body.customer_number, body.category, body.vat_mode,
     )
     .await?;
+    if let Some(iban) = body.iban {
+        contact = ContactService::set_iban(&state.db, &id, &iban).await?;
+    }
 
     let resp = ContactResponse::from(contact.clone());
     let new_vals = serde_json::to_string(&resp).ok();

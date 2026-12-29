@@ -31,6 +31,7 @@ pub struct ContactResponse {
     pub salutation_form: Option<String>,
     pub customer_number: Option<String>,
     pub vat_mode: String,
+    pub iban: Option<String>,
     pub is_active: bool,
 }
 
@@ -63,6 +64,7 @@ pub struct CreateContactRequest {
     pub customer_number: Option<String>,
     pub category: Option<String>,
     pub vat_mode: Option<String>,
+    pub iban: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -95,6 +97,8 @@ pub struct UpdateContactRequest {
     pub customer_number: Option<Option<String>>,
     pub category: Option<Option<String>>,
     pub vat_mode: Option<String>,
+    /// Blank removes the IBAN.
+    pub iban: Option<String>,
 }
 
 impl From<konto_db::entities::contact::Model> for ContactResponse {
@@ -128,6 +132,7 @@ impl From<konto_db::entities::contact::Model> for ContactResponse {
             salutation_form: m.salutation_form,
             customer_number: m.customer_number,
             vat_mode: m.vat_mode,
+            iban: m.iban,
             is_active: m.is_active,
         }
     }

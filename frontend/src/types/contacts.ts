@@ -27,6 +27,7 @@ export interface Contact {
   notes?: string;
   customer_number?: string;
   vat_mode?: string;
+  iban?: string;
   is_active: boolean;
 }
 
@@ -58,6 +59,7 @@ export interface CreateContact {
   notes?: string;
   customer_number?: string;
   vat_mode?: string;
+  iban?: string;
 }
 
 export interface UpdateContact {
@@ -87,6 +89,8 @@ export interface UpdateContact {
   notes?: string | null;
   customer_number?: string | null;
   vat_mode?: string | null;
+  /** An empty string removes it. */
+  iban?: string;
   is_active?: boolean;
 }
 

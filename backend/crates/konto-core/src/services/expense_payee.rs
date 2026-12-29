@@ -1,0 +1,53 @@
+use konto_common::error::AppError;
+use konto_db::entities::{employee, expense};
+use konto_db::repository::contact_repo::ContactRepo;
+use sea_orm::{ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter};
+
+use super::pain_001_payment::Party;
+
+pub struct Payee {
+    pub party: Party,
+    pub iban: Option<String>,
+    pub bic: Option<String>,
+}
+
+/// The supplier of a bill, or the employee who handed in a report.
+pub async fn find_payee(db: &DatabaseConnection, e: &expense::Model) -> Result<Option<Payee>, AppError> {
+    if e.expense_type == "report" {
+        let Some(id) = &e.employee_id else { return Ok(None) };
+        // `employee_id` holds a user, who is linked to the employee record.
+        let found = employee::Entity::find()
+            .filter(
+                Condition::any()
+                    .add(employee::Column::UserId.eq(id))
+                    .add(employee::Column::Id.eq(id)),
+            )
+            .one(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        return Ok(found.map(|p| Payee {
+            party: Party {
+                name: format!("{} {}", p.first_name, p.last_name),
+                street: p.street,
+                postal_code: p.postal_code,
+                city: p.city,
+                country: p.country,
+            },
+            iban: Some(p.iban),
+            bic: p.bic,
+        }));
+    }
+    let Some(id) = &e.contact_id else { return Ok(None) };
+    let found = ContactRepo::find_by_id(db, id).await.map_err(|e| AppError::Database(e.to_string()))?;
+    Ok(found.map(|c| Payee {
+        party: Party {
+            name: format!("{} {}", c.name1, c.name2.unwrap_or_default()).trim().to_string(),
+            street: c.address.unwrap_or_default(),
+            postal_code: c.postal_code.unwrap_or_default(),
+            city: c.city.unwrap_or_default(),
+            country: c.country.unwrap_or_default(),
+        },
+        iban: c.iban,
+        bic: None,
+    }))
+}

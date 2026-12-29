@@ -22,6 +22,7 @@ pub mod email_template;
 pub mod contact_tag;
 pub mod contact_person;
 pub mod expense;
+pub mod expense_payment;
 pub mod dunning;
 pub mod bank_transaction;
 pub mod vat_rate;

@@ -252,3 +252,18 @@ async fn payroll_settings_are_split_by_year() {
         Some("23040 10000 3840 65280 1.23 bank-1")
     );
 }
+
+#[tokio::test]
+async fn expense_payments_recovers_from_a_half_applied_run() {
+    let db = connect().await;
+    Migrator::up(&db, Some(steps_before("m20240101_000096_expense_payments"))).await.unwrap();
+    exec(&db, "ALTER TABLE contacts ADD COLUMN iban VARCHAR NULL").await;
+    exec(&db, "ALTER TABLE expenses ADD COLUMN payee_iban VARCHAR NULL").await;
+
+    Migrator::up(&db, None).await.unwrap();
+
+    let columns = "SELECT CAST(COUNT(*) AS TEXT) AS v FROM pragma_table_info('expenses') \
+                   WHERE name IN ('payee_iban', 'payment_reference')";
+    assert_eq!(scalar(&db, columns).await.as_deref(), Some("2"));
+    exec(&db, "SELECT message_id, expense_id, created_at FROM expense_payment_exports").await;
+}

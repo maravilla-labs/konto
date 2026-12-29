@@ -101,6 +101,7 @@ impl ContactService {
             salutation_form: Set(salutation_form),
             customer_number: Set(resolved_customer_number),
             vat_mode: Set(vat_mode.unwrap_or_else(|| "auto".to_string())),
+            iban: Set(None),
             bexio_id: Set(None),
             is_active: Set(true),
             created_at: Set(now),
@@ -184,6 +185,21 @@ impl ContactService {
         if let Some(v) = vat_mode { model.vat_mode = Set(v); }
         model.updated_at = Set(Utc::now().naive_utc());
 
+        ContactRepo::update(db, model)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))
+    }
+
+    /// Sets the account for payments to this contact; blank removes it.
+    pub async fn set_iban(
+        db: &DatabaseConnection,
+        id: &str,
+        iban: &str,
+    ) -> Result<contact::Model, AppError> {
+        let iban = super::iban::parse_optional_iban(iban)?;
+        let mut model: contact::ActiveModel = Self::get_by_id(db, id).await?.into();
+        model.iban = Set(iban);
+        model.updated_at = Set(Utc::now().naive_utc());
         ContactRepo::update(db, model)
             .await
             .map_err(|e| AppError::Database(e.to_string()))

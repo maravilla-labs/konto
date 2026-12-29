@@ -18,7 +18,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { Plus, Search, Download } from 'lucide-react';
+import { Plus, Search, Download, FileOutput } from 'lucide-react';
 import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { useI18n } from '@/i18n';
@@ -85,6 +85,11 @@ export function ExpensesPage() {
       label: t('expenses.new_expense', 'New Expense'),
       onClick: () => navigate('/expenses/new'),
       primary: true,
+    },
+    {
+      icon: <FileOutput className="h-4 w-4" />,
+      label: t('expense_payments.title', 'Pay expenses'),
+      onClick: () => navigate('/expenses/payments'),
     },
   ];
 

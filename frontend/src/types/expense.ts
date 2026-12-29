@@ -21,6 +21,8 @@ export interface Expense {
   journal_entry_id: string | null;
   payment_journal_entry_id: string | null;
   created_by: string | null;
+  payee_iban: string | null;
+  payment_reference: string | null;
   expense_type: ExpenseType;
   purpose: string | null;
   employee_id: string | null;
@@ -49,6 +51,8 @@ export interface CreateExpense {
   expense_date: string;
   due_date?: string;
   project_id?: string;
+  payee_iban?: string;
+  payment_reference?: string;
 }
 
 export type UpdateExpense = CreateExpense;

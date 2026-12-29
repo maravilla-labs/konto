@@ -417,3 +417,11 @@
 - **Not covered yet**: part months for joiners and leavers, 13th salary, the AHV allowance for pensioners, the transitional reference age of women born 1961 to 1963.
 - **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
 - **Status**: Active
+
+### TD-073: Supplier Payment File, Schema-Valid pain.001
+- **Decision**: One writer (`pain_001_xml.rs`) produces pain.001.001.09.ch.03 for payroll and for approved, unpaid expenses (supplier bills and employee reports). It checks every payment first and refuses the file, naming the payment, when an IBAN, reference, address, currency or amount is not acceptable. The IBAN comes from the bill if it names one, else from the supplier or employee. A QR-IBAN needs a QR reference, `RF…` is sent as creditor reference, anything else as message. One payment group per currency (CHF, EUR); EUR to SEPA countries outside CH/LI carries service level SEPA; supplier payments ask for one booking per bill so each can be matched on the bank statement.
+- **Exporting does not pay**: `expense_payment_exports` records each expense per file; the expense stays approved. Exporting it again needs an explicit confirmation, which the backend enforces too.
+- **Schema**: `KONTO_PAIN001_XSD=<file> cargo test -p konto-core --test payments` validates the output with xmllint. The schema and the rules (Swiss Payment Standards 2026, customer credit transfer v2.3) come from [SIX](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-credit-transfer-xml-schema-sps-2026-en.zip).
+- **Rationale**: The former payroll file was not valid: wrong namespace, identifications longer than 35 characters, clearing number before the BIC and both together, names and IBANs with characters that are not allowed.
+- **Not covered yet**: a BIC for suppliers, other currencies, instant payments. EUR within Switzerland goes out as a domestic payment, which ends with euroSIC in November 2027.
+- **Status**: Active

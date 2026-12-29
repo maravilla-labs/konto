@@ -125,8 +125,8 @@ export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
     if (data && typeof data === 'object') {
-      if ('error' in data && typeof data.error === 'string') return data.error;
       if ('message' in data && typeof data.message === 'string') return data.message;
+      if ('error' in data && typeof data.error === 'string') return data.error;
     }
     if (error.response?.status === 413) return 'File too large';
     if (error.response?.status === 422) return 'Validation error';

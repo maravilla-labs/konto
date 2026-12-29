@@ -162,6 +162,8 @@ impl ExpenseService {
             approved_by: Set(None),
             approved_at: Set(None),
             rejected_reason: Set(None),
+            payee_iban: Set(None),
+            payment_reference: Set(None),
         };
 
         ExpenseRepo::create(db, model)

@@ -223,6 +223,9 @@ pub fn build_router(state: AppState) -> Router {
                 .delete(expense_handler::delete_expense),
         )
         .route("/api/v1/expenses/{id}/approve", post(expense_handler::approve_expense))
+        .route("/api/v1/expenses/{id}/payment-details", put(expense_payment_handler::update_payment_details))
+        .route("/api/v1/expense-payments", get(expense_payment_handler::list_open_payments))
+        .route("/api/v1/expense-payments/export", post(expense_payment_handler::export_payments))
         .route("/api/v1/expenses/{id}/pay", post(expense_handler::pay_expense))
         .route("/api/v1/expenses/{id}/cancel", post(expense_handler::cancel_expense))
         .route("/api/v1/expenses/{id}/receipt", post(expense_handler::upload_receipt))

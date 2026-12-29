@@ -215,7 +215,7 @@ fn truncate(s: &str, max: usize) -> String {
 }
 
 /// Replace letters with their numeric equivalents (A=10, B=11, ..., Z=35).
-fn letters_to_digits(s: &str) -> String {
+pub(super) fn letters_to_digits(s: &str) -> String {
     let mut result = String::new();
     for c in s.chars() {
         if c.is_ascii_digit() {
@@ -229,7 +229,7 @@ fn letters_to_digits(s: &str) -> String {
 }
 
 /// Calculate modulo 97 for a large numeric string (ISO 7064 Mod 97-10).
-fn mod97(s: &str) -> u64 {
+pub(super) fn mod97(s: &str) -> u64 {
     let mut remainder: u64 = 0;
     for chunk in s.as_bytes().chunks(9) {
         let part = std::str::from_utf8(chunk).unwrap_or("0");

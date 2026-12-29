@@ -26,6 +26,8 @@ pub struct ExpenseResponse {
     pub journal_entry_id: Option<String>,
     pub payment_journal_entry_id: Option<String>,
     pub created_by: Option<String>,
+    pub payee_iban: Option<String>,
+    pub payment_reference: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -49,6 +51,10 @@ pub struct CreateExpenseRequest {
     pub expense_date: String,
     pub due_date: Option<String>,
     pub project_id: Option<String>,
+    /// IBAN on this bill, if it differs from the supplier's.
+    pub payee_iban: Option<String>,
+    /// QR reference, creditor reference (RF) or message to the supplier.
+    pub payment_reference: Option<String>,
 }
 
 pub type UpdateExpenseRequest = CreateExpenseRequest;
@@ -126,6 +132,8 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
             journal_entry_id: m.journal_entry_id,
             payment_journal_entry_id: m.payment_journal_entry_id,
             created_by: m.created_by,
+            payee_iban: m.payee_iban,
+            payment_reference: m.payment_reference,
         }
     }
 }

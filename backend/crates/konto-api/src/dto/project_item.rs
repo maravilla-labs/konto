@@ -31,6 +31,7 @@ pub struct ProjectItemResponse {
 pub struct ProjectItemTreeResponse {
     #[serde(flatten)]
     pub item: ProjectItemResponse,
+    #[schema(no_recursion)]
     pub children: Vec<ProjectItemTreeResponse>,
 }
 

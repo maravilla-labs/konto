@@ -1,4 +1,5 @@
 import { navItems } from '@/lib/navigation';
+import { isLocalDesktop } from '@/lib/cloud';
 import type { Role } from '@/types/auth';
 
 /** The first page after login. The dashboard shows financial data. */
@@ -8,6 +9,8 @@ export function homePath(role: Role): string {
 
 /** Whether a role can use the page at this path. Pages inherit the roles of the closest navigation item. */
 export function canOpen(role: Role, pathname: string): boolean {
+  // The address of the books on this computer changes at every start.
+  if (pathname === '/settings/api' && isLocalDesktop()) return false;
   if (role === 'auditor' && /\/(new|edit)$/.test(pathname)) return false;
 
   let closest: (typeof navItems)[number] | undefined;

@@ -1,4 +1,5 @@
 pub mod access;
+pub mod key_access;
 pub mod openapi;
 pub mod router;
 pub mod startup;

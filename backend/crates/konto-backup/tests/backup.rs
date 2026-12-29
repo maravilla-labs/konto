@@ -122,6 +122,10 @@ async fn restores_on_another_computer_with_another_key() {
 
     // The app keeps its connections open during a backup.
     let open = books(&a, &key_a, COMPANY, 0).await;
+    exec(&open, "INSERT INTO users (id, email, password_hash, full_name, language, role_id, is_active, created_at, \
+                 updated_at) VALUES ('u', 'a@example.com', '-', 'A', 'en', 'role-admin', 1, '2027-01-01', '2027-01-01')").await;
+    exec(&open, "INSERT INTO api_keys (id, user_id, name, start, key_hash, read_only, created_at) \
+                 VALUES ('k', 'u', 'Shop', 'konto_ab', 'hash', 1, '2027-01-01')").await;
     let out = tmp.0.join("out");
     fs::create_dir_all(&out).unwrap();
     let file = out.join("x.kontobackup");
@@ -152,6 +156,9 @@ async fn restores_on_another_computer_with_another_key() {
     swap::on_start(&b).unwrap();
     swap::starting(&b).unwrap();
     assert_eq!(text(&b, &key_b, NAME).await, COMPANY);
+    // The user comes along, the API key does not.
+    let left = "SELECT (SELECT count(*) FROM users WHERE id = 'u') || ' ' || (SELECT count(*) FROM api_keys)";
+    assert_eq!(text(&b, &key_b, left).await, "1 0");
     swap::started(&b, &key_b, Some(&public_b)).unwrap();
     let blob = fs::read(b.join("uploads/expense-receipts/e1/r1.pdf")).unwrap();
     assert_eq!(aead::open(key_b.as_bytes(), &blob).unwrap(), RECEIPT);

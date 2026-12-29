@@ -84,6 +84,7 @@ const sections: SettingsSection[] = [
     links: [
       { label: 'Users', path: '/settings/users' },
       { label: 'Security', path: '/settings/security' },
+      { label: 'API', path: '/settings/api' },
       { label: 'Assistants', path: '/settings/assistants' },
       { label: 'Data Import', path: '/import' },
     ],

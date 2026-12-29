@@ -96,6 +96,7 @@ import { translate } from '@/i18n/translate';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { AssistantPages } from '@/components/assistants/AssistantPages';
 import { WindowStays } from '@/components/assistants/WindowStays';
+import { ApiPage } from '@/pages/settings/ApiPage';
 import { AssistantsPage } from '@/pages/settings/AssistantsPage';
 import { CloudHost } from '@/components/cloud/CloudHost';
 import { UpdateNotice } from '@/components/cloud/UpdateNotice';
@@ -226,6 +227,7 @@ function AppRoutes() {
           <Route path="/settings/payroll-settings" element={<PayrollSettingsPage />} />
           <Route path="/settings/project-sub-statuses" element={<ProjectSubStatusesPage />} />
           <Route path="/settings/security" element={<SecuritySettingsPage />} />
+          <Route path="/settings/api" element={<ApiPage />} />
           <Route path="/settings/assistants" element={<AssistantsPage />} />
           </Route>
         </Route>

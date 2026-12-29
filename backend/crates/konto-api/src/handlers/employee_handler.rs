@@ -3,6 +3,7 @@ use axum::{Extension, Json};
 use chrono::NaiveDate;
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::api_key_service::KeyAccess;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::employee_service::{CreateEmployeeInput, EmployeeService, UpdateEmployeeInput};
 use konto_core::services::employee_user_link_service::EmployeeUserLinkService;
@@ -54,10 +55,14 @@ pub async fn get_employee(
 pub async fn create_employee(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
+    key: Option<Extension<KeyAccess>>,
     Json(body): Json<CreateEmployeeRequest>,
 ) -> Result<Json<CreateEmployeeResponse>, AppError> {
     let create_user = body.create_user.unwrap_or(false);
     let user_role_id = body.user_role_id.clone();
+    if create_user && key.is_some() {
+        return Err(AppError::Forbidden("An API key cannot give anybody access".into()));
+    }
 
     let input = CreateEmployeeInput {
         number: None,

@@ -1,4 +1,5 @@
 use konto_api::dto::account::*;
+use konto_api::dto::api_key::*;
 use konto_api::dto::auth::*;
 use konto_api::dto::contact::*;
 use konto_api::dto::document::*;
@@ -41,7 +42,8 @@ use konto_api::handlers::contact_sub_handler::DocumentSummaryResponse;
 use konto_api::handlers::*;
 use konto_core::services::lohnausweis_service::{LohnausweisData, EmployeeSummary};
 // Note: LohnausweisData/EmployeeSummary are the internal Rust types (official Swiss form name)
-use utoipa::OpenApi;
+use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityScheme};
+use utoipa::{Modify, OpenApi};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -52,6 +54,9 @@ use utoipa::OpenApi;
         auth_handler::update_my_profile,
         auth_handler::update_my_language,
         auth_handler::upload_my_avatar,
+        api_key_handler::list_api_keys,
+        api_key_handler::create_api_key,
+        api_key_handler::revoke_api_key,
         account_handler::list_accounts,
         account_handler::create_account,
         account_handler::get_account,
@@ -263,10 +268,73 @@ use utoipa::OpenApi;
         project_activity_type_handler::add_project_activity_type,
         project_activity_type_handler::update_project_activity_type,
         project_activity_type_handler::remove_project_activity_type,
+        account_handler::accounts_tree_with_balances,
+        audit_handler::list_audit_logs,
+        contact_handler::list_contact_persons_via_relationships,
+        contact_relationship_handler::list_relationships,
+        contact_relationship_handler::create_relationship,
+        contact_relationship_handler::update_relationship,
+        contact_relationship_handler::delete_relationship,
+        contact_vat_handler::get_vat_info,
+        dashboard_charts_handler::cash_flow_monthly,
+        default_account_handler::get_default_accounts,
+        default_account_handler::update_default_accounts,
+        email_handler::get_email_settings,
+        email_handler::get_provided_email,
+        email_handler::update_email_settings,
+        email_handler::send_test_email,
+        invoice_handler::list_invoices,
+        invoice_handler::get_invoice,
+        invoice_handler::create_invoice,
+        invoice_handler::update_invoice,
+        invoice_handler::delete_invoice,
+        invoice_handler::send_invoice,
+        invoice_handler::pay_invoice,
+        invoice_handler::cancel_invoice,
+        invoice_handler::email_invoice,
+        invoice_handler::download_invoice_pdf,
+        invoice_handler::duplicate_invoice,
+        journal_handler::bulk_post_journal,
+        project_document_handler::list_project_files,
+        project_document_handler::upload_project_file,
+        project_document_handler::download_project_file,
+        project_document_handler::delete_project_file,
+        project_item_handler::list_project_items,
+        project_item_handler::create_project_item,
+        project_item_handler::get_project_item,
+        project_item_handler::update_project_item,
+        project_item_handler::delete_project_item,
+        project_item_handler::reorder_project_item,
+        project_milestone_handler::list_project_milestones,
+        project_milestone_handler::create_project_milestone,
+        project_milestone_handler::update_project_milestone,
+        project_milestone_handler::reach_project_milestone,
+        project_milestone_handler::delete_project_milestone,
+        rate_function_handler::list_rate_functions,
+        rate_function_handler::create_rate_function,
+        rate_function_handler::update_rate_function,
+        rate_function_handler::delete_rate_function,
+        timesheet_handler::list_timesheets,
+        timesheet_handler::create_timesheet,
+        timesheet_handler::get_timesheet,
+        timesheet_handler::update_timesheet,
+        timesheet_handler::submit_timesheet,
+        timesheet_handler::approve_timesheet,
+        timesheet_handler::reject_timesheet,
+        timesheet_handler::delete_timesheet,
+        user_handler::list_users,
+        user_handler::get_user,
+        user_handler::create_user,
+        user_handler::update_user,
+        user_handler::change_password,
+        user_handler::list_roles,
+        user_handler::get_invitation,
+        user_handler::send_invitation,
     ),
     components(
         schemas(
             LoginRequest, RefreshRequest, TokenResponse, MeResponse, UpdateMyLanguageRequest, UpdateMyProfileRequest,
+            ApiKeyResponse, CreateApiKeyRequest, CreatedApiKeyResponse,
             AccountResponse, CreateAccountRequest, UpdateAccountRequest,
             AccountTreeNode,
             ContactResponse, CreateContactRequest, UpdateContactRequest,
@@ -337,6 +405,7 @@ use utoipa::OpenApi;
     ),
     tags(
         (name = "auth", description = "Authentication"),
+        (name = "api-keys", description = "Personal API Keys"),
         (name = "accounts", description = "Chart of Accounts"),
         (name = "contacts", description = "Contact Management"),
         (name = "journal", description = "Journal Entries"),
@@ -375,9 +444,34 @@ use utoipa::OpenApi;
         (name = "setup", description = "First-Run Setup Wizard"),
     ),
     info(
-        title = "Hope Accounting API",
+        title = "Maravilla Konto API",
         version = "0.1.0",
-        description = "Swiss accounting system by Maravilla Labs"
-    )
+        description = "Swiss accounting system by Maravilla Labs. Create an API key in Konto under Settings, API, \
+            and send it as `Authorization: Bearer konto_...`. A key acts as the person who created it."
+    ),
+    modifiers(&Finish),
 )]
 pub struct ApiDoc;
+
+/// Adds what the descriptions beside the handlers leave out.
+struct Finish;
+
+impl Modify for Finish {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let mut scheme = Http::new(HttpAuthScheme::Bearer);
+        scheme.description = Some("An API key, or the access token of a sign-in".to_string());
+        openapi.components.get_or_insert_default().add_security_scheme("bearer", SecurityScheme::Http(scheme));
+
+        // Without a tag of its own a request would be listed under the name of
+        // its source file. The first part of its path says more.
+        for (path, item) in &mut openapi.paths.paths {
+            let Some(area) = path.split('/').nth(3) else { continue };
+            let requests = [&mut item.get, &mut item.post, &mut item.put, &mut item.delete, &mut item.patch];
+            for request in requests.into_iter().flatten() {
+                if request.tags.iter().flatten().all(|tag| tag.ends_with("_handler")) {
+                    request.tags = Some(vec![area.to_string()]);
+                }
+            }
+        }
+    }
+}

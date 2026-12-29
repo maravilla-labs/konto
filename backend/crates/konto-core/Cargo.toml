@@ -17,6 +17,8 @@ base64 = { workspace = true }
 jsonwebtoken = { workspace = true }
 argon2 = "0.5"
 rand = "0.9"
+sha2 = "0.10"
+hex = { workspace = true }
 rand_core = { version = "0.6", features = ["getrandom"] }
 async-trait = { workspace = true }
 thiserror = { workspace = true }

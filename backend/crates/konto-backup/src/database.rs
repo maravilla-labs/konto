@@ -91,7 +91,13 @@ pub(crate) async fn adopt(path: &Path, from: &Dek, to: &Dek) -> Result<()> {
     migrated.map_err(BackupError::db)?;
 
     let mut conn = options(path, to).connect().await.map_err(BackupError::db)?;
-    let result = check(&mut conn).await;
+    let result = async {
+        // API keys stay behind: a revoked one would work again, and books from
+        // elsewhere would bring keys nobody here knows about.
+        sqlx::query("DELETE FROM api_keys").execute(&mut conn).await.map_err(BackupError::db)?;
+        check(&mut conn).await
+    }
+    .await;
     conn.close().await.map_err(BackupError::db)?;
     result?;
     // Only the main file is moved into place, so it must be complete by itself.

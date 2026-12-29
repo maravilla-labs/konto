@@ -1,4 +1,5 @@
 import { host } from '@/host';
+import { API_MESSAGES } from './api';
 import { ASSISTANT_MESSAGES } from './assistants';
 import { CLOUD_MESSAGES } from './cloud';
 import { EMAIL_MESSAGES } from './email';
@@ -7,6 +8,7 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
     ...EMAIL_MESSAGES.en,
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
@@ -1379,6 +1381,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Join our Discord',
   },
   de: {
+    ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
     ...EMAIL_MESSAGES.de,
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
@@ -2750,6 +2753,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Unserem Discord beitreten',
   },
   fr: {
+    ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
     ...EMAIL_MESSAGES.fr,
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
@@ -4121,6 +4125,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Rejoindre notre Discord',
   },
   it: {
+    ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,
     ...EMAIL_MESSAGES.it,
     ...CLOUD_MESSAGES.it, ...host.messages?.it,

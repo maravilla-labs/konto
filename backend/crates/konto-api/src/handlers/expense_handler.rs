@@ -4,6 +4,7 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
+use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
@@ -50,7 +51,7 @@ pub async fn list_expenses(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (expenses, _) = ExpenseService::list(
-            &state.db, 1, i64::MAX as u64,
+            &state.db, 1, ALL_ROWS,
             params.status.as_deref(),
             params.category_id.as_deref(),
             params.contact_id.as_deref(),
@@ -102,7 +103,12 @@ pub async fn get_expense(
 ) -> Result<Json<ExpenseDetailResponse>, AppError> {
     check_own_expense(&state, &claims, &id, false).await?;
     let detail = ExpenseService::get_by_id(&state.db, &id).await?;
+    let pay_to_iban = match claims.own_records_only() {
+        Some(_) => None,
+        None => ExpensePaymentService::pay_to(&state.db, &detail.expense).await?,
+    };
     Ok(Json(ExpenseDetailResponse {
+        pay_to_iban,
         expense: ExpenseResponse::from(detail.expense),
         contact_name: detail.contact_name,
         category_name: detail.category_name,
@@ -174,8 +180,9 @@ pub async fn update_expense(
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
 
     check_own_expense(&state, &claims, &id, true).await?;
+    let old = ExpenseService::get_expense_model(&state.db, &id).await?;
     let contact_id = match claims.own_records_only() {
-        Some(_) => ExpenseService::get_expense_model(&state.db, &id).await?.contact_id,
+        Some(_) => old.contact_id.clone(),
         None => body.contact_id,
     };
     let (iban, reference) = (body.payee_iban, body.payment_reference);
@@ -200,10 +207,11 @@ pub async fn update_expense(
     ).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
+    let old_vals = serde_json::to_string(&ExpenseResponse::from(old)).ok();
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(
         &state.db, Some(&claims.sub), "update", "expense",
-        Some(&id), None, new_vals.as_deref(),
+        Some(&id), old_vals.as_deref(), new_vals.as_deref(),
     ).await?;
 
     Ok(Json(resp))
@@ -243,9 +251,12 @@ pub async fn approve_expense(
     let exp = ExpenseService::approve(&state.db, &id, &claims.sub).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
+    // Not in the response: employees see it, but not the bank details of suppliers.
+    let mut new_vals = serde_json::to_value(&resp).unwrap_or_default();
+    new_vals["approved_iban"] = exp.approved_iban.into();
     AuditService::log(
         &state.db, Some(&claims.sub), "approve", "expense",
-        Some(&id), None, serde_json::to_string(&resp).ok().as_deref(),
+        Some(&id), None, Some(&new_vals.to_string()),
     ).await?;
 
     Ok(Json(resp))

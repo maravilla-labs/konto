@@ -3,12 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileOutput } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { IbanWarning, RepeatWarning } from '@/components/expenses/ExportWarnings';
 import { OpenPaymentsTable } from '@/components/expenses/OpenPaymentsTable';
 import { PaymentDetailsDialog } from '@/components/expenses/PaymentDetailsDialog';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -58,20 +55,37 @@ export function ExpensePaymentsPage() {
   const [chosenAccount, setChosenAccount] = useState('');
   const [date, setDate] = useState(today());
   const [editing, setEditing] = useState<OpenPayment | null>(null);
-  const [warning, setWarning] = useState(false);
+  // The payments as shown in the warning: what is confirmed is what was seen.
+  const [warning, setWarning] = useState<{ kind: 'iban' | 'repeat'; payments: OpenPayment[] } | null>(null);
 
   const accounts = bankAccounts ?? [];
   const accountId = chosenAccount || (accounts.find((a) => a.is_default) ?? accounts[0])?.id || '';
   const chosen = (payments ?? []).filter((p) => !p.problem && selected.has(p.expense_id));
-  const repeated = chosen.filter((p) => p.last_exported_at);
+  const isRepeated = (p: OpenPayment) => !!p.last_exported_at;
 
-  function runExport(repeatConfirmed: boolean) {
+  /** Asks about changed IBANs first, then about repeated exports. */
+  function startExport(payments: OpenPayment[], ibansConfirmed: boolean) {
+    if (!ibansConfirmed && payments.some((p) => p.iban_changed)) {
+      setWarning({ kind: 'iban', payments });
+    } else if (payments.some(isRepeated)) {
+      setWarning({ kind: 'repeat', payments });
+    } else {
+      runExport(payments, false);
+    }
+  }
+
+  function runExport(payments: OpenPayment[], repeatConfirmed: boolean) {
+    setWarning(null);
     exportPayments.mutate(
       {
-        expense_ids: chosen.map((p) => p.expense_id),
+        expense_ids: payments.map((p) => p.expense_id),
         bank_account_id: accountId,
         execution_date: date,
         repeat_confirmed: repeatConfirmed,
+        // Only reached after the warning if there is any.
+        confirmed_ibans: Object.fromEntries(
+          payments.filter((p) => p.iban_changed).map((p) => [p.expense_id, p.iban ?? '']),
+        ),
       },
       {
         onSuccess: (xml) => {
@@ -125,7 +139,7 @@ export function ExpensePaymentsPage() {
           </div>
           <Button
             disabled={chosen.length === 0 || !accountId || !date || exportPayments.isPending}
-            onClick={() => (repeated.length > 0 ? setWarning(true) : runExport(false))}
+            onClick={() => startExport(chosen, false)}
           >
             <FileOutput className="mr-1 h-4 w-4" />
             {t('expense_payments.export', 'Create payment file')}
@@ -152,23 +166,21 @@ export function ExpensePaymentsPage() {
 
       {editing && <PaymentDetailsDialog payment={editing} onClose={() => setEditing(null)} />}
 
-      <AlertDialog open={warning} onOpenChange={setWarning}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('expense_payments.repeat_title', 'Already exported')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('expense_payments.repeat_text', 'These expenses are already in an earlier payment file. If you upload both files, the bank pays them twice:')}{' '}
-              {repeated.map((p) => p.expense_number ?? p.payee_name).join(', ')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel', 'Cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => runExport(true)}>
-              {t('expense_payments.repeat_confirm', 'Export again')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {warning?.kind === 'iban' && (
+        <IbanWarning
+          payments={warning.payments.filter((p) => p.iban_changed)}
+          // Also called after confirming, when the second warning may be set.
+          onCancel={() => setWarning((w) => (w?.kind === 'iban' ? null : w))}
+          onConfirm={() => startExport(warning.payments, true)}
+        />
+      )}
+      {warning?.kind === 'repeat' && (
+        <RepeatWarning
+          payments={warning.payments.filter(isRepeated)}
+          onCancel={() => setWarning(null)}
+          onConfirm={() => runExport(warning.payments, true)}
+        />
+      )}
     </div>
   );
 }

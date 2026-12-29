@@ -135,6 +135,7 @@ impl ExpenseService {
         let model = expense::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),
             expense_number: Set(Some(exp_number)),
+            approved_iban: Set(None),
             contact_id: Set(contact_id),
             category_id: Set(category_id),
             description: Set(description.to_string()),

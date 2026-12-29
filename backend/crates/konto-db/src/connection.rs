@@ -1,5 +1,5 @@
 use konto_crypto::Dek;
-use sea_orm::{DatabaseConnection, DbErr, SqlxSqliteConnector};
+use sea_orm::{ConnectionTrait, DatabaseBackend, DatabaseConnection, DbErr, SqlxSqliteConnector};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use std::path::Path;
 
@@ -47,18 +47,21 @@ pub async fn establish_sqlite(
     Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
 }
 
-/// A second pool on the same database with one connection only, for migrations.
-/// After one connection changes a table, the others still have the old columns
-/// in memory: column checks answer wrongly and `RENAME COLUMN` fails.
+/// The same database with a single connection, for migrations. In a pool, SQLite
+/// connections that have not yet noticed a new column refuse to rename it, so a
+/// migration could fail halfway. Encryption settings are carried over.
 pub async fn single_connection(db: &DatabaseConnection) -> Result<DatabaseConnection, DbErr> {
-    let DatabaseConnection::SqlxSqlitePoolConnection(_) = db else {
+    if db.get_database_backend() != DatabaseBackend::Sqlite {
         return Ok(db.clone());
-    };
-    let options = db.get_sqlite_connection_pool().connect_options();
-    let pool = SqlitePoolOptions::new()
+    }
+    let pool = db.get_sqlite_connection_pool();
+    if pool.options().get_max_connections() == 1 {
+        return Ok(db.clone());
+    }
+    let single = SqlitePoolOptions::new()
         .max_connections(1)
-        .connect_with((*options).clone())
+        .connect_with(pool.connect_options().as_ref().clone())
         .await
         .map_err(|e| DbErr::Conn(sea_orm::RuntimeErr::SqlxError(e)))?;
-    Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
+    Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(single))
 }

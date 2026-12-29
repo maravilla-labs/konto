@@ -6,6 +6,8 @@ use utoipa::{IntoParams, ToSchema};
 pub struct ExpenseResponse {
     pub id: String,
     pub expense_number: Option<String>,
+    /// `single` (a bill) or `report` (expenses of an employee).
+    pub expense_type: String,
     pub contact_id: Option<String>,
     pub category_id: Option<String>,
     pub description: String,
@@ -37,6 +39,8 @@ pub struct ExpenseDetailResponse {
     pub contact_name: Option<String>,
     pub category_name: Option<String>,
     pub project_name: Option<String>,
+    /// The IBAN that approving confirms. Not shown to employees.
+    pub pay_to_iban: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -120,6 +124,7 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
         Self {
             id: m.id,
             expense_number: m.expense_number,
+            expense_type: m.expense_type,
             contact_id: m.contact_id,
             category_id: m.category_id,
             description: m.description,

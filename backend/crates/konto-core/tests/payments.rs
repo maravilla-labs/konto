@@ -80,8 +80,10 @@ async fn bill(db: &DatabaseConnection, contact: &str, code: &str, cents: i64, re
     .await
     .unwrap();
     let e = ExpensePaymentService::set_details(db, &e.id, None, Some(reference)).await.unwrap();
+    let payee = ContactService::get_by_id(db, contact).await.unwrap();
     let mut e: expense::ActiveModel = e.into();
     e.status = Set("approved".into());
+    e.approved_iban = Set(payee.iban);
     e.update(db).await.unwrap().id
 }
 
@@ -91,6 +93,7 @@ fn request(ids: &[&String], repeat_confirmed: bool) -> ExportRequest {
         bank_account_id: "bank".into(),
         execution_date: Local::now().date_naive(),
         repeat_confirmed,
+        confirmed_ibans: Default::default(),
     }
 }
 

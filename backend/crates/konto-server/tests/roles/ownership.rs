@@ -104,9 +104,6 @@ fn timesheets_of_others_are_out_of_reach_and_nobody_approves_their_own() {
 fn expenses_and_receipts_of_others_are_out_of_reach() {
     run(|| async {
         let app = app().await;
-        // expense_receipt refers to a table "expense" that does not exist, so
-        // storing a receipt there fails while foreign keys are checked.
-        app.state.db.execute_unprepared("PRAGMA foreign_keys = OFF").await.unwrap();
         let own = app.create(EMPLOYEE, "/expenses", expense()).await;
         let other = app.create(COLLEAGUE, "/expenses", expense()).await;
 

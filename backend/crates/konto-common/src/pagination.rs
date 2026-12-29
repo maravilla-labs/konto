@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+/// Page size that means everything. SQLite's LIMIT is signed, `u64::MAX` does not fit.
+pub const ALL_ROWS: u64 = i64::MAX as u64;
+
 #[derive(Debug, Clone, Deserialize, IntoParams)]
 pub struct PaginationParams {
     #[param(default = 1, minimum = 1)]

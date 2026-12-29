@@ -3,5 +3,7 @@
 
 mod harness;
 mod ownership;
+mod payments;
 mod routes;
 mod session;
+mod users;

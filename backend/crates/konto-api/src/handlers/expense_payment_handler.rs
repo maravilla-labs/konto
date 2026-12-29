@@ -5,6 +5,7 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::expense_payment_service::{ExpensePaymentService, ExportRequest};
 
 use crate::dto::expense::ExpenseResponse;
@@ -39,6 +40,7 @@ pub async fn update_payment_details(
     Path(id): Path<String>,
     Json(body): Json<PaymentDetailsRequest>,
 ) -> Result<Json<ExpenseResponse>, AppError> {
+    let old = ExpenseResponse::from(ExpenseService::get_expense_model(&state.db, &id).await?);
     let exp = ExpensePaymentService::set_details(
         &state.db, &id, body.payee_iban.as_deref(), body.payment_reference.as_deref(),
     )
@@ -46,7 +48,8 @@ pub async fn update_payment_details(
     let resp = ExpenseResponse::from(exp);
     AuditService::log(
         &state.db, Some(&claims.sub), "update_payment_details", "expense",
-        Some(&id), None, serde_json::to_string(&resp).ok().as_deref(),
+        Some(&id), serde_json::to_string(&old).ok().as_deref(),
+        serde_json::to_string(&resp).ok().as_deref(),
     )
     .await?;
     Ok(Json(resp))
@@ -58,7 +61,7 @@ pub async fn update_payment_details(
     request_body = ExportPaymentsRequest,
     responses(
         (status = 200, description = "pain.001 XML file", content_type = "application/xml"),
-        (status = 409, description = "Exported before and not confirmed"),
+        (status = 409, description = "Exported before or IBAN not the approved one, and not confirmed"),
     ),
     security(("bearer" = [])),
     tag = "expenses"
@@ -78,6 +81,7 @@ pub async fn export_payments(
             bank_account_id: body.bank_account_id,
             execution_date,
             repeat_confirmed: body.repeat_confirmed,
+            confirmed_ibans: body.confirmed_ibans,
         },
         &claims.sub,
     )

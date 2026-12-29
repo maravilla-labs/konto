@@ -39,6 +39,7 @@ export interface ExpenseDetail extends Expense {
   contact_name: string | null;
   category_name: string | null;
   project_name: string | null;
+  pay_to_iban: string | null;
 }
 
 export interface CreateExpense {

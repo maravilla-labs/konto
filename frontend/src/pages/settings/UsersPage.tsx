@@ -33,11 +33,14 @@ import {
   useUpdateUser,
   useChangePassword,
 } from '@/hooks/useApi';
+import { useI18n } from '@/i18n';
+import { removesLastAdmin } from '@/lib/last-admin';
 import { toast } from 'sonner';
 import { Plus, Pencil, KeyRound } from 'lucide-react';
 import type { User } from '@/types/user';
 
 export function UsersPage() {
+  const { t } = useI18n();
   const { data: users, isLoading } = useUsers();
   const { data: roles } = useRoles();
   const createUser = useCreateUser();
@@ -87,8 +90,16 @@ export function UsersPage() {
     });
   }
 
+  function refuseLastAdmin(user: User, next: { role_id: string; is_active: boolean }): boolean {
+    const refused = removesLastAdmin(users ?? [], roles ?? [], user, next);
+    if (refused) {
+      toast.error(t('users.last_admin', 'This is the last active administrator. Make another user an administrator first.'));
+    }
+    return refused;
+  }
+
   function handleUpdate() {
-    if (!editUser) return;
+    if (!editUser || refuseLastAdmin(editUser, editForm)) return;
     updateUser.mutate(
       { id: editUser.id, data: editForm },
       {
@@ -102,6 +113,7 @@ export function UsersPage() {
   }
 
   function handleToggleActive(user: User) {
+    if (refuseLastAdmin(user, { role_id: user.role_id, is_active: !user.is_active })) return;
     updateUser.mutate(
       {
         id: user.id,

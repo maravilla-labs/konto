@@ -47,6 +47,8 @@ pub struct Model {
     // Payment details from the bill (added in migration 000096)
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
+    // IBAN to be paid as it was at approval (added in migration 000101)
+    pub approved_iban: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

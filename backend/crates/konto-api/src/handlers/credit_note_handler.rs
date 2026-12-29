@@ -26,7 +26,7 @@ pub async fn list_credit_notes(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (items, _) = CreditNoteService::list(
-            &state.db, 1, u64::MAX,
+            &state.db, 1, konto_common::pagination::ALL_ROWS,
             params.status.as_deref(),
             params.search.as_deref(),
         ).await?;

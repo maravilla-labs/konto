@@ -2,11 +2,17 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::{role, user};
 use konto_db::repository::user_repo::UserRepo;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, Set};
+use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::auth::password::hash_password;
 use crate::services::language::normalize_or_default;
+
+const ADMIN_ROLE_ID: &str = "role-admin";
+
+/// One change at a time, so two admins cannot remove each other.
+static CHANGING: Mutex<()> = Mutex::const_new(());
 
 pub struct UserService;
 
@@ -114,6 +120,7 @@ impl UserService {
         is_active: bool,
         language: Option<String>,
     ) -> Result<user::Model, AppError> {
+        let _one_at_a_time = CHANGING.lock().await;
         let existing = UserRepo::find_by_id(db, id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -135,6 +142,22 @@ impl UserService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Role not found".to_string()))?;
+
+        let was_admin = existing.role_id == ADMIN_ROLE_ID && existing.is_active;
+        if was_admin && (role_id != ADMIN_ROLE_ID || !is_active) {
+            let others = user::Entity::find()
+                .filter(user::Column::Id.ne(id))
+                .filter(user::Column::RoleId.eq(ADMIN_ROLE_ID))
+                .filter(user::Column::IsActive.eq(true))
+                .count(db)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+            if others == 0 {
+                return Err(AppError::Conflict(
+                    "The last active administrator must keep the role and stay active".to_string(),
+                ));
+            }
+        }
 
         let now = Utc::now().naive_utc();
         let mut model: user::ActiveModel = existing.into();

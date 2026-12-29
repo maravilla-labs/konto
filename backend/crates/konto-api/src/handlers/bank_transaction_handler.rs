@@ -27,7 +27,7 @@ pub async fn list_bank_transactions(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (txs, _) = BankTransactionRepo::find_paginated(
-            &state.db, 1, u64::MAX,
+            &state.db, 1, konto_common::pagination::ALL_ROWS,
             params.bank_account_id.as_deref(),
             params.status.as_deref(),
         ).await.map_err(|e| AppError::Database(e.to_string()))?;

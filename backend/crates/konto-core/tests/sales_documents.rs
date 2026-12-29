@@ -8,7 +8,7 @@ use konto_core::services::invoice_service::{self, InvoiceService};
 use konto_core::services::pdf_credit_note::PdfCreditNoteService;
 use konto_core::services::pdf_invoice::PdfInvoiceService;
 use konto_core::services::settings_service::SettingsService;
-use konto_db::entities::{account, bank_account, company_setting, contact, currency, invoice, journal_line};
+use konto_db::entities::{account, bank_account, company_setting, currency, invoice, journal_line};
 use konto_migration::Migrator;
 use rust_decimal::Decimal;
 use sea_orm::*;

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useExpense, useApproveExpense, usePayExpense, useCancelExpense,
-  useDeleteExpense, useUploadReceipt,
+  useDeleteExpense, useUploadReceipt, useCurrencies,
 } from '@/hooks/useApi';
 import { PayExpenseDialog } from '@/components/expenses/PayExpenseDialog';
 import type { PayExpenseData } from '@/types/expense';
@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import { ReceiptFile } from '@/components/expenses/ReceiptFile';
 import { useAccess } from '@/hooks/useAccess';
+import { useI18n } from '@/i18n';
 import {
   Pencil, CheckCircle, CreditCard, XCircle, Trash2, Upload,
 } from 'lucide-react';
@@ -38,7 +39,10 @@ export function ExpenseDetailPage() {
   const uploadReceipt = useUploadReceipt();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const { t } = useI18n();
+  const { data: currencies } = useCurrencies();
   const [payOpen, setPayOpen] = useState(false);
+  const currency = currencies?.find((c) => c.id === data?.currency_id)?.code ?? '';
 
   if (isLoading) {
     return (
@@ -170,17 +174,22 @@ export function ExpenseDetailPage() {
         <InfoCard label="Category">{data.category_name ?? '—'}</InfoCard>
         <InfoCard label="Expense Date">{data.expense_date}</InfoCard>
         <InfoCard label="Total">
-          <span className="font-mono font-bold">{formatAmount(data.total)}</span>
+          <span className="font-mono font-bold">{currency} {formatAmount(data.total)}</span>
         </InfoCard>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoCard label="Net Amount">
-          <span className="font-mono">{formatAmount(data.amount)}</span>
+          <span className="font-mono">{currency} {formatAmount(data.amount)}</span>
         </InfoCard>
         <InfoCard label="VAT">
-          <span className="font-mono">{formatAmount(data.vat_amount)}</span>
+          <span className="font-mono">{currency} {formatAmount(data.vat_amount)}</span>
         </InfoCard>
+        {data.pay_to_iban && (
+          <InfoCard label={t('expenses.pay_to')}>
+            <span className="break-all font-mono text-sm">{data.pay_to_iban}</span>
+          </InfoCard>
+        )}
         {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
         {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
       </div>

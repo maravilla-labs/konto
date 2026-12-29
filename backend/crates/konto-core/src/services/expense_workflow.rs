@@ -8,6 +8,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 
 use super::expense_booking;
+use super::expense_payee::{find_payee, iban_to_pay};
 use super::expense_service::ExpenseService;
 use super::journal_service::JournalService;
 
@@ -23,6 +24,8 @@ pub async fn approve_expense(
             "Only pending expenses can be approved".into(),
         ));
     }
+
+    let approved_iban = iban_to_pay(&exp, find_payee(db, &exp).await?.as_ref());
 
     // Build journal lines
     let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp).await?;
@@ -48,6 +51,7 @@ pub async fn approve_expense(
     model.status = Set(ExpenseStatus::Approved.to_string());
         tracing::info!(expense_id = %id, action = "approved", "Expense approved");
     model.journal_entry_id = Set(Some(entry.id));
+    model.approved_iban = Set(approved_iban);
     model.updated_at = Set(now);
 
     ExpenseRepo::update(db, model)

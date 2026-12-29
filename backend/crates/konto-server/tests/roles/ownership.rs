@@ -118,6 +118,8 @@ fn expenses_and_receipts_of_others_are_out_of_reach() {
 
         let path = format!("/expenses/{other}");
         assert_eq!(app.upload(COLLEAGUE, &format!("{path}/receipt"), "a.pdf").await.0, StatusCode::OK);
+        let page = app.upload(COLLEAGUE, &format!("{path}/receipt"), "a.html").await;
+        assert!(page.0.is_client_error(), "only PDF and images: {}", page.0);
         let (status, receipt) = app.upload(COLLEAGUE, &format!("{path}/receipts"), "b.pdf").await;
         assert_eq!(status, StatusCode::OK);
         let receipt = format!("/expenses/receipts/{}", receipt["id"].as_str().unwrap());

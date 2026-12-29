@@ -344,21 +344,12 @@ pub async fn upload_receipt(
         .await
         .map_err(|e| AppError::BadRequest(format!("Failed to read file data: {e}")))?;
 
-    let upload_dir = StdPath::new("uploads").join("receipts");
-    tokio::fs::create_dir_all(&upload_dir)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to create uploads dir: {e}")))?;
-
-    let ext = StdPath::new(&file_name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("pdf");
+    let ext = extension(&file_name);
+    if content_type(&ext).is_none() {
+        return Err(AppError::Validation("Receipts can be PDF or image files".into()));
+    }
     let stored_name = format!("{}.{ext}", Uuid::new_v4());
-    let file_path = upload_dir.join(&stored_name);
-
-    tokio::fs::write(&file_path, &data)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to save file: {e}")))?;
+    state.storage.upload(&format!("receipts/{stored_name}"), &data, "").await?;
 
     let receipt_url = format!("/uploads/receipts/{stored_name}");
     let exp = ExpenseService::upload_receipt(&state.db, &id, &receipt_url).await?;
@@ -390,19 +381,15 @@ pub async fn get_receipt(
     let url = ExpenseService::get_expense_model(&state.db, &id).await?.receipt_url;
     let url = url.ok_or_else(missing)?;
     let name = StdPath::new(&url).file_name().and_then(|n| n.to_str()).ok_or_else(missing)?;
-    let data = tokio::fs::read(StdPath::new("uploads").join("receipts").join(name))
-        .await
-        .map_err(|_| missing())?;
-
-    let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
-    let content_type = match ext.as_str() {
-        "pdf" => "application/pdf",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        _ => "application/octet-stream",
+    // Receipts from before they were kept in the (encrypted) storage.
+    let data = match state.storage.download(&format!("receipts/{name}")).await {
+        Ok(data) => data,
+        Err(_) => tokio::fs::read(StdPath::new("uploads").join("receipts").join(name))
+            .await
+            .map_err(|_| missing())?,
     };
+
+    let content_type = content_type(&extension(name)).unwrap_or("application/octet-stream");
     Ok((
         [
             (header::CONTENT_TYPE, content_type),
@@ -410,6 +397,23 @@ pub async fn get_receipt(
         ],
         data,
     ))
+}
+
+fn extension(file_name: &str) -> String {
+    file_name.rsplit_once('.').map(|(_, ext)| ext.to_lowercase()).unwrap_or_default()
+}
+
+/// The types accepted as receipts.
+fn content_type(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "heic" => "image/heic",
+        _ => return None,
+    })
 }
 
 fn parse_date(s: &str) -> Result<chrono::NaiveDate, AppError> {

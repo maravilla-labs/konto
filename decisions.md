@@ -490,3 +490,8 @@
 - **Decision**: Approving an expense sends the IBAN the approver was shown; the server refuses (409) if another one applies by then. Completes TD-078.
 - **Rationale**: The default was a guessed rate of 6.2 percent, and without a rate the report silently used the effective method.
 - **Status**: Active
+
+### TD-082: Receipts Are Kept in the Encrypted Storage
+- **Decision**: The receipt of an expense goes through `StorageService`, like attachments, so it is encrypted wherever the storage is. Only PDF and image files are accepted. Receipts stored earlier under `uploads/receipts` stay readable.
+- **Rationale**: They were written as plain files next to an encrypted database.
+- **Status**: Active

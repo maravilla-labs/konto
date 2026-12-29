@@ -31,6 +31,7 @@ impl BankReconciliationService {
         bank_account_id: &str,
         user_id: &str,
     ) -> Result<AutoMatchResult, AppError> {
+        let _matching = super::settling_lock::lock_matching().await;
         let bank_account = BankAccountRepo::find_by_id(db, bank_account_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -125,6 +126,7 @@ impl BankReconciliationService {
         target_id: &str,
         user_id: &str,
     ) -> Result<bank_transaction::Model, AppError> {
+        let _matching = super::settling_lock::lock_matching().await;
         let tx = BankTransactionRepo::find_by_id(db, transaction_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -187,6 +189,7 @@ impl BankReconciliationService {
         credit_account_id: &str,
         user_id: &str,
     ) -> Result<bank_transaction::Model, AppError> {
+        let _matching = super::settling_lock::lock_matching().await;
         let tx = BankTransactionRepo::find_by_id(db, transaction_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -248,6 +251,7 @@ impl BankReconciliationService {
         db: &DatabaseConnection,
         transaction_id: &str,
     ) -> Result<bank_transaction::Model, AppError> {
+        let _matching = super::settling_lock::lock_matching().await;
         let tx = BankTransactionRepo::find_by_id(db, transaction_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?

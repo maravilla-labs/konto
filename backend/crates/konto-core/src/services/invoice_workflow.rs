@@ -93,6 +93,7 @@ pub async fn mark_paid(
     actual_base_amount: Option<Decimal>,
     user_id: &str,
 ) -> Result<invoice::Model, AppError> {
+    let _settling = super::settling_lock::lock_settling().await;
     let inv = InvoiceService::get_invoice_model(db, id).await?;
     if inv.status != InvoiceStatus::Sent.as_str() && inv.status != InvoiceStatus::Overdue.as_str() {
         return Err(AppError::Validation(
@@ -140,6 +141,7 @@ pub async fn cancel_invoice(
     id: &str,
     user_id: &str,
 ) -> Result<invoice::Model, AppError> {
+    let _settling = super::settling_lock::lock_settling().await;
     let inv = InvoiceService::get_invoice_model(db, id).await?;
     if inv.status != InvoiceStatus::Sent.as_str() && inv.status != InvoiceStatus::Overdue.as_str() {
         return Err(AppError::Validation(
@@ -188,6 +190,7 @@ pub async fn record_payment(
     reference: Option<String>,
     user_id: &str,
 ) -> Result<invoice_payment::Model, AppError> {
+    let _settling = super::settling_lock::lock_settling().await;
     let inv = InvoiceService::get_invoice_model(db, invoice_id).await?;
     if inv.status != InvoiceStatus::Sent.as_str() && inv.status != InvoiceStatus::Overdue.as_str() && inv.status != InvoiceStatus::Partial.as_str() {
         return Err(AppError::Validation(

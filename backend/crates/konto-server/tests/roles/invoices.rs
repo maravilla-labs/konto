@@ -3,7 +3,7 @@ use axum::http::{header, Method, Request, StatusCode};
 use sea_orm::ConnectionTrait;
 use serde_json::json;
 
-use crate::harness::{app, expense, run, ADMIN, AUDITOR, EMPLOYEE};
+use crate::harness::{app, expense, run, App, ADMIN, AUDITOR, EMPLOYEE};
 
 #[test]
 fn a_draft_can_be_previewed_by_those_who_may_see_it() {
@@ -63,22 +63,34 @@ fn receipts_may_have_up_to_ten_megabytes() {
     });
 }
 
+/// Books with a bank account, and its id with that of a customer.
+async fn books_with_bank() -> (App, String, String) {
+    let app = app().await;
+    app.status(ADMIN, Method::GET, "/settings").await;
+    let contact = app
+        .create(ADMIN, "/contacts", json!({ "contact_type": "company", "name1": "Example Ltd" }))
+        .await;
+    let bank = json!({ "name": "Main", "bank_name": "Example Bank", "iban": "CH9300762011623852957",
+                       "currency_id": "cur-chf", "account_id": "acct-1020", "is_default": true });
+    let bank = app.create(ADMIN, "/bank-accounts", bank).await;
+    (app, bank, contact)
+}
+
+/// An issued invoice of 100.00.
+async fn issued(app: &App, contact: &str) -> String {
+    let line = json!({ "description": "Consulting", "quantity": "1", "unit_price": "100.00" });
+    let invoice = json!({ "contact_id": contact, "issue_date": "2027-01-10", "currency_id": "cur-chf",
+                          "due_date": "2027-02-09", "lines": [line] });
+    let id = app.create(ADMIN, "/invoices", invoice).await;
+    app.status(ADMIN, Method::POST, &format!("/invoices/{id}/send")).await;
+    id
+}
+
 #[test]
 fn an_invoice_can_be_paid_in_parts() {
     run(|| async {
-        let app = app().await;
-        app.status(ADMIN, Method::GET, "/settings").await;
-        let contact = app
-            .create(ADMIN, "/contacts", json!({ "contact_type": "company", "name1": "Example Ltd" }))
-            .await;
-        let bank = json!({ "name": "Main", "bank_name": "Example Bank", "iban": "CH9300762011623852957",
-                           "currency_id": "cur-chf", "account_id": "acct-1020", "is_default": true });
-        let bank = app.create(ADMIN, "/bank-accounts", bank).await;
-        let line = json!({ "description": "Consulting", "quantity": "1", "unit_price": "100.00" });
-        let invoice = json!({ "contact_id": contact, "issue_date": "2027-01-10", "currency_id": "cur-chf",
-                              "due_date": "2027-02-09", "lines": [line] });
-        let id = app.create(ADMIN, "/invoices", invoice).await;
-        app.status(ADMIN, Method::POST, &format!("/invoices/{id}/send")).await;
+        let (app, bank, contact) = books_with_bank().await;
+        let id = issued(&app, &contact).await;
         let path = format!("/invoices/{id}/payments");
         let payment = |amount: &str| json!({ "amount": amount, "payment_date": "2027-01-20", "bank_account_id": bank });
         for (amount, status) in [("33.30", "partial"), ("33.30", "partial"), ("33.40", "paid")] {
@@ -91,6 +103,27 @@ fn an_invoice_can_be_paid_in_parts() {
             assert!(code.is_success(), "{answer}");
             let (_, invoice) = app.call(ADMIN, Method::GET, &format!("/invoices/{id}"), None).await;
             assert_eq!(invoice["status"], status);
+        }
+    });
+}
+
+#[test]
+fn an_invoice_is_settled_only_once() {
+    run(|| async {
+        let (app, bank, contact) = books_with_bank().await;
+        let entries = async || app.call(ADMIN, Method::GET, "/journal?per_page=100", None).await.1["total"].as_u64().unwrap();
+        for other in ["payments", "pay", "cancel"] {
+            let id = issued(&app, &contact).await;
+            let before = entries().await;
+            let body = json!({ "amount": "100", "payment_date": "2027-01-20", "bank_account_id": bank });
+            let send = |what: &str| {
+                let (path, body) = (format!("/invoices/{id}/{what}"), Some(body.clone()));
+                let app = &app;
+                async move { app.call(ADMIN, Method::POST, &path, body).await.0 }
+            };
+            let (one, two) = tokio::join!(send("payments"), send(other));
+            assert!(one.is_success() != two.is_success(), "{other}: {one} {two}");
+            assert_eq!(entries().await, before + 1, "{other}");
         }
     });
 }

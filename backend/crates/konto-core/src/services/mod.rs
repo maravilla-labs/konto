@@ -103,4 +103,5 @@ mod logo;
 pub mod provided_mail;
 pub mod public_files;
 mod numbering_lock;
+mod settling_lock;
 mod vat_report;

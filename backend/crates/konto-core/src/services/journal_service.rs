@@ -121,6 +121,7 @@ impl JournalService {
             currency_id: Set(currency_id),
             exchange_rate: Set(exchange_rate),
             created_by: Set(created_by),
+            bexio_id: Set(None),
             created_at: Set(now),
             updated_at: Set(now),
         };

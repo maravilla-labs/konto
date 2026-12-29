@@ -218,7 +218,7 @@ impl FiscalYearService {
                 ]
             };
 
-            let _closing = JournalService::create(
+            let (closing, _) = JournalService::create(
                 db,
                 closing_date,
                 &format!("Closing entry for {}", existing.name),
@@ -229,6 +229,9 @@ impl FiscalYearService {
                 lines,
             )
             .await?;
+            // Reports read posted entries only, and once the year is closed
+            // nobody could post it any more.
+            JournalService::post_entry(db, &closing.id).await?;
         }
 
         // Mark fiscal year as closed

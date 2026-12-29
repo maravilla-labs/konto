@@ -9,6 +9,7 @@ pub mod journal_service;
 pub mod project_service;
 pub mod report_types;
 pub mod report_service;
+mod report_open_result;
 pub mod audit_service;
 pub mod export_service;
 pub mod time_entry_service;

@@ -58,7 +58,7 @@ impl ReportService {
         db: &DatabaseConnection,
         as_of: NaiveDate,
     ) -> Result<BalanceSheet, AppError> {
-        let tb = Self::trial_balance(db, Some(as_of)).await?;
+        let tb = Self::balance_sheet_rows(db, as_of).await?;
 
         let assets: Vec<TrialBalanceRow> = tb
             .iter()
@@ -206,7 +206,7 @@ impl ReportService {
         db: &DatabaseConnection,
         as_of: NaiveDate,
     ) -> Result<SwissBalanceSheet, AppError> {
-        let tb = Self::trial_balance(db, Some(as_of)).await?;
+        let tb = Self::balance_sheet_rows(db, as_of).await?;
 
         let asset_defs = ch_account_groups::ch_balance_sheet_assets();
         let liab_defs = ch_account_groups::ch_balance_sheet_liabilities();

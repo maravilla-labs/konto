@@ -15,6 +15,8 @@ pub struct Model {
     #[sea_orm(column_type = "Decimal(Some((12, 6)))", nullable)]
     pub exchange_rate: Option<rust_decimal::Decimal>,
     pub created_by: Option<String>,
+    /// Id of the bexio journal row this entry was imported from.
+    pub bexio_id: Option<i32>,
     pub created_at: chrono::NaiveDateTime,
     pub updated_at: chrono::NaiveDateTime,
 }

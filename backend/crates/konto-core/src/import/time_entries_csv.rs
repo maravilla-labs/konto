@@ -1,14 +1,17 @@
 use konto_common::error::AppError;
 use serde::Serialize;
-use std::io::Cursor;
+
+use super::table::Table;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct TimeEntryRow {
+    pub contact_number: Option<String>,
     pub contact_name: Option<String>,
     pub project_name: Option<String>,
     pub date: String,
     pub estimated_minutes: Option<i32>,
-    pub actual_minutes: i32,
+    /// `None` when not readable as hours:minutes.
+    pub actual_minutes: Option<i32>,
     pub flat_amount: Option<String>,
     pub activity: Option<String>,
     pub description: Option<String>,
@@ -18,12 +21,8 @@ pub struct TimeEntryRow {
     pub status: Option<String>,
 }
 
-fn clean(s: &str) -> Option<String> {
-    let trimmed = s.trim().trim_start_matches('\'').trim();
-    if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
-}
-
-fn parse_duration_minutes(s: &str) -> Option<i32> {
+/// "7:30", also with more than 24 hours.
+pub(super) fn parse_duration_minutes(s: &str) -> Option<i32> {
     let trimmed = s.trim();
     if trimmed.is_empty() || trimmed == "00:00" {
         return None;
@@ -39,33 +38,22 @@ fn parse_duration_minutes(s: &str) -> Option<i32> {
 }
 
 pub fn parse_time_entries_csv(data: &[u8]) -> Result<Vec<TimeEntryRow>, AppError> {
-    let cursor = Cursor::new(data);
-    let mut rdr = csv::ReaderBuilder::new()
-        .delimiter(b';')
-        .has_headers(true)
-        .flexible(true)
-        .from_reader(cursor);
-
-    let headers = rdr.headers()
-        .map_err(|e| AppError::BadRequest(format!("Invalid CSV: {e}")))?
-        .clone();
-
+    let table = Table::read(data)?;
+    table.require(&["Datum"])?;
+    table.require(&["Effektiver Aufwand"])?;
     let mut rows = Vec::new();
 
-    for result in rdr.records() {
-        let record = result.map_err(|e| AppError::BadRequest(format!("CSV parse error: {e}")))?;
+    for row in &table.rows {
+        let get = |name: &str| table.get(row, &[name]);
 
-        let get = |name: &str| -> Option<String> {
-            headers.iter().position(|h| h == name)
-                .and_then(|i| record.get(i))
-                .and_then(clean)
+        // No time at all is fine for flat amounts, unreadable text is not.
+        let actual = match get("Effektiver Aufwand").as_deref() {
+            None | Some("00:00") => Some(0),
+            Some(time) => parse_duration_minutes(time),
         };
 
-        let actual = get("Effektiver Aufwand")
-            .and_then(|s| parse_duration_minutes(&s))
-            .unwrap_or(0);
-
         rows.push(TimeEntryRow {
+            contact_number: get("Nr."),
             contact_name: get("Name 1"),
             project_name: get("Projekt"),
             date: get("Datum").unwrap_or_default(),

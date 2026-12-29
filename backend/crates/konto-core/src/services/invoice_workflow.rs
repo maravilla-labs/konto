@@ -16,6 +16,9 @@ use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
 use super::journal_service::{JournalLineInput, JournalService};
 
+/// Reference prefix of entries behind imported open items (see `import::open_items_import`).
+pub const OPEN_ITEM_REFERENCE: &str = "OPENITEM-";
+
 /// Transition draft → sent: assign invoice number and create journal entry.
 pub async fn send_invoice(
     db: &DatabaseConnection,
@@ -143,10 +146,21 @@ pub async fn cancel_invoice(
         ));
     }
 
-    // Reverse the original journal entry if present
-    if let Some(ref je_id) = inv.journal_entry_id {
-        JournalService::reverse_entry(db, je_id, user_id).await?;
-    }
+    // Revenue of an imported open item was booked in the old system. There is
+    // nothing here to reverse, and 1100 would silently keep the amount.
+    let entry = match inv.journal_entry_id.as_deref() {
+        Some(je_id) => Some(JournalService::get_by_id(db, je_id).await?.0),
+        None => None,
+    };
+    let entry = entry
+        .filter(|e| !e.reference.as_deref().unwrap_or_default().starts_with(OPEN_ITEM_REFERENCE))
+        .ok_or_else(|| {
+            AppError::Validation(
+                "This invoice was taken over as an open item. Book the correction in the journal."
+                    .to_string(),
+            )
+        })?;
+    JournalService::reverse_entry(db, &entry.id, user_id).await?;
 
     let now = Utc::now().naive_utc();
     let mut model: invoice::ActiveModel = inv.into();

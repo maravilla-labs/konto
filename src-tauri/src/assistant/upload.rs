@@ -44,10 +44,14 @@ pub fn read(arguments: &serde_json::Value, konto: &Path) -> Result<Option<File>,
     Ok(Some(File { from: "content given by the assistant".into(), name: name.into(), data: content.into() }))
 }
 
+/// Windows reads both slashes the same. Also covers `\\?\UNC\`.
+fn is_network(path: &Path) -> bool {
+    path.to_string_lossy().replace('/', r"\").starts_with(r"\\")
+}
+
 fn open(asked: &Path, konto: &Path) -> Result<(PathBuf, Vec<u8>), String> {
     // On Windows even looking at a network path sends the user's sign-in there.
-    let network = asked.to_string_lossy().starts_with(r"\\");
-    if !asked.is_absolute() || network {
+    if !asked.is_absolute() || is_network(asked) {
         return Err("Give the full path of a file on this computer.".into());
     }
     let refused = |path: &Path| format!("{} is in a place Konto takes no files from. The user can choose it in Konto instead: \

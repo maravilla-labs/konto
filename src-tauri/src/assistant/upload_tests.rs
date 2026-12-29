@@ -69,3 +69,13 @@ fn takes_small_content() {
     assert!(given("a.pdf", &[PDF, &[0; LARGEST_CONTENT]].concat()).is_err());
     assert!(read(&json!({}), none).unwrap().is_none());
 }
+
+#[test]
+fn network_places_are_refused() {
+    for path in [r"\\server\share\a.pdf", "//server/share/a.pdf", r"/\server/share/a.pdf", r"\/server\share\a.pdf", r"\\?\UNC\server\share\a.pdf"] {
+        assert!(is_network(Path::new(path)), "{path}");
+    }
+    for path in ["/Users/someone/a.pdf", r"C:\Users\someone\a.pdf", "C:/Users/someone/a.pdf"] {
+        assert!(!is_network(Path::new(path)), "{path}");
+    }
+}

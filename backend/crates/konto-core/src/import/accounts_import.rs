@@ -1,4 +1,5 @@
 use chrono::Utc;
+use konto_common::account_class::AccountClass;
 use konto_common::error::AppError;
 use konto_db::entities::account;
 use konto_db::repository::account_repo::AccountRepo;
@@ -40,6 +41,7 @@ impl Chart {
             number: Set(number),
             name: Set(name.to_string()),
             account_type: Set(account_type.to_string()),
+            account_class: Set(AccountClass::from_swiss_number(number).as_str().to_string()),
             description: Set(description),
             parent_id: Set(self.parent_of(number)),
             currency_id: Set(None),

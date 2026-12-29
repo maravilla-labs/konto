@@ -6,6 +6,7 @@ use konto_db::repository::fiscal_year_repo::{FiscalPeriodRepo, FiscalYearRepo};
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::account_role::AccountRole;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::report_service::ReportService;
 
@@ -180,18 +181,20 @@ impl FiscalYearService {
         // Only create closing entry if there is a non-zero result
         if !net_income.is_zero() {
             let abs_amount = net_income.abs();
+            let result = AccountRole::AnnualResult.account(db).await?.id;
+            let retained = AccountRole::RetainedEarnings.account(db).await?.id;
             let lines = if net_income.is_sign_positive() {
-                // Profit: Debit 2979 Jahresergebnis / Credit 2970 Gewinnvortrag
+                // Profit: debit annual result / credit retained earnings
                 vec![
                     JournalLineInput {
-                        account_id: "acct-2979".to_string(),
+                        account_id: result.clone(),
                         debit_amount: abs_amount,
                         credit_amount: rust_decimal::Decimal::ZERO,
                         description: Some("Closing entry - annual result".to_string()),
                         vat_rate_id: None,
                     },
                     JournalLineInput {
-                        account_id: "acct-2970".to_string(),
+                        account_id: retained.clone(),
                         debit_amount: rust_decimal::Decimal::ZERO,
                         credit_amount: abs_amount,
                         description: Some("Closing entry - retained earnings".to_string()),
@@ -199,17 +202,17 @@ impl FiscalYearService {
                     },
                 ]
             } else {
-                // Loss: Debit 2970 / Credit 2979
+                // Loss: debit retained earnings / credit annual result
                 vec![
                     JournalLineInput {
-                        account_id: "acct-2970".to_string(),
+                        account_id: retained.clone(),
                         debit_amount: abs_amount,
                         credit_amount: rust_decimal::Decimal::ZERO,
                         description: Some("Closing entry - retained earnings".to_string()),
                         vat_rate_id: None,
                     },
                     JournalLineInput {
-                        account_id: "acct-2979".to_string(),
+                        account_id: result.clone(),
                         debit_amount: rust_decimal::Decimal::ZERO,
                         credit_amount: abs_amount,
                         description: Some("Closing entry - annual result".to_string()),

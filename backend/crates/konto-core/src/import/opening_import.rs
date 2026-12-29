@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, journal_entry, journal_line};
+use konto_db::entities::{journal_entry, journal_line};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -11,6 +11,7 @@ use super::accounts_import::Chart;
 use super::journal_lookup::FiscalYears;
 use super::outcome::ImportOutcome;
 use super::table::{parse_account, parse_amount, parse_date, Table};
+use crate::services::account_role::AccountRole;
 use crate::services::journal_service::{JournalLineInput, JournalService};
 
 const REFERENCE: &str = "OPENING-";
@@ -59,11 +60,11 @@ pub async fn opening_entry(db: &DatabaseConnection) -> Result<Option<(NaiveDate,
     if let Some(entry) = entered {
         return Ok(Some((entry.date, true)));
     }
+    let Some(opening) = AccountRole::OpeningBalance.find(db).await? else { return Ok(None) };
     let imported = journal_line::Entity::find()
         .find_also_related(journal_entry::Entity)
-        .join(JoinType::InnerJoin, journal_line::Relation::Account.def())
         .filter(posted)
-        .filter(account::Column::Number.eq(9100))
+        .filter(journal_line::Column::AccountId.eq(opening.id))
         .order_by_asc(journal_entry::Column::Date)
         .one(db)
         .await
@@ -134,6 +135,10 @@ pub async fn execute_opening_import(
 
     FiscalYears::load(db).await?.ensure(db, date, &mut out).await?;
     let mut chart = Chart::load(db).await?;
+    let mut open_items = Vec::new();
+    for role in [AccountRole::Receivables, AccountRole::Payables] {
+        open_items.extend(role.find(db).await?.map(|a| a.number));
+    }
     let mut lines = Vec::new();
     for (number, (name, balance)) in balances {
         lines.push(JournalLineInput {
@@ -143,7 +148,7 @@ pub async fn execute_opening_import(
             description: Some("Eröffnungsbilanz".to_string()),
             vat_rate_id: None,
         });
-        if matches!(number, 1100 | 2000) {
+        if open_items.contains(&number) {
             out.note(format!("Account {number}: import the open items behind {} next", balance.abs()));
         }
     }

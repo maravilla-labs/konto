@@ -2,7 +2,6 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::InvoiceStatus;
 use konto_db::entities::{dunning_entry, dunning_level, invoice};
-use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::dunning_repo::DunningRepo;
 use rust_decimal::Decimal;
 use sea_orm::{
@@ -10,6 +9,7 @@ use sea_orm::{
 };
 use uuid::Uuid;
 
+use super::account_role::AccountRole;
 use super::journal_service::{JournalLineInput, JournalService};
 
 pub struct DunningService;
@@ -274,7 +274,7 @@ impl DunningService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
-    /// Create journal entry for dunning fee: Debit Debitoren 1100, Credit Mahngebühren 8590
+    /// Create journal entry for dunning fee: debit receivables, credit reminder fees
     async fn create_fee_journal(
         db: &DatabaseConnection,
         invoice: &invoice::Model,
@@ -282,25 +282,8 @@ impl DunningService {
         description: &str,
         user_id: Option<&str>,
     ) -> Result<String, AppError> {
-        // Look up accounts
-        let debitoren = AccountRepo::find_by_number(db, 1100)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::Internal("Account 1100 Debitoren not found".into()))?;
-
-        // Mahngebühren (dunning income) — use 8590 or fall back to 8000
-        let fee_account = AccountRepo::find_by_number(db, 8590)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-        let fee_account = match fee_account {
-            Some(a) => a,
-            None => AccountRepo::find_by_number(db, 8000)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?
-                .ok_or_else(|| {
-                    AppError::Internal("No fee income account found (8590 or 8000)".into())
-                })?,
-        };
+        let debitoren = AccountRole::Receivables.account(db).await?;
+        let fee_account = AccountRole::ReminderFees.account(db).await?;
 
         let today = chrono::Local::now().date_naive();
         let lines = vec![

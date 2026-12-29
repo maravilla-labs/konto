@@ -158,7 +158,7 @@
 "GET /users/{}": {},
 "GET /users/{}/invitation": {},
 "GET /vat-rates": {"answer":"list"},
-"POST /accounts": {"body":{"additionalProperties":false,"properties":{"currency_id":{"type":"string"},"description":{"type":"string"},"name":{"type":"string"},"number":{"type":"integer"},"parent_id":{"type":"string"}},"required":["number","name"],"type":"object"}},
+"POST /accounts": {"body":{"additionalProperties":false,"properties":{"account_type":{"enum":["asset","liability","equity","revenue","expense","system"],"type":"string"},"currency_id":{"type":"string"},"description":{"type":"string"},"name":{"type":"string"},"number":{"type":"integer"},"parent_id":{"type":"string"}},"required":["number","name"],"type":"object"}},
 "POST /activity-types": {"body":{"additionalProperties":false,"properties":{"default_rate":{"type":"string"},"name":{"type":"string"},"unit_type":{"type":"string"}},"required":["name"],"type":"object"}},
 "POST /api-keys": {"body":{"additionalProperties":false,"properties":{"expires_on":{"description":"The last day it works; left out, it does not expire","format":"date","type":"string"},"name":{"description":"What it is for, 1 to 100 characters","type":"string"},"read_only":{"description":"Limits the key to reading. This is the default.","type":"boolean"}},"required":["name"],"type":"object"}},
 "POST /auth/login": {"body":{"additionalProperties":false,"properties":{"email":{"type":"string"},"password":{"type":"string"}},"required":["email","password"],"type":"object"}},

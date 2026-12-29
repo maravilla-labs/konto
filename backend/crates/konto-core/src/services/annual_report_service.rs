@@ -10,6 +10,7 @@ use sea_orm::{DatabaseConnection, Set};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use super::account_role::AccountRole;
 use super::annual_report_note_service::AnnualReportNoteService;
 use super::report_service::ReportService;
 use super::report_types::*;
@@ -109,7 +110,8 @@ impl AnnualReportService {
         let fx_rates = load_fx_rates(db, fy.end_date).await?;
 
         // Retained earnings from prior year
-        let prior_retained = get_account_balance(db, 2970, fy.start_date).await;
+        let retained = AccountRole::RetainedEarnings.find(db).await?.map_or(2970, |a| a.number);
+        let prior_retained = get_account_balance(db, retained, fy.start_date).await;
         let current_net = is_current.subtotals.net_result;
 
         Ok(AnnualReportData {

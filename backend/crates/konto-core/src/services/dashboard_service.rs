@@ -1,4 +1,5 @@
 use chrono::{Datelike, NaiveDate};
+use konto_common::account_class::AccountClass;
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus, ProjectStatus as ProjectStatusEnum};
 use konto_db::entities::{account, contact, invoice, journal_entry, journal_line, project};
@@ -59,29 +60,27 @@ impl DashboardService {
         let month_start =
             NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or(now);
 
-        // Revenue MTD: credits to accounts 3000-3999 for posted entries this month
-        let revenue_mtd = Self::sum_by_account_range(
+        // Revenue MTD: credits to revenue accounts for posted entries this month
+        let revenue_mtd = Self::sum_by_class(
             db,
-            3000,
-            3999,
+            &[AccountClass::Revenue],
             month_start,
             now,
             false,
         )
         .await?;
 
-        // Expenses MTD: debits to accounts 4000-8999 for posted entries this month
-        let expenses_mtd = Self::sum_by_account_range(
+        // Expenses MTD: debits to cost accounts for posted entries this month
+        let expenses_mtd = Self::sum_by_class(
             db,
-            4000,
-            8999,
+            &AccountClass::COSTS,
             month_start,
             now,
             true,
         )
         .await?;
 
-        // Cash balance: balance of accounts 1000-1099
+        // Cash balance: balance of cash and bank accounts
         let cash_balance = Self::cash_balance(db).await?;
 
         // Open invoices (sent + overdue)
@@ -142,10 +141,9 @@ impl DashboardService {
         })
     }
 
-    async fn sum_by_account_range(
+    async fn sum_by_class(
         db: &DatabaseConnection,
-        from_num: i32,
-        to_num: i32,
+        classes: &[AccountClass],
         from_date: NaiveDate,
         to_date: NaiveDate,
         sum_debits: bool,
@@ -156,8 +154,7 @@ impl DashboardService {
             .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
             .filter(journal_entry::Column::Date.gte(from_date))
             .filter(journal_entry::Column::Date.lte(to_date))
-            .filter(account::Column::Number.gte(from_num))
-            .filter(account::Column::Number.lte(to_num))
+            .filter(account::Column::AccountClass.is_in(classes.iter().map(|c| c.as_str())))
             .all(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -178,8 +175,7 @@ impl DashboardService {
             .inner_join(journal_entry::Entity)
             .inner_join(account::Entity)
             .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(account::Column::Number.gte(1000))
-            .filter(account::Column::Number.lte(1099))
+            .filter(account::Column::AccountClass.eq(AccountClass::Cash.as_str()))
             .all(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;

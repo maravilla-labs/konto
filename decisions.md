@@ -93,7 +93,7 @@
 - **Status**: Active
 
 ### TD-017: Default Account Configuration
-- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Used by invoice/expense workflows instead of hardcoded account numbers.
+- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Extended by TD-098: until then only the revenue and exchange accounts were really used.
 - **Rationale**: Eliminates hardcoded account references, allows customization per company, Swiss KMU Kontenrahmen defaults out-of-the-box.
 - **Status**: Active
 
@@ -595,4 +595,14 @@
 - **Changes**: Many addresses of the API replace the whole record. For these the current record is read first and only the given fields change, so nothing is lost by not mentioning it.
 - **Closed**: Users, passwords, invitations and API keys, the settings of the mail server, the first setup, and imports over existing books. The desktop app works with the user's own sign-in and not with a key, so the catalogue itself leaves these out. Roles and read-only keys are enforced by the API as before.
 - **Bank lines**: The API books the full invoice when a bank line is matched. The tool therefore refuses when amount or currency differ.
+- **Status**: Active
+
+### TD-098: Accounts have a stored class, and bookings use account roles
+- **Decision**: What an account is used for in reports is stored with it (`accounts.account_class`: cash, current asset, fixed asset, current liability, loan, equity, revenue, material, expense, system). Dashboards, cash flow and the VAT report no longer look at account numbers. Everything Konto books by itself goes to a role (`AccountRole`, stored in `default_accounts`) instead of a fixed number: receivables, payables, VAT, wages, annual result and so on.
+- **Rationale**: The numbers were those of the Swiss chart. Other charts use the same numbers for other things.
+- **Same figures as before**: The upgrade gives every account the class its number had. Roles that could be chosen in the settings but were ignored are set to the account that was really used. `tests/swiss_books` keeps a year of made-up books with its reports, and upgrades a database of the version before.
+- **Kept on purpose**: 6999 (exchange gains) has the type revenue but counts among the expenses in dashboards, as it always did.
+- **Changing a role**: Receivables and payables stay where they are while documents are unpaid, because payments clear the account a document was booked to. The type of the account must fit the role. An account with a role cannot be deleted.
+- **Still Swiss by number**: The groups of the Swiss annual report and the import of a bexio journal, which exist only for the Swiss chart.
+- **New accounts**: The type can be given. Without it, the number decides as before.
 - **Status**: Active

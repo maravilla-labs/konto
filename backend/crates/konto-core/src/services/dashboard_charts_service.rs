@@ -1,8 +1,10 @@
 use chrono::{Datelike, NaiveDate};
+use konto_common::account_class::AccountClass;
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus};
 use konto_db::entities::{account, contact, invoice, journal_entry, journal_line};
 use rust_decimal::Decimal;
+use sea_orm::sea_query::SimpleExpr;
 use sea_orm::*;
 use serde::Serialize;
 
@@ -48,26 +50,29 @@ pub struct OverviewData {
 
 pub struct DashboardChartsService;
 
+fn in_classes(classes: &[AccountClass]) -> SimpleExpr {
+    account::Column::AccountClass.is_in(classes.iter().map(|c| c.as_str()))
+}
+
 impl DashboardChartsService {
     pub async fn monthly_revenue(
         db: &DatabaseConnection,
         months: u32,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
-        Self::monthly_by_account_range(db, months, 3000, 3999, false).await
+        Self::monthly_by_class(db, months, &[AccountClass::Revenue], false).await
     }
 
     pub async fn monthly_expenses(
         db: &DatabaseConnection,
         months: u32,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
-        Self::monthly_by_account_range(db, months, 4000, 8999, true).await
+        Self::monthly_by_class(db, months, &AccountClass::COSTS, true).await
     }
 
-    async fn monthly_by_account_range(
+    async fn monthly_by_class(
         db: &DatabaseConnection,
         months: u32,
-        from_num: i32,
-        to_num: i32,
+        classes: &[AccountClass],
         sum_debits: bool,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
         let now = chrono::Local::now().date_naive();
@@ -83,8 +88,7 @@ impl DashboardChartsService {
                 .inner_join(account::Entity)
                 .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
                 .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(account::Column::Number.gte(from_num))
-                .filter(account::Column::Number.lte(to_num))
+                .filter(in_classes(classes))
                 .find_also_related(journal_entry::Entity)
                 .all(db)
                 .await
@@ -140,8 +144,7 @@ impl DashboardChartsService {
                 .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
                 .filter(journal_entry::Column::Date.gte(from_date))
                 .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(account::Column::Number.gte(3000))
-                .filter(account::Column::Number.lte(3999))
+                .filter(in_classes(&[AccountClass::Revenue]))
                 .find_also_related(journal_entry::Entity)
                 .all(db)
                 .await
@@ -153,8 +156,7 @@ impl DashboardChartsService {
                 .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
                 .filter(journal_entry::Column::Date.gte(from_date))
                 .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(account::Column::Number.gte(4000))
-                .filter(account::Column::Number.lte(8999))
+                .filter(in_classes(&AccountClass::COSTS))
                 .find_also_related(journal_entry::Entity)
                 .all(db)
                 .await

@@ -6,17 +6,14 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
 
-use super::accounts_import::Chart;
 use super::contacts_import::ContactIndex;
 use super::journal_lookup::ledger_currency;
 use super::open_items_documents::{add_customer_item, add_supplier_item, Item};
 use super::opening_import::opening_entry;
 use super::outcome::ImportOutcome;
 use super::table::{parse_amount, parse_date, Table};
+use crate::services::account_role::AccountRole;
 use crate::services::report_service::ReportService;
-
-const RECEIVABLE: i32 = 1100;
-const PAYABLE: i32 = 2000;
 
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
@@ -60,7 +57,7 @@ pub fn parse_open_items(data: &[u8]) -> Result<Vec<OpenItemRow>, AppError> {
     Ok(rows.collect())
 }
 
-/// Creates the documents behind the balances of 1100 and 2000, so that they can
+/// Creates the documents behind the balances of receivables and payables, so that they can
 /// be paid and dunned. Revenue, expense and VAT were booked in the old system;
 /// the amounts are already in the opening balances, so balances do not change.
 pub async fn execute_open_items_import(
@@ -79,10 +76,8 @@ pub async fn execute_open_items_import(
     let contacts = ContactIndex::load(db).await?;
     let currencies = currency::Entity::find().all(db).await.map_err(db_err)?;
     let (_, ledger_currency_id) = ledger_currency(db).await?;
-    let chart = Chart::load(db).await?;
-    let receivable = chart
-        .id(RECEIVABLE)
-        .ok_or_else(|| AppError::Validation(format!("Account {RECEIVABLE} is missing")))?;
+    let receivable = AccountRole::Receivables.account(db).await?;
+    let payable = AccountRole::Payables.account(db).await?;
 
     let (mut customers, mut suppliers) = (Decimal::ZERO, Decimal::ZERO);
     for (i, row) in rows.into_iter().enumerate() {
@@ -95,7 +90,7 @@ pub async fn execute_open_items_import(
             }
         };
         let booked = if item.customer {
-            add_customer_item(db, &item, start, receivable, &ledger_currency_id, &mut out).await
+            add_customer_item(db, &item, start, &receivable.id, &ledger_currency_id, &mut out).await
         } else {
             add_supplier_item(db, &item, &ledger_currency_id).await
         };
@@ -115,7 +110,7 @@ pub async fn execute_open_items_import(
     let balances = ReportService::trial_balance(db, Some(start)).await?;
     let balance = |n| balances.iter().find(|r| r.account_number == n).map_or(Decimal::ZERO, |r| r.balance);
     for (account, open, items) in
-        [(RECEIVABLE, balance(RECEIVABLE), customers), (PAYABLE, -balance(PAYABLE), suppliers)]
+        [(receivable.number, balance(receivable.number), customers), (payable.number, -balance(payable.number), suppliers)]
     {
         if open != items {
             out.note(format!(

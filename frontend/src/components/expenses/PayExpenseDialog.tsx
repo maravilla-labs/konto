@@ -27,7 +27,7 @@ export function PayExpenseDialog({ open, onOpenChange, currencyId, isPending, on
   const { data: currencies } = useCurrencies();
 
   const accounts = (accountsData?.data ?? []).filter(
-    (a) => a.account_type === 'asset' && a.number >= 1000 && a.number <= 1099,
+    (a) => a.account_type === 'asset' && a.account_class === 'cash',
   );
   const base = (currencies ?? []).find((c) => c.is_primary);
   const paidFrom = (bankAccounts ?? []).find((b) => b.account_id === accountId)?.currency_id ?? base?.id;

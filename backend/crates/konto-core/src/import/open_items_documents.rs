@@ -51,7 +51,7 @@ pub(super) async fn add_customer_item(
     }
 
     // Payments clear a foreign receivable at the rate of the linked entry. The
-    // entry books 1100 against itself, which leaves the balance as it is.
+    // entry books the receivables against themselves, which leaves the balance as it is.
     let mut journal_entry_id = None;
     if let Some((_, currency_id, rate)) = &item.foreign {
         FiscalYears::load(db).await?.ensure(db, start, out).await?;
@@ -129,7 +129,7 @@ pub(super) async fn add_customer_item(
 }
 
 /// Supplier items are kept in the ledger currency and without a journal entry:
-/// the payment then clears 2000 at `total`.
+/// the payment then clears the payables at `total`.
 pub(super) async fn add_supplier_item(
     db: &DatabaseConnection,
     item: &Item,

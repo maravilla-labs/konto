@@ -9,6 +9,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::account_role::AccountRole;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::payroll_calculation::calculate_payroll_line;
 use super::payroll_settings_service::PayrollSettingsService;
@@ -230,7 +231,16 @@ impl PayrollRunService {
             return Err(AppError::Validation("No payroll lines to approve".into()));
         }
 
-        let journal_lines = build_payroll_journal_lines(&lines);
+        let mut journal_lines = Vec::new();
+        for (role, debit_amount, credit_amount, text) in build_payroll_journal_lines(&lines) {
+            journal_lines.push(JournalLineInput {
+                account_id: role.account(db).await?.id,
+                debit_amount,
+                credit_amount,
+                description: Some(text.to_string()),
+                vat_rate_id: None,
+            });
+        }
         let description = format!(
             "Payroll {}/{}", run.period_month, run.period_year
         );
@@ -309,7 +319,10 @@ fn month_bounds(year: i32, month: i32) -> Result<(NaiveDate, NaiveDate), AppErro
         .ok_or_else(|| AppError::Validation(format!("Invalid period: {month}/{year}")))
 }
 
-fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<JournalLineInput> {
+/// Role, debit, credit and text of a journal line.
+type RoleLine = (AccountRole, Decimal, Decimal, &'static str);
+
+fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<RoleLine> {
     let mut sg = Decimal::ZERO; // sum gross
     let mut sae = Decimal::ZERO; // sum ahv employee
     let mut sar = Decimal::ZERO; // sum ahv employer
@@ -345,47 +358,37 @@ fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<Journal
     let z = Decimal::ZERO;
 
     // Debit side
-    j.push(jl("acct-5000", sg, z, "Bruttolöhne"));
+    j.push((AccountRole::Wages, sg, z, "Bruttolöhne"));
     let sv_ag = sar + slr; // AHV + ALV employer combined
-    if !sv_ag.is_zero() { j.push(jl("acct-5700", sv_ag, z, "AHV/IV/EO/ALV AG")); }
-    if !sfr.is_zero() { j.push(jl("acct-5710", sfr, z, "FAK AG")); }
-    if !sbr.is_zero() { j.push(jl("acct-5720", sbr, z, "BVG AG")); }
-    if !sub.is_zero() { j.push(jl("acct-5730", sub, z, "UVG/BU AG")); }
-    if !skr.is_zero() { j.push(jl("acct-5740", skr, z, "KTG AG")); }
+    if !sv_ag.is_zero() { j.push((AccountRole::CostAhv, sv_ag, z, "AHV/IV/EO/ALV AG")); }
+    if !sfr.is_zero() { j.push((AccountRole::CostFak, sfr, z, "FAK AG")); }
+    if !sbr.is_zero() { j.push((AccountRole::CostBvg, sbr, z, "BVG AG")); }
+    if !sub.is_zero() { j.push((AccountRole::CostUvg, sub, z, "UVG/BU AG")); }
+    if !skr.is_zero() { j.push((AccountRole::CostKtg, skr, z, "KTG AG")); }
 
     // Credit side
     let kk_ahv = sae + sar + sle + slr;
-    if !kk_ahv.is_zero() { j.push(jl("acct-2271", z, kk_ahv, "KK AHV/ALV")); }
+    if !kk_ahv.is_zero() { j.push((AccountRole::OwedAhv, z, kk_ahv, "KK AHV/ALV")); }
 
     let kk_pk = sbe + sbr;
-    if !kk_pk.is_zero() { j.push(jl("acct-2270", z, kk_pk, "KK PK/BVG")); }
+    if !kk_pk.is_zero() { j.push((AccountRole::OwedBvg, z, kk_pk, "KK PK/BVG")); }
 
     let kk_uvg = sne + sub;
-    if !kk_uvg.is_zero() { j.push(jl("acct-2273", z, kk_uvg, "KK UVG")); }
+    if !kk_uvg.is_zero() { j.push((AccountRole::OwedUvg, z, kk_uvg, "KK UVG")); }
 
     let kk_ktg = ske + skr;
-    if !kk_ktg.is_zero() { j.push(jl("acct-2274", z, kk_ktg, "KK KTG")); }
+    if !kk_ktg.is_zero() { j.push((AccountRole::OwedKtg, z, kk_ktg, "KK KTG")); }
 
     let kk_fak = sfr - sc;
     if kk_fak > z {
-        j.push(jl("acct-2272", z, kk_fak, "KK FAK"));
+        j.push((AccountRole::OwedFak, z, kk_fak, "KK FAK"));
     } else if kk_fak < z {
-        j.push(jl("acct-2272", kk_fak.abs(), z, "KK FAK (Überschuss Kinderzulagen)"));
+        j.push((AccountRole::OwedFak, kk_fak.abs(), z, "KK FAK (Überschuss Kinderzulagen)"));
     }
 
-    if !sq.is_zero() { j.push(jl("acct-2279", z, sq, "Quellensteuer")); }
+    if !sq.is_zero() { j.push((AccountRole::OwedWithholdingTax, z, sq, "Quellensteuer")); }
 
-    if !sp.is_zero() { j.push(jl("acct-1020", z, sp, "Lohnauszahlung")); }
+    if !sp.is_zero() { j.push((AccountRole::Bank, z, sp, "Lohnauszahlung")); }
 
     j
-}
-
-fn jl(account: &str, debit: Decimal, credit: Decimal, desc: &str) -> JournalLineInput {
-    JournalLineInput {
-        account_id: account.to_string(),
-        debit_amount: debit,
-        credit_amount: credit,
-        description: Some(desc.to_string()),
-        vat_rate_id: None,
-    }
 }

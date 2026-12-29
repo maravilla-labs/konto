@@ -10,6 +10,8 @@ pub struct Model {
     pub number: i32,
     pub name: String,
     pub account_type: String,
+    /// See `konto_common::account_class::AccountClass`.
+    pub account_class: String,
     pub description: Option<String>,
     pub parent_id: Option<String>,
     pub currency_id: Option<String>,

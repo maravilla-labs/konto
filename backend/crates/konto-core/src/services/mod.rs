@@ -1,5 +1,6 @@
 pub mod api_key_service;
 pub mod auth_service;
+pub mod account_role;
 pub mod account_service;
 pub mod contact_service;
 pub mod dashboard_service;

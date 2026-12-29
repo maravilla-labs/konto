@@ -101,6 +101,7 @@ mod m20240101_000102_automatic_reminders;
 mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
+mod m20240101_000106_account_roles;
 
 pub struct Migrator;
 
@@ -209,6 +210,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000103_invoice_payments::Migration),
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
+            Box::new(m20240101_000106_account_roles::Migration),
         ]
     }
 }

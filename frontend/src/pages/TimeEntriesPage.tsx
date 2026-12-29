@@ -357,7 +357,7 @@ export function TimeEntriesPage() {
               <Select value={invoiceForm.account_id} onValueChange={(v) => setInvoiceForm({ ...invoiceForm, account_id: v })}>
                 <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
                 <SelectContent>
-                  {accounts.filter(a => a.number >= 3000 && a.number < 4000).map(a => (
+                  {accounts.filter(a => a.account_class === 'revenue').map(a => (
                     <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>
                   ))}
                 </SelectContent>

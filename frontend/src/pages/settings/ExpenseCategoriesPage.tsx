@@ -34,7 +34,7 @@ export function ExpenseCategoriesPage() {
   const deleteCategory = useDeleteExpenseCategory();
 
   const expenseAccounts = (accountsData?.data ?? []).filter(
-    (a) => a.number >= 4000 && a.number <= 6999,
+    (a) => ['material', 'expense'].includes(a.account_class),
   );
 
   const [createOpen, setCreateOpen] = useState(false);

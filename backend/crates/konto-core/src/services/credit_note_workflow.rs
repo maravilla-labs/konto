@@ -1,12 +1,12 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
-use konto_db::entities::{account, credit_note};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::credit_note;
 use konto_db::repository::credit_note_repo::CreditNoteRepo;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 
+use super::account_role::AccountRole;
 use super::credit_note_service::CreditNoteService;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
@@ -38,8 +38,8 @@ pub async fn issue(
         .map_err(|e| AppError::Database(e.to_string()))?;
 
     // The receivable against revenue and VAT, the reverse of the invoice.
-    let receivable = find_account_by_number(db, 1100).await?;
-    let vat_liability = find_account_by_number(db, 2200).await?;
+    let receivable = AccountRole::Receivables.account(db).await?;
+    let vat_liability = AccountRole::VatOwed.account(db).await?;
     let rate = exchange_rate(db, &cn).await?;
     let lines = lines
         .into_iter()
@@ -146,14 +146,4 @@ async fn exchange_rate(
         }
     }
     ExchangeRateService::rate_to_base(db, cn.currency_id.as_deref(), cn.issue_date).await
-}
-
-async fn find_account_by_number(
-    db: &DatabaseConnection,
-    number: i32,
-) -> Result<account::Model, AppError> {
-    AccountRepo::find_by_number(db, number)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
 }

@@ -1,8 +1,7 @@
 use chrono::Utc;
 use konto_common::enums::InvoiceStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, bank_account, invoice, invoice_line, invoice_payment};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::{bank_account, invoice, invoice_line, invoice_payment};
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::invoice_payment_repo::InvoicePaymentRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
@@ -11,7 +10,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
-use super::default_account_service::DefaultAccountService;
+use super::account_role::AccountRole;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
 use super::journal_service::{JournalLineInput, JournalService};
@@ -50,7 +49,7 @@ pub async fn send_invoice(
     let exchange_rate =
         ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
 
-    // Create journal entry: Debit 1100 (Debitoren), Credit revenue + VAT
+    // Create journal entry: debit receivables, credit revenue + VAT
     let journal_lines = build_send_journal_lines(db, &inv, &lines, exchange_rate).await?;
     let description = format!("Invoice {inv_number}");
 
@@ -150,7 +149,7 @@ pub async fn cancel_invoice(
     }
 
     // Revenue of an imported open item was booked in the old system. There is
-    // nothing here to reverse, and 1100 would silently keep the amount.
+    // nothing here to reverse, and the receivables would silently keep the amount.
     let entry = match inv.journal_entry_id.as_deref() {
         Some(je_id) => Some(JournalService::get_by_id(db, je_id).await?.0),
         None => None,
@@ -297,16 +296,6 @@ pub async fn amount_paid(
 
 // --- helpers ---
 
-async fn find_account_by_number(
-    db: &DatabaseConnection,
-    number: i32,
-) -> Result<account::Model, AppError> {
-    AccountRepo::find_by_number(db, number)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
-}
-
 async fn resolve_bank_account(
     db: &DatabaseConnection,
     bank_account_id: &str,
@@ -356,7 +345,7 @@ async fn build_payment_journal_lines(
     amount_in_invoice_currency: Decimal,
     actual_base_amount: Option<Decimal>,
 ) -> Result<(Vec<JournalLineInput>, Option<Decimal>), AppError> {
-    let debitoren = find_account_by_number(db, 1100).await?;
+    let debitoren = AccountRole::Receivables.account(db).await?;
     let bank_gl_account_id = bank_account
         .account_id
         .clone()
@@ -419,10 +408,7 @@ async fn build_payment_journal_lines(
     ];
 
     if diff > Decimal::ZERO {
-        let fx_gain = DefaultAccountService::get_by_key(db, "fx_gain_account")
-            .await?
-            .and_then(|d| d.account_id)
-            .ok_or_else(|| AppError::Validation("fx_gain_account not configured".to_string()))?;
+        let fx_gain = AccountRole::FxGain.account(db).await?.id;
         lines.push(JournalLineInput {
             account_id: fx_gain,
             debit_amount: Decimal::ZERO,
@@ -431,10 +417,7 @@ async fn build_payment_journal_lines(
             vat_rate_id: None,
         });
     } else if diff < Decimal::ZERO {
-        let fx_loss = DefaultAccountService::get_by_key(db, "fx_loss_account")
-            .await?
-            .and_then(|d| d.account_id)
-            .ok_or_else(|| AppError::Validation("fx_loss_account not configured".to_string()))?;
+        let fx_loss = AccountRole::FxLoss.account(db).await?.id;
         lines.push(JournalLineInput {
             account_id: fx_loss,
             debit_amount: diff.abs(),
@@ -456,8 +439,8 @@ async fn build_send_journal_lines(
     lines: &[invoice_line::Model],
     exchange_rate: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
-    let receivable = find_account_by_number(db, 1100).await?;
-    let vat_liability = find_account_by_number(db, 2200).await?;
+    let receivable = AccountRole::Receivables.account(db).await?;
+    let vat_liability = AccountRole::VatOwed.account(db).await?;
     let lines = lines
         .iter()
         .map(|l| SalesLine {

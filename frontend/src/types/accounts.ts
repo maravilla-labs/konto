@@ -5,6 +5,7 @@ export interface Account {
   number: number;
   name: string;
   account_type: string;
+  account_class: string;
   description: string | null;
   parent_id: string | null;
   currency_id: string | null;
@@ -35,6 +36,8 @@ export interface AccountTreeWithBalance {
 export interface CreateAccount {
   number: number;
   name: string;
+  account_type?: AccountType;
+  description?: string;
   parent_id?: string | null;
   currency_id?: string | null;
 }

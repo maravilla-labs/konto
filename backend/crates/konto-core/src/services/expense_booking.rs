@@ -1,32 +1,17 @@
 //! Journal lines for approving and paying an expense.
 use konto_common::error::AppError;
-use konto_db::entities::{account, bank_account, company_setting, expense, journal_line, vat_rate};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::{bank_account, company_setting, expense, journal_line, vat_rate};
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
-use super::default_account_service::DefaultAccountService;
+use super::account_role::AccountRole;
 use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::JournalLineInput;
 use super::vat_report::{round_centimes, ACQUISITION};
 
-const PAYABLES: i32 = 2000;
-const INPUT_VAT: i32 = 1170;
-const VAT_OWED: i32 = 2200;
-
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
-}
-
-async fn find_account_by_number(
-    db: &DatabaseConnection,
-    number: i32,
-) -> Result<account::Model, AppError> {
-    AccountRepo::find_by_number(db, number)
-        .await
-        .map_err(db_err)?
-        .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
 }
 
 fn debit(account_id: &str, amount: Decimal, text: &str) -> JournalLineInput {
@@ -47,7 +32,7 @@ fn credit(account_id: &str, amount: Decimal, text: &str) -> JournalLineInput {
     }
 }
 
-/// The category's account, or 4400 when the category has none.
+/// The category's account, or the one for expenses without a category.
 async fn expense_account_id(
     db: &DatabaseConnection,
     exp: &expense::Model,
@@ -58,7 +43,7 @@ async fn expense_account_id(
             return Ok(id);
         }
     }
-    Ok(find_account_by_number(db, 4400).await?.id)
+    Ok(AccountRole::Expense.account(db).await?.id)
 }
 
 /// Lines for approving, in the ledger currency, and the exchange rate used.
@@ -78,7 +63,7 @@ pub(super) async fn approval_lines(
         ..debit(&expense_account, net, &exp.description)
     }];
     if vat > Decimal::ZERO {
-        let input_vat = find_account_by_number(db, INPUT_VAT).await?;
+        let input_vat = AccountRole::InputVat.account(db).await?;
         lines.push(debit(&input_vat.id, vat, "Input VAT"));
     }
 
@@ -96,15 +81,15 @@ pub(super) async fn approval_lines(
             let debit_account = if flat_rate {
                 expense_account
             } else {
-                find_account_by_number(db, INPUT_VAT).await?.id
+                AccountRole::InputVat.account(db).await?.id
             };
-            let owed = find_account_by_number(db, VAT_OWED).await?;
+            let owed = AccountRole::VatOwed.account(db).await?;
             lines.push(debit(&debit_account, tax, "Acquisition tax"));
             lines.push(credit(&owed.id, tax, "Acquisition tax"));
         }
     }
 
-    let payables = find_account_by_number(db, PAYABLES).await?;
+    let payables = AccountRole::Payables.account(db).await?;
     lines.push(credit(&payables.id, net + vat, "Accounts payable"));
     Ok((lines, exchange_rate))
 }
@@ -132,7 +117,7 @@ pub(super) async fn payment_lines(
     payment_account_id: &str,
     actual_base_amount: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
-    let payables = find_account_by_number(db, PAYABLES).await?;
+    let payables = AccountRole::Payables.account(db).await?;
     let cleared = match &exp.journal_entry_id {
         Some(entry_id) => journal_line::Entity::find()
             .filter(journal_line::Column::JournalEntryId.eq(entry_id))
@@ -165,11 +150,8 @@ pub(super) async fn payment_lines(
         credit(payment_account_id, paid, "Supplier payment"),
     ];
     if paid != cleared {
-        let key = if paid > cleared { "fx_loss_account" } else { "fx_gain_account" };
-        let fx = DefaultAccountService::get_by_key(db, key)
-            .await?
-            .and_then(|d| d.account_id)
-            .ok_or_else(|| AppError::Validation(format!("{key} not configured")))?;
+        let role = if paid > cleared { AccountRole::FxLoss } else { AccountRole::FxGain };
+        let fx = role.account(db).await?.id;
         lines.push(if paid > cleared {
             debit(&fx, paid - cleared, "Realized FX loss")
         } else {

@@ -52,6 +52,7 @@ export const ACCOUNT_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'accounts.updated': 'Account saved',
     'accounts.update_failed': 'The account could not be saved.',
     'accounts.no_match': 'No account matches your search.',
+    'accounts.no_revenue': 'Choose the account for revenue under Settings, Default accounts.',
     'accounts.empty': 'No accounts yet. Add the first one.',
   },
   de: {
@@ -104,6 +105,7 @@ export const ACCOUNT_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'accounts.updated': 'Konto gespeichert',
     'accounts.update_failed': 'Das Konto konnte nicht gespeichert werden.',
     'accounts.no_match': 'Kein Konto passt zur Suche.',
+    'accounts.no_revenue': 'Wählen Sie unter Einstellungen, Standardkonten das Konto für den Ertrag.',
     'accounts.empty': 'Noch keine Konten. Fügen Sie das erste hinzu.',
   },
   fr: {
@@ -156,6 +158,7 @@ export const ACCOUNT_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'accounts.updated': 'Compte enregistré',
     'accounts.update_failed': 'Le compte n’a pas pu être enregistré.',
     'accounts.no_match': 'Aucun compte ne correspond à la recherche.',
+    'accounts.no_revenue': 'Choisissez le compte des produits sous Paramètres, Comptes par défaut.',
     'accounts.empty': 'Aucun compte pour l’instant. Ajoutez le premier.',
   },
   it: {
@@ -208,6 +211,7 @@ export const ACCOUNT_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'accounts.updated': 'Conto salvato',
     'accounts.update_failed': 'Non è stato possibile salvare il conto.',
     'accounts.no_match': 'Nessun conto corrisponde alla ricerca.',
+    'accounts.no_revenue': 'Scegliete il conto dei ricavi in Impostazioni, Conti predefiniti.',
     'accounts.empty': 'Ancora nessun conto. Aggiungete il primo.',
   },
 };

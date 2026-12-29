@@ -142,7 +142,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
   );
   const showQuantity = selectedAT && selectedAT.unit_type !== 'hour' && selectedAT.unit_type !== 'fixed';
 
-  const revenueAccount = defaultAccounts?.find((a) => a.setting_key === 'revenue');
+  const revenueAccount = defaultAccounts?.find((a) => a.setting_key === 'revenue_default');
   const totalHours = useMemo(() => entries.reduce((sum, e) => sum + e.actual_minutes / 60, 0), [entries]);
 
   // Selected entries preview for invoice
@@ -273,7 +273,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
       return;
     }
     if (!revenueAccount?.account_id) {
-      toast.error('Revenue account not configured');
+      toast.error(t('accounts.no_revenue'));
       return;
     }
     createInvoice.mutate(

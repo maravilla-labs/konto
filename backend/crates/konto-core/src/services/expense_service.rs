@@ -260,9 +260,10 @@ impl ExpenseService {
     pub async fn approve(
         db: &DatabaseConnection,
         id: &str,
+        seen_iban: Option<&str>,
         user_id: &str,
     ) -> Result<expense::Model, AppError> {
-        expense_workflow::approve_expense(db, id, user_id).await
+        expense_workflow::approve_expense(db, id, seen_iban, user_id).await
     }
 
     pub async fn pay(

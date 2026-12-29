@@ -52,8 +52,8 @@ export function CompanySettingsPage() {
     phone: '',
     website: '',
     vat_number: '',
-    vat_method: 'flat_rate',
-    flat_rate_percentage: 6.2,
+    vat_method: 'effective',
+    flat_rate_percentage: null,
     register_number: '',
     default_currency_id: '',
     date_format: 'dd.MM.yyyy',
@@ -107,6 +107,10 @@ export function CompanySettingsPage() {
   }, [data]);
 
   function handleSave() {
+    if (form.vat_method === 'flat_rate' && !((form.flat_rate_percentage ?? 0) > 0 && (form.flat_rate_percentage ?? 0) <= 10)) {
+      toast.error(t('setup.flat_rate_required'));
+      return;
+    }
     updateSettings.mutate(form, {
       onSuccess: () => toast.success('Settings saved'),
       onError: () => toast.error('Failed to save settings'),

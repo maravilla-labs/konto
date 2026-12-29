@@ -65,7 +65,7 @@ export function SetupPage() {
   const [accounting, setAccounting] = useState({
     default_currency: 'cur-chf',
     vat_method: 'effective',
-    flat_rate_percentage: '6.2',
+    flat_rate_percentage: '',
     date_format: 'dd.MM.yyyy',
     fiscal_year_start_month: '1',
   });
@@ -97,10 +97,15 @@ export function SetupPage() {
           errs.legal_name = t('setup.legal_name_required', 'Company name is required');
       }
 
+      if (s === 3 && accounting.vat_method === 'flat_rate') {
+        const rate = parseFloat(accounting.flat_rate_percentage);
+        if (!(rate > 0 && rate <= 10)) errs.flat_rate_percentage = t('setup.flat_rate_required');
+      }
+
       setErrors(errs);
       return Object.keys(errs).length === 0;
     },
-    [admin, company, t],
+    [admin, company, accounting, t],
   );
 
   const goNext = useCallback(() => {
@@ -275,7 +280,7 @@ export function SetupPage() {
                   )}
                   {step === 1 && <AdminAccountStep value={admin} onChange={setAdmin} errors={errors} />}
                   {step === 2 && <CompanyInfoStep value={company} onChange={setCompany} errors={errors} />}
-                  {step === 3 && <AccountingConfigStep value={accounting} onChange={setAccounting} />}
+                  {step === 3 && <AccountingConfigStep value={accounting} onChange={setAccounting} errors={errors} />}
                   {step === 4 && (
                     <ReviewStep
                       data={{ language, admin, company, accounting }}

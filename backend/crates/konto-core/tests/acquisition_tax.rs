@@ -65,7 +65,7 @@ async fn approved(db: &DatabaseConnection, currency: &str, amount: i64, vat: &st
     )
     .await
     .unwrap();
-    ExpenseService::approve(db, &exp.id, "user").await.unwrap()
+    ExpenseService::approve(db, &exp.id, None, "user").await.unwrap()
 }
 
 fn declaration() -> VatDeclarationInput {

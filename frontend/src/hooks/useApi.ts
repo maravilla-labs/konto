@@ -792,8 +792,9 @@ export function useDeleteExpense() {
 export function useApproveExpense() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => expensesApi.approve(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
+    mutationFn: ({ id, payToIban }: { id: string; payToIban: string | null }) =>
+      expensesApi.approve(id, payToIban),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
   });
 }
 

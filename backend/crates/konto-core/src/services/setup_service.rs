@@ -95,6 +95,9 @@ impl SetupService {
                 "Company legal name is required".to_string(),
             ));
         }
+        let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
+        let flat_rate = input.flat_rate_percentage.and_then(Decimal::from_f64);
+        super::settings_service::check_vat_method(&vat_method, flat_rate)?;
 
         let now = Utc::now().naive_utc();
         let language = normalize_or_default(Some(&input.admin_language), "en");
@@ -135,10 +138,6 @@ impl SetupService {
 
         // 2. Create or update company settings
         let country = input.country.map_or_else(|| "CH".to_string(), |c| super::country::code(&c));
-        let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
-        let flat_rate = input.flat_rate_percentage.map(|v| {
-            Decimal::from_f64(v).unwrap_or(Decimal::new(62, 1))
-        });
         let date_format = input
             .date_format
             .unwrap_or_else(|| "dd.MM.yyyy".to_string());

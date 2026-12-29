@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,9 +61,12 @@ export function ExpenseDetailPage() {
   const canChangeReceipt = isEmployee ? data.status === 'pending' : canWrite;
 
   function handleApprove() {
-    approveExpense.mutate(id!, {
+    approveExpense.mutate({ id: id!, payToIban: data?.pay_to_iban ?? null }, {
       onSuccess: () => toast.success('Expense approved'),
-      onError: (err) => toast.error(extractErrorMessage(err)),
+      onError: (err) => toast.error(
+        isAxiosError(err) && err.response?.status === 409
+          ? t('expenses.iban_changed') : extractErrorMessage(err),
+      ),
     });
   }
 

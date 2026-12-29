@@ -484,3 +484,9 @@
 - **Rationale**: Every document said CHF whatever its currency, line rates were computed against the whole invoice, and a customer in "Schweiz" was treated as an export.
 - **Not covered yet**: quotes and other documents (`pdf_document.rs`) still have their own template. Drafts saved earlier are rounded when they are next saved.
 - **Status**: Active
+
+### TD-081: VAT Method Is Chosen, Never Assumed
+- **Decision**: New books start with the effective method. The net tax rate method (Saldosteuersatz) is only accepted with a rate above 0 and up to 10 percent, in setup and settings. Existing books keep their setting.
+- **Decision**: Approving an expense sends the IBAN the approver was shown; the server refuses (409) if another one applies by then. Completes TD-078.
+- **Rationale**: The default was a guessed rate of 6.2 percent, and without a rate the report silently used the effective method.
+- **Status**: Active

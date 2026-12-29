@@ -14,7 +14,7 @@ use std::path::Path as StdPath;
 use uuid::Uuid;
 
 use crate::dto::expense::{
-    CreateExpenseRequest, ExpenseDetailResponse, ExpenseListParams,
+    ApproveExpenseRequest, CreateExpenseRequest, ExpenseDetailResponse, ExpenseListParams,
     ExpenseResponse, PayExpenseRequest, UpdateExpenseRequest,
 };
 use crate::state::AppState;
@@ -240,6 +240,7 @@ pub async fn delete_expense(
 
 #[utoipa::path(
     post, path = "/api/v1/expenses/{id}/approve",
+    request_body = ApproveExpenseRequest,
     responses((status = 200, body = ExpenseResponse)),
     security(("bearer" = []))
 )]
@@ -247,8 +248,10 @@ pub async fn approve_expense(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
+    body: Option<Json<ApproveExpenseRequest>>,
 ) -> Result<Json<ExpenseResponse>, AppError> {
-    let exp = ExpenseService::approve(&state.db, &id, &claims.sub).await?;
+    let seen = body.and_then(|Json(b)| b.pay_to_iban);
+    let exp = ExpenseService::approve(&state.db, &id, seen.as_deref(), &claims.sub).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
     // Not in the response: employees see it, but not the bank details of suppliers.

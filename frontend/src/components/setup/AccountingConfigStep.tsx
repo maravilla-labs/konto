@@ -21,6 +21,7 @@ interface AccountingData {
 interface AccountingConfigStepProps {
   value: AccountingData;
   onChange: (data: AccountingData) => void;
+  errors: Record<string, string>;
 }
 
 const DATE_FORMATS = [
@@ -57,7 +58,7 @@ const fieldVariants = {
 const selectTriggerClassName =
   'h-10 rounded-xl border-[#E8E6E1] bg-[#FAFAF8] px-4 text-sm text-[#1B2B4B] focus:border-[#1B2B4B] focus:ring-[#1B2B4B]/10';
 
-export function AccountingConfigStep({ value, onChange }: AccountingConfigStepProps) {
+export function AccountingConfigStep({ value, onChange, errors }: AccountingConfigStepProps) {
   const { t } = useI18n();
 
   const update = (field: keyof AccountingData, val: string) => {
@@ -129,12 +130,13 @@ export function AccountingConfigStep({ value, onChange }: AccountingConfigStepPr
                 type="number"
                 step="0.1"
                 min="0"
-                max="100"
+                max="10"
                 value={value.flat_rate_percentage}
                 onChange={(e) => update('flat_rate_percentage', e.target.value)}
                 placeholder="6.2"
                 className="h-10 rounded-xl border-[#E8E6E1] bg-[#FAFAF8] px-4 text-sm text-[#1B2B4B] placeholder:text-[#1B2B4B]/20 focus:border-[#1B2B4B] focus:ring-[#1B2B4B]/10"
               />
+              {errors.flat_rate_percentage && <p className="text-xs text-[#C1272D]">{errors.flat_rate_percentage}</p>}
             </motion.div>
           )}
         </AnimatePresence>

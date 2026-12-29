@@ -35,8 +35,8 @@ impl SettingsService {
             phone: Set(None),
             website: Set(None),
             vat_number: Set(None),
-            vat_method: Set("flat_rate".to_string()),
-            flat_rate_percentage: Set(Some(Decimal::new(62, 1))),
+            vat_method: Set("effective".to_string()),
+            flat_rate_percentage: Set(None),
             register_number: Set(None),
             logo_url: Set(None),
             default_currency_id: Set(None),
@@ -111,6 +111,7 @@ impl SettingsService {
         employee_number_start: Option<i32>,
         employee_number_min_length: Option<i32>,
     ) -> Result<company_setting::Model, AppError> {
+        check_vat_method(vat_method, flat_rate_percentage)?;
         let existing = Self::get_or_create(db).await?;
         let now = Utc::now().naive_utc();
 
@@ -185,5 +186,32 @@ impl SettingsService {
         SettingsRepo::update(db, model)
             .await
             .map_err(|e| AppError::Database(e.to_string()))
+    }
+}
+
+/// The net tax rate method needs the rate approved by the tax office: without
+/// one the VAT report would calculate as if the effective method applied.
+pub(super) fn check_vat_method(method: &str, rate: Option<Decimal>) -> Result<(), AppError> {
+    match method {
+        "effective" => Ok(()),
+        "flat_rate" if rate.is_some_and(|r| r > Decimal::ZERO && r <= Decimal::TEN) => Ok(()),
+        "flat_rate" => Err(AppError::Validation(
+            "The net tax rate method needs the approved rate, above 0 and up to 10 percent".into(),
+        )),
+        _ => Err(AppError::Validation(format!("Unknown VAT method: {method}"))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn net_tax_rate_method_needs_a_rate() {
+        assert!(check_vat_method("effective", None).is_ok());
+        assert!(check_vat_method("flat_rate", Some(Decimal::new(62, 1))).is_ok());
+        for (method, rate) in [("flat_rate", None), ("flat_rate", Some(Decimal::ZERO)), ("other", None)] {
+            assert!(check_vat_method(method, rate).is_err());
+        }
     }
 }

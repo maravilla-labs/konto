@@ -32,7 +32,10 @@ async fn approved_bill(app: &App, contact: &str) -> String {
     let mut bill = expense();
     bill["contact_id"] = json!(contact);
     let id = app.create(ACCOUNTANT, "/expenses", bill).await;
-    let (status, answer) = app.call(ACCOUNTANT, P, &format!("/expenses/{id}/approve"), None).await;
+    let path = format!("/expenses/{id}/approve");
+    let (_, shown) = app.call(ACCOUNTANT, G, &format!("/expenses/{id}"), None).await;
+    let seen = json!({ "pay_to_iban": shown["pay_to_iban"] });
+    let (status, answer) = app.call(ACCOUNTANT, P, &path, Some(seen)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     id
 }
@@ -202,5 +205,23 @@ fn every_list_exports_as_csv() {
             let (first, rows) = csv.split_once('\n').unwrap();
             assert!(first.contains(header_part) && rows.contains(content), "{path}: {csv}");
         }
+    });
+}
+
+#[test]
+fn approving_needs_the_iban_that_applies_now() {
+    run(|| async {
+        let app = app().await;
+        let (_, contact) = books(&app).await;
+        let mut bill = expense();
+        bill["contact_id"] = json!(contact);
+        let id = app.create(ACCOUNTANT, "/expenses", bill).await;
+        let path = format!("/expenses/{id}/approve");
+        for seen in [None, Some(json!({ "pay_to_iban": OTHER }))] {
+            assert_eq!(app.call(ACCOUNTANT, P, &path, seen).await.0, StatusCode::CONFLICT);
+        }
+        // Nothing was booked, so approving with the right one still works.
+        let seen = json!({ "pay_to_iban": APPROVED });
+        assert_eq!(app.call(ACCOUNTANT, P, &path, Some(seen)).await.0, StatusCode::OK);
     });
 }

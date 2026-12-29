@@ -10,12 +10,15 @@ use sea_orm::{DatabaseConnection, Set};
 use super::expense_booking;
 use super::expense_payee::{find_payee, iban_to_pay};
 use super::expense_service::ExpenseService;
+use super::iban::normalize_iban;
 use super::journal_service::JournalService;
 
 /// Transition pending → approved: create journal entry (debit expense, credit Kreditoren).
+/// `seen_iban` is the IBAN the approver was shown; approving confirms it.
 pub async fn approve_expense(
     db: &DatabaseConnection,
     id: &str,
+    seen_iban: Option<&str>,
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
     let exp = ExpenseService::get_expense_model(db, id).await?;
@@ -26,6 +29,12 @@ pub async fn approve_expense(
     }
 
     let approved_iban = iban_to_pay(&exp, find_payee(db, &exp).await?.as_ref());
+    let seen_iban = seen_iban.map(normalize_iban).filter(|iban| !iban.is_empty());
+    if approved_iban != seen_iban {
+        return Err(AppError::Conflict(
+            "The IBAN to pay is not the one shown. Check it and approve again".into(),
+        ));
+    }
 
     // Build journal lines
     let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp).await?;

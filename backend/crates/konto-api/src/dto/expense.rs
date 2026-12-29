@@ -158,3 +158,9 @@ impl From<konto_db::entities::expense_category::Model> for ExpenseCategoryRespon
         }
     }
 }
+
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub struct ApproveExpenseRequest {
+    /// The `pay_to_iban` the approver was shown. Refused if another one applies now.
+    pub pay_to_iban: Option<String>,
+}

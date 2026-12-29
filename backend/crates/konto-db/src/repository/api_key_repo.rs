@@ -39,6 +39,17 @@ impl ApiKeyRepo {
         Ok(())
     }
 
+    /// Whether the entry still had the old hash.
+    pub async fn replace_hash(db: &DatabaseConnection, old: &str, new: &str, start: &str) -> Result<bool, DbErr> {
+        let done = api_key::Entity::update_many()
+            .col_expr(api_key::Column::KeyHash, new.into())
+            .col_expr(api_key::Column::Start, start.into())
+            .filter(api_key::Column::KeyHash.eq(old))
+            .exec(db)
+            .await?;
+        Ok(done.rows_affected == 1)
+    }
+
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), DbErr> {
         api_key::Entity::delete_by_id(id).exec(db).await?;
         Ok(())

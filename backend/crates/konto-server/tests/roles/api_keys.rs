@@ -3,8 +3,9 @@
 use axum::body::Body;
 use axum::http::{header, Method, Request, StatusCode};
 use konto_common::enums::UserRole;
+use konto_core::services::api_key_service::ApiKeyService;
 use konto_server::access::{READ_ONLY_POSTS, ROUTES};
-use konto_server::key_access::NOT_FOR_KEYS;
+use konto_server::key_access::{ASSISTANTS, NOT_FOR_KEYS};
 use sea_orm::{ConnectionTrait, Statement};
 use serde_json::{json, Value};
 
@@ -107,7 +108,8 @@ fn read_only_keys_only_read_even_for_admins() {
             for method in METHODS {
                 let status = with(&app, &secret, method.clone(), &filled(path), None).await.0;
                 let reads = method == Method::GET || READ_ONLY_POSTS.contains(path);
-                let allowed = reads && !NOT_FOR_KEYS.contains(path);
+                let assistant = method == Method::POST && *path == ASSISTANTS;
+                let allowed = (reads || assistant) && !NOT_FOR_KEYS.contains(path);
                 assert_eq!(status != StatusCode::FORBIDDEN, allowed, "{method} {path}: {status}");
             }
         }
@@ -213,5 +215,20 @@ fn the_reference_explains_the_key() {
         // Sign-in tokens still work next to keys.
         let token = app.state.jwt.create_access_token(ADMIN, "", UserRole::Admin).unwrap();
         assert_eq!(get(&app, &token, "/api-keys").await, StatusCode::OK);
+    });
+}
+
+#[test]
+fn a_renewed_key_ends_the_old_one_and_keeps_its_limits() {
+    run(|| async {
+        let app = app().await;
+        let (old, id) = key(&app, ACCOUNTANT, true).await;
+        let new = ApiKeyService::replace(&app.state.db, &old).await.unwrap().unwrap();
+        assert_eq!(get(&app, &old, "/accounts").await, StatusCode::UNAUTHORIZED);
+        assert_eq!(get(&app, &new, "/accounts").await, StatusCode::OK);
+        assert_eq!(with(&app, &new, Method::POST, "/contacts", Some(json!({}))).await.0, StatusCode::FORBIDDEN);
+        assert_eq!(ApiKeyService::replace(&app.state.db, &old).await.unwrap(), None);
+        app.call(ACCOUNTANT, Method::DELETE, &format!("/api-keys/{id}"), None).await;
+        assert_eq!(ApiKeyService::replace(&app.state.db, &new).await.unwrap(), None);
     });
 }

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { CopyField } from '@/components/api-keys/CopyField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useI18n } from '@/i18n';
+import { copyToClipboard } from '@/lib/native';
 import { CHATGPT_LINK, claudeLink, mcpAddress } from '@/lib/webAssistants';
 
 /** ChatGPT, Claude and others in the browser and on the phone, for a hosted Konto. */
@@ -11,7 +13,7 @@ export function WebAssistants({ site }: { site: { name: string; url: string } })
   const [steps, setSteps] = useState(false);
   const address = mcpAddress(site);
   const copy = () =>
-    void navigator.clipboard.writeText(address).then(
+    void copyToClipboard(address).then(
       () => toast.success(t('assistants.web.copied')),
       // The address is on screen and can be selected.
       () => undefined,
@@ -40,10 +42,7 @@ export function WebAssistants({ site }: { site: { name: string; url: string } })
         )}
         <div className="space-y-2">
           <p className="text-sm">{t('assistants.web.address')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 break-all rounded bg-muted p-2 text-xs select-text">{address}</code>
-            <Button size="sm" variant="outline" onClick={copy}>{t('assistants.web.copy')}</Button>
-          </div>
+          <CopyField text={address} label={t('assistants.web.address')} />
         </div>
         <p className="text-sm text-muted-foreground">{t('assistants.web.how')}</p>
       </CardContent>

@@ -3,6 +3,9 @@ import type { SupportedLanguage } from '@/lib/language';
 /** The API page: address, reference and keys. */
 export const API_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'api.mcp': 'Address for assistants (MCP)',
+    'api.mcp_hosted': 'For ChatGPT, Claude and others. They ask you to sign in; a key works as well. The buttons to connect them are under Assistants.',
+    'api.mcp_key': 'For assistants that support MCP. They need a key as bearer token.',
     'nav.settings-api': 'API',
     'api.title': 'API',
     'api.subtitle': 'Lets other programs work with this Konto, for example a shop or a script of your own.',
@@ -47,6 +50,9 @@ export const API_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'api.failed': 'That did not work. Please try again.',
   },
   de: {
+    'api.mcp': 'Adresse für Assistenten (MCP)',
+    'api.mcp_hosted': 'Für ChatGPT, Claude und andere. Sie bitten Sie, sich anzumelden; ein Schlüssel geht auch. Die Knöpfe zum Verbinden finden Sie unter Assistenten.',
+    'api.mcp_key': 'Für Assistenten, die MCP unterstützen. Sie brauchen einen Schlüssel als Bearer-Token.',
     'nav.settings-api': 'API',
     'api.title': 'API',
     'api.subtitle': 'Damit arbeiten andere Programme mit diesem Konto, zum Beispiel ein Shop oder ein eigenes Skript.',
@@ -91,6 +97,9 @@ export const API_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'api.failed': 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
   },
   fr: {
+    'api.mcp': 'Adresse pour les assistants (MCP)',
+    'api.mcp_hosted': 'Pour ChatGPT, Claude et d’autres. Ils vous demandent de vous connecter ; une clé fonctionne aussi. Les boutons de connexion se trouvent sous Assistants.',
+    'api.mcp_key': 'Pour les assistants compatibles avec MCP. Ils ont besoin d’une clé comme jeton bearer.',
     'nav.settings-api': 'API',
     'api.title': 'API',
     'api.subtitle': "Permet à d'autres programmes de travailler avec ce Konto, par exemple une boutique ou votre propre script.",
@@ -135,6 +144,9 @@ export const API_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'api.failed': "Cela n'a pas fonctionné. Veuillez réessayer.",
   },
   it: {
+    'api.mcp': 'Indirizzo per gli assistenti (MCP)',
+    'api.mcp_hosted': 'Per ChatGPT, Claude e altri. Ti chiedono di accedere; funziona anche una chiave. I pulsanti per collegarli sono sotto Assistenti.',
+    'api.mcp_key': 'Per gli assistenti compatibili con MCP. Hanno bisogno di una chiave come token bearer.',
     'nav.settings-api': 'API',
     'api.title': 'API',
     'api.subtitle': 'Permette ad altri programmi di lavorare con questo Konto, per esempio un negozio online o un vostro script.',

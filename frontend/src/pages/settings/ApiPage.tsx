@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
-import { apiAddress, apiReference } from '@/lib/api-address';
+import { apiAddress, apiReference, assistantAddress } from '@/lib/api-address';
 import { hostedKonto } from '@/lib/cloud';
 import { isTauri } from '@/lib/platform';
 
@@ -36,6 +36,11 @@ export function ApiPage() {
                 <ExternalLink className="mr-1 h-4 w-4" /> {t('api.reference')}
               </a>
             </Button>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t('api.mcp')}</p>
+            <CopyField text={assistantAddress()} label={t('api.mcp')} />
+            <p className="text-sm text-muted-foreground">{t(hostedKonto() ? 'api.mcp_hosted' : 'api.mcp_key')}</p>
           </div>
         </CardContent>
       </Card>

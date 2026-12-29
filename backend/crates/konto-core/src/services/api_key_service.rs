@@ -41,6 +41,10 @@ fn refused() -> AppError {
     AppError::Unauthorized("Invalid API key".to_string())
 }
 
+fn generate() -> String {
+    format!("{PREFIX}{}", hex::encode(rand::rng().random::<[u8; 32]>()))
+}
+
 pub struct ApiKeyService;
 
 impl ApiKeyService {
@@ -71,7 +75,7 @@ impl ApiKeyService {
         if Self::is_expired(new.expires_on) {
             return Err(AppError::BadRequest("The last day lies in the past".to_string()));
         }
-        let key = format!("{PREFIX}{}", hex::encode(rand::rng().random::<[u8; 32]>()));
+        let key = generate();
         let model = api_key::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),
             user_id: Set(user_id.to_string()),
@@ -84,6 +88,19 @@ impl ApiKeyService {
             created_at: Set(Utc::now().naive_utc()),
         };
         Ok((ApiKeyRepo::create(db, model).await.map_err(database)?, key))
+    }
+
+    /// Gives a key that still works a new secret; the old one ends at once. For
+    /// programs that renew their access. `None` if it does not work any more.
+    pub async fn replace(db: &DatabaseConnection, key: &str) -> Result<Option<String>, AppError> {
+        match Self::authenticate(db, key).await {
+            Ok(_) => {}
+            Err(AppError::Unauthorized(_)) => return Ok(None),
+            Err(e) => return Err(e),
+        }
+        let new = generate();
+        let done = ApiKeyRepo::replace_hash(db, &Self::hash(key), &Self::hash(&new), &new[..SHOWN]).await;
+        Ok(done.map_err(database)?.then_some(new))
     }
 
     /// Admins see the keys of everybody, others their own.

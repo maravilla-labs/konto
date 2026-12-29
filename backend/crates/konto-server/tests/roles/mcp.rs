@@ -1,7 +1,7 @@
 //! The address for assistants, over a real connection: its tools call the
 //! server they belong to.
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use konto_server::startup::serve;
 use serde_json::{json, Value};
 
@@ -52,11 +52,18 @@ fn an_assistant_works_as_the_person_who_let_it_in() {
         assert!(found["content"][1]["text"].as_str().unwrap().contains("Example GmbH"));
 
         // The role in the database decides, not the token.
-        for (user, tool, given) in [(AUDITOR, "create_contact", contact), (EMPLOYEE, "find_contacts", json!({}))] {
+        for (user, tool, given) in [(AUDITOR, "create_contact", contact.clone()), (EMPLOYEE, "find_contacts", json!({}))] {
             let refused = of(user).tool(tool, given).await;
             assert_eq!(refused["isError"], true, "{user}: {refused}");
             assert!(refused["content"][0]["text"].as_str().unwrap().starts_with("Not allowed"), "{refused}");
         }
+
+        // A key that may only read lets an assistant in, but not change anything.
+        let body = json!({ "name": "Assistant", "read_only": true });
+        let (_, made) = app.call(ACCOUNTANT, Method::POST, "/api-keys", Some(body)).await;
+        let reader = Assistant { address: address.clone(), token: made["key"].as_str().unwrap().into() };
+        assert!(reader.tool("find_contacts", json!({})).await["isError"].is_null());
+        assert_eq!(reader.tool("create_contact", contact.clone()).await["isError"], true);
 
         let page = accountant.tool("open_in_konto", json!({ "page": "dashboard" })).await;
         assert!(page["content"][1]["text"].as_str().unwrap().contains("http://localhost/dashboard"), "{page}");

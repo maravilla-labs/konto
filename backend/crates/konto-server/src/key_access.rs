@@ -20,12 +20,16 @@ pub const NOT_FOR_KEYS: &[&str] = &[
     "/api/v1/users/{id}/password",
 ];
 
+/// Every tool of an assistant calls the API with the same key and is checked there.
+pub const ASSISTANTS: &str = "/api/v1/mcp";
+
 /// What a key may do on top of the rules for its owner's role.
 pub(crate) fn key_allows(key: KeyAccess, method: &Method, path: &str) -> Result<(), AppError> {
     if NOT_FOR_KEYS.contains(&path) {
         return Err(AppError::Forbidden("Not available with an API key".to_string()));
     }
-    if key.read_only && !is_read(method, path) {
+    let asks_assistant = *method == Method::POST && path == ASSISTANTS;
+    if key.read_only && !asks_assistant && !is_read(method, path) {
         return Err(AppError::Forbidden("This API key may only read".to_string()));
     }
     Ok(())

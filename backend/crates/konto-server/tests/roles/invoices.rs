@@ -62,3 +62,52 @@ fn receipts_may_have_up_to_ten_megabytes() {
         assert_eq!(upload(10 * 1024 * 1024 + 1).await, StatusCode::BAD_REQUEST);
     });
 }
+
+#[test]
+fn an_invoice_can_be_paid_in_parts() {
+    run(|| async {
+        let app = app().await;
+        app.status(ADMIN, Method::GET, "/settings").await;
+        let contact = app
+            .create(ADMIN, "/contacts", json!({ "contact_type": "company", "name1": "Example Ltd" }))
+            .await;
+        let bank = json!({ "name": "Main", "bank_name": "Example Bank", "iban": "CH9300762011623852957",
+                           "currency_id": "cur-chf", "account_id": "acct-1020", "is_default": true });
+        let bank = app.create(ADMIN, "/bank-accounts", bank).await;
+        let line = json!({ "description": "Consulting", "quantity": "1", "unit_price": "100.00" });
+        let invoice = json!({ "contact_id": contact, "issue_date": "2027-01-10", "currency_id": "cur-chf",
+                              "due_date": "2027-02-09", "lines": [line] });
+        let id = app.create(ADMIN, "/invoices", invoice).await;
+        app.status(ADMIN, Method::POST, &format!("/invoices/{id}/send")).await;
+        for (amount, status) in [("40", "partial"), ("60", "paid")] {
+            let payment = json!({ "amount": amount, "payment_date": "2027-01-20", "bank_account_id": bank });
+            let path = format!("/invoices/{id}/payments");
+            let (code, answer) = app.call(ADMIN, Method::POST, &path, Some(payment)).await;
+            assert!(code.is_success(), "{answer}");
+            let (_, invoice) = app.call(ADMIN, Method::GET, &format!("/invoices/{id}"), None).await;
+            assert_eq!(invoice["status"], status);
+        }
+    });
+}
+
+/// An entity without its table only fails once somebody uses it.
+#[test]
+fn every_entity_has_its_table() {
+    let entities = concat!(env!("CARGO_MANIFEST_DIR"), "/../konto-db/src/entities");
+    let names: Vec<String> = std::fs::read_dir(entities)
+        .unwrap()
+        .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+        .filter_map(|code| Some(code.split_once("table_name = \"")?.1.split_once('"')?.0.to_string()))
+        .collect();
+    assert!(names.len() > 40);
+    run(|| async move {
+        let app = app().await;
+        let mut missing = vec![];
+        for name in names {
+            if app.state.db.execute_unprepared(&format!("SELECT 1 FROM \"{name}\" LIMIT 1")).await.is_err() {
+                missing.push(name);
+            }
+        }
+        assert!(missing.is_empty(), "no migration creates {missing:?}");
+    });
+}

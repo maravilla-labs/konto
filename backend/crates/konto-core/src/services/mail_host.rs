@@ -2,13 +2,14 @@
 //! the server name somebody enters would be a way into the host's own network.
 //! Off by default: at home or in an office, a mail server nearby is normal.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::mail_provider::Problem;
 
 static ONLY_PUBLIC: AtomicBool = AtomicBool::new(false);
+const LIMIT: Duration = Duration::from_secs(10);
 const PORTS: [u16; 6] = [25, 465, 587, 2465, 2525, 2587];
 
 /// From now on, for this whole program.
@@ -33,20 +34,27 @@ async fn public(host: &str, port: u16) -> Result<IpAddr, Problem> {
     if !PORTS.contains(&port) {
         return Err(Problem::Host);
     }
-    let limit = Duration::from_secs(10);
-    let found = tokio::time::timeout(limit, tokio::net::lookup_host((host, port))).await;
-    let found: Vec<_> = found.map_err(|_| Problem::Host)?.map_err(|_| Problem::Host)?.collect();
-    // One internal address among public ones is no accident.
-    if found.is_empty() || found.iter().any(|a| !is_public(a.ip()) || is_ours(a.ip())) {
-        return Err(Problem::Host);
-    }
-    for address in found {
-        let tried = tokio::time::timeout(limit, tokio::net::TcpStream::connect(address)).await;
+    for address in public_addresses(host, port).await.ok_or(Problem::Host)? {
+        let tried = tokio::time::timeout(LIMIT, tokio::net::TcpStream::connect(address)).await;
         if matches!(tried, Ok(Ok(_))) {
             return Ok(address.ip());
         }
     }
     Err(Problem::Unreachable)
+}
+
+/// `None` if the name leads into the own network or nowhere.
+async fn public_addresses(host: &str, port: u16) -> Option<Vec<SocketAddr>> {
+    let found = tokio::time::timeout(LIMIT, tokio::net::lookup_host((host, port))).await;
+    let found: Vec<_> = found.ok()?.ok()?.collect();
+    // One internal address among public ones is no accident.
+    let good = !found.is_empty() && found.iter().all(|a| is_public(a.ip()) && !is_ours(a.ip()));
+    good.then_some(found)
+}
+
+/// For other addresses strangers may name, whatever is allowed for mail.
+pub async fn public_address(host: &str, port: u16) -> Option<IpAddr> {
+    public_addresses(host, port).await?.first().map(SocketAddr::ip)
 }
 
 /// Services on this machine may trust its own public address.

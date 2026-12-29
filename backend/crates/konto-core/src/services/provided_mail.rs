@@ -2,7 +2,7 @@
 //! up their own. It is never stored with the books or shown: an administrator
 //! could otherwise send its password to a server of their choice.
 
-use chrono::Utc;
+use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_db::entities::{email_setting, user};
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
@@ -83,15 +83,23 @@ pub fn count() -> Result<(), AppError> {
     let Some(mail) = provided else { return Ok(()) };
     let _one_at_a_time = COUNTING.lock().unwrap_or_else(PoisonError::into_inner);
     let failed = |e: std::io::Error| AppError::Internal(format!("Could not count the email: {e}"));
-    let today = Utc::now().date_naive().to_string();
-    let saved = match std::fs::read_to_string(&mail.count_file) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        saved => saved.map_err(failed)?,
+    let today = Utc::now().date_naive();
+    let save = |sent: u32| {
+        let temp = mail.count_file.with_extension("new");
+        std::fs::write(&temp, format!("{today} {sent}"))?;
+        std::fs::rename(&temp, &mail.count_file)
     };
-    let sent = match saved.trim().split_once(' ') {
-        // An unreadable count is no reason to start again at zero.
-        Some((day, sent)) if day == today => sent.parse().unwrap_or(mail.daily_limit),
-        _ => 0,
+    let sent = match std::fs::read_to_string(&mail.count_file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
+        saved => match parse(&saved.map_err(failed)?) {
+            Some((day, sent)) if day == today => sent,
+            Some(_) => 0,
+            // A damaged count is no reason to start again; tomorrow it is.
+            None => {
+                save(mail.daily_limit).map_err(failed)?;
+                mail.daily_limit
+            }
+        },
     };
     if sent >= mail.daily_limit {
         return Err(AppError::BadRequest(format!(
@@ -99,7 +107,12 @@ pub fn count() -> Result<(), AppError> {
             mail.daily_limit
         )));
     }
-    std::fs::write(&mail.count_file, format!("{today} {}", sent + 1)).map_err(failed)
+    save(sent + 1).map_err(failed)
+}
+
+fn parse(saved: &str) -> Option<(NaiveDate, u32)> {
+    let (day, sent) = saved.trim().split_once(' ')?;
+    Some((day.parse().ok()?, sent.parse().ok()?))
 }
 
 #[cfg(test)]
@@ -124,6 +137,10 @@ mod tests {
         std::fs::write(&count_file, format!("{today} 2")).unwrap();
         assert!(count().is_ok());
         assert!(count().is_err());
+        for damaged in ["", "2026-", "garbage 1"] {
+            std::fs::write(&count_file, damaged).unwrap();
+            assert!(count().is_err(), "{damaged}");
+        }
         std::fs::write(&count_file, "2020-01-01 3").unwrap();
         assert!(count().is_ok());
         std::fs::remove_file(&count_file).unwrap();

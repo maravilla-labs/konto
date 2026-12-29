@@ -204,7 +204,7 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
               {current === 'company' && <CompanyInfoStep value={company} onChange={setCompany} errors={errors} />}
               {current === 'accounting' && <AccountingConfigStep value={accounting} onChange={setAccounting} errors={errors} />}
               {current === 'reminders' && (
-                <RemindersStep value={reminders} onChange={setReminders} error={errors.reminders} existing={onlyReminders} />
+                <RemindersStep value={reminders} onChange={(automatic) => { setReminders(automatic); setErrors({}); }} error={errors.reminders} existing={onlyReminders} />
               )}
               {current === 'review' && (
                 <ReviewStep
@@ -228,7 +228,7 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
               variant="ghost"
               onClick={goBack}
               disabled={step === 0}
-              className="text-[#1B2B4B]/40 hover:text-[#1B2B4B] transition-colors font-medium"
+              className={`text-[#1B2B4B]/40 hover:text-[#1B2B4B] transition-colors font-medium ${onlyReminders ? 'invisible' : ''}`}
             >
               <ChevronLeft className="mr-1 h-4 w-4" />
               {t('setup.back', 'Back')}

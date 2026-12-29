@@ -4,11 +4,7 @@ export interface SetupStatusResponse {
   setup_needed: boolean;
 }
 
-export interface SetupCompleteRequest {
-  admin_email: string;
-  admin_password: string;
-  admin_full_name: string;
-  admin_language: string;
+export interface CompanyAnswers {
   legal_name: string;
   trade_name?: string;
   street?: string;
@@ -21,6 +17,14 @@ export interface SetupCompleteRequest {
   flat_rate_percentage?: number;
   date_format?: string;
   fiscal_year_start_month?: number;
+  automatic_reminders?: boolean;
+}
+
+export interface SetupCompleteRequest extends CompanyAnswers {
+  admin_email: string;
+  admin_password: string;
+  admin_full_name: string;
+  admin_language: string;
 }
 
 export interface SetupCompleteResponse {
@@ -42,6 +46,11 @@ export const setupApi = {
 
   complete(data: SetupCompleteRequest) {
     return client.post<SetupCompleteResponse>('/setup/complete', data);
+  },
+
+  /** For books whose administrator exists already. */
+  configureCompany(data: CompanyAnswers) {
+    return client.put<void>('/setup/company', data);
   },
 
   getBranding() {

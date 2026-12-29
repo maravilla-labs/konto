@@ -13,6 +13,12 @@ pub struct SetupCompleteRequest {
     pub admin_password: String,
     pub admin_full_name: String,
     pub admin_language: String,
+    #[serde(flatten)]
+    pub company: CompanyRequest,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CompanyRequest {
     // Company info
     pub legal_name: String,
     pub trade_name: Option<String>,
@@ -27,6 +33,8 @@ pub struct SetupCompleteRequest {
     pub flat_rate_percentage: Option<f64>,
     pub date_format: Option<String>,
     pub fiscal_year_start_month: Option<i32>,
+    /// Left out: Konto asks later and sends nothing by itself until then.
+    pub automatic_reminders: Option<bool>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

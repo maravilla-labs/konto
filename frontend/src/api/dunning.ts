@@ -5,6 +5,10 @@ import type {
 } from '@/types/dunning';
 
 export const dunningApi = {
+  setAutomatic(automatic: boolean) {
+    return client.put<void>('/dunning/automatic', { automatic });
+  },
+
   listLevels: () =>
     client.get<DunningLevel[]>('/dunning/levels'),
 

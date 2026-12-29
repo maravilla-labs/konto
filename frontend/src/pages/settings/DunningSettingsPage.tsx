@@ -14,6 +14,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { useDunningLevels, useUpdateDunningLevel, useRunDunning } from '@/hooks/useApi';
+import { AutomaticReminders } from '@/components/settings/AutomaticReminders';
 import { toast } from 'sonner';
 import { Pencil, Play } from 'lucide-react';
 import type { DunningLevel } from '@/types/dunning';
@@ -82,6 +83,8 @@ export function DunningSettingsPage() {
           <Play className="mr-1 h-4 w-4" /> Run Dunning
         </Button>
       </div>
+
+      <AutomaticReminders />
 
       <Card>
         <CardContent className="p-0">

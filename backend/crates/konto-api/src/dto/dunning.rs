@@ -83,3 +83,8 @@ impl From<dunning_entry::Model> for DunningEntryResponse {
         }
     }
 }
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct AutomaticRemindersRequest {
+    pub automatic: bool,
+}

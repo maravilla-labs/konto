@@ -88,6 +88,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { useFeatureFlagStore } from '@/stores/featureFlagStore';
 import { useFullscreenSync } from '@/components/layout/WindowControls';
+import { SetupGate } from '@/components/setup/SetupGate';
 import { SetupPage } from '@/pages/SetupPage';
 import { PdfViewPage } from '@/pages/PdfViewPage';
 import { I18nProvider } from '@/i18n';
@@ -141,7 +142,7 @@ function AppRoutes() {
       <Route element={<AuthGuard />}>
         {/* Standalone pages (no AppLayout chrome) — used by Tauri child windows */}
         <Route path="/pdf-view/:id" element={<PdfViewPage />} />
-        <Route element={<ErrorBoundary><AppLayout /></ErrorBoundary>}>
+        <Route element={<ErrorBoundary><SetupGate><AppLayout /></SetupGate></ErrorBoundary>}>
           <Route element={<RouteGuard />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />

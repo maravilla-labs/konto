@@ -146,7 +146,7 @@ impl DunningService {
         // Send email if requested
         let mut email_sent = false;
         if send_email {
-            email_sent = Self::send_dunning_email(db, &inv, &level, true).await.is_ok();
+            email_sent = Self::send_dunning_email(db, &inv, &level).await.is_ok();
         }
 
         let entry = dunning_entry::ActiveModel {
@@ -167,10 +167,8 @@ impl DunningService {
     }
 
     /// Run automated dunning: find overdue invoices, apply appropriate levels.
-    /// `asked`: somebody started it, instead of the daily schedule.
     pub async fn run_dunning(
         db: &DatabaseConnection,
-        asked: bool,
     ) -> Result<DunningRunResult, AppError> {
         let levels = DunningRepo::find_active_levels(db)
             .await
@@ -232,7 +230,7 @@ impl DunningService {
                 }
             }
 
-            let email_sent = Self::send_dunning_email(db, inv, level, asked).await.is_ok();
+            let email_sent = Self::send_dunning_email(db, inv, level).await.is_ok();
 
             let entry = dunning_entry::ActiveModel {
                 id: Set(Uuid::new_v4().to_string()),
@@ -345,7 +343,6 @@ impl DunningService {
         db: &DatabaseConnection,
         invoice: &invoice::Model,
         level: &dunning_level::Model,
-        asked: bool,
     ) -> Result<(), AppError> {
         use konto_db::entities::contact;
         use super::email_service::EmailService;
@@ -383,11 +380,7 @@ impl DunningService {
             &invoice.due_date.to_string(),
         );
 
-        if asked {
-            EmailService::send_email(db, email, &subject, &body, vec![]).await
-        } else {
-            EmailService::send_automatic(db, email, &subject, &body).await
-        }
+        EmailService::send_email(db, email, &subject, &body, vec![]).await
     }
 }
 

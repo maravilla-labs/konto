@@ -48,6 +48,7 @@ impl SettingsService {
             jurisdiction: Set("CH".to_string()),
             legal_entity_type: Set(Some("GmbH".to_string())),
             audit_optout: Set(true),
+            automatic_reminders: Set(None),
             project_number_auto: Set(false),
             project_number_prefix: Set("P-".to_string()),
             project_number_restart_yearly: Set(false),
@@ -172,6 +173,14 @@ impl SettingsService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
+    pub async fn set_automatic_reminders(db: &DatabaseConnection, automatic: bool) -> Result<(), AppError> {
+        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
+        model.automatic_reminders = Set(Some(automatic));
+        model.updated_at = Set(Utc::now().naive_utc());
+        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(())
+    }
+
     pub async fn update_logo_url(
         db: &DatabaseConnection,
         logo_url: Option<String>,
@@ -193,7 +202,7 @@ impl SettingsService {
 /// one the VAT report would calculate as if the effective method applied.
 pub(super) fn check_vat_method(method: &str, rate: Option<Decimal>) -> Result<(), AppError> {
     match method {
-        "effective" => Ok(()),
+        "effective" | "exempt" => Ok(()),
         "flat_rate" if rate.is_some_and(|r| r > Decimal::ZERO && r <= Decimal::TEN) => Ok(()),
         "flat_rate" => Err(AppError::Validation(
             "The net tax rate method needs the approved rate, above 0 and up to 10 percent".into(),
@@ -209,6 +218,7 @@ mod tests {
     #[test]
     fn net_tax_rate_method_needs_a_rate() {
         assert!(check_vat_method("effective", None).is_ok());
+        assert!(check_vat_method("exempt", None).is_ok(), "offered by the setup");
         assert!(check_vat_method("flat_rate", Some(Decimal::new(62, 1))).is_ok());
         for (method, rate) in [("flat_rate", None), ("flat_rate", Some(Decimal::ZERO)), ("other", None)] {
             assert!(check_vat_method(method, rate).is_err());

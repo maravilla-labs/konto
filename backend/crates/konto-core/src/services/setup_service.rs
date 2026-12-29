@@ -1,7 +1,6 @@
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::Utc;
 use konto_common::error::AppError;
-use konto_db::entities::{company_setting, fiscal_period, fiscal_year, user};
-use konto_db::repository::fiscal_year_repo::{FiscalPeriodRepo, FiscalYearRepo};
+use konto_db::entities::{company_setting, user};
 use konto_db::repository::settings_repo::SettingsRepo;
 use konto_db::repository::user_repo::UserRepo;
 use rust_decimal::prelude::FromPrimitive;
@@ -12,7 +11,9 @@ use uuid::Uuid;
 use crate::auth::jwt::JwtService;
 use crate::auth::password;
 use crate::services::language::normalize_or_default;
-use konto_common::enums::{FiscalYearStatus, FiscalPeriodStatus, UserRole};
+use konto_common::enums::UserRole;
+
+use super::setup_fiscal_year;
 
 pub struct SetupService;
 
@@ -26,6 +27,12 @@ pub struct SetupInput {
     pub admin_password: String,
     pub admin_full_name: String,
     pub admin_language: String,
+    pub company: CompanyInput,
+}
+
+/// What the setup asks about the company.
+#[derive(Default)]
+pub struct CompanyInput {
     pub legal_name: String,
     pub trade_name: Option<String>,
     pub street: Option<String>,
@@ -38,6 +45,7 @@ pub struct SetupInput {
     pub flat_rate_percentage: Option<f64>,
     pub date_format: Option<String>,
     pub fiscal_year_start_month: Option<i32>,
+    pub automatic_reminders: Option<bool>,
 }
 
 impl SetupService {
@@ -90,14 +98,7 @@ impl SetupService {
                 "Password must be at least 8 characters".to_string(),
             ));
         }
-        if input.legal_name.trim().is_empty() {
-            return Err(AppError::Validation(
-                "Company legal name is required".to_string(),
-            ));
-        }
-        let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
-        let flat_rate = input.flat_rate_percentage.and_then(Decimal::from_f64);
-        super::settings_service::check_vat_method(&vat_method, flat_rate)?;
+        let flat_rate = check_company(&input.company)?;
 
         let now = Utc::now().naive_utc();
         let language = normalize_or_default(Some(&input.admin_language), "en");
@@ -136,7 +137,41 @@ impl SetupService {
             return Err(AppError::Conflict("Setup already completed".to_string()));
         }
 
-        // 2. Create or update company settings
+        Self::save_company(db, input.company, flat_rate, language).await?;
+
+        // Generate JWT tokens
+        let access_token =
+            jwt.create_access_token(&user_id, &admin_email, UserRole::Admin)?;
+        let refresh_token =
+            jwt.create_refresh_token(&user_id, &admin_email, UserRole::Admin)?;
+
+        tracing::info!(admin_email = %admin_email, action = "setup_completed", "Initial setup completed");
+
+        Ok(SetupResult {
+            access_token,
+            refresh_token,
+        })
+    }
+
+    /// The same questions for books whose administrator already exists, because
+    /// somebody else created them.
+    pub async fn configure_company(
+        db: &DatabaseConnection,
+        input: CompanyInput,
+        language: &str,
+    ) -> Result<(), AppError> {
+        let flat_rate = check_company(&input)?;
+        Self::save_company(db, input, flat_rate, normalize_or_default(Some(language), "en")).await
+    }
+
+    async fn save_company(
+        db: &DatabaseConnection,
+        input: CompanyInput,
+        flat_rate: Option<Decimal>,
+        language: String,
+    ) -> Result<(), AppError> {
+        let now = Utc::now().naive_utc();
+        let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
         let country = input.country.map_or_else(|| "CH".to_string(), |c| super::country::code(&c));
         let date_format = input
             .date_format
@@ -155,7 +190,11 @@ impl SetupService {
             model.street = Set(input.street.unwrap_or_default());
             model.postal_code = Set(input.postal_code.unwrap_or_default());
             model.city = Set(input.city.unwrap_or_default());
-            model.country = Set(country);
+            model.country = Set(country.clone());
+            model.jurisdiction = Set(country);
+            if input.automatic_reminders.is_some() {
+                model.automatic_reminders = Set(input.automatic_reminders);
+            }
             model.vat_method = Set(vat_method);
             model.flat_rate_percentage = Set(flat_rate);
             model.date_format = Set(date_format);
@@ -202,6 +241,7 @@ impl SetupService {
                 jurisdiction: Set(country),
                 legal_entity_type: Set(input.legal_entity_type),
                 audit_optout: Set(true),
+                automatic_reminders: Set(input.automatic_reminders),
                 project_number_auto: Set(false),
                 project_number_prefix: Set("P-".to_string()),
                 project_number_restart_yearly: Set(false),
@@ -225,102 +265,19 @@ impl SetupService {
                 .map_err(|e| AppError::Database(e.to_string()))?;
         }
 
-        // 3. Create initial fiscal year
-        let current_year = chrono::Local::now().year();
-        let fy_start_date = NaiveDate::from_ymd_opt(current_year, fy_start as u32, 1)
-            .or_else(|| NaiveDate::from_ymd_opt(current_year, 1, 1))
-            .ok_or_else(|| AppError::Internal("Invalid fiscal year start date".to_string()))?;
-        let fy_end_date = if fy_start == 1 {
-            NaiveDate::from_ymd_opt(current_year, 12, 31)
-                .ok_or_else(|| AppError::Internal("Invalid fiscal year end date".to_string()))?
-        } else {
-            let end_year = current_year + 1;
-            let end_month = if fy_start == 1 { 12 } else { fy_start as u32 - 1 };
-            let last_day = last_day_of_month(end_year, end_month)?;
-            NaiveDate::from_ymd_opt(end_year, end_month, last_day)
-                .ok_or_else(|| AppError::Internal("Invalid fiscal year end date".to_string()))?
-        };
-
-        // Only create if no fiscal year exists yet
-        let existing_fy = FiscalYearRepo::find_paginated(db, 1, 1, None)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        if existing_fy.0.is_empty() {
-            let fy_id = Uuid::new_v4().to_string();
-            let fy_name = if fy_start == 1 {
-                format!("FY {current_year}")
-            } else {
-                format!("FY {current_year}/{}", current_year + 1)
-            };
-
-            let fy = fiscal_year::ActiveModel {
-                id: Set(fy_id.clone()),
-                name: Set(fy_name),
-                start_date: Set(fy_start_date),
-                end_date: Set(fy_end_date),
-                status: Set(FiscalYearStatus::Open.to_string()),
-                created_at: Set(now),
-                updated_at: Set(now),
-            };
-            FiscalYearRepo::create(db, fy)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-            // Create 12 monthly periods
-            for i in 0..12u32 {
-                let month = ((fy_start as u32 - 1 + i) % 12) + 1;
-                let year = if month >= fy_start as u32 {
-                    fy_start_date.year()
-                } else {
-                    fy_start_date.year() + 1
-                };
-                let p_start = NaiveDate::from_ymd_opt(year, month, 1)
-                    .ok_or_else(|| AppError::Internal(format!("Invalid period start: {year}-{month}")))?;
-                let p_end_day = last_day_of_month(year, month)?;
-                let p_end = NaiveDate::from_ymd_opt(year, month, p_end_day)
-                    .ok_or_else(|| AppError::Internal(format!("Invalid period end: {year}-{month}-{p_end_day}")))?;
-
-                let period = fiscal_period::ActiveModel {
-                    id: Set(Uuid::new_v4().to_string()),
-                    fiscal_year_id: Set(fy_id.clone()),
-                    name: Set(format!("Period {}", i + 1)),
-                    start_date: Set(Some(p_start)),
-                    end_date: Set(Some(p_end)),
-                    period_number: Set(Some((i + 1) as i32)),
-                    status: Set(FiscalPeriodStatus::Open.to_string()),
-                    created_at: Set(now),
-                    updated_at: Set(now),
-                };
-                FiscalPeriodRepo::create(db, period)
-                    .await
-                    .map_err(|e| AppError::Database(e.to_string()))?;
-            }
-        }
-
-        // 4. Generate JWT tokens
-        let access_token =
-            jwt.create_access_token(&user_id, &admin_email, UserRole::Admin)?;
-        let refresh_token =
-            jwt.create_refresh_token(&user_id, &admin_email, UserRole::Admin)?;
-
-        tracing::info!(admin_email = %admin_email, action = "setup_completed", "Initial setup completed");
-
-        Ok(SetupResult {
-            access_token,
-            refresh_token,
-        })
+        setup_fiscal_year::ensure(db, fy_start as u32).await
     }
 }
 
-fn last_day_of_month(year: i32, month: u32) -> Result<u32, AppError> {
-    let next = if month == 12 {
-        NaiveDate::from_ymd_opt(year + 1, 1, 1)
-    } else {
-        NaiveDate::from_ymd_opt(year, month + 1, 1)
-    };
-    next.ok_or_else(|| AppError::Internal(format!("Invalid date: {year}-{month}")))?
-        .pred_opt()
-        .ok_or_else(|| AppError::Internal(format!("No previous day for {year}-{month}")))
-        .map(|d| d.day())
+/// Everything is checked before anything is saved. Returns the net tax rate.
+fn check_company(input: &CompanyInput) -> Result<Option<Decimal>, AppError> {
+    if input.legal_name.trim().is_empty() {
+        return Err(AppError::Validation("Company legal name is required".to_string()));
+    }
+    if !(1..=12).contains(&input.fiscal_year_start_month.unwrap_or(1)) {
+        return Err(AppError::Validation("The fiscal year starts in a month from 1 to 12".to_string()));
+    }
+    let flat_rate = input.flat_rate_percentage.and_then(Decimal::from_f64);
+    super::settings_service::check_vat_method(input.vat_method.as_deref().unwrap_or("effective"), flat_rate)?;
+    Ok(flat_rate)
 }

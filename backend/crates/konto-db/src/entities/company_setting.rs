@@ -29,6 +29,8 @@ pub struct Model {
     pub jurisdiction: String,
     pub legal_entity_type: Option<String>,
     pub audit_optout: bool,
+    /// `None`: nobody was asked yet, which counts as no.
+    pub automatic_reminders: Option<bool>,
     pub project_number_auto: bool,
     pub project_number_prefix: String,
     pub project_number_restart_yearly: bool,

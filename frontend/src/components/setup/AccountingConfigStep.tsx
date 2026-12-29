@@ -1,4 +1,5 @@
 import { useI18n } from '@/i18n';
+import { monthNames } from '@/lib/language';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -31,21 +32,6 @@ const DATE_FORMATS = [
   { value: 'MM/dd/yyyy', label: 'MM/dd/yyyy (12/31/2026)' },
 ];
 
-const MONTHS = [
-  { value: '1', label: 'January' },
-  { value: '2', label: 'February' },
-  { value: '3', label: 'March' },
-  { value: '4', label: 'April' },
-  { value: '5', label: 'May' },
-  { value: '6', label: 'June' },
-  { value: '7', label: 'July' },
-  { value: '8', label: 'August' },
-  { value: '9', label: 'September' },
-  { value: '10', label: 'October' },
-  { value: '11', label: 'November' },
-  { value: '12', label: 'December' },
-];
-
 const fieldVariants = {
   hidden: { opacity: 0, y: 10 },
   visible: (i: number) => ({
@@ -59,7 +45,7 @@ const selectTriggerClassName =
   'h-10 rounded-xl border-[#E8E6E1] bg-[#FAFAF8] px-4 text-sm text-[#1B2B4B] focus:border-[#1B2B4B] focus:ring-[#1B2B4B]/10';
 
 export function AccountingConfigStep({ value, onChange, errors }: AccountingConfigStepProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   const update = (field: keyof AccountingData, val: string) => {
     onChange({ ...value, [field]: val });
@@ -167,8 +153,8 @@ export function AccountingConfigStep({ value, onChange, errors }: AccountingConf
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {MONTHS.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                {monthNames(language).map((name, i) => (
+                  <SelectItem key={name} value={String(i + 1)}>{name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

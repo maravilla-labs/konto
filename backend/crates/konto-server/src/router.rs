@@ -67,6 +67,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/salary-certificates/{year}/zip", get(salary_certificate_handler::download_salary_certificates_zip))
         // Dunning (config)
         .route("/api/v1/dunning/levels/{id}", put(dunning_handler::update_dunning_level))
+        .route("/api/v1/setup/company", put(setup_handler::configure_company))
+        .route("/api/v1/dunning/automatic", put(dunning_handler::set_automatic))
         .route("/api/v1/dunning/run", post(dunning_handler::run_dunning))
         // VAT Rates (write)
         .route("/api/v1/vat-rates", post(vat_rate_handler::create_vat_rate))

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { Building2, Check, ChevronsUpDown, Cloud, HardDrive, Monitor } from 'lucide-react';
+import { Check, ChevronsUpDown, Cloud, HardDrive } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { host } from '@/host';
 import { useI18n } from '@/i18n';
 import {
-  activeKonto, cloudStatus, desktopOffer, disconnectCloud, hostedOrgs, hostedPage, switchKonto,
+  activeKonto, cloudStatus, disconnectCloud, hostedKonto, switchKonto,
 } from '@/lib/cloud';
 import { startConnecting } from '@/lib/connect';
 import { isTauri } from '@/lib/platform';
@@ -17,7 +18,7 @@ import { isTauri } from '@/lib/platform';
  */
 export function KontoSwitch({ name }: { name: string }) {
   const { t } = useI18n();
-  const konto = isTauri() ? activeKonto() : hostedPage();
+  const konto = hostedKonto();
   const shown = name || konto?.name || '';
   const title = (
     <span className="min-w-0 flex-1 text-left">
@@ -25,8 +26,8 @@ export function KontoSwitch({ name }: { name: string }) {
       <span className="block truncate text-[11px] leading-tight text-sidebar-foreground/60">Maravilla Konto</span>
     </span>
   );
-  const hasMenu = isTauri() || hostedOrgs().length > 1 || desktopOffer() !== null;
-  if (!hasMenu) return <div className="flex min-w-0 flex-1 select-none">{title}</div>;
+  const Menu = isTauri() ? Books : host.SwitchMenu;
+  if (!Menu) return <div className="flex min-w-0 flex-1 select-none">{title}</div>;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -37,15 +38,14 @@ export function KontoSwitch({ name }: { name: string }) {
         <ChevronsUpDown className="h-4 w-4 shrink-0 text-sidebar-foreground/60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
-        {isTauri() ? <Books t={t} /> : <Organisations t={t} />}
+        <Menu />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-type T = (key: string) => string;
-
-function Row({ icon, name, current }: { icon: ReactNode; name: string; current: boolean }) {
+/** One of the books; the current one is ticked. */
+export function KontoRow({ icon, name, current }: { icon: ReactNode; name: string; current: boolean }) {
   return (
     <>
       {icon}
@@ -55,36 +55,9 @@ function Row({ icon, name, current }: { icon: ReactNode; name: string; current: 
   );
 }
 
-/** Web version: each organisation has its own address. */
-function Organisations({ t }: { t: T }) {
-  const page = hostedPage();
-  const orgs = hostedOrgs();
-  const offer = desktopOffer();
-  return (
-    <>
-      {orgs.length > 1 && <DropdownMenuLabel>{t('cloud.switch')}</DropdownMenuLabel>}
-      {orgs.length > 1 && orgs.map((org) => (
-        <DropdownMenuItem key={org.handle} asChild disabled={org.handle === page?.org}>
-          <a href={`${page?.switchUrl}?org=${encodeURIComponent(org.handle)}`}>
-            <Row icon={<Building2 className="h-4 w-4" />} name={org.name} current={org.handle === page?.org} />
-          </a>
-        </DropdownMenuItem>
-      ))}
-      {orgs.length > 1 && offer && <DropdownMenuSeparator />}
-      {offer && (
-        <>
-          <DropdownMenuItem asChild>
-            <a href={offer.open}><Monitor className="h-4 w-4" />{t('cloud.open_in_app')}</a>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild><a href={offer.download}>{t('cloud.download')}</a></DropdownMenuItem>
-        </>
-      )}
-    </>
-  );
-}
-
 /** Desktop app: the connected organisations and the books on this computer. */
-function Books({ t }: { t: T }) {
+function Books() {
+  const { t } = useI18n();
   const { known, moved } = cloudStatus();
   const open = activeKonto();
   return (
@@ -92,11 +65,11 @@ function Books({ t }: { t: T }) {
       <DropdownMenuLabel>{t('cloud.switch')}</DropdownMenuLabel>
       {known.map((k) => (
         <DropdownMenuItem key={k.handle} disabled={k === open} onSelect={() => void switchKonto(k.handle)}>
-          <Row icon={<Cloud className="h-4 w-4" />} name={k.name} current={k === open} />
+          <KontoRow icon={<Cloud className="h-4 w-4" />} name={k.name} current={k === open} />
         </DropdownMenuItem>
       ))}
       <DropdownMenuItem disabled={!open} onSelect={() => void switchKonto(null)}>
-        <Row icon={<HardDrive className="h-4 w-4" />} name={t('cloud.this_computer')} current={!open} />
+        <KontoRow icon={<HardDrive className="h-4 w-4" />} name={t('cloud.this_computer')} current={!open} />
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       {!open && known.length > 0 && !moved && (

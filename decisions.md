@@ -525,6 +525,16 @@
 - **Status**: Active
 
 ### TD-088: A Host May Provide the Mail Server
-- **Decision**: Whoever hosts Konto can provide a mail server with `provided_mail::provide`. It is used while no own mail server is active, for emails somebody asked for, with the company as the sender's name and as the address for replies. Its password is kept outside the books and never shown. Nobody provides one in the desktop app or a self-hosted Konto, where nothing changes.
-- **Rationale**: Invoices can be sent at once. The daily reminders run without anybody looking, with levels that are active from the start, so they still need an own mail server; otherwise books that were just copied would write to customers.
+- **Decision**: Whoever hosts Konto can provide a mail server with `provided_mail::provide`. It is used while no own mail server is active. The sender is the company's name with an addition of the host, answers go to the company. The password is kept outside the books and never shown; the daily count is kept where replacing the books does not reset it. Nobody provides one in the desktop app or a self-hosted Konto, where nothing changes.
+- **Rationale**: Invoices can be sent at once. Everybody shares the reputation of the address, so nobody may pose as the host or send without limit.
+- **Status**: Active
+
+### TD-089: Automatic Reminders Need an Answer
+- **Decision**: The setup asks whether Konto sends payment reminders by itself. Until an administrator has answered, it sends none and books no reminder fees. Books from before are asked once. If the address is missing too, all questions about the company are asked: that is the case for books created without the setup.
+- **Rationale**: Reminders reach customers and cost them money. They ran without anybody having agreed.
+- **Status**: Active
+
+### TD-090: Screens of a Host Live Outside This Repository
+- **Decision**: `frontend/src/host` is an empty slot. Whoever hosts Konto replaces the folder when building the web version and can add a banner, a menu for switching and texts, and say that people sign in with the host. This repository contains no server of a host and none of its web screens. The desktop app's connection to Maravilla Cloud stays here, because the app is built from here.
+- **Rationale**: Open source and hosted code stay apart, and there is still only one Konto.
 - **Status**: Active

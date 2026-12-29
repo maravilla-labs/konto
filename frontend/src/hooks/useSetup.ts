@@ -1,5 +1,5 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { setupApi, type SetupCompleteRequest } from '@/api/setup';
+import { useQuery } from '@tanstack/react-query';
+import { setupApi } from '@/api/setup';
 
 export function useSetupStatus() {
   return useQuery({
@@ -7,13 +7,6 @@ export function useSetupStatus() {
     queryFn: () => setupApi.getStatus().then((r) => r.data),
     staleTime: 60_000,
     retry: 1,
-  });
-}
-
-export function useCompleteSetup() {
-  return useMutation({
-    mutationFn: (data: SetupCompleteRequest) =>
-      setupApi.complete(data).then((r) => r.data),
   });
 }
 

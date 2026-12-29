@@ -7,7 +7,7 @@ import { MobileNav } from './MobileNav';
 import { BackupReminder } from '@/components/backup/BackupReminder';
 import { CommandPalette } from './CommandPalette';
 import { MacTrafficLights, useIsMac } from './WindowControls';
-import { DesktopAppBanner } from '@/components/cloud/DesktopAppBanner';
+import { host } from '@/host';
 import { MovedNotice } from '@/components/cloud/MovedNotice';
 import { isLocalDesktop } from '@/lib/cloud';
 import { isTauri } from '@/lib/platform';
@@ -69,7 +69,7 @@ export function AppLayout() {
         <SidebarInset>
           <TopBar />
           {isLocalDesktop() && <BackupReminder />}
-          <DesktopAppBanner />
+          {host.Banner && <host.Banner />}
           <MovedNotice />
           <main className="flex-1 overflow-auto p-4 pb-20 md:p-6 md:pb-6">
             <Outlet />

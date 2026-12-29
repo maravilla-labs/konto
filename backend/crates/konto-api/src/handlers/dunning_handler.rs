@@ -1,9 +1,11 @@
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::dunning_service::DunningService;
+use konto_core::services::settings_service::SettingsService;
 use rust_decimal::prelude::FromPrimitive;
 use rust_decimal::Decimal;
 
@@ -153,7 +155,7 @@ pub async fn run_dunning(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<DunningRunResponse>, AppError> {
-    let result = DunningService::run_dunning(&state.db, true).await?;
+    let result = DunningService::run_dunning(&state.db).await?;
 
     let summary = format!("sent: {}, errors: {}", result.reminders_sent, result.errors.len());
     let _ = AuditService::log(
@@ -165,4 +167,23 @@ pub async fn run_dunning(
         reminders_sent: result.reminders_sent,
         errors: result.errors,
     }))
+}
+
+/// Whether Konto sends reminders by itself every day
+#[utoipa::path(
+    put,
+    path = "/api/v1/dunning/automatic",
+    tag = "dunning",
+    request_body = AutomaticRemindersRequest,
+    responses((status = 204))
+)]
+pub async fn set_automatic(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(body): Json<AutomaticRemindersRequest>,
+) -> Result<StatusCode, AppError> {
+    SettingsService::set_automatic_reminders(&state.db, body.automatic).await?;
+    let value = body.automatic.to_string();
+    AuditService::log(&state.db, Some(&claims.sub), "update", "automatic_reminders", None, None, Some(&value)).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -97,6 +97,7 @@ mod m20240101_000098_journal_bexio_id;
 mod m20240101_000099_seed_acquisition_tax;
 mod m20240101_000100_fix_expense_decimal_columns;
 mod m20240101_000101_expense_payment_safety;
+mod m20240101_000102_automatic_reminders;
 
 pub struct Migrator;
 
@@ -201,6 +202,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000099_seed_acquisition_tax::Migration),
             Box::new(m20240101_000100_fix_expense_decimal_columns::Migration),
             Box::new(m20240101_000101_expense_payment_safety::Migration),
+            Box::new(m20240101_000102_automatic_reminders::Migration),
         ]
     }
 }

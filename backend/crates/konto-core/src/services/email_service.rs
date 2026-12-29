@@ -83,7 +83,7 @@ impl EmailService {
         db: &DatabaseConnection,
         to: Option<&str>,
     ) -> Result<(), AppError> {
-        let settings = Self::sender(db, true).await?;
+        let settings = Self::sender(db).await?;
         let to = to.or(settings.reply_to_email.as_deref()).filter(|t| !t.is_empty());
         let to = to.unwrap_or(&settings.from_email);
         let body = "This is a test email from Maravilla Konto.";
@@ -91,12 +91,12 @@ impl EmailService {
     }
 
     /// The person's own mail server, else the one the host provides.
-    async fn sender(db: &DatabaseConnection, provided: bool) -> Result<email_setting::Model, AppError> {
+    async fn sender(db: &DatabaseConnection) -> Result<email_setting::Model, AppError> {
         let own = Self::get_settings(db).await?;
         if let Some(own) = own.as_ref().filter(|s| s.is_active) {
             return Ok(own.clone());
         }
-        if provided && let Some(settings) = provided_mail::settings(db).await? {
+        if let Some(settings) = provided_mail::settings(db).await? {
             provided_mail::count()?;
             return Ok(settings);
         }
@@ -106,7 +106,6 @@ impl EmailService {
         }))
     }
 
-    /// An email somebody asked for.
     pub async fn send_email(
         db: &DatabaseConnection,
         to: &str,
@@ -114,20 +113,8 @@ impl EmailService {
         body: &str,
         attachments: Vec<(&str, &[u8])>,
     ) -> Result<(), AppError> {
-        let settings = Self::sender(db, true).await?;
+        let settings = Self::sender(db).await?;
         Self::send_email_smtp(&settings, to, subject, body, attachments).await
-    }
-
-    /// An email nobody looked at before. It needs the person's own mail server,
-    /// so nothing reaches customers unasked just because a host provides one.
-    pub async fn send_automatic(
-        db: &DatabaseConnection,
-        to: &str,
-        subject: &str,
-        body: &str,
-    ) -> Result<(), AppError> {
-        let settings = Self::sender(db, false).await?;
-        Self::send_email_smtp(&settings, to, subject, body, vec![]).await
     }
 
     async fn send_email_smtp(

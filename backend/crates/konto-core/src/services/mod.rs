@@ -93,6 +93,7 @@ mod expense_payee;
 pub mod time_entry_workflow;
 pub mod project_budget_service;
 pub mod project_sub_status_service;
+pub mod setup_fiscal_year;
 pub mod setup_service;
 pub mod vat_resolution_service;
 pub mod currency_exchange_service;

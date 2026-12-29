@@ -8,6 +8,7 @@ use konto_core::services::dunning_service::DunningService;
 use konto_core::services::public_files;
 use konto_core::services::recurring_invoice_service::RecurringInvoiceService;
 use konto_core::services::scheduler_service::SchedulerService;
+use konto_core::services::settings_service::SettingsService;
 use konto_core::services::storage::StorageService;
 use konto_crypto::{Dek, KeyResolver, ENV_MASTER_KEY};
 use konto_db::connection::{establish_connection, establish_sqlite, single_connection};
@@ -171,6 +172,7 @@ pub fn spawn_schedulers(db: &DatabaseConnection) -> [tokio::task::JoinHandle<()>
     const RECURRING_INVOICE_INTERVAL: Duration = Duration::from_secs(3600);
     const OVERDUE_CHECK_INTERVAL: Duration = Duration::from_secs(86_400);
     const DUNNING_INTERVAL: Duration = Duration::from_secs(86_400);
+    const DUNNING_DELAY: Duration = Duration::from_secs(600);
 
     // Recurring invoice scheduler (hourly)
     let recurring = tokio::spawn(async move {
@@ -208,11 +210,20 @@ pub fn spawn_schedulers(db: &DatabaseConnection) -> [tokio::task::JoinHandle<()>
 
     // Dunning scheduler (daily)
     let dunning = tokio::spawn(async move {
-        let mut interval = tokio::time::interval(DUNNING_INTERVAL);
-        interval.tick().await; // skip first immediate tick
+        // Soon after the start as well: a desktop app rarely runs a whole day.
+        let first = tokio::time::Instant::now() + DUNNING_DELAY;
+        let mut interval = tokio::time::interval_at(first, DUNNING_INTERVAL);
         loop {
             interval.tick().await;
-            match DunningService::run_dunning(&dunning_db, false).await {
+            match SettingsService::get_or_create(&dunning_db).await {
+                Ok(settings) if settings.automatic_reminders == Some(true) => {}
+                Ok(_) => continue,
+                Err(e) => {
+                    tracing::error!("Dunning run failed: {e}");
+                    continue;
+                }
+            }
+            match DunningService::run_dunning(&dunning_db).await {
                 Ok(result) if result.reminders_sent > 0 => {
                     tracing::info!("Dunning run: {} reminders sent", result.reminders_sent);
                 }

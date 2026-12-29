@@ -21,6 +21,9 @@ export interface CompanySettings {
   fiscal_year_start_month: number;
   tax_id_label: string;
   audit_optout: boolean;
+  legal_entity_type?: string | null;
+  /** null: nobody was asked yet. */
+  automatic_reminders: boolean | null;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;

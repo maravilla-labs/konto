@@ -53,7 +53,8 @@ const selectTriggerClassName =
   'h-10 rounded-xl border-[#E8E6E1] bg-[#FAFAF8] px-4 text-sm text-[#1B2B4B] focus:border-[#1B2B4B] focus:ring-[#1B2B4B]/10';
 
 export function CompanyInfoStep({ value, onChange, errors }: CompanyInfoStepProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const countries = new Intl.DisplayNames([language], { type: 'region' });
 
   const update = (field: keyof CompanyData, val: string) => {
     onChange({ ...value, [field]: val });
@@ -154,10 +155,9 @@ export function CompanyInfoStep({ value, onChange, errors }: CompanyInfoStepProp
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="CH">Switzerland</SelectItem>
-                <SelectItem value="DE">Germany</SelectItem>
-                <SelectItem value="AT">Austria</SelectItem>
-                <SelectItem value="LI">Liechtenstein</SelectItem>
+                {['CH', 'DE', 'AT', 'LI'].map((code) => (
+                  <SelectItem key={code} value={code}>{countries.of(code)}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

@@ -2,11 +2,15 @@ import { useI18n } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { Loader2, Pencil, Check, MessageCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
+import type { SetupStep } from '@/pages/SetupPage';
+import { monthNames } from '@/lib/language';
 import { DISCORD_URL } from '@/lib/constants';
 
 interface ReviewData {
   language: string;
-  admin: { full_name: string; email: string };
+  /** Left out if there is one already. */
+  admin?: { full_name: string; email: string };
+  reminders: boolean;
   company: {
     legal_name: string;
     trade_name: string;
@@ -27,7 +31,7 @@ interface ReviewData {
 
 interface ReviewStepProps {
   data: ReviewData;
-  onGoToStep: (step: number) => void;
+  onGoToStep: (step: SetupStep) => void;
   onComplete: () => void;
   isSubmitting: boolean;
   error: string | null;
@@ -46,11 +50,6 @@ const CURRENCY_NAMES: Record<string, string> = {
   'cur-usd': 'USD',
 };
 
-const MONTH_NAMES = [
-  '', 'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
 const sectionVariants = {
   hidden: { opacity: 0, y: 12 },
   visible: (i: number) => ({
@@ -68,11 +67,12 @@ function Section({
   children,
 }: {
   title: string;
-  step: number;
+  step: SetupStep;
   index: number;
-  onEdit: (step: number) => void;
+  onEdit: (step: SetupStep) => void;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <motion.div
       custom={index}
@@ -99,7 +99,7 @@ function Section({
           className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#1B2B4B]/30 transition-all hover:bg-[#1B2B4B]/5 hover:text-[#1B2B4B]/60"
         >
           <Pencil className="h-3 w-3" />
-          Edit
+          {t('common.edit')}
         </button>
       </div>
       <div className="space-y-1 pl-7 text-sm">{children}</div>
@@ -117,7 +117,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }: ReviewStepProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   return (
     <div className="space-y-5">
@@ -134,16 +134,16 @@ export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }
       </div>
 
       <div className="space-y-2.5">
-        <Section title={t('setup.step_language', 'Language')} step={0} index={0} onEdit={onGoToStep}>
+        <Section title={t('setup.step_language', 'Language')} step="language" index={0} onEdit={onGoToStep}>
           <Row label={t('common.language', 'Language')} value={LANG_NAMES[data.language] ?? data.language} />
         </Section>
 
-        <Section title={t('setup.step_account', 'Admin Account')} step={1} index={1} onEdit={onGoToStep}>
+        {data.admin && <Section title={t('setup.step_account', 'Admin Account')} step="account" index={1} onEdit={onGoToStep}>
           <Row label={t('setup.full_name', 'Full Name')} value={data.admin.full_name} />
           <Row label={t('common.email', 'Email')} value={data.admin.email} />
-        </Section>
+        </Section>}
 
-        <Section title={t('setup.step_company', 'Company')} step={2} index={2} onEdit={onGoToStep}>
+        <Section title={t('setup.step_company', 'Company')} step="company" index={2} onEdit={onGoToStep}>
           <Row label={t('setup.legal_name', 'Legal Name')} value={data.company.legal_name} />
           <Row label={t('setup.trade_name', 'Trade Name')} value={data.company.trade_name} />
           <Row
@@ -154,7 +154,7 @@ export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }
           <Row label={t('setup.legal_entity_type', 'Entity Type')} value={data.company.legal_entity_type} />
         </Section>
 
-        <Section title={t('setup.step_accounting', 'Accounting')} step={3} index={3} onEdit={onGoToStep}>
+        <Section title={t('setup.step_accounting', 'Accounting')} step="accounting" index={3} onEdit={onGoToStep}>
           <Row label={t('setup.default_currency', 'Currency')} value={CURRENCY_NAMES[data.accounting.default_currency] ?? data.accounting.default_currency} />
           <Row label={t('setup.vat_method', 'VAT Method')} value={data.accounting.vat_method} />
           {data.accounting.vat_method === 'flat_rate' && (
@@ -163,8 +163,12 @@ export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }
           <Row label={t('setup.date_format', 'Date Format')} value={data.accounting.date_format} />
           <Row
             label={t('setup.fiscal_year_start', 'FY Start')}
-            value={MONTH_NAMES[parseInt(data.accounting.fiscal_year_start_month)] ?? ''}
+            value={monthNames(language)[parseInt(data.accounting.fiscal_year_start_month) - 1] ?? ''}
           />
+        </Section>
+
+        <Section title={t('setup.step_reminders')} step="reminders" index={4} onEdit={onGoToStep}>
+          <Row label={t('setup.reminders_row')} value={data.reminders ? t('common.yes') : t('common.no')} />
         </Section>
       </div>
 

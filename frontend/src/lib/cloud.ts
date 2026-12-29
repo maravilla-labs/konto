@@ -1,3 +1,4 @@
+import { host } from '@/host';
 /**
  * Hosted Konto (Maravilla Cloud). In the desktop app: the connection to it. In
  * the browser: what the hosting page says about the desktop app. A Konto that
@@ -28,23 +29,6 @@ export type CloudEvent =
   | { kind: 'connected'; handle: string; name: string; access_token: string; refresh_token: string; empty: boolean; admin: boolean }
   | { kind: 'open'; org: string }
   | { kind: 'failed' };
-
-/** Set by the hosting page before the app loads. */
-interface HostedPage {
-  org: string;
-  name: string;
-  /** Page to choose another organisation. */
-  switchUrl: string;
-  /** Download addresses; missing while there is no suitable version. */
-  mac?: string;
-  windows?: string;
-}
-
-declare global {
-  interface Window {
-    kontoHosted?: HostedPage;
-  }
-}
 
 const TOKENS = 'konto_tokens';
 let status: CloudStatus = { active: null, known: [], moved: false };
@@ -80,13 +64,7 @@ export function isCloudActive(): boolean {
 
 /** Name and address if this Konto is hosted: people sign in with Maravilla there, not with a password. */
 export function hostedKonto(): { name: string; url: string } | undefined {
-  const page = hostedPage();
-  return page ? { name: page.name, url: window.location.origin } : activeKonto();
-}
-
-/** In the browser: the organisation whose hosted Konto this is. */
-export function hostedPage(): HostedPage | undefined {
-  return isTauri() ? undefined : window.kontoHosted;
+  return isTauri() ? activeKonto() : host.site;
 }
 
 /** The desktop app works with the books on this computer. */
@@ -180,26 +158,4 @@ export async function disconnectCloud(handle: string): Promise<void> {
   localStorage.removeItem(tokenKey(handle));
   if (wasOpen) start(null);
   else await loadCloudStatus();
-}
-
-/** In the browser: every organisation whose Konto the person may open, as of the last sign-in. */
-export function hostedOrgs(): CloudKonto[] {
-  if (!hostedPage()) return [];
-  try {
-    return JSON.parse(localStorage.getItem('konto_orgs') ?? '[]') as CloudKonto[];
-  } catch {
-    return [];
-  }
-}
-
-/** For the web version; `null` where the desktop app cannot be used. */
-export function desktopOffer(): { open: string; download: string } | null {
-  const page = hostedPage();
-  if (!page) return null;
-  const agent = navigator.userAgent;
-  // An iPad calls itself a Mac.
-  const mac = agent.includes('Macintosh') && navigator.maxTouchPoints < 2;
-  const download = mac ? page.mac : agent.includes('Windows') ? page.windows : undefined;
-  if (!download) return null;
-  return { open: `maravilla-konto://open?org=${encodeURIComponent(page.org)}`, download };
 }

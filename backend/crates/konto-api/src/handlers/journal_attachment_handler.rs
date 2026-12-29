@@ -11,6 +11,12 @@ use crate::dto::journal_attachment::JournalAttachmentResponse;
 use crate::middleware::upload::validate_document_upload;
 use crate::state::AppState;
 
+#[utoipa::path(
+    get, path = "/api/v1/journal/{id}/attachments",
+    responses((status = 200, body = Vec<JournalAttachmentResponse>)),
+    security(("bearer" = [])),
+    tag = "journal"
+)]
 pub async fn list_attachments(
     State(state): State<AppState>,
     Path(entry_id): Path<String>,
@@ -21,6 +27,13 @@ pub async fn list_attachments(
     Ok(Json(data))
 }
 
+/// Multipart form with the field `file`, up to 10 MB.
+#[utoipa::path(
+    post, path = "/api/v1/journal/{id}/attachments",
+    responses((status = 200, body = JournalAttachmentResponse)),
+    security(("bearer" = [])),
+    tag = "journal"
+)]
 pub async fn upload_attachment(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -73,6 +86,12 @@ pub async fn upload_attachment(
     Ok(Json(JournalAttachmentResponse::from(att)))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/journal/attachments/{id}/download",
+    responses((status = 200, content_type = "application/octet-stream")),
+    security(("bearer" = [])),
+    tag = "journal"
+)]
 pub async fn download_attachment(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -92,6 +111,13 @@ pub async fn download_attachment(
     ))
 }
 
+/// The same file, to be shown instead of saved.
+#[utoipa::path(
+    get, path = "/api/v1/journal/attachments/{id}/preview",
+    responses((status = 200, content_type = "application/octet-stream")),
+    security(("bearer" = [])),
+    tag = "journal"
+)]
 pub async fn preview_attachment(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -111,6 +137,12 @@ pub async fn preview_attachment(
     ))
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/journal/attachments/{id}",
+    responses((status = 204)),
+    security(("bearer" = [])),
+    tag = "journal"
+)]
 pub async fn delete_attachment(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,

@@ -65,6 +65,7 @@ pub struct UpdateRecurringInvoiceRequest {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct RecurringInvoiceListParams {
     #[param(default = 1, minimum = 1)]
     pub page: Option<u64>,

@@ -48,6 +48,7 @@ impl From<bank_transaction::Model> for BankTransactionResponse {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct BankTransactionListParams {
     pub page: Option<u64>,
     pub per_page: Option<u64>,

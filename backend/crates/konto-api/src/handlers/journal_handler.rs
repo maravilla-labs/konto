@@ -3,7 +3,7 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
-use konto_common::pagination::{PaginatedResponse, PaginationParams};
+use konto_common::pagination::PaginatedResponse;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
@@ -16,7 +16,8 @@ use crate::dto::journal::{
 };
 use crate::state::AppState;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct JournalQueryParams {
     pub page: Option<u64>,
     pub per_page: Option<u64>,
@@ -35,7 +36,7 @@ impl JournalQueryParams {
 
 #[utoipa::path(
     get, path = "/api/v1/journal",
-    params(PaginationParams),
+    params(JournalQueryParams),
     responses((status = 200, body = Vec<JournalEntryResponse>))
 )]
 pub async fn list_journal(

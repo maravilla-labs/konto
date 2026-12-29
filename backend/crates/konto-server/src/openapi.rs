@@ -1,7 +1,7 @@
 use konto_api::dto::account::*;
+use konto_api::dto::{contact::*, contact_person::*, contact_tag::*, vat_rate::*, currency::*, activity_type::*};
 use konto_api::dto::api_key::*;
 use konto_api::dto::auth::*;
-use konto_api::dto::contact::*;
 use konto_api::dto::document::*;
 use konto_api::dto::exchange_rate::*;
 use konto_api::dto::currency_exchange::*;
@@ -22,11 +22,6 @@ use konto_api::dto::expense::*;
 use konto_api::dto::expense_payment::*;
 use konto_api::dto::dunning::*;
 use konto_api::dto::bank_transaction::*;
-use konto_api::dto::contact_tag::*;
-use konto_api::dto::contact_person::*;
-use konto_api::dto::vat_rate::*;
-use konto_api::dto::currency::*;
-use konto_api::dto::activity_type::*;
 use konto_api::dto::invoice_payment::*;
 use konto_api::dto::fixed_asset::*;
 use konto_api::dto::employee::*;
@@ -330,6 +325,30 @@ use utoipa::{Modify, OpenApi};
         user_handler::list_roles,
         user_handler::get_invitation,
         user_handler::send_invitation,
+        annual_report_handler::list_shareholders,
+        annual_report_handler::create_shareholder,
+        annual_report_handler::update_shareholder,
+        annual_report_handler::delete_shareholder,
+        annual_report_handler::list_notes,
+        annual_report_handler::get_note,
+        annual_report_handler::update_note,
+        annual_report_handler::create_note,
+        annual_report_handler::delete_note,
+        annual_report_handler::get_annual_report,
+        annual_report_handler::generate_pdf,
+        annual_report_handler::download_pdf,
+        annual_report_handler::finalize_report,
+        annual_report_handler::swiss_balance_sheet,
+        annual_report_handler::swiss_income_statement,
+        journal_attachment_handler::list_attachments,
+        journal_attachment_handler::upload_attachment,
+        journal_attachment_handler::download_attachment,
+        journal_attachment_handler::preview_attachment,
+        journal_attachment_handler::delete_attachment,
+        expense_receipt_handler::list_receipts,
+        expense_receipt_handler::upload_receipt,
+        expense_receipt_handler::download_receipt,
+        expense_receipt_handler::delete_receipt,
     ),
     components(
         schemas(
@@ -441,6 +460,8 @@ use utoipa::{Modify, OpenApi};
         (name = "project-members", description = "Project Team Members"),
         (name = "project-activity-types", description = "Project Activity Type Configuration"),
         (name = "project-sub-statuses", description = "Project Sub-Statuses"),
+        (name = "shareholders", description = "Shareholders & Signatories"),
+        (name = "annual-report", description = "Annual Report & Notes"),
         (name = "setup", description = "First-Run Setup Wizard"),
     ),
     info(

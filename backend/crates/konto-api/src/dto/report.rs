@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct DateRangeParams {
     pub from_date: String,
     pub to_date: String,
@@ -10,12 +11,14 @@ pub struct DateRangeParams {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AsOfDateParams {
     pub as_of: Option<String>,
     pub format: Option<String>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LedgerParams {
     pub from_date: Option<String>,
     pub to_date: Option<String>,

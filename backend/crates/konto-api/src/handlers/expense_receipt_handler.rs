@@ -58,6 +58,12 @@ impl From<konto_db::entities::expense_receipt::Model> for ExpenseReceiptResponse
     }
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/expenses/{id}/receipts",
+    responses((status = 200, body = Vec<ExpenseReceiptResponse>)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn list_receipts(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -69,6 +75,13 @@ pub async fn list_receipts(
     Ok(Json(data))
 }
 
+/// Multipart form with the field `file`, up to 10 MB.
+#[utoipa::path(
+    post, path = "/api/v1/expenses/{id}/receipts",
+    responses((status = 200, body = ExpenseReceiptResponse)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn upload_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -110,6 +123,12 @@ pub async fn upload_receipt(
     Ok(Json(ExpenseReceiptResponse::from(receipt)))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/expenses/receipts/{id}/download",
+    responses((status = 200, content_type = "application/octet-stream")),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn download_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -131,6 +150,12 @@ pub async fn download_receipt(
     ))
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/expenses/receipts/{id}",
+    responses((status = 204)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn delete_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,

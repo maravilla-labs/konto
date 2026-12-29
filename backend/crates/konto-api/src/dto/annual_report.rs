@@ -108,11 +108,13 @@ impl From<konto_db::entities::annual_report::Model> for AnnualReportResponse {
 // --- Swiss Report Query Params ---
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct BalanceSheetParams {
     pub as_of: String,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct IncomeStatementParams {
     pub from_date: String,
     pub to_date: String,

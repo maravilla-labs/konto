@@ -82,6 +82,7 @@ pub struct UpdateTimeEntryRequest {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TimeEntryListParams {
     #[param(default = 1, minimum = 1)]
     pub page: Option<u64>,
@@ -92,6 +93,10 @@ pub struct TimeEntryListParams {
     pub billed: Option<bool>,
     pub status: Option<String>,
     pub billable: Option<bool>,
+    /// First day, YYYY-MM-DD
+    pub date_from: Option<chrono::NaiveDate>,
+    /// Last day, YYYY-MM-DD
+    pub date_to: Option<chrono::NaiveDate>,
 }
 
 impl TimeEntryListParams {

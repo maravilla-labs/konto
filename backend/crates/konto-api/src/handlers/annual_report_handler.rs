@@ -16,6 +16,13 @@ use crate::state::AppState;
 
 // --- Shareholder CRUD ---
 
+/// Shareholders and the people who sign for the company.
+#[utoipa::path(
+    get, path = "/api/v1/shareholders",
+    responses((status = 200, body = Vec<ShareholderResponse>)),
+    security(("bearer" = [])),
+    tag = "shareholders"
+)]
 pub async fn list_shareholders(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<ShareholderResponse>>, AppError> {
@@ -23,6 +30,13 @@ pub async fn list_shareholders(
     Ok(Json(list.into_iter().map(ShareholderResponse::from).collect()))
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/shareholders",
+    request_body = CreateShareholderRequest,
+    responses((status = 200, body = ShareholderResponse)),
+    security(("bearer" = [])),
+    tag = "shareholders"
+)]
 pub async fn create_shareholder(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -46,6 +60,13 @@ pub async fn create_shareholder(
     Ok(Json(ShareholderResponse::from(sh)))
 }
 
+#[utoipa::path(
+    put, path = "/api/v1/shareholders/{id}",
+    request_body = UpdateShareholderRequest,
+    responses((status = 200, body = ShareholderResponse)),
+    security(("bearer" = [])),
+    tag = "shareholders"
+)]
 pub async fn update_shareholder(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -71,6 +92,12 @@ pub async fn update_shareholder(
     Ok(Json(ShareholderResponse::from(sh)))
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/shareholders/{id}",
+    responses((status = 200)),
+    security(("bearer" = [])),
+    tag = "shareholders"
+)]
 pub async fn delete_shareholder(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -88,6 +115,13 @@ pub async fn delete_shareholder(
 
 // --- Annual Report Notes ---
 
+/// The notes (Anhang) of a year's annual report. The usual sections are added at the first call.
+#[utoipa::path(
+    get, path = "/api/v1/fiscal-years/{id}/notes",
+    responses((status = 200, body = Vec<AnnualReportNoteResponse>)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn list_notes(
     State(state): State<AppState>,
     Path(fy_id): Path<String>,
@@ -98,6 +132,12 @@ pub async fn list_notes(
     Ok(Json(notes.into_iter().map(AnnualReportNoteResponse::from).collect()))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/fiscal-years/{id}/notes/{section}",
+    responses((status = 200, body = AnnualReportNoteResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn get_note(
     State(state): State<AppState>,
     Path((fy_id, section)): Path<(String, String)>,
@@ -108,6 +148,13 @@ pub async fn get_note(
     Ok(Json(AnnualReportNoteResponse::from(note)))
 }
 
+#[utoipa::path(
+    put, path = "/api/v1/fiscal-years/{id}/notes/{section}",
+    request_body = UpdateNoteRequest,
+    responses((status = 200, body = AnnualReportNoteResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn update_note(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -135,6 +182,14 @@ pub async fn update_note(
     Ok(Json(AnnualReportNoteResponse::from(note)))
 }
 
+/// Adds a section of one's own.
+#[utoipa::path(
+    post, path = "/api/v1/fiscal-years/{id}/notes",
+    request_body = CreateNoteRequest,
+    responses((status = 200, body = AnnualReportNoteResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn create_note(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -157,6 +212,13 @@ pub async fn create_note(
     Ok(Json(AnnualReportNoteResponse::from(note)))
 }
 
+/// Only sections of one's own can be deleted.
+#[utoipa::path(
+    delete, path = "/api/v1/fiscal-years/{id}/notes/{section}",
+    responses((status = 200)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn delete_note(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -174,6 +236,12 @@ pub async fn delete_note(
 
 // --- Annual Report ---
 
+#[utoipa::path(
+    get, path = "/api/v1/fiscal-years/{id}/annual-report",
+    responses((status = 200, body = AnnualReportResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn get_annual_report(
     State(state): State<AppState>,
     Path(fy_id): Path<String>,
@@ -182,6 +250,13 @@ pub async fn get_annual_report(
     Ok(Json(AnnualReportResponse::from(report)))
 }
 
+/// Writes the PDF and keeps it.
+#[utoipa::path(
+    post, path = "/api/v1/fiscal-years/{id}/annual-report/generate",
+    responses((status = 200, body = AnnualReportResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn generate_pdf(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -204,6 +279,13 @@ pub async fn generate_pdf(
     Ok(Json(AnnualReportResponse::from(report)))
 }
 
+/// The PDF as the figures are now.
+#[utoipa::path(
+    get, path = "/api/v1/fiscal-years/{id}/annual-report/pdf",
+    responses((status = 200, content_type = "application/pdf")),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn download_pdf(
     State(state): State<AppState>,
     Path(fy_id): Path<String>,
@@ -222,6 +304,13 @@ pub async fn download_pdf(
     ))
 }
 
+/// Marks the annual report as final.
+#[utoipa::path(
+    post, path = "/api/v1/fiscal-years/{id}/annual-report/finalize",
+    responses((status = 200, body = AnnualReportResponse)),
+    security(("bearer" = [])),
+    tag = "annual-report"
+)]
 pub async fn finalize_report(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -239,6 +328,14 @@ pub async fn finalize_report(
 
 // --- Swiss Reports ---
 
+/// Balance sheet as laid down in Art. 959a OR.
+#[utoipa::path(
+    get, path = "/api/v1/reports/swiss-balance-sheet",
+    params(BalanceSheetParams),
+    responses((status = 200, body = serde_json::Value)),
+    security(("bearer" = [])),
+    tag = "reports"
+)]
 pub async fn swiss_balance_sheet(
     State(state): State<AppState>,
     Query(params): Query<BalanceSheetParams>,
@@ -250,6 +347,14 @@ pub async fn swiss_balance_sheet(
         .map_err(|e| AppError::Internal(format!("Failed to serialize balance sheet: {e}")))?))
 }
 
+/// Income statement as laid down in Art. 959b OR.
+#[utoipa::path(
+    get, path = "/api/v1/reports/swiss-income-statement",
+    params(IncomeStatementParams),
+    responses((status = 200, body = serde_json::Value)),
+    security(("bearer" = [])),
+    tag = "reports"
+)]
 pub async fn swiss_income_statement(
     State(state): State<AppState>,
     Query(params): Query<IncomeStatementParams>,

@@ -5,6 +5,7 @@ use utoipa::{IntoParams, ToSchema};
 pub const ALL_ROWS: u64 = i64::MAX as u64;
 
 #[derive(Debug, Clone, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PaginationParams {
     #[param(default = 1, minimum = 1)]
     pub page: Option<u64>,

@@ -12,7 +12,7 @@ use crate::middleware::upload::validate_document_upload;
 use crate::state::AppState;
 
 #[utoipa::path(
-    get, path = "/api/v1/projects/{project_id}/documents",
+    get, path = "/api/v1/projects/{project_id}/files",
     responses((status = 200, body = Vec<ProjectDocumentResponse>))
 )]
 pub async fn list_project_files(
@@ -26,7 +26,7 @@ pub async fn list_project_files(
 }
 
 #[utoipa::path(
-    post, path = "/api/v1/projects/{project_id}/documents",
+    post, path = "/api/v1/projects/{project_id}/files",
     responses((status = 201, body = ProjectDocumentResponse))
 )]
 pub async fn upload_project_file(
@@ -108,7 +108,7 @@ pub async fn upload_project_file(
 }
 
 #[utoipa::path(
-    get, path = "/api/v1/project-documents/{id}/download",
+    get, path = "/api/v1/project-files/{id}/download",
     responses((status = 200))
 )]
 pub async fn download_project_file(
@@ -135,7 +135,7 @@ pub async fn download_project_file(
 }
 
 #[utoipa::path(
-    delete, path = "/api/v1/project-documents/{id}",
+    delete, path = "/api/v1/project-files/{id}",
     responses((status = 204))
 )]
 pub async fn delete_project_file(

@@ -29,6 +29,7 @@ impl From<konto_db::entities::audit_log::Model> for AuditLogResponse {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AuditLogParams {
     pub page: Option<u64>,
     pub per_page: Option<u64>,

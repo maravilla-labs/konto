@@ -29,6 +29,14 @@ impl PayoutService {
             )));
         }
 
+        // New entries would be open again, and somebody would be paid twice.
+        let existing = PayoutEntryRepo::find_by_run_id(db, payroll_run_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if existing.iter().any(|entry| entry.status == ExpenseStatus::Paid.as_str()) {
+            return Err(AppError::Conflict("Some payouts of this run are already marked as paid".into()));
+        }
+
         // Delete existing payout entries for this run
         PayoutEntryRepo::delete_by_run_id(db, payroll_run_id)
             .await

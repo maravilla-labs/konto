@@ -44,7 +44,7 @@ pub async fn list_journal(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (entries, _) = JournalService::list(
-            &state.db, 1, u64::MAX, params.search.as_deref(),
+            &state.db, 1, konto_common::pagination::ALL_ROWS, params.search.as_deref(),
             params.date_from.as_deref(), params.date_to.as_deref(),
             params.sort_by.as_deref(), params.sort_order.as_deref(),
         ).await?;

@@ -81,6 +81,21 @@ export function OpenPaymentsTable({ payments, selected, onSelect, onEdit }: Prop
               {p.problem && (
                 <p className="text-destructive">{t(`expense_payments.problem_${p.problem}`, p.problem)}</p>
               )}
+              {p.iban_changed && (
+                <p className="text-destructive">
+                  {p.approved_iban
+                    ? t('expense_payments.iban_changed', 'IBAN changed since approval')
+                    : t('expense_payments.iban_unapproved', 'No IBAN at approval')}
+                  {p.approved_iban && (
+                    <span className="block font-mono">
+                      {t('expense_payments.iban_approved', 'Approved')}: {p.approved_iban}
+                    </span>
+                  )}
+                  <span className="block font-mono">
+                    {t('expense_payments.iban_now', 'Now')}: {p.iban}
+                  </span>
+                </p>
+              )}
               {p.last_exported_at && (
                 <Badge variant="outline">
                   {t('expense_payments.exported_on', 'Exported on')}{' '}

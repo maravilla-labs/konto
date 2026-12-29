@@ -3,12 +3,22 @@ use konto_db::entities::{employee, expense};
 use konto_db::repository::contact_repo::ContactRepo;
 use sea_orm::{ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter};
 
+use super::iban::normalize_iban;
 use super::pain_001_payment::Party;
 
 pub struct Payee {
     pub party: Party,
     pub iban: Option<String>,
     pub bic: Option<String>,
+}
+
+/// The IBAN to pay: the one on the bill, else the payee's.
+pub fn iban_to_pay(e: &expense::Model, payee: Option<&Payee>) -> Option<String> {
+    e.payee_iban
+        .as_deref()
+        .or_else(|| payee.and_then(|p| p.iban.as_deref()))
+        .map(normalize_iban)
+        .filter(|i| !i.is_empty())
 }
 
 /// The supplier of a bill, or the employee who handed in a report.

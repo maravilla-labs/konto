@@ -28,12 +28,16 @@ pub async fn list_recurring_invoices(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (items, _) = RecurringInvoiceService::list(
-            &state.db, 1, u64::MAX,
+            &state.db, 1, konto_common::pagination::ALL_ROWS,
             params.is_active,
             params.search.as_deref(),
         ).await?;
-        let data: Vec<RecurringInvoiceResponse> =
+        let mut data: Vec<RecurringInvoiceResponse> =
             items.into_iter().map(RecurringInvoiceResponse::from).collect();
+        for row in &mut data {
+            // A CSV cell holds text, not an object.
+            row.template_data = row.template_data.to_string().into();
+        }
         let csv_bytes = ExportService::to_csv(&data)?;
         return Ok((
             [

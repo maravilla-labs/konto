@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use konto_core::services::expense_payment_service::OpenPayment;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -14,6 +16,10 @@ pub struct OpenPaymentResponse {
     pub payee_name: Option<String>,
     /// IBAN that is paid: the one of the bill, else of the supplier or employee.
     pub iban: Option<String>,
+    /// IBAN at approval; absent if there was none or it was not recorded.
+    pub approved_iban: Option<String>,
+    /// The IBAN is not the approved one, so the export needs a confirmation.
+    pub iban_changed: bool,
     /// IBAN given on this bill only.
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
@@ -41,10 +47,14 @@ pub struct ExportPaymentsRequest {
     /// Required when one of the expenses was exported before.
     #[serde(default)]
     pub repeat_confirmed: bool,
+    /// Expense id to IBAN, for each expense whose IBAN is not the approved one.
+    #[serde(default)]
+    pub confirmed_ibans: HashMap<String, String>,
 }
 
 impl From<OpenPayment> for OpenPaymentResponse {
     fn from(p: OpenPayment) -> Self {
+        let iban_changed = p.iban_changed();
         Self {
             expense_id: p.expense.id,
             expense_number: p.expense.expense_number,
@@ -53,6 +63,8 @@ impl From<OpenPayment> for OpenPaymentResponse {
             due_date: p.expense.due_date.map(|d| d.to_string()),
             payee_name: p.payee_name,
             iban: p.iban,
+            approved_iban: p.expense.approved_iban,
+            iban_changed,
             payee_iban: p.expense.payee_iban,
             payment_reference: p.expense.payment_reference,
             currency: p.currency,

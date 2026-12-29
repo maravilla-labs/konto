@@ -452,3 +452,12 @@
 - **Decision**: Migration 000100 rebuilds `expenses.advances` and `total_reimbursement` as REAL. A test rejects `DECIMAL` columns in any table.
 - **Rationale**: SQLite stores whole numbers in a `DECIMAL` column as INTEGER, which sqlx cannot read back as a decimal, so every new expense failed to load.
 - **Status**: Active
+
+### TD-078: The IBAN Paid Is the IBAN Approved
+- **Decision**: Approval stores the IBAN that would be paid (`expenses.approved_iban`, migration 000101). If another one applies later, because the bill, the supplier or the employee record changed or because there was none at approval, the payment screen shows both and the export answers 409 until the request names the new IBAN for that expense (`confirmed_ibans`). This is separate from `repeat_confirmed`, covers only the IBAN the user saw, is asked at every export and is written to the audit log. Changes of expenses and contacts are logged with old and new values.
+- **Older expenses**: whatever was approved before the migration, or taken over as an open item, counts as approved without an IBAN and is asked about at every export.
+- **Receipts**: the same migration rebuilds `expense_line` and `expense_receipt`, whose foreign key named a table that does not exist. Rows without an expense stay in `<table>_old`.
+- **Migrations use one connection** (`single_connection`): with the pool, migration 000100 failed on every database file because `RENAME COLUMN` ran on a connection that did not know the new column yet. The tests used a single connection and did not see it; `konto-server/tests/startup.rs` starts on real files.
+- **Last administrator**: the server refuses to deactivate the last active admin or take the role away.
+- **Rationale**: Changing the bank details of an approved bill is the usual way to divert a payment.
+- **Status**: Active

@@ -25,7 +25,7 @@ pub async fn list_contacts(
 ) -> Result<impl IntoResponse, AppError> {
     if params.format.as_deref() == Some("csv") {
         let (contacts, _) = ContactService::list(
-            &state.db, 1, u64::MAX, params.search.as_deref(), params.category.as_deref(),
+            &state.db, 1, konto_common::pagination::ALL_ROWS, params.search.as_deref(), params.category.as_deref(),
         ).await?;
         let data: Vec<ContactResponse> = contacts.into_iter().map(ContactResponse::from).collect();
         let csv_bytes = ExportService::to_csv(&data)?;
@@ -135,6 +135,7 @@ pub async fn update_contact(
     Json(body): Json<UpdateContactRequest>,
 ) -> Result<Json<ContactResponse>, AppError> {
     parse_optional_iban(body.iban.as_deref().unwrap_or_default())?;
+    let old = ContactResponse::from(ContactService::get_by_id(&state.db, &id).await?);
     let mut contact = ContactService::update(
         &state.db, &id, body.name1, body.contact_type, body.name2, body.email, body.phone,
         body.city, body.country, body.language, body.is_active, body.notes, body.address,
@@ -152,7 +153,7 @@ pub async fn update_contact(
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(
         &state.db, Some(&claims.sub), "update", "contact",
-        Some(&id), None, new_vals.as_deref(),
+        Some(&id), serde_json::to_string(&old).ok().as_deref(), new_vals.as_deref(),
     )
     .await?;
 

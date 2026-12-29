@@ -1,7 +1,7 @@
 //! Payment files for approved, unpaid expenses. Exporting records what was sent
 //! but never marks an expense as paid; that follows from the bank statement.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{NaiveDate, NaiveDateTime, Utc};
 use konto_common::enums::ExpenseStatus;
@@ -16,7 +16,8 @@ use sea_orm::{ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter, 
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use super::expense_payee::{find_payee, Payee};
+use super::audit_service::AuditService;
+use super::expense_payee::{find_payee, iban_to_pay, Payee};
 use super::expense_service::ExpenseService;
 use super::iban::{normalize_iban, parse_optional_iban};
 use super::pain_001_payment::{Payment, PaymentProblem, Remittance};
@@ -37,12 +38,23 @@ pub struct OpenPayment {
     pub last_exported_at: Option<NaiveDateTime>,
 }
 
+impl OpenPayment {
+    /// The money would go to another account than the one that was approved.
+    /// Nothing is known about expenses approved before migration 000101.
+    pub fn iban_changed(&self) -> bool {
+        self.iban.is_some() && self.iban != self.expense.approved_iban
+    }
+}
+
 pub struct ExportRequest {
     pub expense_ids: Vec<String>,
     pub bank_account_id: String,
     pub execution_date: NaiveDate,
     /// The user has seen that some of these were exported before.
     pub repeat_confirmed: bool,
+    /// Expense id to the IBAN the user accepted although it was not the approved
+    /// one. Naming the IBAN keeps a later change from slipping through.
+    pub confirmed_ibans: HashMap<String, String>,
 }
 
 pub struct ExpensePaymentService;
@@ -134,6 +146,7 @@ impl ExpensePaymentService {
 
         let mut payments = Vec::with_capacity(ids.len());
         let mut exported_before = Vec::new();
+        let (mut unconfirmed, mut confirmed) = (Vec::new(), Vec::new());
         for id in &ids {
             let e = ExpenseService::get_expense_model(db, id).await?;
             let label = e.expense_number.clone().unwrap_or_else(|| e.id.clone());
@@ -141,6 +154,15 @@ impl ExpensePaymentService {
                 return Err(AppError::Validation(format!("{label} is not approved and unpaid")));
             }
             let open = resolve(db, e).await?;
+            if let Some(iban) = open.iban.as_ref().filter(|_| open.iban_changed()) {
+                let approved = open.expense.approved_iban.clone();
+                if request.confirmed_ibans.get(id).map(|i| normalize_iban(i)).as_ref() == Some(iban) {
+                    confirmed.push((id.clone(), approved, iban.clone()));
+                } else {
+                    let approved = approved.as_deref().unwrap_or("none");
+                    unconfirmed.push(format!("{label} (approved: {approved}, now: {iban})"));
+                }
+            }
             payments.push(
                 open.payment
                     .map_err(|e| AppError::Validation(format!("{label}: {}", e.message())))?,
@@ -151,6 +173,12 @@ impl ExpensePaymentService {
         }
         if payments.is_empty() {
             return Err(AppError::Validation("No expenses selected".into()));
+        }
+        if !unconfirmed.is_empty() {
+            return Err(AppError::Conflict(format!(
+                "The IBAN is not the approved one: {}",
+                unconfirmed.join(", ")
+            )));
         }
         if !exported_before.is_empty() && !request.repeat_confirmed {
             return Err(AppError::Conflict(format!(
@@ -198,6 +226,14 @@ impl ExpensePaymentService {
             }
         });
         expense_payment_export::Entity::insert_many(records).exec(db).await.map_err(db_error)?;
+        for (id, approved, iban) in confirmed {
+            let old = serde_json::json!({ "approved_iban": approved }).to_string();
+            let new = serde_json::json!({ "iban": iban, "file": file.message_id }).to_string();
+            AuditService::log(
+                db, Some(user_id), "confirm_changed_iban", "expense", Some(&id), Some(&old), Some(&new),
+            )
+            .await?;
+        }
         Ok(file)
     }
 }
@@ -220,12 +256,7 @@ async fn resolve(db: &DatabaseConnection, e: expense::Model) -> Result<OpenPayme
         .map_err(db_error)?
         .map(|r| r.created_at);
 
-    let iban = e
-        .payee_iban
-        .clone()
-        .or_else(|| payee.as_ref().and_then(|p| p.iban.clone()))
-        .map(|i| normalize_iban(&i))
-        .filter(|i| !i.is_empty());
+    let iban = iban_to_pay(&e, payee.as_ref());
     let payee_name = payee.as_ref().map(|p| p.party.name.clone());
     let payment = build_payment(&e, payee, iban.clone(), &currency, amount);
     Ok(OpenPayment { expense: e, payee_name, iban, currency, amount, payment, last_exported_at })

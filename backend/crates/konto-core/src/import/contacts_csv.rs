@@ -1,6 +1,7 @@
 use konto_common::error::AppError;
 use serde::Serialize;
-use std::io::Cursor;
+
+use super::table::Table;
 
 /// Parsed contact person (Kontaktperson) data from CSV import.
 /// Each company row can have up to 3 contact persons.
@@ -62,36 +63,28 @@ pub struct ContactRow {
     pub vat_number: Option<String>,
     pub language: Option<String>,
     pub notes: Option<String>,
+    /// "Nr." in bexio, the customer number.
+    pub number: Option<String>,
+    pub salutation: Option<String>,
+    pub title: Option<String>,
+    pub email2: Option<String>,
+    pub phone2: Option<String>,
+    pub fax: Option<String>,
+    pub industry: Option<String>,
+    pub birthday: Option<String>,
+    pub employee_count: Option<i32>,
+    pub trade_register_number: Option<String>,
+    pub salutation_form: Option<String>,
     pub contact_persons: Vec<ContactPersonRow>,
 }
 
-fn clean(s: &str) -> Option<String> {
-    let trimmed = s.trim().trim_start_matches('\'').trim();
-    if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
-}
-
 pub fn parse_contacts_csv(data: &[u8]) -> Result<Vec<ContactRow>, AppError> {
-    let cursor = Cursor::new(data);
-    let mut rdr = csv::ReaderBuilder::new()
-        .delimiter(b',')
-        .has_headers(true)
-        .flexible(true)
-        .from_reader(cursor);
-
-    let headers = rdr.headers()
-        .map_err(|e| AppError::BadRequest(format!("Invalid CSV: {e}")))?
-        .clone();
-
+    let table = Table::read(data)?;
+    table.require(&["Name 1"])?;
     let mut rows = Vec::new();
 
-    for result in rdr.records() {
-        let record = result.map_err(|e| AppError::BadRequest(format!("CSV parse error: {e}")))?;
-
-        let get = |name: &str| -> Option<String> {
-            headers.iter().position(|h| h == name)
-                .and_then(|i| record.get(i))
-                .and_then(clean)
-        };
+    for row in &table.rows {
+        let get = |name: &str| table.get(row, &[name]);
 
         let bexio_id = get("Datensatz ID").and_then(|s| s.parse().ok());
         let contact_type = match get("Kontaktart").as_deref() {
@@ -146,6 +139,17 @@ pub fn parse_contacts_csv(data: &[u8]) -> Result<Vec<ContactRow>, AppError> {
             vat_number: get("MWST-Nummer"),
             language: get("Sprache"),
             notes: get("Bemerkungen"),
+            number: get("Nr."),
+            salutation: get("Anrede"),
+            title: get("Titel"),
+            email2: get("E-Mail 2"),
+            phone2: get("Telefon 2"),
+            fax: get("Fax"),
+            industry: get("Branche"),
+            birthday: get("Geburtstag"),
+            employee_count: get("Anzahl Mitarbeiter").and_then(|s| s.parse().ok()),
+            trade_register_number: get("Handelsregister-Nr"),
+            salutation_form: get("Anredeform"),
             contact_persons,
         });
     }

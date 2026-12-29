@@ -1,113 +1,52 @@
 use konto_common::error::AppError;
 use serde::Serialize;
-use std::io::Cursor;
+
+use super::table::{parse_account, Table};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct AccountRow {
-    pub number: i32,
+    /// `None` when the row has no readable account number.
+    pub number: Option<i32>,
     pub name: String,
     pub account_type: String,
     pub description: Option<String>,
 }
 
-fn clean(s: &str) -> Option<String> {
-    let trimmed = s.trim().trim_start_matches('\'').trim();
-    if trimmed.is_empty() { None } else { Some(trimmed.to_string()) }
-}
-
 /// Infer Swiss KMU account type from account number.
-fn infer_account_type(number: i32) -> &'static str {
+pub(super) fn infer_account_type(number: i32) -> &'static str {
     match number {
         1..=1999 => "asset",
         2000..=2799 => "liability",
         2800..=2999 => "equity",
         3000..=3999 => "revenue",
+        9000.. => "system",
         _ => "expense",
     }
 }
 
+const NUMBER: [&str; 5] = ["number", "Konto", "Nr", "Nr.", "Account"];
+
 pub fn parse_accounts_csv(data: &[u8]) -> Result<Vec<AccountRow>, AppError> {
-    let cursor = Cursor::new(data);
-    // Try comma first, fall back to semicolon
-    let mut rdr = csv::ReaderBuilder::new()
-        .delimiter(b',')
-        .has_headers(true)
-        .flexible(true)
-        .from_reader(cursor);
-
-    let headers = rdr.headers()
-        .map_err(|e| AppError::BadRequest(format!("Invalid CSV: {e}")))?
-        .clone();
-
-    // Check if we have the right columns — if not, try semicolon
-    let has_number = headers.iter().any(|h| h == "number" || h == "Number" || h == "Konto" || h == "Nr");
-    if !has_number {
-        let cursor2 = Cursor::new(data);
-        let mut rdr2 = csv::ReaderBuilder::new()
-            .delimiter(b';')
-            .has_headers(true)
-            .flexible(true)
-            .from_reader(cursor2);
-
-        let headers2 = rdr2.headers()
-            .map_err(|e| AppError::BadRequest(format!("Invalid CSV: {e}")))?
-            .clone();
-
-        return parse_rows(&headers2, rdr2.records().collect::<Result<Vec<_>, _>>()
-            .map_err(|e| AppError::BadRequest(format!("CSV parse error: {e}")))?);
-    }
-
-    let records: Vec<_> = rdr.records().collect::<Result<Vec<_>, _>>()
-        .map_err(|e| AppError::BadRequest(format!("CSV parse error: {e}")))?;
-
-    parse_rows(&headers, records)
-}
-
-fn parse_rows(
-    headers: &csv::StringRecord,
-    records: Vec<csv::StringRecord>,
-) -> Result<Vec<AccountRow>, AppError> {
-    let mut rows = Vec::new();
-
-    for record in records {
-        let get = |names: &[&str]| -> Option<String> {
-            for name in names {
-                if let Some(val) = headers
-                    .iter()
-                    .position(|h| h == *name)
-                    .and_then(|pos| record.get(pos))
-                    .and_then(clean)
-                {
-                    return Some(val);
-                }
-            }
-            None
-        };
-
-        let number_str = get(&["number", "Number", "Konto", "Nr", "Nr.", "Account"]);
-        let number: i32 = match number_str.and_then(|s| {
-            // Handle "1020 - Bank UBS" format
-            s.split_whitespace().next()?.parse().ok()
-        }) {
-            Some(n) => n,
-            None => continue,
-        };
-
-        let name = get(&["name", "Name", "Bezeichnung", "Description"])
-            .unwrap_or_else(|| format!("Account {number}"));
-
-        let account_type = get(&["type", "Type", "Typ", "account_type"])
-            .unwrap_or_else(|| infer_account_type(number).to_string());
-
-        let description = get(&["description", "Description", "Beschreibung"]);
-
-        rows.push(AccountRow {
+    let table = Table::read(data)?;
+    table.require(&NUMBER)?;
+    let rows = table.rows.iter().map(|row| {
+        let raw = table.get(row, &NUMBER);
+        // Handles "1020 - Bank UBS" as well as "1020"
+        let (number, label) = raw.as_deref().and_then(parse_account).unzip();
+        let name = table
+            .get(row, &["name", "Bezeichnung", "Description"])
+            .or(label.filter(|l| !l.is_empty()))
+            .or_else(|| number.map(|n| format!("Account {n}")))
+            .or(raw)
+            .unwrap_or_default();
+        AccountRow {
             number,
             name,
-            account_type,
-            description,
-        });
-    }
-
-    Ok(rows)
+            account_type: table
+                .get(row, &["type", "Typ", "account_type"])
+                .unwrap_or_else(|| infer_account_type(number.unwrap_or_default()).to_string()),
+            description: table.get(row, &["description", "Beschreibung"]),
+        }
+    });
+    Ok(rows.collect())
 }

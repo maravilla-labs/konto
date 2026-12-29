@@ -137,6 +137,15 @@ pub async fn cancel_expense(
         ));
     }
 
+    // Approved without an entry: an imported open item whose expense was booked
+    // in the old system. Cancelling would silently leave the amount in 2000.
+    if exp.status == ExpenseStatus::Approved.as_str() && exp.journal_entry_id.is_none() {
+        return Err(AppError::Validation(
+            "This expense was taken over as an open item. Book the correction in the journal."
+                .into(),
+        ));
+    }
+
     // Reverse the approval journal entry if present
     if let Some(ref je_id) = exp.journal_entry_id {
         JournalService::reverse_entry(db, je_id, user_id).await?;

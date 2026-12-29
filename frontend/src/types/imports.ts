@@ -1,4 +1,11 @@
-export type ImportType = 'accounts' | 'contacts' | 'time_entries' | 'projects' | 'journal';
+export type ImportType =
+  | 'accounts'
+  | 'contacts'
+  | 'time_entries'
+  | 'projects'
+  | 'journal'
+  | 'opening_balances'
+  | 'open_items';
 
 export interface ImportBatch {
   id: string;

@@ -18,21 +18,34 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Upload, FileUp, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Upload, FileUp, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { extractErrorMessage } from '@/api/client';
+import { useI18n } from '@/i18n';
+import { ImportResultCard } from '@/components/import/ImportResultCard';
 import type { ImportType, ImportResult } from '@/types/imports';
 
 type Step = 'upload' | 'preview' | 'executing' | 'result';
 
-const IMPORT_LABELS: Record<ImportType, string> = {
-  accounts: 'Accounts (CSV)',
-  contacts: 'Contacts (CSV)',
-  time_entries: 'Time Entries (CSV)',
-  projects: 'Projects (XLSX)',
-  journal: 'Journal Entries (XLSX)',
+const IMPORT_TYPES: ImportType[] = [
+  'accounts',
+  'contacts',
+  'time_entries',
+  'projects',
+  'journal',
+  'opening_balances',
+  'open_items',
+];
+
+// Column names as the server reads them, not translated.
+const COLUMNS: Partial<Record<ImportType, string>> = {
+  opening_balances: 'Datum; Konto; Bezeichnung; Soll; Haben',
+  open_items:
+    'Typ (Kunde / Lieferant); Nummer; Kontakt-Nr; Kontakt; Datum; Fällig am; Offener Betrag; Währung; Kurs; Beschreibung',
 };
 
 export function ImportPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState<Step>('upload');
   const [importType, setImportType] = useState<ImportType>('contacts');
   const [batchId, setBatchId] = useState<string | null>(null);
@@ -52,9 +65,9 @@ export function ImportPage() {
         onSuccess: (res) => {
           setBatchId(res.data.id);
           setStep('preview');
-          toast.success('File uploaded, previewing data...');
+          toast.success(t('import.uploaded'));
         },
-        onError: () => toast.error('Upload failed'),
+        onError: (err) => toast.error(extractErrorMessage(err)),
       }
     );
   }
@@ -66,11 +79,11 @@ export function ImportPage() {
       onSuccess: (res) => {
         setResult(res.data);
         setStep('result');
-        toast.success('Import completed');
+        toast.success(t('import.completed'));
       },
-      onError: () => {
+      onError: (err) => {
         setStep('preview');
-        toast.error('Import failed');
+        toast.error(extractErrorMessage(err));
       },
     });
   }
@@ -87,19 +100,19 @@ export function ImportPage() {
   const columns = previewRows.length > 0 ? Object.keys(previewRows[0]) : [];
 
   const steps: { key: Step; label: string }[] = [
-    { key: 'upload', label: 'Upload' },
-    { key: 'preview', label: 'Preview' },
-    { key: 'executing', label: 'Import' },
-    { key: 'result', label: 'Result' },
+    { key: 'upload', label: t('import.step_upload') },
+    { key: 'preview', label: t('import.step_preview') },
+    { key: 'executing', label: t('import.step_import') },
+    { key: 'result', label: t('import.step_result') },
   ];
   const currentIdx = steps.findIndex((s) => s.key === step);
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Import Data</h2>
+        <h2 className="text-lg font-semibold">{t('import.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Import accounts, contacts, time entries, projects, and journal entries from CSV/XLSX files.
+          {t('import.subtitle')}
         </p>
       </div>
 
@@ -125,29 +138,35 @@ export function ImportPage() {
       {step === 'upload' && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Upload File</CardTitle>
+            <CardTitle className="text-base">{t('import.upload_file')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label>Import Type</Label>
+              <Label>{t('import.type')}</Label>
               <Select value={importType} onValueChange={(v) => setImportType(v as ImportType)}>
-                <SelectTrigger className="w-60">
+                <SelectTrigger className="w-72">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.entries(IMPORT_LABELS) as [ImportType, string][]).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  {IMPORT_TYPES.map((key) => (
+                    <SelectItem key={key} value={key}>{t(`import.type_${key}`)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {COLUMNS[importType] && (
+                <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <p>{t(`import.hint_${importType}`)}</p>
+                  <p>{t('import.columns')}: <code>{COLUMNS[importType]}</code></p>
+                </div>
+              )}
             </div>
             <div
               className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-8 text-center transition hover:border-primary hover:bg-primary/5"
               onClick={() => fileRef.current?.click()}
             >
               <Upload className="h-8 w-8 text-muted-foreground" />
-              <p className="text-sm font-medium">Click to upload a file</p>
-              <p className="text-xs text-muted-foreground">CSV or XLSX</p>
+              <p className="text-sm font-medium">{t('import.click_to_upload')}</p>
+              <p className="text-xs text-muted-foreground">{t('import.formats')}</p>
               <input
                 ref={fileRef}
                 type="file"
@@ -159,7 +178,7 @@ export function ImportPage() {
             {uploadMutation.isPending && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Uploading...
+                {t('import.uploading')}
               </div>
             )}
           </CardContent>
@@ -170,19 +189,19 @@ export function ImportPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileUp className="h-4 w-4" /> Preview
+              <FileUp className="h-4 w-4" /> {t('import.step_preview')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {previewLoading ? (
               <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Loading preview...
+                {t('import.loading_preview')}
               </div>
             ) : preview && previewRows.length > 0 ? (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Total records: <strong>{preview.total}</strong> — Showing first {previewRows.length}
+                  {t('import.total_records')}: <strong>{preview.total}</strong> — {t('import.showing_first')} {previewRows.length}
                 </p>
                 <div className="max-h-96 overflow-auto rounded border">
                   <Table>
@@ -211,12 +230,12 @@ export function ImportPage() {
                   </Table>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={handleExecute}>Import {preview.total} Records</Button>
-                  <Button variant="outline" onClick={handleReset}>Cancel</Button>
+                  <Button onClick={handleExecute}>{t('import.import_records')} ({preview.total})</Button>
+                  <Button variant="outline" onClick={handleReset}>{t('common.cancel')}</Button>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No preview data available.</p>
+              <p className="text-sm text-muted-foreground">{t('import.no_preview')}</p>
             )}
           </CardContent>
         </Card>
@@ -226,79 +245,12 @@ export function ImportPage() {
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">Importing data...</p>
+            <p className="text-sm font-medium">{t('import.importing')}</p>
           </CardContent>
         </Card>
       )}
 
-      {step === 'result' && result && (
-        <Card>
-          <CardContent className="space-y-4 py-6">
-            <div className="flex flex-col items-center gap-2 text-center">
-              {(result.error_rows ?? 0) === 0 ? (
-                <CheckCircle2 className="h-10 w-10 text-green-600" />
-              ) : (result.imported_rows ?? 0) > 0 ? (
-                <AlertCircle className="h-10 w-10 text-amber-500" />
-              ) : (
-                <AlertCircle className="h-10 w-10 text-destructive" />
-              )}
-              <h3 className="text-lg font-semibold">
-                {(result.error_rows ?? 0) === 0
-                  ? 'Import Complete'
-                  : (result.imported_rows ?? 0) > 0
-                    ? 'Import Completed with Errors'
-                    : 'Import Failed'}
-              </h3>
-            </div>
-
-            {/* Summary stats */}
-            <div className="flex justify-center gap-6 text-sm">
-              <div className="flex flex-col items-center">
-                <span className="text-2xl font-bold text-green-600">{result.imported_rows ?? 0}</span>
-                <span className="text-muted-foreground">Imported</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-2xl font-bold text-destructive">{result.error_rows ?? 0}</span>
-                <span className="text-muted-foreground">Errors</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="text-2xl font-bold">{result.total_rows ?? 0}</span>
-                <span className="text-muted-foreground">Total</span>
-              </div>
-            </div>
-
-            {/* Progress bar */}
-            {(result.total_rows ?? 0) > 0 && (
-              <div className="mx-auto w-64">
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full bg-green-600 transition-all"
-                    style={{ width: `${((result.imported_rows ?? 0) / (result.total_rows ?? 1)) * 100}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Error details */}
-            {result.error_log && result.error_log.length > 0 && (
-              <div className="mx-auto max-w-lg">
-                <p className="mb-2 text-sm font-medium">Error Details:</p>
-                <div className="max-h-48 overflow-auto rounded border bg-muted/50 p-3">
-                  {result.error_log.map((err, i) => (
-                    <p key={i} className="text-xs text-destructive">
-                      {err}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="flex justify-center">
-              <Button onClick={handleReset}>Import Another File</Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {step === 'result' && result && <ImportResultCard result={result} onReset={handleReset} />}
     </div>
   );
 }

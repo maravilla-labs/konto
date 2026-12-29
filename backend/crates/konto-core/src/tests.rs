@@ -91,7 +91,7 @@ mod tests {
 
         let rows = parse_time_entries_csv(csv_data).unwrap();
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].actual_minutes, 180);
+        assert_eq!(rows[0].actual_minutes, Some(180));
         assert_eq!(rows[0].activity.as_deref(), Some("Administration"));
     }
 

@@ -405,3 +405,11 @@
 - **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
 - **Status**: Active
+
+### TD-075: Moving Books From bexio
+- **Decision**: One bexio journal row becomes one posted entry, recognised by the row's Id (`journal_entries.bexio_id`, migration 000098). Amounts are booked in the ledger currency; the original currency and rate are kept. The VAT code goes on the net row only. Year-opening rows (9100) after the first year and the moves of the result (9200, 2979/2970) are not booked, because balances carry over from the bookings; skipped openings are compared with the ledger and differences reported. Every row is reported as imported, skipped with a reason, or an error.
+- **Decision**: Starting on a cut-over date uses two imports. Opening balances are one posted entry on balance sheet accounts. Open items are documents without revenue, expense or VAT; the amounts are already in 1100 and 2000. Foreign customer items get an entry of 1100 against itself that only carries the exchange rate. They cannot be cancelled, only corrected in the journal.
+- **Decision**: The balance sheet adds the result not yet carried forward to 2979: the total of all revenue, expense and 9xxx accounts. This holds for open, closed and imported years alike. Closing a fiscal year now posts its closing entry instead of leaving a draft.
+- **Rationale**: The former import told rows apart by reference, so all but the first row of each invoice was dropped silently, and a second run doubled contacts, projects and time entries.
+- **Not covered yet**: closing entries of earlier closed years remain drafts. Only the split between 2970 and 2979 differs until they are posted.
+- **Status**: Active

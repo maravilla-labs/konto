@@ -572,3 +572,7 @@
 - **Hosts**: `mail_host::only_public` allows only mail servers with public addresses and mail ports, and connects to the address that was checked. Whoever hosts Konto for others switches it on. It is off otherwise, because a mail server in the own network is normal there.
 - **Encryption**: "None" used to demand STARTTLS and so never worked with servers without it. It now allows an unencrypted connection, but only without a user name and never where only public servers are allowed. A password always needs encryption, because somebody in between can hide that the server offers it.
 - **Status**: Active
+
+### TD-094: Assistants on the web reach a hosted Konto at `/mcp`
+- **Decision:** Every Konto server answers assistants at `POST /api/v1/mcp` with the same tools as the desktop app (crate `konto-assistant`). Each tool calls the API as the person who allowed the assistant, so roles apply unchanged. Whoever hosts Konto can put a public address with a sign-in (OAuth) in front of it; Maravilla Cloud does so at `/mcp`.
+- **Buttons:** Claude has a link that fills in name and address. ChatGPT has none for servers of one's own (checked December 2026), so its button copies the address, opens the plugins page and shows the steps. A true one-click button needs an entry in ChatGPT's directory.

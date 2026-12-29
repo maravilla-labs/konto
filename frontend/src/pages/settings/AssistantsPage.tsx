@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/i18n';
 import { CopyEntry } from '@/components/assistants/CopyEntry';
+import { WebAssistants } from '@/components/assistants/WebAssistants';
 import {
   afterConnect,
   assistantError,
@@ -28,7 +29,7 @@ import {
   windowStays,
   type Assistant,
 } from '@/lib/assistants';
-import { activeKonto, cloudStatus, isLocalDesktop } from '@/lib/cloud';
+import { activeKonto, cloudStatus, hostedKonto, isLocalDesktop } from '@/lib/cloud';
 import { isTauri } from '@/lib/platform';
 
 export function AssistantsPage() {
@@ -37,6 +38,7 @@ export function AssistantsPage() {
   const [stays, setStays] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [asked, setAsked] = useState<Assistant | null>(null);
+  const hosted = hostedKonto();
   const resting = isLocalDesktop() && cloudStatus().moved ? 'assistants.moved' : null;
 
   useEffect(() => {
@@ -84,6 +86,7 @@ export function AssistantsPage() {
         <h2 className="text-lg font-semibold">{t('assistants.title')}</h2>
         <p className="text-sm text-muted-foreground">{t('assistants.subtitle')}</p>
       </div>
+      {hosted && <WebAssistants site={hosted} />}
       {!isTauri() ? (
         <Card>
           <CardContent className="py-6 text-sm text-muted-foreground">{t('assistants.desktop_only')}</CardContent>

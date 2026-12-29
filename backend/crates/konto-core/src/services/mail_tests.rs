@@ -192,7 +192,9 @@ async fn brevo_is_asked_about_the_sender() {
 async fn a_mail_server_works_and_is_explained() {
     let db = books().await;
     let server = async |port, encryption: &str| {
-        let host = NewSettings { smtp_host: "127.0.0.1".into(), smtp_port: port, is_active: false, ..settings("smtp", "pw") };
+        let user = if encryption == "none" { "" } else { "mailer" };
+        let host = NewSettings { smtp_host: "127.0.0.1".into(), smtp_port: port, smtp_username: user.into(),
+            is_active: false, ..settings("smtp", "pw") };
         EmailService::update_settings(&db, NewSettings { smtp_encryption: encryption.into(), ..host }).await.unwrap();
         EmailService::send_test_email(&db, None, true).await
     };
@@ -205,7 +207,7 @@ async fn a_mail_server_works_and_is_explained() {
     assert!(matches!(send(&db, "Invoice").await, Err(AppError::BadRequest(_))));
     assert_eq!(code(server(port, "starttls").await), "mail_encryption");
     for (command, number, expected) in [
-        ("AUTH", 535, "mail_key"),
+        ("EHLO", 535, "mail_key"),
         ("MAIL", 553, "mail_refused"),
         ("RCPT", 451, "mail_busy"),
         ("DATA", 552, "mail_too_large"),
@@ -214,6 +216,33 @@ async fn a_mail_server_works_and_is_explained() {
         assert_eq!(code(server(port, "none").await), expected, "{command}");
     }
     assert_eq!(code(server(1, "none").await), "mail_unreachable");
+}
+
+#[tokio::test]
+async fn a_password_never_goes_out_unencrypted() {
+    let db = books().await;
+    let (port, seen) = mail_server("", 0).await;
+    let host = NewSettings { smtp_host: "127.0.0.1".into(), smtp_port: port, ..settings("smtp", "k3y-smtp") };
+    EmailService::update_settings(&db, host).await.unwrap();
+    // This server offers no encryption, as if somebody had hidden it.
+    assert_eq!(code(EmailService::send_test_email(&db, None, true).await), "mail_encryption");
+    let seen = seen.lock().unwrap().concat();
+    assert!(!seen.contains("AUTH") && !seen.contains("MAIL"), "{seen}");
+}
+
+#[tokio::test]
+async fn weaker_encryption_needs_the_password_again() {
+    let db = books().await;
+    let save = async |encryption: &str, secret: &str| {
+        let new = NewSettings { smtp_encryption: encryption.into(), ..settings("smtp", secret) };
+        EmailService::update_settings(&db, new).await
+    };
+    save("starttls", "k3y-smtp").await.unwrap();
+    save("ssl", HIDDEN).await.unwrap();
+    assert_eq!(code(save("none", HIDDEN).await), "mail_secret_needed");
+    save("none", "k3y-smtp").await.unwrap();
+    save("none", HIDDEN).await.unwrap();
+    assert_eq!(save("ssl", HIDDEN).await.unwrap().smtp_password, "k3y-smtp");
 }
 
 #[tokio::test]

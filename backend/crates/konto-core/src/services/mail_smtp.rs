@@ -80,8 +80,7 @@ async fn transport(
     let tls = TlsParameters::new(host.to_string()).map_err(|_| Problem::Encryption)?;
     let tls = match settings.smtp_encryption.as_str() {
         "ssl" | "tls" => Tls::Wrapper(tls),
-        // Some servers in the own network know no encryption.
-        "none" => Tls::Opportunistic(tls),
+        "none" if may_be_open(settings, mail_host::is_only_public()) => Tls::Opportunistic(tls),
         _ => Tls::Required(tls),
     };
     let mut builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(server)
@@ -93,6 +92,12 @@ async fn transport(
         builder = builder.credentials(Credentials::new(user, password));
     }
     Ok(builder.build())
+}
+
+/// Some servers in the own network know no encryption. Somebody in between can
+/// pretend the same, so a password never depends on what the server says.
+fn may_be_open(settings: &email_setting::Model, only_public: bool) -> bool {
+    settings.smtp_username.is_empty() && !only_public
 }
 
 fn problem(error: &Error) -> Problem {
@@ -112,4 +117,33 @@ fn problem(error: &Error) -> Problem {
     };
     tracing::warn!("The mail server did not take an email: {} ({code:?})", problem.code());
     problem
+}
+
+#[cfg(test)]
+mod tests {
+    use super::may_be_open;
+    use konto_db::entities::email_setting::Model;
+
+    #[test]
+    fn only_a_server_nearby_without_sign_in_may_be_unencrypted() {
+        let settings = |user: &str| Model {
+            id: String::new(),
+            provider: "smtp".into(),
+            smtp_host: "mail.example.com".into(),
+            smtp_port: 25,
+            smtp_username: user.into(),
+            smtp_password: String::new(),
+            smtp_encryption: "none".into(),
+            from_email: String::new(),
+            from_name: String::new(),
+            reply_to_email: None,
+            bcc_email: None,
+            is_active: true,
+            created_at: Default::default(),
+            updated_at: Default::default(),
+        };
+        assert!(may_be_open(&settings(""), false));
+        assert!(!may_be_open(&settings("mailer"), false));
+        assert!(!may_be_open(&settings(""), true) && !may_be_open(&settings("mailer"), true));
+    }
 }

@@ -16,10 +16,14 @@ pub fn only_public() {
     ONLY_PUBLIC.store(true, Ordering::Relaxed);
 }
 
+pub fn is_only_public() -> bool {
+    ONLY_PUBLIC.load(Ordering::Relaxed)
+}
+
 /// The address to connect to, so the name cannot lead elsewhere a moment later.
 /// `None`: any server is allowed.
 pub async fn checked(host: &str, port: u16) -> Result<Option<IpAddr>, Problem> {
-    if !ONLY_PUBLIC.load(Ordering::Relaxed) {
+    if !is_only_public() {
         return Ok(None);
     }
     public(host, port).await.map(Some)

@@ -80,7 +80,7 @@ impl Problem {
         match self {
             Self::Key => "The API key or password for sending emails was not accepted.",
             Self::SmtpKey => "This is Brevo's SMTP key. An API key is needed.",
-            Self::SecretNeeded => "Please enter the key or password again, because the provider or server has changed.",
+            Self::SecretNeeded => "Please enter the key or password again, because the provider, server or encryption has changed.",
             Self::Address => "Brevo blocks unknown IP addresses, and this one is not on the account's list.",
             Self::Account => "The account at the email provider may not send emails yet, or no longer.",
             Self::Sender => "The email provider does not know the sender. Its domain must be verified there first.",

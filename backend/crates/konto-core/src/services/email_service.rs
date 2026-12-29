@@ -137,7 +137,8 @@ impl EmailService {
     }
 }
 
-/// The new key or password, or the stored one if it still goes to the same place.
+/// The new key or password, or the stored one if it still goes to the same
+/// place and no less protected.
 fn secret(
     provider: Provider,
     new: &NewSettings,
@@ -155,10 +156,12 @@ fn secret(
     if !http && new.smtp_username.is_empty() {
         return Ok(String::new());
     }
+    let weaker = |old: &email_setting::Model| new.smtp_encryption == "none" && old.smtp_encryption != "none";
     match old.filter(|old| !old.smtp_password.is_empty()) {
         None if http => Err(Problem::SecretNeeded.into()),
         None => Ok(String::new()),
         Some(old) if old.provider == provider.as_str()
+            && !weaker(old)
             && old.smtp_host.eq_ignore_ascii_case(new.smtp_host.trim()) => Ok(old.smtp_password.clone()),
         Some(_) => Err(Problem::SecretNeeded.into()),
     }

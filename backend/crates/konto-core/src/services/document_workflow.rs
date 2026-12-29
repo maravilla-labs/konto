@@ -14,6 +14,7 @@ pub async fn send_document(
     id: &str,
     _user_id: &str,
 ) -> Result<document::Model, AppError> {
+    let _numbering = super::numbering_lock::lock_numbering().await;
     let existing = DocumentService::get_document_model(db, id).await?;
     if existing.status != DocumentStatus::Draft.as_str() {
         return Err(AppError::Validation(
@@ -21,7 +22,6 @@ pub async fn send_document(
         ));
     }
 
-    let _numbering = super::numbering_lock::lock_numbering().await;
     let doc_number = DocumentRepo::next_doc_number(db)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;

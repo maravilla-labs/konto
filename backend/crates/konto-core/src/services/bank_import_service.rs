@@ -5,7 +5,7 @@ use konto_db::repository::bank_transaction_repo::BankTransactionRepo;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ActiveModelTrait, DatabaseConnection, Set, TransactionTrait};
 use std::collections::HashMap;
 use std::str::FromStr;
 use uuid::Uuid;
@@ -44,6 +44,10 @@ fn stored_key(t: bank_transaction::Model) -> BookingKey {
     let refs = [t.counterparty_name, t.counterparty_iban, t.reference, t.bank_reference];
     (t.transaction_date, t.value_date, t.amount, t.description, refs)
 }
+
+/// Held from reading the known bookings until the new ones are committed, so
+/// two uploads of the same statement cannot both find it missing.
+static IMPORTING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 pub struct BankImportService;
 
@@ -117,6 +121,7 @@ impl BankImportService {
         bank_account_id: &str,
         transactions: &[ParsedTransaction],
     ) -> Result<ImportOutcome, AppError> {
+        let _importing = IMPORTING.lock().await;
         let now = Utc::now().naive_utc();
         let batch_id = Uuid::new_v4().to_string();
         let mut outcome = ImportOutcome::default();
@@ -129,6 +134,8 @@ impl BankImportService {
             *known.entry(stored_key(tx)).or_default() += 1;
         }
 
+        // All or nothing: a failure must not leave half a statement behind.
+        let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
         for tx in transactions {
             if let Some(left) = known.get_mut(&parsed_key(tx)).filter(|n| **n > 0) {
                 *left -= 1;
@@ -156,12 +163,14 @@ impl BankImportService {
                 created_at: Set(now),
             };
 
-            BankTransactionRepo::create(db, model)
+            model
+                .insert(&txn)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?;
             outcome.imported += 1;
         }
 
+        txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
         Ok(outcome)
     }
 }

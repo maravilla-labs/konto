@@ -161,6 +161,13 @@ async fn importing_a_statement_again_adds_nothing() {
     assert_eq!((first.imported, first.skipped), (2, 0));
     let again = BankImportService::import(&db, &bank, &two).await.unwrap();
     assert_eq!((again.imported, again.skipped), (0, 2));
+    // Two uploads at the same moment add the statement once.
+    let other = BankImportService::parse_camt053(&stmt(2).replace("Coffee", "Tea")).unwrap();
+    let (a, b) = tokio::join!(
+        BankImportService::import(&db, &bank, &other),
+        BankImportService::import(&db, &bank, &other)
+    );
+    assert_eq!(a.unwrap().imported + b.unwrap().imported, 2);
     // A longer, overlapping statement adds only the new one.
     let three = BankImportService::parse_camt053(&stmt(3)).unwrap();
     let more = BankImportService::import(&db, &bank, &three).await.unwrap();

@@ -65,6 +65,14 @@ pub struct InvoiceDetailResponse {
     pub payments: Vec<super::invoice_payment::InvoicePaymentResponse>,
 }
 
+/// How the printed invoice looks, drafts included.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InvoicePreviewResponse {
+    pub page_count: usize,
+    /// The first pages as PNG pictures in Base64.
+    pub pages: Vec<String>,
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateInvoiceRequest {
     pub contact_id: String,

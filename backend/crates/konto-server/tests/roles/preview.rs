@@ -1,0 +1,64 @@
+use axum::body::Body;
+use axum::http::{header, Method, Request, StatusCode};
+use sea_orm::ConnectionTrait;
+use serde_json::json;
+
+use crate::harness::{app, expense, run, ADMIN, AUDITOR, EMPLOYEE};
+
+#[test]
+fn a_draft_can_be_previewed_by_those_who_may_see_it() {
+    run(|| async {
+        let app = app().await;
+        app.status(ADMIN, Method::GET, "/settings").await;
+        app.state.db.execute_unprepared("UPDATE company_settings SET legal_name = 'Muster GmbH'").await.unwrap();
+        let contact = app
+            .create(ADMIN, "/contacts", json!({ "contact_type": "company", "name1": "Example Ltd" }))
+            .await;
+        let line = json!({ "description": "Consulting", "quantity": "2", "unit_price": "100.00" });
+        let invoice = json!({ "contact_id": contact, "issue_date": "2027-01-10",
+                              "due_date": "2027-02-09", "lines": [line] });
+        let id = app.create(ADMIN, "/invoices", invoice).await;
+        let path = format!("/invoices/{id}/preview");
+
+        let (status, preview) = app.call(AUDITOR, Method::GET, &path, None).await;
+        assert_eq!(status, StatusCode::OK, "{preview}");
+        assert!(preview["page_count"].as_u64().unwrap() >= 1);
+        // Base64 of the first bytes of every PNG.
+        assert!(preview["pages"][0].as_str().unwrap().starts_with("iVBORw0KGgo"));
+
+        let request = Request::get(format!("/api/v1/invoices/{id}/pdf"))
+            .header(header::AUTHORIZATION, format!("Bearer {}", app.token(ADMIN)))
+            .body(Body::empty())
+            .unwrap();
+        let (_, pdf) = app.send(request).await;
+        let pages = konto_core::services::pdf_common::pdf_pictures(&pdf, 3).unwrap();
+        assert_eq!(pages.len(), preview["pages"].as_array().unwrap().len());
+        assert!(pages[0].starts_with(b"\x89PNG"));
+        assert!(konto_core::services::pdf_common::pdf_pictures(b"%PDF-broken", 3).is_err());
+
+        assert_eq!(app.status(EMPLOYEE, Method::GET, &path).await, StatusCode::FORBIDDEN);
+        let missing = app.status(ADMIN, Method::GET, "/invoices/none/preview").await;
+        assert_eq!(missing, StatusCode::NOT_FOUND);
+    });
+}
+
+#[test]
+fn receipts_may_have_up_to_ten_megabytes() {
+    run(|| async {
+        let app = app().await;
+        let id = app.create(ADMIN, "/expenses", expense()).await;
+        let upload = async |size: usize| {
+            let head = "--X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.pdf\"\r\n\
+                        Content-Type: application/pdf\r\n\r\n%PDF-";
+            let body = [head.as_bytes(), &vec![b' '; size - 5], b"\r\n--X--\r\n"].concat();
+            let request = Request::post(format!("/api/v1/expenses/{id}/receipts"))
+                .header(header::AUTHORIZATION, format!("Bearer {}", app.token(ADMIN)))
+                .header(header::CONTENT_TYPE, "multipart/form-data; boundary=X")
+                .body(Body::from(body))
+                .unwrap();
+            app.send(request).await.0
+        };
+        assert_eq!(upload(10 * 1024 * 1024).await, StatusCode::OK);
+        assert_eq!(upload(10 * 1024 * 1024 + 1).await, StatusCode::BAD_REQUEST);
+    });
+}

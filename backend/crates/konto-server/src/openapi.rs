@@ -188,6 +188,7 @@ use utoipa::OpenApi;
         dunning_handler::run_dunning,
         dunning_handler::set_automatic,
         invoice_handler::create_invoice_from_time_entries,
+        invoice_preview_handler::preview_invoice,
         bank_transaction_handler::list_bank_transactions,
         bank_transaction_handler::import_camt053,
         bank_transaction_handler::auto_match,

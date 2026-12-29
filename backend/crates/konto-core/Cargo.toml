@@ -28,6 +28,7 @@ lettre = { workspace = true }
 typst = { workspace = true }
 typst-as-lib = { workspace = true }
 typst-pdf = { workspace = true }
+typst-render = { workspace = true }
 qrcode = { workspace = true }
 image = { workspace = true }
 quick-xml = { workspace = true }

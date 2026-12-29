@@ -1,3 +1,4 @@
+use axum::extract::DefaultBodyLimit;
 use axum::middleware;
 use axum::routing::{delete, get, post, put};
 use axum::Router;
@@ -194,6 +195,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/invoices/{id}/pay", post(invoice_handler::pay_invoice))
         .route("/api/v1/invoices/{id}/cancel", post(invoice_handler::cancel_invoice))
         .route("/api/v1/invoices/{id}/pdf", get(invoice_handler::download_invoice_pdf))
+        .route("/api/v1/invoices/{id}/preview", get(invoice_preview_handler::preview_invoice))
         .route("/api/v1/invoices/{id}/email", post(invoice_handler::email_invoice))
         .route("/api/v1/invoices/{id}/duplicate", post(invoice_handler::duplicate_invoice))
         .route("/api/v1/invoices/{id}/payments", get(invoice_handler::list_payments).post(invoice_handler::record_payment))
@@ -380,6 +382,8 @@ pub fn build_router(state: AppState) -> Router {
         // Project Sub-Statuses (read)
         .route("/api/v1/project-sub-statuses", get(project_sub_status_handler::list_project_sub_statuses))
         // The layer added last runs first: log in, then check the role.
+        // Files of up to 10 MB; without this everything above 2 MB is refused.
+        .layer(DefaultBodyLimit::max(11 * 1024 * 1024))
         .layer(middleware::from_fn(enforce_access))
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
 

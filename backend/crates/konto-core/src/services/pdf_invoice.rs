@@ -21,6 +21,17 @@ impl PdfInvoiceService {
         let (source, files) = build(&data)?;
         render(&source, files)
     }
+
+    /// The first pages as PNG pictures, and how many pages there are.
+    pub async fn preview(
+        db: &DatabaseConnection,
+        invoice_id: &str,
+        pages: usize,
+    ) -> Result<(Vec<Vec<u8>>, usize), AppError> {
+        let data = fetch_data(db, invoice_id).await?;
+        let (source, files) = build(&data)?;
+        pictures(&source, files, pages)
+    }
 }
 
 struct PdfData {

@@ -8,6 +8,7 @@ konto-common = { workspace = true }
 konto-core = { workspace = true }
 konto-db = { workspace = true }
 axum = { workspace = true }
+base64 = { workspace = true }
 axum-extra = { workspace = true }
 sea-orm = { workspace = true }
 uuid = { workspace = true }

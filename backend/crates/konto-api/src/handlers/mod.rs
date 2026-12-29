@@ -10,6 +10,7 @@ pub mod report_handler;
 pub mod import_handler;
 pub mod time_entry_handler;
 pub mod invoice_handler;
+pub mod invoice_preview_handler;
 pub mod settings_handler;
 pub mod bank_account_handler;
 pub mod template_handler;

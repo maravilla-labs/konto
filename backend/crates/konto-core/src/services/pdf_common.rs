@@ -190,8 +190,7 @@ pub(super) fn head(logo: &str, address: &str, title: &str, left: &str, right: &s
     )
 }
 
-pub(super) fn render(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<Vec<u8>, AppError> {
-    use typst::layout::PagedDocument;
+fn compile(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<typst::layout::PagedDocument, AppError> {
     use typst_as_lib::typst_kit_options::TypstKitFontOptions;
     use typst_as_lib::TypstEngine;
 
@@ -202,10 +201,48 @@ pub(super) fn render(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<Vec<u8
         .search_fonts_with(fonts)
         .with_static_file_resolver(files)
         .build();
-    let doc: PagedDocument = engine
+    engine
         .compile()
         .output
-        .map_err(|e| AppError::Internal(format!("Typst compile error: {e}")))?;
+        .map_err(|e| AppError::Internal(format!("Typst compile error: {e}")))
+}
+
+pub(super) fn render(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<Vec<u8>, AppError> {
+    let doc = compile(source, files)?;
     typst_pdf::pdf(&doc, &Default::default())
         .map_err(|e| AppError::Internal(format!("PDF generation failed: {e:?}")))
+}
+
+/// The first pages of any PDF as PNG pictures.
+pub fn pdf_pictures(pdf: &[u8], first: usize) -> Result<Vec<Vec<u8>>, AppError> {
+    let mut all = Vec::new();
+    for page in 1..=first {
+        let source = format!(
+            "#set page(width: auto, height: auto, margin: 0pt)\n#image(\"file.pdf\", page: {page})"
+        );
+        match pictures(&source, vec![("file.pdf", pdf.to_vec())], 1) {
+            Ok((one, _)) => all.extend(one),
+            // There is no such page any more.
+            Err(_) if page > 1 => break,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(all)
+}
+
+/// The first pages as PNG pictures, and how many pages there are.
+pub(super) fn pictures(
+    source: &str,
+    files: Vec<(&str, Vec<u8>)>,
+    first: usize,
+) -> Result<(Vec<Vec<u8>>, usize), AppError> {
+    // An A4 page becomes 893 x 1263 pixels: easy to read and small.
+    const PIXELS_PER_POINT: f32 = 1.5;
+    let doc = compile(source, files)?;
+    let pages = doc.pages.iter().take(first).map(|page| {
+        typst_render::render(page, PIXELS_PER_POINT)
+            .encode_png()
+            .map_err(|e| AppError::Internal(format!("Preview failed: {e}")))
+    });
+    Ok((pages.collect::<Result<_, _>>()?, doc.pages.len()))
 }

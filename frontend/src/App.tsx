@@ -94,6 +94,9 @@ import { PdfViewPage } from '@/pages/PdfViewPage';
 import { I18nProvider } from '@/i18n';
 import { translate } from '@/i18n/translate';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
+import { AssistantPages } from '@/components/assistants/AssistantPages';
+import { WindowStays } from '@/components/assistants/WindowStays';
+import { AssistantsPage } from '@/pages/settings/AssistantsPage';
 import { CloudHost } from '@/components/cloud/CloudHost';
 import { UpdateNotice } from '@/components/cloud/UpdateNotice';
 import { CloudSignInPage } from '@/pages/CloudSignInPage';
@@ -223,6 +226,7 @@ function AppRoutes() {
           <Route path="/settings/payroll-settings" element={<PayrollSettingsPage />} />
           <Route path="/settings/project-sub-statuses" element={<ProjectSubStatusesPage />} />
           <Route path="/settings/security" element={<SecuritySettingsPage />} />
+          <Route path="/settings/assistants" element={<AssistantsPage />} />
           </Route>
         </Route>
       </Route>
@@ -240,9 +244,11 @@ export default function App() {
             <UnlockGate>
               <AppRoutes />
               <CloudHost />
+              <AssistantPages />
             </UnlockGate>
             <Toaster position="bottom-right" richColors />
             <UpdateNotice />
+            <WindowStays />
             <ConfirmDialogHost />
           </BrowserRouter>
         </TooltipProvider>

@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAccess } from '@/hooks/useAccess';
+import { useI18n } from '@/i18n';
 import { canOpen } from '@/lib/access';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -83,12 +84,14 @@ const sections: SettingsSection[] = [
     links: [
       { label: 'Users', path: '/settings/users' },
       { label: 'Security', path: '/settings/security' },
+      { label: 'Assistants', path: '/settings/assistants' },
       { label: 'Data Import', path: '/import' },
     ],
   },
 ];
 
 export function SettingsHubPage() {
+  const { t } = useI18n();
   const { role } = useAccess();
   const visibleSections = sections
     .map((section) => ({ ...section, links: section.links.filter((l) => canOpen(role, l.path)) }))
@@ -119,7 +122,7 @@ export function SettingsHubPage() {
                       to={link.path}
                       className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                     >
-                      <span>{link.label}</span>
+                      <span>{t(`nav.${link.path.slice(1).replace('/', '-')}`, link.label)}</span>
                       <ChevronRight className="h-4 w-4 opacity-50" />
                     </NavLink>
                   </li>

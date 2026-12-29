@@ -1,10 +1,12 @@
 import { host } from '@/host';
+import { ASSISTANT_MESSAGES } from './assistants';
 import { CLOUD_MESSAGES } from './cloud';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    ...ASSISTANT_MESSAGES.en,
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
     'backup.skipped': 'The backup is complete except for these files, whose type is not supported. Copy them yourself:',
@@ -1375,6 +1377,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Join our Discord',
   },
   de: {
+    ...ASSISTANT_MESSAGES.de,
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
     'backup.skipped': 'Die Sicherung ist vollständig bis auf diese Dateien, deren Typ nicht unterstützt wird. Kopieren Sie sie selbst:',
@@ -2744,6 +2747,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Unserem Discord beitreten',
   },
   fr: {
+    ...ASSISTANT_MESSAGES.fr,
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
     'backup.skipped': 'La sauvegarde est complète, sauf ces fichiers dont le type n’est pas pris en charge. Copiez-les vous-même :',
@@ -4113,6 +4117,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Rejoindre notre Discord',
   },
   it: {
+    ...ASSISTANT_MESSAGES.it,
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,
     'backup.skipped': 'Il backup è completo tranne questi file, il cui tipo non è supportato. Copiali manualmente:',

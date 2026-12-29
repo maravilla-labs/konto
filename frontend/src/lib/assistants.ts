@@ -1,0 +1,36 @@
+import { invoke } from './cloud';
+import { freshToken } from './desktopToken';
+
+export interface Assistant {
+  kind: string;
+  installed: boolean;
+  /** `broken`: the assistant's settings or the place of the app have changed. */
+  state: 'off' | 'on' | 'broken';
+  user: string | null;
+}
+
+export const listAssistants = () => invoke<Assistant[]>('assistant_list');
+
+/** The assistant works as the person who is signed in. */
+export async function connectAssistant(kind: string): Promise<void> {
+  await invoke('assistant_connect', { token: await freshToken(), kind });
+}
+
+export const disconnectAssistant = (kind: string) => invoke<void>('assistant_disconnect', { kind });
+
+/** The page an assistant was asked to show. */
+export const takeAssistantPage = () => invoke<string | null>('assistant_take_page');
+
+export const windowStays = () => invoke<boolean>('window_stays');
+export const setWindowStays = (stay: boolean) => invoke<void>('window_set_stays', { stay });
+export const putWindowAway = (quit: boolean) => invoke<void>('window_put_away', { quit });
+export const setMenuTexts = (open: string, quit: string, choose: string) =>
+  invoke<void>('window_menu_texts', { open, quit, choose });
+
+const KNOWN_ERRORS = ['forbidden', 'move_app', 'config', 'taken'];
+
+export function assistantError(err: unknown, t: (key: string) => string): string {
+  const { code, detail } = (err ?? {}) as { code?: string; detail?: string };
+  if (code && KNOWN_ERRORS.includes(code)) return t(`assistants.error_${code}`);
+  return `${t('assistants.error_other')} ${detail || code || String(err)}`;
+}

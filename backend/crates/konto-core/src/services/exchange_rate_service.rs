@@ -1,9 +1,9 @@
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
-use konto_db::entities::exchange_rate;
+use konto_db::entities::{currency, exchange_rate};
 use konto_db::repository::exchange_rate_repo::ExchangeRateRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 use uuid::Uuid;
 
 pub struct ExchangeRateService;
@@ -39,6 +39,32 @@ impl ExchangeRateService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("No exchange rate found".to_string()))
+    }
+
+    /// The company's ledger currency.
+    pub async fn base_currency(db: &DatabaseConnection) -> Result<currency::Model, AppError> {
+        currency::Entity::find()
+            .filter(currency::Column::IsPrimary.eq(true))
+            .one(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .ok_or_else(|| AppError::NotFound("No primary currency configured".to_string()))
+    }
+
+    /// Ledger units per unit of `currency_id` on `date`. `None` when no
+    /// conversion is needed.
+    pub async fn rate_to_base(
+        db: &DatabaseConnection,
+        currency_id: Option<&str>,
+        date: NaiveDate,
+    ) -> Result<Option<Decimal>, AppError> {
+        let Some(currency_id) = currency_id else { return Ok(None) };
+        let base = Self::base_currency(db).await?;
+        if currency_id == base.id {
+            return Ok(None);
+        }
+        let rate = Self::get_latest(db, currency_id, &base.id, Some(date)).await?;
+        Ok(Some(rate.rate))
     }
 
     pub async fn create(

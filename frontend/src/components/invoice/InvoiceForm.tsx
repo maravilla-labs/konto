@@ -99,7 +99,7 @@ export function InvoiceForm({
   const revenueDefault = defaultAccounts.find((d) => d.setting_key === 'revenue_default');
   const defaultAccountId = form.default_account_id || revenueDefault?.account_id || '';
 
-  const activeVatRates = vatRates.filter((v) => v.is_active);
+  const activeVatRates = vatRates.filter((v) => v.is_active && v.vat_category !== 'acquisition');
   const normalVatRate = activeVatRates.find((v) => v.vat_type === 'normal');
   const defaultVatRateId = form.default_vat_rate_id || normalVatRate?.id || '';
 

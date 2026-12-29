@@ -81,6 +81,11 @@ impl ExpenseListParams {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PayExpenseRequest {
     pub payment_account_id: String,
+    /// YYYY-MM-DD, today if missing.
+    pub payment_date: Option<String>,
+    /// What left the account in the ledger currency, if the payment converted money.
+    #[schema(value_type = Option<String>)]
+    pub actual_base_amount: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]

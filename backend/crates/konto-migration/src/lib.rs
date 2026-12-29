@@ -91,6 +91,8 @@ mod m20240101_000090_alter_currencies_default_bank_account;
 mod m20240101_000091_seed_fx_default_accounts;
 mod m20240101_000092_create_currency_exchanges;
 mod m20240101_000093_fix_reversals_unique_numbers;
+mod m20240101_000099_seed_acquisition_tax;
+mod m20240101_000100_fix_expense_decimal_columns;
 
 pub struct Migrator;
 
@@ -189,6 +191,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000091_seed_fx_default_accounts::Migration),
             Box::new(m20240101_000092_create_currency_exchanges::Migration),
             Box::new(m20240101_000093_fix_reversals_unique_numbers::Migration),
+            Box::new(m20240101_000099_seed_acquisition_tax::Migration),
+            Box::new(m20240101_000100_fix_expense_decimal_columns::Migration),
         ]
     }
 }

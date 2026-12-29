@@ -393,7 +393,7 @@
 ### TD-068: Signed VAT Report, Schema-Valid eCH-0217
 - **Decision**: The VAT report nets debit against credit per rate. Lines on asset and expense accounts count as input tax, 4xxx as Ziffer 400 and the rest as Ziffer 405. The XML follows eCH-0217 2.0.0 and is refused when turnover after deductions differs from the ledger. With the net tax rate method, 0% supplies are not part of the taxed base.
 - **Rationale**: Adding debit and credit made credit notes increase the VAT owed, and the former XML used elements that do not exist in the schema.
-- **Not covered yet**: acquisition tax (Ziffer 382), two net tax rates, reporting on cash received.
+- **Not covered yet**: two net tax rates, reporting on cash received.
 - **Status**: Active
 
 ### TD-069: A Reversal and Its Original Are Both `reversed`
@@ -404,4 +404,15 @@
 ### TD-070: Document Numbers Continue After the Highest
 - **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
+- **Status**: Active
+
+### TD-076: Acquisition Tax and Foreign-Currency Expenses
+- **Decision**: VAT category `acquisition` (codes BZ81, BZ26) marks services bought from abroad. The supplier is paid the bill amount; approval adds the tax as debit 1170 / credit 2200. With the net tax rate method the debit goes to the expense account instead, as no input tax can be deducted. The report and eCH-0217 list it separately (`acquisitionTax`, Ziffer 382/383). Expenses in another currency are converted at the exchange rate of the expense date. Payments are booked on the payment date and clear the payable at its booked amount; the rest is an exchange gain or loss.
+- **Rationale**: A Swiss company registered for VAT owes this tax on foreign services even when the net effect is zero. Before, a bill of USD 100 was booked as CHF 100.
+- **Not covered yet**: partial input tax deduction. Expenses approved earlier keep their old amounts.
+- **Status**: Active
+
+### TD-077: Amount Columns Are REAL
+- **Decision**: Migration 000100 rebuilds `expenses.advances` and `total_reimbursement` as REAL. A test rejects `DECIMAL` columns in any table.
+- **Rationale**: SQLite stores whole numbers in a `DECIMAL` column as INTEGER, which sqlx cannot read back as a decimal, so every new expense failed to load.
 - **Status**: Active

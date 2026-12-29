@@ -215,11 +215,28 @@ fn write_turnover_computation(
     end(w, "turnoverComputation")
 }
 
-fn write_supply(w: &mut XmlWriter, rate: Decimal, turnover: Decimal) -> Result<(), AppError> {
-    start(w, "suppliesPerTaxRate")?;
+fn write_rate_line(
+    w: &mut XmlWriter,
+    tag: &str,
+    rate: Decimal,
+    turnover: Decimal,
+) -> Result<(), AppError> {
+    start(w, tag)?;
     dec(w, "taxRate", rate)?;
     dec(w, "turnover", turnover)?;
-    end(w, "suppliesPerTaxRate")
+    end(w, tag)
+}
+
+/// Services bought abroad (Bezugsteuer), net, one line per rate.
+fn write_acquisition_tax(w: &mut XmlWriter, report: &VatReport) -> Result<(), AppError> {
+    let mut per_rate: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    for e in &report.acquisition_entries {
+        *per_rate.entry(e.rate).or_default() += e.taxable_amount;
+    }
+    for (rate, turnover) in per_rate.iter().rev() {
+        write_rate_line(w, "acquisitionTax", *rate, *turnover)?;
+    }
+    Ok(())
 }
 
 /// Net tax rate method (Saldosteuersatz), turnover including VAT.
@@ -231,7 +248,8 @@ fn write_net_tax_rate_method(
     let rate = rate
         .ok_or_else(|| AppError::Validation("No net tax rate is set in the company settings".into()))?;
     start(w, "netTaxRateMethod")?;
-    write_supply(w, rate, taxed_gross(report))?;
+    write_rate_line(w, "suppliesPerTaxRate", rate, taxed_gross(report))?;
+    write_acquisition_tax(w, report)?;
     end(w, "netTaxRateMethod")
 }
 
@@ -245,8 +263,9 @@ fn write_effective_method(w: &mut XmlWriter, report: &VatReport) -> Result<(), A
     start(w, "effectiveReportingMethod")?;
     elem(w, "grossOrNet", "1")?; // 1 = net
     for (rate, turnover) in per_rate.iter().rev() {
-        write_supply(w, *rate, *turnover)?;
+        write_rate_line(w, "suppliesPerTaxRate", *rate, *turnover)?;
     }
+    write_acquisition_tax(w, report)?;
     dec(w, "inputTaxMaterialAndServices", report.input_vat_material)?;
     dec(w, "inputTaxInvestments", report.input_vat_investments)?;
     end(w, "effectiveReportingMethod")

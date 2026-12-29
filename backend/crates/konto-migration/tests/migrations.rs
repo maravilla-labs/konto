@@ -209,3 +209,37 @@ async fn marks_old_reversals_as_reversed() {
     assert_eq!(scalar(&db, &status("r2")).await.as_deref(), Some("reversed"));
     assert_eq!(scalar(&db, &status("x")).await.as_deref(), Some("draft"));
 }
+
+/// `DECIMAL` columns store whole numbers as INTEGER, which made every new
+/// expense unreadable. An aborted earlier run must not lose the amounts.
+#[tokio::test]
+async fn expense_amount_columns_become_real() {
+    for half_applied in [false, true] {
+        let db = connect().await;
+        let before = steps_before("m20240101_000100_fix_expense_decimal_columns");
+        Migrator::up(&db, Some(before)).await.unwrap();
+        exec(&db, "PRAGMA foreign_keys = OFF").await;
+        exec(
+            &db,
+            "INSERT INTO expenses (id, description, amount, currency_id, vat_amount, total, \
+             expense_date, status, advances, total_reimbursement, created_at, updated_at) \
+             VALUES ('e1', 'Trip', 100, 'x', 0, 100, '2027-01-10', 'pending', 40, 59.5, \
+             '2027-01-10', '2027-01-10')",
+        )
+        .await;
+        if half_applied {
+            exec(&db, "ALTER TABLE expenses ADD COLUMN advances_real REAL NOT NULL DEFAULT 0.0").await;
+            exec(&db, "UPDATE expenses SET advances_real = advances").await;
+            exec(&db, "ALTER TABLE expenses DROP COLUMN advances").await;
+        }
+        Migrator::up(&db, None).await.unwrap();
+
+        let row = "SELECT typeof(advances) || ' ' || advances || ' ' || total_reimbursement AS v FROM expenses";
+        assert_eq!(scalar(&db, row).await.as_deref(), Some("real 40.0 59.5"));
+        assert!(!has_column(&db, "expenses", "advances_real").await);
+        // No other table may have the same problem.
+        let decimals = "SELECT group_concat(m.name || '.' || c.name) AS v FROM sqlite_master m, \
+             pragma_table_info(m.name) c WHERE m.type = 'table' AND upper(c.type) LIKE 'DECIMAL%'";
+        assert_eq!(scalar(&db, decimals).await, None);
+    }
+}

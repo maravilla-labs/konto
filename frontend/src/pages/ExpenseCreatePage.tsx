@@ -10,8 +10,9 @@ import {
 } from '@/components/ui/select';
 import {
   useCreateExpense, useContacts, useProjects, useExpenseCategories,
-  useCurrencies, useVatRates,
+  useCurrencies,
 } from '@/hooks/useApi';
+import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 
@@ -26,7 +27,6 @@ export function ExpenseCreatePage() {
   const { data: projectsData } = useProjects({ per_page: 500 });
   const { data: categories } = useExpenseCategories();
   const { data: currencies } = useCurrencies();
-  const { data: vatRates } = useVatRates();
 
   const contacts = contactsData?.data ?? [];
   const projects = projectsData?.data ?? [];
@@ -159,20 +159,10 @@ export function ExpenseCreatePage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <Label>VAT Rate (optional)</Label>
-                <Select
-                  value={form.vat_rate_id}
-                  onValueChange={(v) => setForm({ ...form, vat_rate_id: v })}
-                >
-                  <SelectTrigger><SelectValue placeholder="No VAT" /></SelectTrigger>
-                  <SelectContent>
-                    {(vatRates ?? []).filter((v) => v.is_active).map((v) => (
-                      <SelectItem key={v.id} value={v.id}>{v.code} ({v.rate}%)</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <ExpenseVatSelect
+                value={form.vat_rate_id}
+                onChange={(v) => setForm({ ...form, vat_rate_id: v })}
+              />
               <div>
                 <Label>Due Date (optional)</Label>
                 <Input

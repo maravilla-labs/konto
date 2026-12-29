@@ -31,6 +31,7 @@ pub mod dashboard_charts_service;
 pub mod cash_flow_service;
 pub mod email_template_service;
 pub mod scheduler_service;
+mod expense_booking;
 pub mod expense_service;
 pub(crate) mod expense_workflow;
 pub mod expense_category_service;

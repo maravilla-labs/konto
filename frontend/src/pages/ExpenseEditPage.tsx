@@ -11,7 +11,9 @@ import {
 } from '@/components/ui/select';
 import {
   useExpense, useUpdateExpense, useContacts, useProjects, useExpenseCategories,
+  useCurrencies,
 } from '@/hooks/useApi';
+import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
 import { toast } from 'sonner';
 
 export function ExpenseEditPage() {
@@ -22,6 +24,7 @@ export function ExpenseEditPage() {
   const { data: contactsData } = useContacts({ per_page: 500 });
   const { data: projectsData } = useProjects({ per_page: 500 });
   const { data: categories } = useExpenseCategories();
+  const { data: currencies } = useCurrencies();
 
   const contacts = contactsData?.data ?? [];
   const projects = projectsData?.data ?? [];
@@ -77,7 +80,7 @@ export function ExpenseEditPage() {
           category_id: form.category_id || undefined,
           description: form.description,
           amount: parseFloat(form.amount) || 0,
-          currency_id: form.currency_id || 'CHF',
+          currency_id: form.currency_id,
           vat_rate_id: form.vat_rate_id || undefined,
           expense_date: form.expense_date,
           due_date: form.due_date || undefined,
@@ -160,14 +163,14 @@ export function ExpenseEditPage() {
               <div>
                 <Label>Currency</Label>
                 <Select
-                  value={form.currency_id || 'CHF'}
+                  value={form.currency_id}
                   onValueChange={(v) => setForm({ ...form, currency_id: v })}
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="CHF">CHF</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="USD">USD</SelectItem>
+                    {(currencies ?? []).map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -182,7 +185,11 @@ export function ExpenseEditPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <ExpenseVatSelect
+                value={form.vat_rate_id}
+                onChange={(v) => setForm({ ...form, vat_rate_id: v })}
+              />
               <div>
                 <Label>Due Date (optional)</Label>
                 <Input

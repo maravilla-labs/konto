@@ -11,6 +11,7 @@ use sea_orm::{DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
 use super::expense_workflow;
+use super::vat_report::{round_centimes, ACQUISITION};
 
 pub struct ExpenseDetail {
     pub expense: expense::Model,
@@ -264,9 +265,14 @@ impl ExpenseService {
         db: &DatabaseConnection,
         id: &str,
         payment_account_id: &str,
+        payment_date: chrono::NaiveDate,
+        actual_base_amount: Option<Decimal>,
         user_id: &str,
     ) -> Result<expense::Model, AppError> {
-        expense_workflow::pay_expense(db, id, payment_account_id, user_id).await
+        expense_workflow::pay_expense(
+            db, id, payment_account_id, payment_date, actual_base_amount, user_id,
+        )
+        .await
     }
 
     pub async fn cancel(
@@ -314,7 +320,11 @@ async fn compute_vat(
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound(format!("VAT rate {vat_id} not found")))?;
-        Ok(amount * vat.rate / Decimal::from(100))
+        // Acquisition tax is not on the supplier's bill; it is booked on approval.
+        if vat.vat_category == ACQUISITION {
+            return Ok(Decimal::ZERO);
+        }
+        Ok(round_centimes(amount * vat.rate / Decimal::ONE_HUNDRED))
     } else {
         Ok(Decimal::ZERO)
     }

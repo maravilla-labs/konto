@@ -62,6 +62,9 @@ pub struct VatReport {
     pub vat_method: String,
     pub output_entries: Vec<VatReportEntry>,
     pub input_entries: Vec<VatReportEntry>,
+    /// Services bought abroad (Bezugsteuer, Ziffer 382/383).
+    pub acquisition_entries: Vec<VatReportEntry>,
+    pub acquisition_tax: Decimal,
     pub total_output_taxable: Decimal,
     pub total_output_vat: Decimal,
     pub total_input_taxable: Decimal,

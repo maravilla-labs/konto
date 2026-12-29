@@ -216,6 +216,7 @@ pub async fn vat_report(
             .output_entries
             .into_iter()
             .chain(report.input_entries)
+            .chain(report.acquisition_entries)
             .map(map_entry)
             .collect();
         let csv_bytes = ExportService::to_csv(&all)?;
@@ -226,11 +227,15 @@ pub async fn vat_report(
         report.output_entries.into_iter().map(map_entry).collect();
     let input_entries: Vec<VatReportEntryResponse> =
         report.input_entries.into_iter().map(map_entry).collect();
+    let acquisition_entries: Vec<VatReportEntryResponse> =
+        report.acquisition_entries.into_iter().map(map_entry).collect();
 
     Ok(Json(VatReportResponse {
         vat_method: report.vat_method,
         output_entries,
         input_entries,
+        acquisition_entries,
+        acquisition_tax: report.acquisition_tax,
         total_output_taxable: report.total_output_taxable,
         total_output_vat: report.total_output_vat,
         total_input_taxable: report.total_input_taxable,
@@ -274,10 +279,12 @@ pub async fn create_vat_payment(
         ));
     }
 
-    let flat_rate_vat = report
-        .flat_rate_vat_owed
-        .ok_or_else(|| AppError::Validation("No flat rate configured".to_string()))?;
-    let collected = report.collected_vat.unwrap_or(Decimal::ZERO);
+    if report.flat_rate_vat_owed.is_none() {
+        return Err(AppError::Validation("No flat rate configured".to_string()));
+    }
+    // Acquisition tax sits on 2200 as well and is paid with the same transfer.
+    let flat_rate_vat = report.net_vat_owed;
+    let collected = report.collected_vat.unwrap_or(Decimal::ZERO) + report.acquisition_tax;
     let saldo_ertrag = report.saldo_ertrag.unwrap_or(Decimal::ZERO);
 
     if flat_rate_vat == Decimal::ZERO {

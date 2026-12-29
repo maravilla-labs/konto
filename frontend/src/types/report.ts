@@ -57,6 +57,8 @@ export interface VatReportResponse {
   vat_method: string;
   output_entries: VatReportEntry[];
   input_entries: VatReportEntry[];
+  acquisition_entries: VatReportEntry[];
+  acquisition_tax: string;
   total_output_taxable: string;
   total_output_vat: string;
   total_input_taxable: string;

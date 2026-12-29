@@ -9,6 +9,7 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 
+use super::exchange_rate_service::ExchangeRateService;
 use super::expense_workflow;
 use super::invoice_workflow;
 use super::journal_service::{JournalLineInput, JournalService};
@@ -158,8 +159,18 @@ impl BankReconciliationService {
                 update_tx_matched(db, transaction_id, "invoice", target_id).await
             }
             "expense" => {
-                expense_workflow::pay_expense(db, target_id, payment_account_id, user_id)
-                    .await?;
+                // Only a statement in the ledger currency tells what left the account.
+                let base = ExchangeRateService::base_currency(db).await?;
+                let in_base = bank_account.currency_id.as_ref().is_none_or(|c| *c == base.id);
+                expense_workflow::pay_expense(
+                    db,
+                    target_id,
+                    payment_account_id,
+                    tx.transaction_date,
+                    in_base.then(|| tx.amount.abs()),
+                    user_id,
+                )
+                .await?;
                 update_tx_matched(db, transaction_id, "expense", target_id).await
             }
             _ => Err(AppError::Validation(

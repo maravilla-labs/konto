@@ -3,18 +3,13 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
   useExpense, useApproveExpense, usePayExpense, useCancelExpense,
-  useDeleteExpense, useUploadReceipt, useAccounts,
+  useDeleteExpense, useUploadReceipt,
 } from '@/hooks/useApi';
+import { PayExpenseDialog } from '@/components/expenses/PayExpenseDialog';
+import type { PayExpenseData } from '@/types/expense';
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
@@ -42,11 +37,6 @@ export function ExpenseDetailPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [payOpen, setPayOpen] = useState(false);
-  const [payAccountId, setPayAccountId] = useState('');
-  const { data: accountsData } = useAccounts({ per_page: 500 });
-  const bankAccounts = (accountsData?.data ?? []).filter(
-    (a) => a.account_type === 'asset' && a.number >= 1000 && a.number <= 1099,
-  );
 
   if (isLoading) {
     return (
@@ -68,9 +58,9 @@ export function ExpenseDetailPage() {
     });
   }
 
-  function handlePay() {
+  function handlePay(payment: PayExpenseData) {
     payExpense.mutate(
-      { id: id!, data: { payment_account_id: payAccountId } },
+      { id: id!, data: payment },
       {
         onSuccess: () => { toast.success('Expense marked as paid'); setPayOpen(false); },
         onError: (err) => toast.error(extractErrorMessage(err)),
@@ -250,35 +240,13 @@ export function ExpenseDetailPage() {
         </Card>
       )}
 
-      <Dialog open={payOpen} onOpenChange={setPayOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mark Expense as Paid</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Payment Account</Label>
-              <Select value={payAccountId} onValueChange={setPayAccountId}>
-                <SelectTrigger><SelectValue placeholder="Select bank/cash account" /></SelectTrigger>
-                <SelectContent>
-                  {bankAccounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.number} — {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              onClick={handlePay}
-              className="w-full"
-              disabled={payExpense.isPending || !payAccountId}
-            >
-              Confirm Payment
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <PayExpenseDialog
+        open={payOpen}
+        onOpenChange={setPayOpen}
+        currencyId={data.currency_id}
+        isPending={payExpense.isPending}
+        onConfirm={handlePay}
+      />
     </div>
   );
 }

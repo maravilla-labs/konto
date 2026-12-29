@@ -1,14 +1,14 @@
 use chrono::Utc;
 use konto_common::enums::InvoiceStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, bank_account, currency, invoice, invoice_line, invoice_payment};
+use konto_db::entities::{account, bank_account, invoice, invoice_line, invoice_payment};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::invoice_payment_repo::InvoicePaymentRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
+use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::default_account_service::DefaultAccountService;
@@ -43,7 +43,8 @@ pub async fn send_invoice(
     // If the invoice is in a foreign currency, resolve the rate to the base
     // (primary) currency as of the issue date; same-currency invoices are
     // unaffected (exchange_rate stays None, booked at face value as before).
-    let exchange_rate = resolve_invoice_exchange_rate(db, &inv).await?;
+    let exchange_rate =
+        ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
 
     // Create journal entry: Debit 1100 (Debitoren), Credit revenue + VAT
     let journal_lines = build_send_journal_lines(db, &inv, &lines, exchange_rate).await?;
@@ -424,42 +425,6 @@ async fn build_payment_journal_lines(
     // the actual conversion outcome for the bank/gain-loss lines) — skip the
     // uniform per-line currency_amount annotation rather than mislabel it.
     Ok((lines, None))
-}
-
-/// Look up the company's primary (base/ledger) currency.
-async fn find_primary_currency(db: &DatabaseConnection) -> Result<currency::Model, AppError> {
-    currency::Entity::find()
-        .filter(currency::Column::IsPrimary.eq(true))
-        .one(db)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound("No primary currency configured".to_string()))
-}
-
-/// Resolve the exchange rate (base units per 1 invoice-currency unit) to apply when
-/// booking this invoice. Returns `None` when the invoice has no currency set or is
-/// already in the primary/base currency — same-currency invoices book at face value.
-async fn resolve_invoice_exchange_rate(
-    db: &DatabaseConnection,
-    inv: &invoice::Model,
-) -> Result<Option<Decimal>, AppError> {
-    let Some(invoice_currency_id) = inv.currency_id.as_deref() else {
-        return Ok(None);
-    };
-
-    let primary = find_primary_currency(db).await?;
-    if invoice_currency_id == primary.id {
-        return Ok(None);
-    }
-
-    let rate = ExchangeRateService::get_latest(
-        db,
-        invoice_currency_id,
-        &primary.id,
-        Some(inv.issue_date),
-    )
-    .await?;
-    Ok(Some(rate.rate))
 }
 
 async fn build_send_journal_lines(

@@ -359,6 +359,25 @@ export function VatReportPage() {
             </CardContent>
           </Card>
 
+          {data.acquisition_entries.length > 0 && (
+            <Card>
+              <CardContent className="p-0">
+                <div className="border-b px-4 py-3">
+                  <h3 className="font-semibold">{t('vat.acquisition_tax')}</h3>
+                  <p className="text-xs text-muted-foreground">{t('vat.acquisition_hint')}</p>
+                </div>
+                <VatTable
+                  entries={data.acquisition_entries}
+                  totalLabel={t('vat.acquisition_tax')}
+                  totalTaxable={String(
+                    data.acquisition_entries.reduce((s, e) => s + (parseFloat(e.taxable_amount) || 0), 0),
+                  )}
+                  totalVat={data.acquisition_tax}
+                />
+              </CardContent>
+            </Card>
+          )}
+
           {/* II. Input VAT (only for effective method) */}
           {!dataIsFlatRate && (
             <Card>
@@ -396,6 +415,13 @@ export function VatReportPage() {
                   <span className="text-muted-foreground">{t('vat.saldo_ertrag')}</span>
                   <span className="text-right font-mono text-green-600">{formatAmount(data.saldo_ertrag ?? '0')}</span>
 
+                  {parseFloat(data.acquisition_tax) !== 0 && (
+                    <>
+                      <span className="text-muted-foreground">{t('vat.acquisition_tax')}</span>
+                      <span className="text-right font-mono">{formatAmount(data.acquisition_tax)}</span>
+                    </>
+                  )}
+
                   <span className="font-bold">{t('vat.payment_to_estv')}</span>
                   <span className="text-right font-mono font-bold text-primary">{formatAmount(data.net_vat_owed)}</span>
                 </div>
@@ -406,7 +432,8 @@ export function VatReportPage() {
               <CardContent className="flex items-center justify-between p-4">
                 <span className="text-lg font-bold">{t('vat.net_owed')}</span>
                 <span className="text-lg font-bold font-mono">
-                  {formatAmount(data.total_output_vat)} &minus; {formatAmount(data.total_input_vat)} ={' '}
+                  {formatAmount(data.total_output_vat)}
+                  {parseFloat(data.acquisition_tax) !== 0 && <> + {formatAmount(data.acquisition_tax)}</>} &minus; {formatAmount(data.total_input_vat)} ={' '}
                   <span className="text-primary">{formatAmount(data.net_vat_owed)}</span>
                 </span>
               </CardContent>
@@ -443,6 +470,12 @@ export function VatReportPage() {
                   <span>{t('vat.saldo_ertrag')} (&rarr; 3809)</span>
                   <span className="font-mono text-green-600">{formatAmount(data.saldo_ertrag ?? '0')}</span>
                 </div>
+                {parseFloat(data.acquisition_tax) !== 0 && (
+                  <div className="flex justify-between">
+                    <span>{t('vat.acquisition_tax')}</span>
+                    <span className="font-mono">{formatAmount(data.acquisition_tax)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold border-t pt-1">
                   <span>{t('vat.payment_to_estv')}</span>
                   <span className="font-mono">{formatAmount(data.net_vat_owed)}</span>

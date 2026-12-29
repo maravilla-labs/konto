@@ -48,7 +48,7 @@ export function InvoiceLineTable({
   onRemoveLine,
 }: InvoiceLineTableProps) {
   const { t } = useI18n();
-  const activeVatRates = vatRates.filter((v) => v.is_active);
+  const activeVatRates = vatRates.filter((v) => v.is_active && v.vat_category !== 'acquisition');
   const totals = computeLineTotals(lines, vatRates, defaultVatRateId);
 
   return (

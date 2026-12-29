@@ -55,6 +55,9 @@ export type UpdateExpense = CreateExpense;
 
 export interface PayExpenseData {
   payment_account_id: string;
+  payment_date?: string;
+  /** What left the account in the ledger currency, if money was converted. */
+  actual_base_amount?: string;
 }
 
 export interface ExpenseListParams {

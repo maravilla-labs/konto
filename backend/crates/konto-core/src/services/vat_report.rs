@@ -14,9 +14,14 @@ pub(super) fn round_centimes(value: Decimal) -> Decimal {
     value.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
 
+/// VAT category of services bought abroad (Bezugsteuer, Ziffer 382/383).
+pub(super) const ACQUISITION: &str = "acquisition";
+
 /// Purchases sit on asset (1xxx) and expense accounts; everything else is a sale.
 fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
-    rate.vat_type == "input" || matches!(acct.account_type.as_str(), "asset" | "expense")
+    rate.vat_type == "input"
+        || rate.vat_category == ACQUISITION
+        || matches!(acct.account_type.as_str(), "asset" | "expense")
 }
 
 /// 4xxx is material, goods and services (Ziffer 400). Investments and other
@@ -89,6 +94,7 @@ impl ReportService {
 
         let mut output_entries = Vec::new();
         let mut input_entries = Vec::new();
+        let mut acquisition_entries = Vec::new();
         let mut input_vat_material = Decimal::ZERO;
         let mut total_input_vat = Decimal::ZERO;
         for rate in rates.values() {
@@ -102,14 +108,20 @@ impl ReportService {
                 let e = entry(rate, "input", mat + inv.unwrap_or_default());
                 input_vat_material += round_centimes(mat * rate.rate / Decimal::ONE_HUNDRED);
                 total_input_vat += e.vat_amount;
+                if rate.vat_category == ACQUISITION {
+                    acquisition_entries
+                        .push(VatReportEntry { vat_type: ACQUISITION.into(), ..e.clone() });
+                }
                 input_entries.push(e);
             }
         }
         output_entries.sort_by(|a, b| a.vat_code.cmp(&b.vat_code));
         input_entries.sort_by(|a, b| a.vat_code.cmp(&b.vat_code));
+        acquisition_entries.sort_by(|a, b| a.vat_code.cmp(&b.vat_code));
 
         let total_output_taxable: Decimal = output_entries.iter().map(|e| e.taxable_amount).sum();
         let total_output_vat: Decimal = output_entries.iter().map(|e| e.vat_amount).sum();
+        let acquisition_tax: Decimal = acquisition_entries.iter().map(|e| e.vat_amount).sum();
         let total_input_taxable: Decimal = input_entries.iter().map(|e| e.taxable_amount).sum();
 
         let mut report = VatReport {
@@ -120,7 +132,8 @@ impl ReportService {
             total_input_vat,
             input_vat_material,
             input_vat_investments: total_input_vat - input_vat_material,
-            net_vat_owed: total_output_vat - total_input_vat,
+            net_vat_owed: total_output_vat + acquisition_tax - total_input_vat,
+            acquisition_tax,
             flat_rate_percentage: flat_pct,
             gross_revenue: None,
             flat_rate_vat_owed: None,
@@ -128,6 +141,7 @@ impl ReportService {
             saldo_ertrag: None,
             output_entries,
             input_entries,
+            acquisition_entries,
         };
 
         // Net tax rate method (Saldosteuersatz): a fixed percentage of taxed
@@ -135,7 +149,8 @@ impl ReportService {
         // first, so they are not part of the base.
         if let (true, Some(pct)) = (vat_method == "flat_rate", flat_pct) {
             let owed = round_centimes(taxed_gross(&report) * pct / Decimal::ONE_HUNDRED);
-            report.net_vat_owed = owed;
+            // Acquisition tax is owed on top and cannot be deducted.
+            report.net_vat_owed = owed + acquisition_tax;
             report.gross_revenue = Some(total_output_taxable + total_output_vat);
             report.flat_rate_vat_owed = Some(owed);
             report.collected_vat = Some(total_output_vat);

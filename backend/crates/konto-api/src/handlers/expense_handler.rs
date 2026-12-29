@@ -213,8 +213,13 @@ pub async fn pay_expense(
     Path(id): Path<String>,
     Json(body): Json<PayExpenseRequest>,
 ) -> Result<Json<ExpenseResponse>, AppError> {
+    let payment_date = match body.payment_date.as_deref() {
+        Some(d) => chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .map_err(|_| AppError::Validation("Invalid payment_date".to_string()))?,
+        None => chrono::Local::now().date_naive(),
+    };
     let exp = ExpenseService::pay(
-        &state.db, &id, &body.payment_account_id, &claims.sub,
+        &state.db, &id, &body.payment_account_id, payment_date, body.actual_base_amount, &claims.sub,
     ).await?;
 
     let resp = ExpenseResponse::from(exp.clone());

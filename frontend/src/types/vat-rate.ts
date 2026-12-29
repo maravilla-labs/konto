@@ -4,6 +4,7 @@ export interface VatRate {
   name: string;
   rate: number;
   vat_type: string;
+  vat_category: string;
   is_active: boolean;
   valid_from: string | null;
   valid_to: string | null;

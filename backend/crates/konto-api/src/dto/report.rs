@@ -93,6 +93,9 @@ pub struct VatReportResponse {
     pub vat_method: String,
     pub output_entries: Vec<VatReportEntryResponse>,
     pub input_entries: Vec<VatReportEntryResponse>,
+    pub acquisition_entries: Vec<VatReportEntryResponse>,
+    #[schema(value_type = String)]
+    pub acquisition_tax: Decimal,
     #[schema(value_type = String)]
     pub total_output_taxable: Decimal,
     #[schema(value_type = String)]

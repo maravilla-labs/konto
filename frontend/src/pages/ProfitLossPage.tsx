@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/table';
 import { StickyToolbar, type ToolbarAction, type ToolbarOverflowItem } from '@/components/ui/sticky-toolbar';
 import { formatAmount } from '@/lib/format';
+import { compareAccounts, type AccountBalance as Acct } from '@/lib/compare-accounts';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 
@@ -42,9 +43,9 @@ export function ProfitLossPage() {
     if (compFrom && compTo) compRefetch();
   };
 
-  const actions = useMemo<ToolbarAction[]>(() => [
+  const actions: ToolbarAction[] = [
     { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
-  ], [isLoading, from, to, compFrom, compTo]);
+  ];
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
     { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/profit-loss', { from_date: from, to_date: to }) },
@@ -78,9 +79,9 @@ export function ProfitLossPage() {
       ) : data ? (
         <div className="space-y-4">
           <PLSection title="Revenue" accounts={data.revenue} total={data.total_revenue}
-            compAccounts={compData?.revenue} compTotal={compData?.total_revenue} comparing={comparing} />
+            compAccounts={comparing ? compData?.revenue : undefined} compTotal={compData?.total_revenue} comparing={comparing} />
           <PLSection title="Expenses" accounts={data.expenses} total={data.total_expenses}
-            compAccounts={compData?.expenses} compTotal={compData?.total_expenses} comparing={comparing} />
+            compAccounts={comparing ? compData?.expenses : undefined} compTotal={compData?.total_expenses} comparing={comparing} />
           <NetResultCard current={data.net_income} comparison={compData?.net_income} comparing={comparing} netNum={netNum} />
         </div>
       ) : (
@@ -90,13 +91,10 @@ export function ProfitLossPage() {
   );
 }
 
-type Acct = { account_id: string; account_number: number; account_name: string; balance: string };
-
 function PLSection({ title, accounts, total, compAccounts, compTotal, comparing }: {
   title: string; accounts: Acct[]; total: string;
   compAccounts?: Acct[]; compTotal?: string; comparing: boolean;
 }) {
-  const compMap = new Map((compAccounts ?? []).map((a) => [a.account_id, a]));
   return (
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-base">{title}</CardTitle></CardHeader>
@@ -113,21 +111,16 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {accounts.map((a) => {
-              const comp = compMap.get(a.account_id);
-              const v = comp ? parseFloat(a.balance) - parseFloat(comp.balance) : 0;
-              const pct = comp && parseFloat(comp.balance) !== 0 ? (v / Math.abs(parseFloat(comp.balance))) * 100 : 0;
-              return (
-                <TableRow key={a.account_id}>
-                  <TableCell className="font-mono text-sm text-muted-foreground">{a.account_number}</TableCell>
-                  <TableCell>{a.account_name}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{formatAmount(a.balance)}</TableCell>
-                  {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(comp?.balance ?? '0')}</TableCell>}
-                  {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v.toFixed(2))}</TableCell>}
-                  {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{pct.toFixed(1)}%</TableCell>}
-                </TableRow>
-              );
-            })}
+            {compareAccounts(accounts, compAccounts).map(({ account: a, cur, prev, variance: v, percent }) => (
+              <TableRow key={a.account_id}>
+                <TableCell className="font-mono text-sm text-muted-foreground">{a.account_number}</TableCell>
+                <TableCell>{a.account_name}</TableCell>
+                <TableCell className="text-right font-mono text-sm">{formatAmount(cur)}</TableCell>
+                {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(prev)}</TableCell>}
+                {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v)}</TableCell>}
+                {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{percent.toFixed(1)}%</TableCell>}
+              </TableRow>
+            ))}
             <TotalRow label={`Total ${title}`} current={total} comp={compTotal} comparing={comparing} />
           </TableBody>
         </Table>

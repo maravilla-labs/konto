@@ -153,6 +153,9 @@ async fn amounts_are_centimes_and_each_vat_rate_is_shown() {
     // Reports show revenue and liabilities as positive amounts, in lines and totals.
     let pl = ReportService::profit_loss(&db, day(), day()).await.unwrap();
     assert_eq!((pl.revenue[0].balance, pl.total_revenue), (dec("1299.99"), dec("1299.99")));
+    let grouped = ReportService::swiss_income_statement(&db, day(), day()).await.unwrap();
+    assert_eq!(grouped.subtotals.operating_revenue, pl.total_revenue);
+    assert_eq!(grouped.subtotals.net_result, pl.net_income);
     let sheet = ReportService::balance_sheet(&db, day()).await.unwrap();
     let vat = sheet.liabilities.iter().find(|r| r.account_number == 2200).unwrap();
     assert_eq!(vat.balance, dec("39.30"));

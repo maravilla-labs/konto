@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/table';
 import { StickyToolbar, type ToolbarAction, type ToolbarOverflowItem } from '@/components/ui/sticky-toolbar';
 import { formatAmount } from '@/lib/format';
+import { compareAccounts, type AccountBalance as Acct } from '@/lib/compare-accounts';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 
@@ -29,9 +30,9 @@ export function BalanceSheetPage() {
     if (compAsOf) compRefetch();
   };
 
-  const actions = useMemo<ToolbarAction[]>(() => [
+  const actions: ToolbarAction[] = [
     { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
-  ], [isLoading, asOf, compAsOf]);
+  ];
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
     { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/balance-sheet', { as_of: asOf }) },
@@ -56,9 +57,9 @@ export function BalanceSheetPage() {
         </div>
       ) : data ? (
         <div className="space-y-4">
-          <BSSection title="Assets" accounts={data.assets} compAccounts={compData?.assets} comparing={comparing} />
-          <BSSection title="Liabilities" accounts={data.liabilities} compAccounts={compData?.liabilities} comparing={comparing} />
-          <BSSection title="Equity" accounts={data.equity} compAccounts={compData?.equity} comparing={comparing} />
+          <BSSection title="Assets" accounts={data.assets} compAccounts={comparing ? compData?.assets : undefined} comparing={comparing} />
+          <BSSection title="Liabilities" accounts={data.liabilities} compAccounts={comparing ? compData?.liabilities : undefined} comparing={comparing} />
+          <BSSection title="Equity" accounts={data.equity} compAccounts={comparing ? compData?.equity : undefined} comparing={comparing} />
 
           <TotalCard label="Total Assets" current={data.total_assets} comp={compData?.total_assets} comparing={comparing} />
           <TotalCard label="Total Liabilities + Equity" current={data.total_liabilities_equity}
@@ -71,12 +72,9 @@ export function BalanceSheetPage() {
   );
 }
 
-type Acct = { account_id: string; account_number: number; account_name: string; balance: string };
-
 function BSSection({ title, accounts, compAccounts, comparing }: {
   title: string; accounts: Acct[]; compAccounts?: Acct[]; comparing: boolean;
 }) {
-  const compMap = new Map((compAccounts ?? []).map((a) => [a.account_id, a]));
   const total = accounts.reduce((s, a) => s + parseFloat(a.balance || '0'), 0);
   const compTotal = (compAccounts ?? []).reduce((s, a) => s + parseFloat(a.balance || '0'), 0);
 
@@ -96,23 +94,16 @@ function BSSection({ title, accounts, compAccounts, comparing }: {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {accounts.map((a) => {
-              const comp = compMap.get(a.account_id);
-              const cur = parseFloat(a.balance || '0');
-              const prev = parseFloat(comp?.balance || '0');
-              const v = cur - prev;
-              const pct = prev !== 0 ? (v / Math.abs(prev)) * 100 : 0;
-              return (
-                <TableRow key={a.account_id}>
-                  <TableCell className="font-mono text-sm text-muted-foreground">{a.account_number}</TableCell>
-                  <TableCell>{a.account_name}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{formatAmount(a.balance)}</TableCell>
-                  {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(comp?.balance ?? '0')}</TableCell>}
-                  {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v.toFixed(2))}</TableCell>}
-                  {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{pct.toFixed(1)}%</TableCell>}
-                </TableRow>
-              );
-            })}
+            {compareAccounts(accounts, compAccounts).map(({ account: a, cur, prev, variance: v, percent }) => (
+              <TableRow key={a.account_id}>
+                <TableCell className="font-mono text-sm text-muted-foreground">{a.account_number}</TableCell>
+                <TableCell>{a.account_name}</TableCell>
+                <TableCell className="text-right font-mono text-sm">{formatAmount(cur)}</TableCell>
+                {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(prev)}</TableCell>}
+                {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v)}</TableCell>}
+                {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{percent.toFixed(1)}%</TableCell>}
+              </TableRow>
+            ))}
             <TableRow className="bg-muted/50 font-bold">
               <TableCell colSpan={2}>Subtotal</TableCell>
               <TableCell className="text-right font-mono text-sm">{formatAmount(total.toFixed(2))}</TableCell>

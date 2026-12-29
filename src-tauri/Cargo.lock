@@ -3633,6 +3633,7 @@ dependencies = [
  "sea-orm-migration",
  "serde",
  "tokio",
+ "tower",
  "tower-http",
  "tracing",
  "tracing-subscriber",

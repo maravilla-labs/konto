@@ -48,6 +48,8 @@ async fn write_reports(db: &DatabaseConnection, out: &Path) {
             tb += &format!("{year},{},{}\n", r.account_number, r.balance);
         }
         let p = ReportService::profit_loss(db, from, to).await.unwrap();
+        let i = ReportService::swiss_income_statement(db, from, to).await.unwrap();
+        assert_eq!(i.subtotals.net_result, p.net_income, "income statement {year}");
         let s = ReportService::swiss_balance_sheet(db, to).await.unwrap();
         let b = ReportService::balance_sheet(db, to).await.unwrap();
         pl += &format!(

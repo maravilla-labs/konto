@@ -68,12 +68,12 @@ impl ReportService {
         let liabilities: Vec<TrialBalanceRow> = tb
             .iter()
             .filter(|r| r.account_type == "liability")
-            .map(credit_positive)
+            .map(opposite_sign)
             .collect();
         let equity: Vec<TrialBalanceRow> = tb
             .iter()
             .filter(|r| r.account_type == "equity")
-            .map(credit_positive)
+            .map(opposite_sign)
             .collect();
 
         let total_assets: Decimal = assets.iter().map(|r| r.balance).sum();
@@ -131,7 +131,7 @@ impl ReportService {
         let revenue: Vec<TrialBalanceRow> = all
             .iter()
             .filter(|r| r.account_type == "revenue")
-            .map(credit_positive)
+            .map(opposite_sign)
             .collect();
         let expenses: Vec<TrialBalanceRow> = all
             .iter()
@@ -233,7 +233,9 @@ impl ReportService {
         to_date: NaiveDate,
     ) -> Result<SwissIncomeStatement, AppError> {
         let pl = Self::profit_loss(db, from_date, to_date).await?;
-        let all_rows: Vec<TrialBalanceRow> = [pl.revenue, pl.expenses].concat();
+        // The groups expect debit minus credit for every row, so turn revenue back.
+        let mut all_rows: Vec<TrialBalanceRow> = pl.revenue.iter().map(opposite_sign).collect();
+        all_rows.extend(pl.expenses);
 
         let section_defs = ch_account_groups::ch_income_statement_sections();
         let sections = ch_account_groups::build_grouped_sections(&section_defs, &all_rows, false);
@@ -276,7 +278,8 @@ impl ReportService {
     }
 }
 
-/// Liabilities, equity and revenue are read as credit minus debit.
-fn credit_positive(row: &TrialBalanceRow) -> TrialBalanceRow {
+/// Turns debit minus credit into credit minus debit, as liabilities, equity and
+/// revenue are read, and back.
+fn opposite_sign(row: &TrialBalanceRow) -> TrialBalanceRow {
     TrialBalanceRow { balance: -row.balance, ..row.clone() }
 }

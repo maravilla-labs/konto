@@ -205,6 +205,7 @@ pub async fn vat_report(
         vat_name: e.vat_name,
         rate: e.rate,
         vat_type: e.vat_type,
+        vat_category: e.vat_category,
         taxable_amount: e.taxable_amount,
         vat_amount: e.vat_amount,
     };

@@ -186,11 +186,17 @@ export function VatReportPage() {
       if (dataIsFlatRate && data.gross_revenue) {
         setXmlTotalConsideration(data.gross_revenue);
       } else {
-        // effective: total_output_taxable + total_output_vat
-        const taxable = parseFloat(data.total_output_taxable) || 0;
-        const vat = parseFloat(data.total_output_vat) || 0;
-        setXmlTotalConsideration((taxable + vat).toFixed(2));
+        // Effective method: the declaration is filed net of VAT.
+        setXmlTotalConsideration((parseFloat(data.total_output_taxable) || 0).toFixed(2));
       }
+      // 0% supplies are part of the total and deducted again on the form.
+      const sumCategory = (category: string) =>
+        data.output_entries
+          .filter((e) => e.vat_category === category)
+          .reduce((sum, e) => sum + (parseFloat(e.taxable_amount) || 0), 0)
+          .toFixed(2);
+      setXmlSuppliesForeign(sumCategory('zero_export'));
+      setXmlSuppliesAbroad(sumCategory('zero_reverse_charge'));
     }
     setXmlOpen(true);
   }

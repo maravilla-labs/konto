@@ -113,10 +113,13 @@ impl InvoiceRepo {
         year: i32,
     ) -> Result<String, DbErr> {
         let prefix = format!("RE-{year}-");
-        let count = InvoiceEntity::find()
+        let used: Vec<Option<String>> = InvoiceEntity::find()
+            .select_only()
+            .column(invoice::Column::InvoiceNumber)
             .filter(invoice::Column::InvoiceNumber.starts_with(&prefix))
-            .count(db)
+            .into_tuple()
+            .all(db)
             .await?;
-        Ok(format!("RE-{year}-{:03}", count + 1))
+        Ok(super::numbering::next_number(&prefix, 3, used.into_iter().flatten()))
     }
 }

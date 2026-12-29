@@ -183,3 +183,29 @@ async fn fx_default_accounts_seed_is_idempotent() {
         Some("2"),
     );
 }
+
+/// Reversals were created as drafts; posting one subtracted the amount twice.
+#[tokio::test]
+async fn marks_old_reversals_as_reversed() {
+    let db = connect().await;
+    let before = steps_before("m20240101_000093_fix_reversals_unique_numbers");
+    Migrator::up(&db, Some(before)).await.unwrap();
+    let entry = |id: &str, reference: &str, description: &str, status: &str| {
+        format!(
+            "INSERT INTO journal_entries (id, date, reference, description, status, created_at, updated_at) \
+             VALUES ('{id}', '2027-01-10', '{reference}', '{description}', '{status}', '2027-01-10', '2027-01-10')"
+        )
+    };
+    exec(&db, &entry("o1", "RE-1", "Invoice 1", "reversed")).await;
+    exec(&db, &entry("r1", "REV-RE-1", "Reversal of: Invoice 1", "draft")).await;
+    exec(&db, &entry("o2", "RE-2", "Invoice 2", "reversed")).await;
+    exec(&db, &entry("r2", "REV-RE-2", "Reversal of: Invoice 2", "posted")).await;
+    exec(&db, &entry("x", "REV-OTHER", "My own note", "draft")).await;
+
+    Migrator::up(&db, None).await.unwrap();
+
+    let status = |id: &'static str| format!("SELECT status AS v FROM journal_entries WHERE id = '{id}'");
+    assert_eq!(scalar(&db, &status("r1")).await.as_deref(), Some("reversed"));
+    assert_eq!(scalar(&db, &status("r2")).await.as_deref(), Some("reversed"));
+    assert_eq!(scalar(&db, &status("x")).await.as_deref(), Some("draft"));
+}

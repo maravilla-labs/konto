@@ -90,7 +90,7 @@ pub async fn import_camt053(
         .map_err(|_| AppError::BadRequest("File is not valid UTF-8".into()))?;
 
     let parsed = BankImportService::parse_camt053(&xml)?;
-    let count = BankImportService::import(&state.db, &bank_account_id, &parsed).await?;
+    let outcome = BankImportService::import(&state.db, &bank_account_id, &parsed).await?;
 
     let _ = AuditService::log(
         &state.db,
@@ -99,11 +99,15 @@ pub async fn import_camt053(
         "bank_transaction",
         Some(&bank_account_id),
         None,
-        Some(&format!("Imported {count} transactions from CAMT.053")),
+        Some(&format!(
+            "Imported {} transactions from CAMT.053, skipped {} already present",
+            outcome.imported, outcome.skipped
+        )),
     ).await;
 
     Ok(Json(ImportResponse {
-        imported_count: count,
+        imported_count: outcome.imported,
+        skipped_count: outcome.skipped,
         batch_id: bank_account_id,
     }))
 }

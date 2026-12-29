@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Upload, Wand2, ArrowRightLeft } from 'lucide-react';
+import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
 import { useBankTransactions, useImportCamt053, useAutoMatch } from '@/hooks/useBankingApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
@@ -17,6 +18,7 @@ const statusColors: Record<string, string> = {
 };
 
 export function BankingPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [bankAccountId, setBankAccountId] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -45,7 +47,12 @@ export function BankingPage() {
     }
     try {
       const result = await importMut.mutateAsync({ bankAccountId, file });
-      toast.success(`Imported ${result.imported_count} transactions`);
+      toast.success(
+        `${t('banking.imported')}: ${result.imported_count}`,
+        result.skipped_count > 0
+          ? { description: `${t('banking.already_imported')}: ${result.skipped_count}` }
+          : undefined,
+      );
     } catch {
       toast.error('Import failed');
     }

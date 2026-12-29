@@ -6,6 +6,7 @@ use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
+use std::collections::HashMap;
 use std::str::FromStr;
 use uuid::Uuid;
 
@@ -21,6 +22,27 @@ pub struct ParsedTransaction {
     pub counterparty_iban: Option<String>,
     pub reference: Option<String>,
     pub bank_reference: Option<String>,
+}
+
+/// What an import did.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ImportOutcome {
+    pub imported: u64,
+    /// Already in the account from an earlier import.
+    pub skipped: u64,
+}
+
+/// Everything the bank tells us about a booking.
+type BookingKey = (NaiveDate, NaiveDate, Decimal, String, [Option<String>; 4]);
+
+fn parsed_key(t: &ParsedTransaction) -> BookingKey {
+    let refs = [&t.counterparty_name, &t.counterparty_iban, &t.reference, &t.bank_reference];
+    (t.transaction_date, t.value_date, t.amount, t.description.clone(), refs.map(Clone::clone))
+}
+
+fn stored_key(t: bank_transaction::Model) -> BookingKey {
+    let refs = [t.counterparty_name, t.counterparty_iban, t.reference, t.bank_reference];
+    (t.transaction_date, t.value_date, t.amount, t.description, refs)
 }
 
 pub struct BankImportService;
@@ -85,17 +107,35 @@ impl BankImportService {
         Ok(transactions)
     }
 
-    /// Import parsed transactions into the database.
+    /// Import parsed transactions, leaving out those already in the account.
+    ///
+    /// Counts per identical booking rather than checking for existence: two
+    /// equal card payments on one day are both real, while the same statement
+    /// (or an overlapping one) adds only what is missing.
     pub async fn import(
         db: &DatabaseConnection,
         bank_account_id: &str,
         transactions: &[ParsedTransaction],
-    ) -> Result<u64, AppError> {
+    ) -> Result<ImportOutcome, AppError> {
         let now = Utc::now().naive_utc();
         let batch_id = Uuid::new_v4().to_string();
-        let mut count = 0u64;
+        let mut outcome = ImportOutcome::default();
+
+        let mut known: HashMap<BookingKey, u32> = HashMap::new();
+        for tx in BankTransactionRepo::find_all_by_account(db, bank_account_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+        {
+            *known.entry(stored_key(tx)).or_default() += 1;
+        }
 
         for tx in transactions {
+            if let Some(left) = known.get_mut(&parsed_key(tx)).filter(|n| **n > 0) {
+                *left -= 1;
+                outcome.skipped += 1;
+                continue;
+            }
+
             let model = bank_transaction::ActiveModel {
                 id: Set(Uuid::new_v4().to_string()),
                 bank_account_id: Set(bank_account_id.to_string()),
@@ -119,10 +159,10 @@ impl BankImportService {
             BankTransactionRepo::create(db, model)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?;
-            count += 1;
+            outcome.imported += 1;
         }
 
-        Ok(count)
+        Ok(outcome)
     }
 }
 

@@ -382,3 +382,26 @@
   crash report. A user whose app cannot boot also cannot fix the data the
   migration is complaining about, so a data-quality problem must never be fatal.
 - **Status**: Active (regression tests in `konto-migration/tests/migrations.rs`)
+
+## Sprint 19
+
+### TD-067: Apache-2.0 Licence
+- **Decision**: Relicense from MIT to Apache-2.0. Releases up to v0.1.0-beta.8 stay MIT.
+- **Rationale**: Adds an explicit patent grant and states that the licence grants no trademark rights, which matters for a product that is also offered hosted.
+- **Status**: Active
+
+### TD-068: Signed VAT Report, Schema-Valid eCH-0217
+- **Decision**: The VAT report nets debit against credit per rate. Lines on asset and expense accounts count as input tax, 4xxx as Ziffer 400 and the rest as Ziffer 405. The XML follows eCH-0217 2.0.0 and is refused when turnover after deductions differs from the ledger. With the net tax rate method, 0% supplies are not part of the taxed base.
+- **Rationale**: Adding debit and credit made credit notes increase the VAT owed, and the former XML used elements that do not exist in the schema.
+- **Not covered yet**: acquisition tax (Ziffer 382), two net tax rates, reporting on cash received.
+- **Status**: Active
+
+### TD-069: A Reversal and Its Original Are Both `reversed`
+- **Decision**: `reverse_entry` marks the reversal `reversed` too. Migration 000093 does the same for old reversals, except posted ones in closed fiscal years.
+- **Rationale**: Reports read `posted` only, so the original was already gone; a reversal left as draft and posted later subtracted the amount twice.
+- **Status**: Active
+
+### TD-070: Document Numbers Continue After the Highest
+- **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
+- **Rationale**: Counting rows repeats a number once an earlier one is missing.
+- **Status**: Active

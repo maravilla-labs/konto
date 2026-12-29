@@ -86,5 +86,7 @@ pub struct AutoMatchResponse {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ImportResponse {
     pub imported_count: u64,
+    /// Transactions left out because an earlier import already added them.
+    pub skipped_count: u64,
     pub batch_id: String,
 }

@@ -78,10 +78,13 @@ impl ExpenseRepo {
         year: i32,
     ) -> Result<String, DbErr> {
         let prefix = format!("EX-{year}-");
-        let count = ExpenseEntity::find()
+        let used: Vec<Option<String>> = ExpenseEntity::find()
+            .select_only()
+            .column(expense::Column::ExpenseNumber)
             .filter(expense::Column::ExpenseNumber.starts_with(&prefix))
-            .count(db)
+            .into_tuple()
+            .all(db)
             .await?;
-        Ok(format!("EX-{year}-{:03}", count + 1))
+        Ok(super::numbering::next_number(&prefix, 3, used.into_iter().flatten()))
     }
 }

@@ -21,6 +21,7 @@ pub async fn send_document(
         ));
     }
 
+    let _numbering = super::numbering_lock::lock_numbering().await;
     let doc_number = DocumentRepo::next_doc_number(db)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;

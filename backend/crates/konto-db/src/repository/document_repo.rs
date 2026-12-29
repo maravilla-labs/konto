@@ -95,10 +95,13 @@ impl DocumentRepo {
 
     pub async fn next_doc_number(db: &DatabaseConnection) -> Result<String, DbErr> {
         let prefix = "AN-";
-        let count = DocumentEntity::find()
+        let used: Vec<Option<String>> = DocumentEntity::find()
+            .select_only()
+            .column(Column::DocNumber)
             .filter(Column::DocNumber.starts_with(prefix))
-            .count(db)
+            .into_tuple()
+            .all(db)
             .await?;
-        Ok(format!("AN-{:05}", count + 1))
+        Ok(super::numbering::next_number(prefix, 5, used.into_iter().flatten()))
     }
 }

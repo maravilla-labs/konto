@@ -36,6 +36,16 @@ impl BankTransactionRepo {
         BankTransactionEntity::find_by_id(id).one(db).await
     }
 
+    pub async fn find_all_by_account(
+        db: &DatabaseConnection,
+        bank_account_id: &str,
+    ) -> Result<Vec<bank_transaction::Model>, DbErr> {
+        BankTransactionEntity::find()
+            .filter(bank_transaction::Column::BankAccountId.eq(bank_account_id))
+            .all(db)
+            .await
+    }
+
     pub async fn find_unmatched_by_account(
         db: &DatabaseConnection,
         bank_account_id: &str,

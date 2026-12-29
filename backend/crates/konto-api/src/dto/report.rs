@@ -81,6 +81,7 @@ pub struct VatReportEntryResponse {
     #[schema(value_type = String)]
     pub rate: Decimal,
     pub vat_type: String,
+    pub vat_category: String,
     #[schema(value_type = String)]
     pub taxable_amount: Decimal,
     #[schema(value_type = String)]

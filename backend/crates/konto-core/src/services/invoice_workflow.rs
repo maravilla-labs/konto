@@ -22,6 +22,7 @@ pub async fn send_invoice(
     id: &str,
     user_id: &str,
 ) -> Result<invoice::Model, AppError> {
+    let _numbering = super::numbering_lock::lock_numbering().await;
     let inv = InvoiceService::get_invoice_model(db, id).await?;
     if inv.status != InvoiceStatus::Draft.as_str() {
         return Err(AppError::Validation(

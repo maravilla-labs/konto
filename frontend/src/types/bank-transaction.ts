@@ -34,6 +34,7 @@ export interface AutoMatchResult {
 
 export interface ImportResult {
   imported_count: number;
+  skipped_count: number;
   batch_id: string;
 }
 

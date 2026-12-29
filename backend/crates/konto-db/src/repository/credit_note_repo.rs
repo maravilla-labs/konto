@@ -95,10 +95,13 @@ impl CreditNoteRepo {
         year: i32,
     ) -> Result<String, DbErr> {
         let prefix = format!("GS-{year}-");
-        let count = CreditNoteEntity::find()
+        let used: Vec<Option<String>> = CreditNoteEntity::find()
+            .select_only()
+            .column(credit_note::Column::CreditNoteNumber)
             .filter(credit_note::Column::CreditNoteNumber.starts_with(&prefix))
-            .count(db)
+            .into_tuple()
+            .all(db)
             .await?;
-        Ok(format!("GS-{year}-{:03}", count + 1))
+        Ok(super::numbering::next_number(&prefix, 3, used.into_iter().flatten()))
     }
 }

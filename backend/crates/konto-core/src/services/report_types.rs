@@ -51,6 +51,8 @@ pub struct VatReportEntry {
     pub vat_name: String,
     pub rate: Decimal,
     pub vat_type: String,
+    /// `zero_export`, `zero_reverse_charge`, … — which deduction a 0% supply is.
+    pub vat_category: String,
     pub taxable_amount: Decimal,
     pub vat_amount: Decimal,
 }
@@ -64,6 +66,10 @@ pub struct VatReport {
     pub total_output_vat: Decimal,
     pub total_input_taxable: Decimal,
     pub total_input_vat: Decimal,
+    /// Input VAT on material and services (Ziffer 400).
+    pub input_vat_material: Decimal,
+    /// Input VAT on investments and other operating costs (Ziffer 405).
+    pub input_vat_investments: Decimal,
     pub net_vat_owed: Decimal,
     /// SSS fields (only filled when vat_method = "flat_rate")
     pub flat_rate_percentage: Option<Decimal>,

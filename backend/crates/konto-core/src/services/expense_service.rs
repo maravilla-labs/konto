@@ -124,6 +124,7 @@ impl ExpenseService {
 
         // Assign expense number on create
         let year = expense_date.format("%Y").to_string().parse::<i32>().unwrap_or(2024);
+        let _numbering = super::numbering_lock::lock_numbering().await;
         let exp_number = ExpenseRepo::next_expense_number(db, year)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;

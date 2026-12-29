@@ -48,6 +48,7 @@ export interface VatReportEntry {
   vat_name: string;
   rate: string;
   vat_type: string;
+  vat_category: string;
   taxable_amount: string;
   vat_amount: string;
 }

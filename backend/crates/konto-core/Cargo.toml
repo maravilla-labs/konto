@@ -35,5 +35,9 @@ reqwest = { workspace = true }
 utoipa = { workspace = true }
 zip = { workspace = true }
 
+[dev-dependencies]
+konto-migration = { workspace = true }
+sea-orm-migration = { workspace = true }
+
 [lints]
 workspace = true

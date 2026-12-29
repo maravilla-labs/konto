@@ -297,7 +297,17 @@ impl JournalService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
-        Ok(reversal)
+        // The pair cancels out on the same date, so both carry `reversed` and
+        // reports (which read `posted`) skip both. Left as a draft, posting the
+        // reversal later would subtract the amount a second time.
+        let (reversal_entry, reversal_lines) = reversal;
+        let mut reversal_model: journal_entry::ActiveModel = reversal_entry.into();
+        reversal_model.status = Set(JournalStatus::Reversed.to_string());
+        let reversal_entry = JournalRepo::update_entry(db, reversal_model)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+
+        Ok((reversal_entry, reversal_lines))
     }
 }
 

@@ -5,13 +5,15 @@ use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use quick_xml::Writer;
 use rust_decimal::Decimal;
 use sea_orm::*;
+use std::collections::BTreeMap;
 use std::io::Cursor;
 
 use super::report_service::ReportService;
-use super::report_types::VatReportEntry;
+use super::report_types::VatReport;
+use super::vat_report::{round_centimes, taxed_gross};
 
 const ECH0217_NS: &str = "http://www.ech.ch/xmlns/eCH-0217/2";
-const XSI_NS: &str = "http://www.w3.org/2001/XMLSchema-instance";
+const ECH0058_NS: &str = "http://www.ech.ch/xmlns/eCH-0058/5";
 
 type XmlWriter = Writer<Cursor<Vec<u8>>>;
 
@@ -53,17 +55,16 @@ impl VatXmlService {
 
         let vat_report = ReportService::vat_report(db, input.from_date, input.to_date).await?;
 
-        let uid = extract_uid(&settings.vat_number);
+        let uid = extract_uid(settings.vat_number.as_deref())?;
         let is_flat_rate = settings.vat_method == "flat_rate";
 
-        // Compute turnover deductions
         let total_deduction = input.supplies_to_foreign
             + input.supplies_abroad
             + input.transfer_notification
             + input.supplies_exempt
             + input.reduction_of_consideration
             + input.various_deduction;
-        let taxable_turnover = input.total_consideration - total_deduction;
+        check_turnover(&vat_report, input.total_consideration - total_deduction, is_flat_rate)?;
 
         // Build XML
         let buf = Cursor::new(Vec::new());
@@ -76,33 +77,17 @@ impl VatXmlService {
         // Root element
         let mut root = BytesStart::new("VATDeclaration");
         root.push_attribute(("xmlns", ECH0217_NS));
-        root.push_attribute(("xmlns:xsi", XSI_NS));
+        root.push_attribute(("xmlns:eCH-0058", ECH0058_NS));
         w.write_event(Event::Start(root)).map_err(io_err)?;
 
-        // generalInformation
-        write_general_info(&mut w, &uid, &settings.legal_name, &input, is_flat_rate)?;
-
-        // turnoverComputation
-        write_turnover_computation(&mut w, &input, total_deduction, taxable_turnover)?;
-
-        // Tax method section
+        write_general_info(&mut w, &uid, &settings.legal_name, &input)?;
+        write_turnover_computation(&mut w, &input)?;
         if is_flat_rate {
-            write_flat_tax_rate_method(
-                &mut w,
-                &vat_report.output_entries,
-                settings.flat_rate_percentage,
-            )?;
+            write_net_tax_rate_method(&mut w, &vat_report, settings.flat_rate_percentage)?;
         } else {
-            write_effective_method(
-                &mut w,
-                &vat_report.output_entries,
-                &vat_report.input_entries,
-                vat_report.total_input_vat,
-            )?;
+            write_effective_method(&mut w, &vat_report)?;
         }
-
-        // payableTax
-        write_payable_tax(&mut w, vat_report.net_vat_owed)?;
+        dec(&mut w, "payableTax", vat_report.net_vat_owed)?;
 
         // otherFlowsOfFunds (optional)
         if input.subsidies != Decimal::ZERO || input.donations != Decimal::ZERO {
@@ -117,23 +102,33 @@ impl VatXmlService {
     }
 }
 
-fn extract_uid(vat_number: &Option<String>) -> String {
-    match vat_number {
-        Some(vn) => {
-            let cleaned: String = vn.chars().filter(|c| c.is_ascii_digit()).collect();
-            if cleaned.len() >= 9 {
-                format!(
-                    "CHE-{}.{}.{}",
-                    &cleaned[..3],
-                    &cleaned[3..6],
-                    &cleaned[6..9]
-                )
-            } else {
-                vn.clone()
-            }
-        }
-        None => String::new(),
+/// UID as eCH-0108 wants it: `CHE` and nine digits, no separators.
+fn extract_uid(vat_number: Option<&str>) -> Result<String, AppError> {
+    let digits: String =
+        vat_number.unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
+    if digits.len() != 9 || digits.starts_with('0') {
+        return Err(AppError::Validation(
+            "The company VAT number must look like CHE-123.456.789 MWST".into(),
+        ));
     }
+    Ok(format!("CHE{digits}"))
+}
+
+/// The form's taxable turnover (Ziffer 299) has to match the supplies listed
+/// per tax rate, or the declaration contradicts itself.
+fn check_turnover(report: &VatReport, declared: Decimal, is_flat_rate: bool) -> Result<(), AppError> {
+    let booked = if is_flat_rate {
+        taxed_gross(report)
+    } else {
+        report.output_entries.iter().filter(|e| e.rate > Decimal::ZERO).map(|e| e.taxable_amount).sum()
+    };
+    if (declared - booked).abs() > Decimal::new(5, 2) {
+        return Err(AppError::Validation(format!(
+            "Taxable turnover after deductions is {declared:.2}, but the ledger shows {booked:.2}. \
+             Check the total consideration and the deductions."
+        )));
+    }
+    Ok(())
 }
 
 fn io_err(e: std::io::Error) -> AppError {
@@ -154,8 +149,13 @@ fn elem(w: &mut XmlWriter, tag: &str, value: &str) -> Result<(), AppError> {
     end(w, tag)
 }
 
+/// Children of `sendingApplication` are defined by eCH-0058, not eCH-0217.
+fn elem_in(w: &mut XmlWriter, tag: &str, value: &str) -> Result<(), AppError> {
+    elem(w, &format!("eCH-0058:{tag}"), value)
+}
+
 fn dec(w: &mut XmlWriter, tag: &str, value: Decimal) -> Result<(), AppError> {
-    elem(w, tag, &format!("{:.2}", value))
+    elem(w, tag, &format!("{:.2}", round_centimes(value)))
 }
 
 fn write_general_info(
@@ -163,131 +163,93 @@ fn write_general_info(
     uid: &str,
     org_name: &str,
     input: &VatDeclarationInput,
-    is_flat_rate: bool,
 ) -> Result<(), AppError> {
-    start(w, "generalInformation")?;
+    let (from, till) = (input.from_date.to_string(), input.to_date.to_string());
+    let reference = match input.business_reference_id.as_deref().map(str::trim) {
+        Some(r) if !r.is_empty() => r.chars().take(50).collect(),
+        _ => format!("MWST-{from}-{till}-{}", input.type_of_submission),
+    };
 
+    start(w, "generalInformation")?;
     elem(w, "uid", uid)?;
     elem(w, "organisationName", org_name)?;
-    elem(w, "generationTime", &Utc::now().format("%Y-%m-%dT%H:%M:%S").to_string())?;
-
-    if let Some(bri) = input.business_reference_id.as_ref().filter(|b| !b.is_empty()) {
-        elem(w, "businessReferenceId", bri)?;
-    }
-
+    elem(w, "generationTime", &Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string())?;
+    elem(w, "reportingPeriodFrom", &from)?;
+    elem(w, "reportingPeriodTill", &till)?;
     elem(w, "typeOfSubmission", &input.type_of_submission.to_string())?;
-
-    // sendingApplication
-    start(w, "sendingApplication")?;
-    elem(w, "manufacturer", "Maravilla Labs")?;
-    elem(w, "product", "Maravilla Konto")?;
-    elem(w, "productVersion", "1.0")?;
-    end(w, "sendingApplication")?;
-
-    // Period
-    start(w, "period")?;
-    elem(w, "periodFrom", &input.from_date.format("%Y-%m-%d").to_string())?;
-    elem(w, "periodTo", &input.to_date.format("%Y-%m-%d").to_string())?;
-    end(w, "period")?;
-
     elem(w, "formOfReporting", &input.form_of_reporting.to_string())?;
-
-    let method = if is_flat_rate { "flatTaxRate" } else { "effective" };
-    elem(w, "typeOfMethod", method)?;
-
+    elem(w, "businessReferenceId", &reference)?;
+    start(w, "sendingApplication")?;
+    elem_in(w, "manufacturer", "Maravilla Labs")?;
+    elem_in(w, "product", "Maravilla Konto")?;
+    // eCH-0058 allows ten characters, so a pre-release suffix is cut off.
+    let version = env!("CARGO_PKG_VERSION").split('-').next().unwrap_or("0");
+    elem_in(w, "productVersion", version)?;
+    end(w, "sendingApplication")?;
     end(w, "generalInformation")
 }
 
 fn write_turnover_computation(
     w: &mut XmlWriter,
     input: &VatDeclarationInput,
-    total_deduction: Decimal,
-    taxable_turnover: Decimal,
 ) -> Result<(), AppError> {
     start(w, "turnoverComputation")?;
-
     dec(w, "totalConsideration", input.total_consideration)?;
-    dec(w, "suppliesToForeignCountries", input.supplies_to_foreign)?;
-    dec(w, "suppliesAbroad", input.supplies_abroad)?;
-    dec(w, "transferNotificationProcedure", input.transfer_notification)?;
-    dec(w, "suppliesExemptFromTax", input.supplies_exempt)?;
-    dec(w, "reductionOfConsideration", input.reduction_of_consideration)?;
-    dec(w, "variousDeduction", input.various_deduction)?;
-    dec(w, "totalDeduction", total_deduction)?;
-    dec(w, "taxableTurnover", taxable_turnover)?;
-
+    for (tag, value) in [
+        ("suppliesToForeignCountries", input.supplies_to_foreign),
+        ("suppliesAbroad", input.supplies_abroad),
+        ("transferNotificationProcedure", input.transfer_notification),
+        ("suppliesExemptFromTax", input.supplies_exempt),
+        ("reductionOfConsideration", input.reduction_of_consideration),
+    ] {
+        if value != Decimal::ZERO {
+            dec(w, tag, value)?;
+        }
+    }
+    if input.various_deduction != Decimal::ZERO {
+        start(w, "variousDeduction")?;
+        dec(w, "amountVariousDeduction", input.various_deduction)?;
+        elem(w, "descriptionVariousDeduction", "Diverses")?;
+        end(w, "variousDeduction")?;
+    }
     end(w, "turnoverComputation")
 }
 
-fn write_supplies_per_tax_rate(
-    w: &mut XmlWriter,
-    entries: &[VatReportEntry],
-) -> Result<(), AppError> {
-    for entry in entries {
-        start(w, "suppliesPerTaxRate")?;
-        dec(w, "taxRate", entry.rate)?;
-        dec(w, "turnover", entry.taxable_amount)?;
-        dec(w, "tax", entry.vat_amount)?;
-        end(w, "suppliesPerTaxRate")?;
-    }
-    Ok(())
+fn write_supply(w: &mut XmlWriter, rate: Decimal, turnover: Decimal) -> Result<(), AppError> {
+    start(w, "suppliesPerTaxRate")?;
+    dec(w, "taxRate", rate)?;
+    dec(w, "turnover", turnover)?;
+    end(w, "suppliesPerTaxRate")
 }
 
-fn write_flat_tax_rate_method(
+/// Net tax rate method (Saldosteuersatz), turnover including VAT.
+fn write_net_tax_rate_method(
     w: &mut XmlWriter,
-    output_entries: &[VatReportEntry],
-    flat_rate_pct: Option<Decimal>,
+    report: &VatReport,
+    rate: Option<Decimal>,
 ) -> Result<(), AppError> {
-    start(w, "flatTaxRateMethod")?;
-
-    if let Some(pct) = flat_rate_pct {
-        dec(w, "flatTaxRate", pct)?;
-    }
-
-    write_supplies_per_tax_rate(w, output_entries)?;
-
-    let total_tax: Decimal = output_entries.iter().map(|e| e.vat_amount).sum();
-    dec(w, "totalTax", total_tax)?;
-
-    end(w, "flatTaxRateMethod")
+    let rate = rate
+        .ok_or_else(|| AppError::Validation("No net tax rate is set in the company settings".into()))?;
+    start(w, "netTaxRateMethod")?;
+    write_supply(w, rate, taxed_gross(report))?;
+    end(w, "netTaxRateMethod")
 }
 
-fn write_effective_method(
-    w: &mut XmlWriter,
-    output_entries: &[VatReportEntry],
-    input_entries: &[VatReportEntry],
-    total_input_vat: Decimal,
-) -> Result<(), AppError> {
+fn write_effective_method(w: &mut XmlWriter, report: &VatReport) -> Result<(), AppError> {
+    // Several VAT codes can share a rate; the form has one line per rate.
+    let mut per_rate: BTreeMap<Decimal, Decimal> = BTreeMap::new();
+    for e in report.output_entries.iter().filter(|e| e.rate > Decimal::ZERO) {
+        *per_rate.entry(e.rate).or_default() += e.taxable_amount;
+    }
+
     start(w, "effectiveReportingMethod")?;
-    elem(w, "grossOrNet", "gross")?;
-
-    write_supplies_per_tax_rate(w, output_entries)?;
-
-    let total_output_tax: Decimal = output_entries.iter().map(|e| e.vat_amount).sum();
-    dec(w, "totalTax", total_output_tax)?;
-
-    // Input tax deduction
-    start(w, "inputTaxDeduction")?;
-    for entry in input_entries {
-        start(w, "inputTaxPerTaxRate")?;
-        dec(w, "taxRate", entry.rate)?;
-        dec(w, "amount", entry.vat_amount)?;
-        end(w, "inputTaxPerTaxRate")?;
+    elem(w, "grossOrNet", "1")?; // 1 = net
+    for (rate, turnover) in per_rate.iter().rev() {
+        write_supply(w, *rate, *turnover)?;
     }
-    dec(w, "totalInputTaxDeduction", total_input_vat)?;
-    end(w, "inputTaxDeduction")?;
-
+    dec(w, "inputTaxMaterialAndServices", report.input_vat_material)?;
+    dec(w, "inputTaxInvestments", report.input_vat_investments)?;
     end(w, "effectiveReportingMethod")
-}
-
-fn write_payable_tax(w: &mut XmlWriter, net_vat_owed: Decimal) -> Result<(), AppError> {
-    start(w, "payableTax")?;
-    if net_vat_owed >= Decimal::ZERO {
-        dec(w, "totalTaxDue", net_vat_owed)?;
-    } else {
-        dec(w, "totalTaxCredit", net_vat_owed.abs())?;
-    }
-    end(w, "payableTax")
 }
 
 fn write_other_flows(

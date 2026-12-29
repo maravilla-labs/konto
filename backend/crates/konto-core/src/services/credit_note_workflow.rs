@@ -16,6 +16,7 @@ pub async fn issue(
     id: &str,
     user_id: &str,
 ) -> Result<credit_note::Model, AppError> {
+    let _numbering = super::numbering_lock::lock_numbering().await;
     let cn = CreditNoteService::get_model(db, id).await?;
     if cn.status != CreditNoteStatus::Draft.as_str() {
         return Err(AppError::Validation(

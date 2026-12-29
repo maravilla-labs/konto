@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use konto_common::error::AppError;
 use konto_common::enums::JournalStatus;
-use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_rate};
+use konto_db::entities::{account, journal_entry, journal_line};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use std::collections::HashMap;
@@ -199,121 +199,6 @@ impl ReportService {
         }
 
         Ok(result)
-    }
-
-    pub async fn vat_report(
-        db: &DatabaseConnection,
-        from_date: NaiveDate,
-        to_date: NaiveDate,
-    ) -> Result<VatReport, AppError> {
-        use super::report_types::VatReportEntry;
-
-        // Load company settings to detect SSS mode
-        let settings = company_setting::Entity::find()
-            .one(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-        let vat_method = settings
-            .as_ref()
-            .map(|s| s.vat_method.as_str())
-            .unwrap_or("effective");
-        let flat_pct = settings.as_ref().and_then(|s| s.flat_rate_percentage);
-
-        // Load all VAT rates
-        let vat_rates: Vec<vat_rate::Model> = vat_rate::Entity::find()
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let vat_map: HashMap<String, vat_rate::Model> =
-            vat_rates.into_iter().map(|v| (v.id.clone(), v)).collect();
-
-        // Get all lines with VAT in date range
-        let rows: Vec<(journal_line::Model, Option<journal_entry::Model>)> =
-            journal_line::Entity::find()
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(journal_line::Column::VatRateId.is_not_null())
-                .find_also_related(journal_entry::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut sums: HashMap<String, Decimal> = HashMap::new();
-
-        for (line, _) in &rows {
-            if let Some(vat_id) = &line.vat_rate_id {
-                let taxable = line.debit_amount + line.credit_amount;
-                *sums.entry(vat_id.clone()).or_insert(Decimal::ZERO) += taxable;
-            }
-        }
-
-        let hundred = Decimal::from(100);
-        let mut output_entries: Vec<VatReportEntry> = Vec::new();
-        let mut input_entries: Vec<VatReportEntry> = Vec::new();
-
-        for (vat_id, taxable) in sums {
-            if let Some(vr) = vat_map.get(&vat_id) {
-                let entry = VatReportEntry {
-                    vat_code: vr.code.clone(),
-                    vat_name: vr.name.clone(),
-                    rate: vr.rate,
-                    vat_type: vr.vat_type.clone(),
-                    taxable_amount: taxable,
-                    vat_amount: taxable * vr.rate / hundred,
-                };
-                if vr.vat_type == "input" {
-                    input_entries.push(entry);
-                } else {
-                    output_entries.push(entry);
-                }
-            }
-        }
-
-        output_entries.sort_by(|a, b| a.vat_code.cmp(&b.vat_code));
-        input_entries.sort_by(|a, b| a.vat_code.cmp(&b.vat_code));
-
-        let total_output_taxable: Decimal = output_entries.iter().map(|e| e.taxable_amount).sum();
-        let total_output_vat: Decimal = output_entries.iter().map(|e| e.vat_amount).sum();
-        let total_input_taxable: Decimal = input_entries.iter().map(|e| e.taxable_amount).sum();
-        let total_input_vat: Decimal = input_entries.iter().map(|e| e.vat_amount).sum();
-
-        // SSS (flat-rate) mode: net owed = gross_revenue * flat_rate / 100
-        let (net_vat_owed, gross_revenue, flat_rate_vat_owed, collected_vat, saldo_ertrag) =
-            if vat_method == "flat_rate" {
-                if let Some(pct) = flat_pct {
-                    // Gross revenue = taxable + collected VAT
-                    let gross = total_output_taxable + total_output_vat;
-                    let owed = gross * pct / hundred;
-                    let collected = total_output_vat;
-                    let ertrag = collected - owed;
-                    (owed, Some(gross), Some(owed), Some(collected), Some(ertrag))
-                } else {
-                    // No flat rate configured, fall back to effective
-                    let net = total_output_vat - total_input_vat;
-                    (net, None, None, None, None)
-                }
-            } else {
-                let net = total_output_vat - total_input_vat;
-                (net, None, None, None, None)
-            };
-
-        Ok(VatReport {
-            vat_method: vat_method.to_string(),
-            output_entries,
-            input_entries,
-            total_output_taxable,
-            total_output_vat,
-            total_input_taxable,
-            total_input_vat,
-            net_vat_owed,
-            flat_rate_percentage: flat_pct,
-            gross_revenue,
-            flat_rate_vat_owed,
-            collected_vat,
-            saldo_ertrag,
-        })
     }
 
     /// Swiss grouped balance sheet per KMU Kontenrahmen.

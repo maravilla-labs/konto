@@ -21,6 +21,8 @@ pub async fn approve_expense(
     seen_iban: Option<&str>,
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
+    // Until the status is written, so nothing is booked twice.
+    let _settling = super::settling_lock::lock_settling().await;
     let exp = ExpenseService::get_expense_model(db, id).await?;
     if exp.status != ExpenseStatus::Pending.as_str() {
         return Err(AppError::Validation(
@@ -77,6 +79,8 @@ pub async fn pay_expense(
     actual_base_amount: Option<Decimal>,
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
+    // Until the status is written, so nothing is booked twice.
+    let _settling = super::settling_lock::lock_settling().await;
     let exp = ExpenseService::get_expense_model(db, id).await?;
     if exp.status != ExpenseStatus::Approved.as_str() {
         return Err(AppError::Validation(
@@ -129,6 +133,8 @@ pub async fn cancel_expense(
     id: &str,
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
+    // Until the status is written, so nothing is booked twice.
+    let _settling = super::settling_lock::lock_settling().await;
     let exp = ExpenseService::get_expense_model(db, id).await?;
     if exp.status != ExpenseStatus::Pending.as_str() && exp.status != "approved" {
         return Err(AppError::Validation(

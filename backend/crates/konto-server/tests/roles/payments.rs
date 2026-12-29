@@ -225,3 +225,24 @@ fn approving_needs_the_iban_that_applies_now() {
         assert_eq!(app.call(ACCOUNTANT, P, &path, Some(seen)).await.0, StatusCode::OK);
     });
 }
+
+#[test]
+fn an_expense_is_paid_only_once() {
+    run(|| async {
+        let app = app().await;
+        let (_, contact) = books(&app).await;
+        let entries = async || app.call(ADMIN, G, "/journal?per_page=100", None).await.1["total"].as_u64().unwrap();
+        for other in ["pay", "cancel"] {
+            let id = approved_bill(&app, &contact).await;
+            let before = entries().await;
+            let send = |what: &str| {
+                let path = format!("/expenses/{id}/{what}");
+                let app = &app;
+                async move { app.call(ADMIN, P, &path, Some(json!({ "payment_account_id": "acct-1020" }))).await.0 }
+            };
+            let (one, two) = tokio::join!(send("pay"), send(other));
+            assert!(one.is_success() != two.is_success(), "{other}: {one} {two}");
+            assert_eq!(entries().await, before + 1, "{other}");
+        }
+    });
+}

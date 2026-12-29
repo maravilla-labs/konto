@@ -1,11 +1,12 @@
 use tokio::sync::{Mutex, MutexGuard};
 
-/// Serializes "read what is open, book it, store the new status" of invoices.
+/// Serializes "read what is open, book it, store the new status" of invoices and
+/// expenses.
 /// Otherwise a double click or a repeated request could book a payment twice.
 static SETTLING: Mutex<()> = Mutex::const_new(());
 
 /// Serializes the matching of bank transactions, so that one transaction cannot
-/// pay two invoices.
+/// pay two invoices or expenses.
 static MATCHING: Mutex<()> = Mutex::const_new(());
 
 /// Hold the guard until the status is written. Taken by the functions that

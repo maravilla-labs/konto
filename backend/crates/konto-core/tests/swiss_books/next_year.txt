@@ -1,0 +1,1051 @@
+2027-01-01 posted Eröffnung -
+  1000 300.00 0.00 - - -
+  1020 50000.00 0.00 - - -
+  2800 0.00 20000.00 - - -
+  2970 0.00 1500.00 - - -
+  9100 0.00 28800.00 - - -
+2027-01-10 posted Invoice RE-2027-001 -
+  1100 1437.14 0.00 - - Accounts receivable
+  2200 0.00 102.60 - - VAT
+  3200 0.00 99.99 vat-26 - Beratung
+  3400 0.00 1234.55 vat-81 - Beratung
+2027-01-12 posted Expense EX-2027-001 -
+  1170 10.00 0.00 - - Input VAT
+  2000 0.00 133.45 - - Accounts payable
+  4400 123.45 0.00 vat-vm81 - Hosting
+2027-01-15 posted Invoice RE-2027-002 0.950000
+  1100 1900.00 0.00 - 2000.00 Accounts receivable
+  3400 0.00 1900.00 vat-ex0 2000.00 Beratung
+2027-01-20 posted Invoice RE-2027-003 0.950000
+  1100 950.00 0.00 - 1000.00 Accounts receivable
+  3400 0.00 950.00 vat-ex0 1000.00 Beratung
+2027-01-20 posted Invoice RE-2027-004 0.950000
+  1100 950.00 0.00 - 1000.00 Accounts receivable
+  3400 0.00 950.00 vat-ex0 1000.00 Beratung
+2027-01-25 posted Payroll 1/2027 -
+  1020 0.00 5261.00 - - Lohnauszahlung
+  2270 0.00 470.00 - - KK PK/BVG
+  2271 0.00 768.00 - - KK AHV/ALV
+  2272 0.00 96.00 - - KK FAK
+  2273 0.00 96.00 - - KK UVG
+  2274 0.00 60.00 - - KK KTG
+  5000 6000.00 0.00 - - Bruttolöhne
+  5700 384.00 0.00 - - AHV/IV/EO/ALV AG
+  5710 96.00 0.00 - - FAK AG
+  5720 235.00 0.00 - - BVG AG
+  5730 6.00 0.00 - - UVG/BU AG
+  5740 30.00 0.00 - - KTG AG
+2027-01-30 posted Payment for EX-2027-001 -
+  1020 0.00 133.45 - - Supplier payment
+  2000 133.45 0.00 - - Supplier payment
+2027-02-01 posted Payment for RE-2027-001 -
+  1020 1437.14 0.00 - - Payment received
+  1100 0.00 1437.14 - - Payment received
+2027-02-02 posted Payment for RE-2027-002 0.950000
+  1021 1900.00 0.00 - 2000.00 Payment received
+  1100 0.00 1900.00 - 2000.00 Payment received
+2027-02-03 posted Payment for RE-2027-003 -
+  1020 925.10 0.00 - - Payment received
+  1100 0.00 950.00 - - Payment received
+  6949 24.90 0.00 - - Realized FX loss
+2027-02-03 posted Payment for RE-2027-004 -
+  1020 961.25 0.00 - - Payment received
+  1100 0.00 950.00 - - Payment received
+  6999 0.00 11.25 - - Realized FX gain
+2027-02-05 posted Expense EX-2027-002 0.800000
+  1170 64.80 0.00 - 81.00 Acquisition tax
+  2000 0.00 800.00 - 1000.00 Accounts payable
+  2200 0.00 64.80 - 81.00 Acquisition tax
+  4400 800.00 0.00 vat-bz81 1000.00 Hosting
+2027-02-05 posted Expense EX-2027-003 0.800000
+  1170 64.80 0.00 - 81.00 Acquisition tax
+  2000 0.00 800.00 - 1000.00 Accounts payable
+  2200 0.00 64.80 - 81.00 Acquisition tax
+  4400 800.00 0.00 vat-bz81 1000.00 Hosting
+2027-02-25 posted Payment for EX-2027-002 -
+  1020 0.00 820.00 - - Supplier payment
+  2000 800.00 0.00 - - Supplier payment
+  6949 20.00 0.00 - - Realized FX loss
+2027-02-25 posted Payment for EX-2027-003 -
+  1020 0.00 790.00 - - Supplier payment
+  2000 800.00 0.00 - - Supplier payment
+  6999 0.00 10.00 - - Realized FX gain
+2027-03-01 posted Invoice RE-2027-005 -
+  1100 540.50 0.00 - - Accounts receivable
+  2200 0.00 40.50 - - VAT
+  3400 0.00 500.00 vat-81 - Beratung
+2027-03-10 posted Partial payment for RE-2027-005 -
+  1020 200.50 0.00 - - Payment received
+  1100 0.00 200.50 - - Payment received
+2027-03-20 posted Partial payment for RE-2027-005 -
+  1020 340.00 0.00 - - Payment received
+  1100 0.00 340.00 - - Payment received
+2027-04-01 posted Invoice RE-2027-006 -
+  1100 864.80 0.00 - - Accounts receivable
+  2200 0.00 64.80 - - VAT
+  3400 0.00 800.00 vat-81 - Beratung
+2027-04-05 posted Credit Note GS-2027-001 -
+  1100 0.00 162.15 - - Accounts receivable
+  2200 12.15 0.00 - - VAT
+  3400 150.00 0.00 vat-81 - Rabatt
+2027-04-07 reversed Invoice RE-2027-007 -
+  1100 75.67 0.00 - - Accounts receivable
+  2200 0.00 5.67 - - VAT
+  3400 0.00 70.00 vat-81 - Beratung
+2027-04-07 reversed Reversal of: Invoice RE-2027-007 -
+  1100 0.00 75.67 - - Accounts receivable
+  2200 5.67 0.00 - - VAT
+  3400 70.00 0.00 vat-81 - Beratung
+2027-05-05 posted Expense EX-2027-004 -
+  1170 5.20 0.00 - - Input VAT
+  2000 0.00 69.40 - - Accounts payable
+  4400 64.20 0.00 vat-vm81 - Hosting
+2027-05-06 reversed Expense EX-2027-005 -
+  1170 0.81 0.00 - - Input VAT
+  2000 0.00 10.81 - - Accounts payable
+  4400 10.00 0.00 vat-vm81 - Hosting
+2027-05-06 reversed Reversal of: Expense EX-2027-005 -
+  1170 0.00 0.81 - - Input VAT
+  2000 10.81 0.00 - - Accounts payable
+  4400 0.00 10.00 vat-vm81 - Hosting
+2027-05-10 posted Invoice RE-2027-008 -
+  1100 324.30 0.00 - - Accounts receivable
+  2200 0.00 24.30 - - VAT
+  3400 0.00 300.00 vat-81 - Beratung
+2027-05-20 posted Bank: Spesen -
+  1020 0.00 12.50 - - Spesen
+  6940 12.50 0.00 - - Spesen
+2027-05-20 posted Payment for RE-2027-008 -
+  1020 324.30 0.00 - - Payment received
+  1100 0.00 324.30 - - Payment received
+2027-06-10 posted Currency exchange: euros → francs -
+  1020 1395.20 0.00 - - Currency exchange: euros → francs
+  1021 0.00 1425.00 - 1500.00 Currency exchange: euros → francs
+  6949 29.80 0.00 - - Realized FX loss
+2027-07-01 posted Notebook -
+  1020 0.00 2162.00 - - -
+  1170 162.00 0.00 - - -
+  1521 2000.00 0.00 vat-81 - -
+2027-07-02 posted Darlehen -
+  1020 4000.00 0.00 - - -
+  2260 0.00 4000.00 - - -
+2027-07-03 posted Kapital -
+  1020 5000.00 0.00 - - -
+  2800 0.00 5000.00 - - -
+2027-07-04 posted Zins und Spesen -
+  1000 0.00 50.00 - - -
+  6900 45.10 0.00 - - -
+  6940 4.90 0.00 - - -
+2027-07-05 posted Steuern -
+  1020 0.00 310.00 - - -
+  8900 310.00 0.00 - - -
+2027-08-01 reversed Falsch -
+  1000 0.00 77.00 - - -
+  6500 77.00 0.00 vat-vm81 - -
+2027-08-01 reversed Reversal of: Falsch -
+  1000 77.00 0.00 - - -
+  6500 0.00 77.00 vat-vm81 - -
+2027-12-31 posted Abgrenzung -
+  1300 120.00 0.00 - - -
+  6000 0.00 120.00 - - -
+2027-12-31 posted Closing entry for 2027 -
+  2970 2260.06 0.00 - - Closing entry - retained earnings
+  2979 0.00 2260.06 - - Closing entry - annual result
+2028-01-10 posted Invoice RE-2028-001 -
+  1100 108.10 0.00 - - Accounts receivable
+  2200 0.00 8.10 - - VAT
+  3400 0.00 100.00 vat-81 - Beratung
+2028-01-20 posted Payment for RE-2028-001 -
+  1020 108.10 0.00 - - Payment received
+  1100 0.00 108.10 - - Payment received
+2028-01-21 posted Payment for EX-2027-004 -
+  1020 0.00 69.40 - - Supplier payment
+  2000 69.40 0.00 - - Supplier payment
+2028-01-22 posted Expense EX-2028-001 0.800000
+  1170 3.24 0.00 - 4.05 Acquisition tax
+  2000 0.00 40.00 - 50.00 Accounts payable
+  2200 0.00 3.24 - 4.05 Acquisition tax
+  4400 40.00 0.00 vat-bz81 50.00 Hosting
+2028-12-31 posted Closing entry for 2028 -
+  2970 0.00 60.00 - - Closing entry - retained earnings
+  2979 60.00 0.00 - - Closing entry - annual result
+== trial balance
+[
+  {
+    "account_id": "acct-1000",
+    "account_name": "Kassenkonto",
+    "account_number": 1000,
+    "account_type": "asset",
+    "balance": "250",
+    "total_credit": "50",
+    "total_debit": "300"
+  },
+  {
+    "account_id": "acct-1020",
+    "account_name": "Bank UBS CHF",
+    "account_number": 1020,
+    "account_type": "asset",
+    "balance": "55133.24",
+    "total_credit": "9558.35",
+    "total_debit": "64691.59"
+  },
+  {
+    "account_id": "acct-1021",
+    "account_name": "Bank EUR",
+    "account_number": 1021,
+    "account_type": "asset",
+    "balance": "475",
+    "total_credit": "1425",
+    "total_debit": "1900"
+  },
+  {
+    "account_id": "acct-1100",
+    "account_name": "Forderungen Debitoren",
+    "account_number": 1100,
+    "account_type": "asset",
+    "balance": "702.65",
+    "total_credit": "6372.19",
+    "total_debit": "7074.84"
+  },
+  {
+    "account_id": "acct-1170",
+    "account_name": "Vorsteuer Material/Waren",
+    "account_number": 1170,
+    "account_type": "asset",
+    "balance": "310.04",
+    "total_credit": "0",
+    "total_debit": "310.04"
+  },
+  {
+    "account_id": "acct-1300",
+    "account_name": "Bezahlter Aufwand Folgejahr",
+    "account_number": 1300,
+    "account_type": "asset",
+    "balance": "120",
+    "total_credit": "0",
+    "total_debit": "120"
+  },
+  {
+    "account_id": "acct-1521",
+    "account_name": "Informatik",
+    "account_number": 1521,
+    "account_type": "asset",
+    "balance": "2000",
+    "total_credit": "0",
+    "total_debit": "2000"
+  },
+  {
+    "account_id": "acct-2000",
+    "account_name": "Verbindlichkeiten Kreditoren",
+    "account_number": 2000,
+    "account_type": "liability",
+    "balance": "-40.00",
+    "total_credit": "1842.85",
+    "total_debit": "1802.85"
+  },
+  {
+    "account_id": "acct-2200",
+    "account_name": "Geschuldete MWST",
+    "account_number": 2200,
+    "account_type": "liability",
+    "balance": "-360.99",
+    "total_credit": "373.14",
+    "total_debit": "12.15"
+  },
+  {
+    "account_id": "acct-2260",
+    "account_name": "KK Gesellschafter",
+    "account_number": 2260,
+    "account_type": "liability",
+    "balance": "-4000",
+    "total_credit": "4000",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2270",
+    "account_name": "KK Vorsorgeeinrichtung",
+    "account_number": 2270,
+    "account_type": "liability",
+    "balance": "-470",
+    "total_credit": "470",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2271",
+    "account_name": "KK AHV/IV/EO/ALV",
+    "account_number": 2271,
+    "account_type": "liability",
+    "balance": "-768",
+    "total_credit": "768",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2272",
+    "account_name": "KK FAK/VK",
+    "account_number": 2272,
+    "account_type": "liability",
+    "balance": "-96",
+    "total_credit": "96",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2273",
+    "account_name": "KK Unfallversicherung",
+    "account_number": 2273,
+    "account_type": "liability",
+    "balance": "-96",
+    "total_credit": "96",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2274",
+    "account_name": "KK Krankentaggeld",
+    "account_number": 2274,
+    "account_type": "liability",
+    "balance": "-60",
+    "total_credit": "60",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2800",
+    "account_name": "Stammkapital",
+    "account_number": 2800,
+    "account_type": "equity",
+    "balance": "-25000",
+    "total_credit": "25000",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-2970",
+    "account_name": "Gewinn/Verlustvortrag",
+    "account_number": 2970,
+    "account_type": "equity",
+    "balance": "700.06",
+    "total_credit": "1560",
+    "total_debit": "2260.06"
+  },
+  {
+    "account_id": "acct-2979",
+    "account_name": "Jahresgewinn/Jahresverlust",
+    "account_number": 2979,
+    "account_type": "equity",
+    "balance": "-2200.06",
+    "total_credit": "2260.06",
+    "total_debit": "60"
+  },
+  {
+    "account_id": "acct-3200",
+    "account_name": "Bruttoerlöse Barverkäufe",
+    "account_number": 3200,
+    "account_type": "revenue",
+    "balance": "-99.99",
+    "total_credit": "99.99",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-3400",
+    "account_name": "Bruttoerlöse Bargeschäft",
+    "account_number": 3400,
+    "account_type": "revenue",
+    "balance": "-6584.55",
+    "total_credit": "6734.55",
+    "total_debit": "150"
+  },
+  {
+    "account_id": "acct-4400",
+    "account_name": "Einkauf Dienstleistung",
+    "account_number": 4400,
+    "account_type": "expense",
+    "balance": "1827.65",
+    "total_credit": "0",
+    "total_debit": "1827.65"
+  },
+  {
+    "account_id": "acct-5000",
+    "account_name": "Löhne",
+    "account_number": 5000,
+    "account_type": "expense",
+    "balance": "6000",
+    "total_credit": "0",
+    "total_debit": "6000"
+  },
+  {
+    "account_id": "acct-5700",
+    "account_name": "AHV/IV/EO/ALV",
+    "account_number": 5700,
+    "account_type": "expense",
+    "balance": "384",
+    "total_credit": "0",
+    "total_debit": "384"
+  },
+  {
+    "account_id": "acct-5710",
+    "account_name": "FAK",
+    "account_number": 5710,
+    "account_type": "expense",
+    "balance": "96",
+    "total_credit": "0",
+    "total_debit": "96"
+  },
+  {
+    "account_id": "acct-5720",
+    "account_name": "BVG",
+    "account_number": 5720,
+    "account_type": "expense",
+    "balance": "235",
+    "total_credit": "0",
+    "total_debit": "235"
+  },
+  {
+    "account_id": "acct-5730",
+    "account_name": "UVG",
+    "account_number": 5730,
+    "account_type": "expense",
+    "balance": "6",
+    "total_credit": "0",
+    "total_debit": "6"
+  },
+  {
+    "account_id": "acct-5740",
+    "account_name": "KTG",
+    "account_number": 5740,
+    "account_type": "expense",
+    "balance": "30",
+    "total_credit": "0",
+    "total_debit": "30"
+  },
+  {
+    "account_id": "acct-6000",
+    "account_name": "Mietzins",
+    "account_number": 6000,
+    "account_type": "expense",
+    "balance": "-120",
+    "total_credit": "120",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-6900",
+    "account_name": "Bankkreditzins",
+    "account_number": 6900,
+    "account_type": "expense",
+    "balance": "45.1",
+    "total_credit": "0",
+    "total_debit": "45.1"
+  },
+  {
+    "account_id": "acct-6940",
+    "account_name": "Bankspesen",
+    "account_number": 6940,
+    "account_type": "expense",
+    "balance": "17.4",
+    "total_credit": "0",
+    "total_debit": "17.4"
+  },
+  {
+    "account_id": "acct-6949",
+    "account_name": "Währungsverluste",
+    "account_number": 6949,
+    "account_type": "expense",
+    "balance": "74.7",
+    "total_credit": "0",
+    "total_debit": "74.7"
+  },
+  {
+    "account_id": "acct-6999",
+    "account_name": "Währungsgewinne",
+    "account_number": 6999,
+    "account_type": "revenue",
+    "balance": "-21.25",
+    "total_credit": "21.25",
+    "total_debit": "0"
+  },
+  {
+    "account_id": "acct-8900",
+    "account_name": "Steuern",
+    "account_number": 8900,
+    "account_type": "expense",
+    "balance": "310",
+    "total_credit": "0",
+    "total_debit": "310"
+  },
+  {
+    "account_id": "acct-9100",
+    "account_name": "Eröffnungsbilanz",
+    "account_number": 9100,
+    "account_type": "system",
+    "balance": "-28800",
+    "total_credit": "28800",
+    "total_debit": "0"
+  }
+]
+== balance sheet
+{
+  "as_of": "2028-12-31",
+  "assets": [
+    {
+      "account_id": "acct-1000",
+      "account_name": "Kassenkonto",
+      "account_number": 1000,
+      "account_type": "asset",
+      "balance": "250",
+      "total_credit": "50",
+      "total_debit": "300"
+    },
+    {
+      "account_id": "acct-1020",
+      "account_name": "Bank UBS CHF",
+      "account_number": 1020,
+      "account_type": "asset",
+      "balance": "55133.24",
+      "total_credit": "9558.35",
+      "total_debit": "64691.59"
+    },
+    {
+      "account_id": "acct-1021",
+      "account_name": "Bank EUR",
+      "account_number": 1021,
+      "account_type": "asset",
+      "balance": "475",
+      "total_credit": "1425",
+      "total_debit": "1900"
+    },
+    {
+      "account_id": "acct-1100",
+      "account_name": "Forderungen Debitoren",
+      "account_number": 1100,
+      "account_type": "asset",
+      "balance": "702.65",
+      "total_credit": "6372.19",
+      "total_debit": "7074.84"
+    },
+    {
+      "account_id": "acct-1170",
+      "account_name": "Vorsteuer Material/Waren",
+      "account_number": 1170,
+      "account_type": "asset",
+      "balance": "310.04",
+      "total_credit": "0",
+      "total_debit": "310.04"
+    },
+    {
+      "account_id": "acct-1300",
+      "account_name": "Bezahlter Aufwand Folgejahr",
+      "account_number": 1300,
+      "account_type": "asset",
+      "balance": "120",
+      "total_credit": "0",
+      "total_debit": "120"
+    },
+    {
+      "account_id": "acct-1521",
+      "account_name": "Informatik",
+      "account_number": 1521,
+      "account_type": "asset",
+      "balance": "2000",
+      "total_credit": "0",
+      "total_debit": "2000"
+    }
+  ],
+  "equity": [
+    {
+      "account_id": "acct-2800",
+      "account_name": "Stammkapital",
+      "account_number": 2800,
+      "account_type": "equity",
+      "balance": "25000",
+      "total_credit": "25000",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2970",
+      "account_name": "Gewinn/Verlustvortrag",
+      "account_number": 2970,
+      "account_type": "equity",
+      "balance": "-700.06",
+      "total_credit": "1560",
+      "total_debit": "2260.06"
+    },
+    {
+      "account_id": "acct-2979",
+      "account_name": "Jahresgewinn/Jahresverlust",
+      "account_number": 2979,
+      "account_type": "equity",
+      "balance": "28800.00",
+      "total_credit": "38035.85",
+      "total_debit": "9235.85"
+    }
+  ],
+  "liabilities": [
+    {
+      "account_id": "acct-2000",
+      "account_name": "Verbindlichkeiten Kreditoren",
+      "account_number": 2000,
+      "account_type": "liability",
+      "balance": "40.00",
+      "total_credit": "1842.85",
+      "total_debit": "1802.85"
+    },
+    {
+      "account_id": "acct-2200",
+      "account_name": "Geschuldete MWST",
+      "account_number": 2200,
+      "account_type": "liability",
+      "balance": "360.99",
+      "total_credit": "373.14",
+      "total_debit": "12.15"
+    },
+    {
+      "account_id": "acct-2260",
+      "account_name": "KK Gesellschafter",
+      "account_number": 2260,
+      "account_type": "liability",
+      "balance": "4000",
+      "total_credit": "4000",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2270",
+      "account_name": "KK Vorsorgeeinrichtung",
+      "account_number": 2270,
+      "account_type": "liability",
+      "balance": "470",
+      "total_credit": "470",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2271",
+      "account_name": "KK AHV/IV/EO/ALV",
+      "account_number": 2271,
+      "account_type": "liability",
+      "balance": "768",
+      "total_credit": "768",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2272",
+      "account_name": "KK FAK/VK",
+      "account_number": 2272,
+      "account_type": "liability",
+      "balance": "96",
+      "total_credit": "96",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2273",
+      "account_name": "KK Unfallversicherung",
+      "account_number": 2273,
+      "account_type": "liability",
+      "balance": "96",
+      "total_credit": "96",
+      "total_debit": "0"
+    },
+    {
+      "account_id": "acct-2274",
+      "account_name": "KK Krankentaggeld",
+      "account_number": 2274,
+      "account_type": "liability",
+      "balance": "60",
+      "total_credit": "60",
+      "total_debit": "0"
+    }
+  ],
+  "total_assets": "58990.93",
+  "total_liabilities_equity": "58990.93"
+}
+== profit and loss
+{
+  "expenses": [
+    {
+      "account_id": "acct-4400",
+      "account_name": "Einkauf Dienstleistung",
+      "account_number": 4400,
+      "account_type": "expense",
+      "balance": "40",
+      "total_credit": "0",
+      "total_debit": "40"
+    }
+  ],
+  "from_date": "2028-01-01",
+  "net_income": "60",
+  "revenue": [
+    {
+      "account_id": "acct-3400",
+      "account_name": "Bruttoerlöse Bargeschäft",
+      "account_number": 3400,
+      "account_type": "revenue",
+      "balance": "100",
+      "total_credit": "100",
+      "total_debit": "0"
+    }
+  ],
+  "to_date": "2028-12-31",
+  "total_expenses": "40",
+  "total_revenue": "100"
+}
+== balance sheet in groups
+{
+  "as_of": "2028-12-31",
+  "assets": [
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-1000",
+              "account_name": "Kassenkonto",
+              "account_number": 1000,
+              "account_type": "asset",
+              "balance": "250",
+              "total_credit": "50",
+              "total_debit": "300"
+            },
+            {
+              "account_id": "acct-1020",
+              "account_name": "Bank UBS CHF",
+              "account_number": 1020,
+              "account_type": "asset",
+              "balance": "55133.24",
+              "total_credit": "9558.35",
+              "total_debit": "64691.59"
+            },
+            {
+              "account_id": "acct-1021",
+              "account_name": "Bank EUR",
+              "account_number": 1021,
+              "account_type": "asset",
+              "balance": "475",
+              "total_credit": "1425",
+              "total_debit": "1900"
+            }
+          ],
+          "label": "Flüssige Mittel",
+          "subtotal": "55858.24",
+          "total_label": "Total Flüssige Mittel"
+        },
+        {
+          "accounts": [
+            {
+              "account_id": "acct-1100",
+              "account_name": "Forderungen Debitoren",
+              "account_number": 1100,
+              "account_type": "asset",
+              "balance": "702.65",
+              "total_credit": "6372.19",
+              "total_debit": "7074.84"
+            },
+            {
+              "account_id": "acct-1170",
+              "account_name": "Vorsteuer Material/Waren",
+              "account_number": 1170,
+              "account_type": "asset",
+              "balance": "310.04",
+              "total_credit": "0",
+              "total_debit": "310.04"
+            }
+          ],
+          "label": "Forderungen aus Lieferungen und Leistungen",
+          "subtotal": "1012.69",
+          "total_label": "Total Forderungen L&L"
+        },
+        {
+          "accounts": [
+            {
+              "account_id": "acct-1300",
+              "account_name": "Bezahlter Aufwand Folgejahr",
+              "account_number": 1300,
+              "account_type": "asset",
+              "balance": "120",
+              "total_credit": "0",
+              "total_debit": "120"
+            }
+          ],
+          "label": "Aktive Rechnungsabgrenzungen",
+          "subtotal": "120",
+          "total_label": "Total Aktive RA"
+        }
+      ],
+      "key": "current_assets",
+      "label": "Umlaufvermögen",
+      "total": "56990.93"
+    },
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-1521",
+              "account_name": "Informatik",
+              "account_number": 1521,
+              "account_type": "asset",
+              "balance": "2000",
+              "total_credit": "0",
+              "total_debit": "2000"
+            }
+          ],
+          "label": "Mobile Sachanlagen",
+          "subtotal": "2000",
+          "total_label": "Total Mobile Sachanlagen"
+        }
+      ],
+      "key": "fixed_assets",
+      "label": "Anlagevermögen",
+      "total": "2000"
+    }
+  ],
+  "liabilities": [
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-2000",
+              "account_name": "Verbindlichkeiten Kreditoren",
+              "account_number": 2000,
+              "account_type": "liability",
+              "balance": "-40.00",
+              "total_credit": "1842.85",
+              "total_debit": "1802.85"
+            }
+          ],
+          "label": "Verbindlichkeiten aus Lieferungen und Leistungen",
+          "subtotal": "40.00",
+          "total_label": "Total Kreditoren"
+        },
+        {
+          "accounts": [
+            {
+              "account_id": "acct-2200",
+              "account_name": "Geschuldete MWST",
+              "account_number": 2200,
+              "account_type": "liability",
+              "balance": "-360.99",
+              "total_credit": "373.14",
+              "total_debit": "12.15"
+            },
+            {
+              "account_id": "acct-2260",
+              "account_name": "KK Gesellschafter",
+              "account_number": 2260,
+              "account_type": "liability",
+              "balance": "-4000",
+              "total_credit": "4000",
+              "total_debit": "0"
+            },
+            {
+              "account_id": "acct-2270",
+              "account_name": "KK Vorsorgeeinrichtung",
+              "account_number": 2270,
+              "account_type": "liability",
+              "balance": "-470",
+              "total_credit": "470",
+              "total_debit": "0"
+            },
+            {
+              "account_id": "acct-2271",
+              "account_name": "KK AHV/IV/EO/ALV",
+              "account_number": 2271,
+              "account_type": "liability",
+              "balance": "-768",
+              "total_credit": "768",
+              "total_debit": "0"
+            },
+            {
+              "account_id": "acct-2272",
+              "account_name": "KK FAK/VK",
+              "account_number": 2272,
+              "account_type": "liability",
+              "balance": "-96",
+              "total_credit": "96",
+              "total_debit": "0"
+            },
+            {
+              "account_id": "acct-2273",
+              "account_name": "KK Unfallversicherung",
+              "account_number": 2273,
+              "account_type": "liability",
+              "balance": "-96",
+              "total_credit": "96",
+              "total_debit": "0"
+            },
+            {
+              "account_id": "acct-2274",
+              "account_name": "KK Krankentaggeld",
+              "account_number": 2274,
+              "account_type": "liability",
+              "balance": "-60",
+              "total_credit": "60",
+              "total_debit": "0"
+            }
+          ],
+          "label": "Übrige kurzfristige Verbindlichkeiten",
+          "subtotal": "5850.99",
+          "total_label": "Total Übrige kfr. Verb."
+        }
+      ],
+      "key": "current_liabilities",
+      "label": "Kurzfristiges Fremdkapital",
+      "total": "5890.99"
+    },
+    {
+      "groups": [],
+      "key": "long_term_liabilities",
+      "label": "Langfristiges Fremdkapital",
+      "total": "0"
+    },
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-2800",
+              "account_name": "Stammkapital",
+              "account_number": 2800,
+              "account_type": "equity",
+              "balance": "-25000",
+              "total_credit": "25000",
+              "total_debit": "0"
+            }
+          ],
+          "label": "Grund-/Stammkapital",
+          "subtotal": "25000",
+          "total_label": "Total Stammkapital"
+        },
+        {
+          "accounts": [
+            {
+              "account_id": "acct-2970",
+              "account_name": "Gewinn/Verlustvortrag",
+              "account_number": 2970,
+              "account_type": "equity",
+              "balance": "700.06",
+              "total_credit": "1560",
+              "total_debit": "2260.06"
+            }
+          ],
+          "label": "Gewinn-/Verlustvortrag",
+          "subtotal": "-700.06",
+          "total_label": "Total Gewinnvortrag"
+        },
+        {
+          "accounts": [
+            {
+              "account_id": "acct-2979",
+              "account_name": "Jahresgewinn/Jahresverlust",
+              "account_number": 2979,
+              "account_type": "equity",
+              "balance": "-28800.00",
+              "total_credit": "38035.85",
+              "total_debit": "9235.85"
+            }
+          ],
+          "label": "Jahresergebnis",
+          "subtotal": "28800.00",
+          "total_label": "Jahresergebnis"
+        }
+      ],
+      "key": "equity",
+      "label": "Eigenkapital",
+      "total": "53099.94"
+    }
+  ],
+  "total_assets": "58990.93",
+  "total_liabilities": "58990.93"
+}
+== income statement in groups
+{
+  "from_date": "2028-01-01",
+  "sections": [
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-3400",
+              "account_name": "Bruttoerlöse Bargeschäft",
+              "account_number": 3400,
+              "account_type": "revenue",
+              "balance": "-100",
+              "total_credit": "100",
+              "total_debit": "0"
+            }
+          ],
+          "label": "Dienstleistungsertrag",
+          "subtotal": "-100",
+          "total_label": "Total Dienstleistungsertrag"
+        }
+      ],
+      "key": "operating_revenue",
+      "label": "Betriebsertrag aus Lieferungen und Leistungen",
+      "total": "-100"
+    },
+    {
+      "groups": [
+        {
+          "accounts": [
+            {
+              "account_id": "acct-4400",
+              "account_name": "Einkauf Dienstleistung",
+              "account_number": 4400,
+              "account_type": "expense",
+              "balance": "40",
+              "total_credit": "0",
+              "total_debit": "40"
+            }
+          ],
+          "label": "Materialaufwand",
+          "subtotal": "40",
+          "total_label": "Total Materialaufwand"
+        }
+      ],
+      "key": "material_expense",
+      "label": "Aufwand für Material, Handelsware und Drittleistungen",
+      "total": "40"
+    },
+    {
+      "groups": [],
+      "key": "personnel_expense",
+      "label": "Personalaufwand",
+      "total": "0"
+    },
+    {
+      "groups": [],
+      "key": "other_opex",
+      "label": "Übriger betrieblicher Aufwand",
+      "total": "0"
+    },
+    {
+      "groups": [],
+      "key": "depreciation",
+      "label": "Abschreibungen und Wertberichtigungen",
+      "total": "0"
+    },
+    {
+      "groups": [],
+      "key": "financial_result",
+      "label": "Finanzergebnis",
+      "total": "0"
+    },
+    {
+      "groups": [],
+      "key": "extraordinary",
+      "label": "Betriebsfremder, ausserordentlicher Erfolg",
+      "total": "0"
+    },
+    {
+      "groups": [],
+      "key": "taxes",
+      "label": "Steuern",
+      "total": "0"
+    }
+  ],
+  "subtotals": {
+    "ebit": "60",
+    "ebitda": "60",
+    "ebt": "60",
+    "gross_profit_material": "60",
+    "gross_profit_personnel": "60",
+    "net_result": "60",
+    "operating_revenue": "100"
+  },
+  "to_date": "2028-12-31"
+}

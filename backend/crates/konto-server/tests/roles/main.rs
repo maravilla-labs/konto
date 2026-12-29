@@ -14,4 +14,5 @@ mod mcp;
 mod routes;
 mod schemas;
 mod session;
+mod swiss_today;
 mod users;

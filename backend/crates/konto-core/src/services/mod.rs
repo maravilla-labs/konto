@@ -92,5 +92,6 @@ pub mod setup_service;
 pub mod vat_resolution_service;
 pub mod currency_exchange_service;
 pub mod ecb_rate_service;
+mod logo;
 mod numbering_lock;
 mod vat_report;

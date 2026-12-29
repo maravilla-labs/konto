@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Copy, Loader2, Lock } from 'lucide-react';
 import { isTauri } from '@/lib/platform';
 import { getCryptoStatus, unlockDatabase } from '@/lib/crypto';
 import { useI18n } from '@/i18n';
+import { RestoreButton } from '@/components/backup/RestoreButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -69,6 +70,13 @@ export function UnlockGate({ children }: { children: ReactNode }) {
       // Reload so the API client picks up the now-running server port cleanly.
       window.location.reload();
     } catch {
+      // The password may be right and the start after it have failed.
+      const status = await getCryptoStatus();
+      if (status?.bootError) {
+        setBootError(status.bootError);
+        setPhase('failed');
+        return;
+      }
       setError(t('security.unlock_failed', 'Incorrect master password'));
       setSubmitting(false);
       setPassword('');
@@ -113,6 +121,7 @@ export function UnlockGate({ children }: { children: ReactNode }) {
             ? t('boot.copied', 'Copied')
             : t('boot.copy_details', 'Copy details')}
         </Button>
+        <RestoreButton variant="ghost" />
       </div>
     );
   }
@@ -147,6 +156,10 @@ export function UnlockGate({ children }: { children: ReactNode }) {
           {t('security.unlock_button', 'Unlock')}
         </Button>
       </form>
+      <div className="flex max-w-xs flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+        {t('backup.locked_hint')}
+        <RestoreButton variant="ghost" size="sm" />
+      </div>
     </div>
   );
 }

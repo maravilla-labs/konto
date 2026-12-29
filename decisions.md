@@ -434,6 +434,16 @@
 - **Not covered yet**: a BIC for suppliers, other currencies, instant payments. EUR within Switzerland goes out as a domestic payment, which ends with euroSIC in November 2027.
 - **Status**: Active
 
+### TD-074: Password-Protected Backup File, Restored at Start
+- **Decision**: New crate `konto-backup`. A `.kontobackup` file holds a database snapshot (`VACUUM INTO`, re-keyed to a random key) and all uploaded files, in a chunked AES-256-GCM stream. The random per-backup key is wrapped by the backup password with Argon2id and has nothing to do with the device key, which is never in the file. Uploads are decrypted one at a time in memory; nothing is written to disk in plaintext.
+- **Restore**: The whole file is read, checked, re-keyed to this device and migrated in `restore-staging/`. Only then is a journal (`restore.json`) written, and the next start swaps the data by renames before anything is opened. An interrupted swap continues; if the restored data does not start, the former data comes back. Former data stays encrypted in `before-restore-<time>/` for 30 days, in case the wrong backup was chosen. Backups containing unknown migrations are refused.
+- **Keys**: The current device key is kept. If it is unavailable (lost keychain entry, forgotten master password) a new one is stored and the app returns to keychain mode. An existing keychain key is never overwritten.
+- **Rationale**: The device key lives only in the OS keychain, so a file copy of the data directory cannot be opened on another computer. Swapping at start avoids replacing a database that is in use.
+- **Access**: The desktop commands need an access token of an active administrator, checked against the database. Restore needs none while the app is locked, failed to start or is not set up, since nobody can sign in then. File dialogs open in Rust; the webview never supplies a path.
+- **Untrusted content**: A backup may come from someone else. Files for the public `/uploads` folder must be in a known place and of a type the upload handlers accept, and are never written through a symbolic link. `LocalStorage` and logo loading refuse keys that leave their folder, because those keys are read from the database.
+- **Not covered**: The browser/server version has no backup function yet.
+- **Status**: Active
+
 ### TD-075: Moving Books From bexio
 - **Decision**: One bexio journal row becomes one posted entry, recognised by the row's Id (`journal_entries.bexio_id`, migration 000098). Amounts are booked in the ledger currency; the original currency and rate are kept. The VAT code goes on the net row only. Year-opening rows (9100) after the first year and the moves of the result (9200, 2979/2970) are not booked, because balances carry over from the bookings; skipped openings are compared with the ledger and differences reported. Every row is reported as imported, skipped with a reason, or an error.
 - **Decision**: Starting on a cut-over date uses two imports. Opening balances are one posted entry on balance sheet accounts. Open items are documents without revenue, expense or VAT; the amounts are already in 1100 and 2000. Foreign customer items get an entry of 1100 against itself that only carries the exchange rate. They cannot be cancelled, only corrected in the journal.

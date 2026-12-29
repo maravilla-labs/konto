@@ -1,0 +1,29 @@
+[package]
+name = "konto-backup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+konto-common = { workspace = true }
+konto-crypto = { workspace = true }
+konto-migration = { workspace = true }
+sea-orm = { workspace = true }
+sea-orm-migration = { workspace = true }
+sqlx = { workspace = true }
+libsqlite3-sys = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+zeroize = { workspace = true, features = ["serde"] }
+rand = "0.9"
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+konto-db = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

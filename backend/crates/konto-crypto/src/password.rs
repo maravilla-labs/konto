@@ -37,6 +37,18 @@ impl KdfParams {
         })
     }
 
+    /// Refuse parameters read from a file that would exhaust memory or run for
+    /// minutes. Call this before deriving a key from anything not written by
+    /// this installation.
+    pub fn check_untrusted(&self) -> Result<()> {
+        let ok = (8..=1_048_576).contains(&self.mem_kib)
+            && (1..=16).contains(&self.iters)
+            && (1..=16).contains(&self.parallelism)
+            && self.salt.len() <= 128
+            && (8..=64).contains(&self.salt_bytes()?.len());
+        if ok { Ok(()) } else { Err(CryptoError::Kdf("parameters out of range".into())) }
+    }
+
     fn salt_bytes(&self) -> Result<Vec<u8>> {
         use base64::Engine;
         base64::engine::general_purpose::STANDARD

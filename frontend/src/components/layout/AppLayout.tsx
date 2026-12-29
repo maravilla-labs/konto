@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarInset, useSidebar } from '@/components/ui/sideb
 import { AppSidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { MobileNav } from './MobileNav';
+import { BackupReminder } from '@/components/backup/BackupReminder';
 import { CommandPalette } from './CommandPalette';
 import { MacTrafficLights, useIsMac } from './WindowControls';
 import { isTauri } from '@/lib/platform';
@@ -64,6 +65,7 @@ export function AppLayout() {
         <AppSidebar />
         <SidebarInset>
           <TopBar />
+          {isDesktop && <BackupReminder />}
           <main className="flex-1 overflow-auto p-4 pb-20 md:p-6 md:pb-6">
             <Outlet />
           </main>

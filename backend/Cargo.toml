@@ -4,6 +4,7 @@ members = [
     "crates/konto-crypto",
     "crates/konto-migration",
     "crates/konto-db",
+    "crates/konto-backup",
     "crates/konto-core",
     "crates/konto-api",
     "crates/konto-server",
@@ -55,7 +56,7 @@ jsonwebtoken = "9"
 argon2 = "0.5"
 
 # Encryption at rest
-aes-gcm = "0.10"
+aes-gcm = { version = "0.10", features = ["stream"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 zeroize = { version = "1", features = ["derive"] }
 hex = "0.4"
@@ -107,5 +108,6 @@ konto-common = { path = "crates/konto-common" }
 konto-crypto = { path = "crates/konto-crypto" }
 konto-migration = { path = "crates/konto-migration" }
 konto-db = { path = "crates/konto-db" }
+konto-backup = { path = "crates/konto-backup" }
 konto-core = { path = "crates/konto-core" }
 konto-api = { path = "crates/konto-api" }

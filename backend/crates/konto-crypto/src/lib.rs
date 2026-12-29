@@ -16,9 +16,10 @@ pub mod keychain;
 pub mod keystore;
 pub mod password;
 pub mod secret;
+pub mod stream;
 
 pub use dek::Dek;
 pub use error::{CryptoError, Result};
-pub use key::{KeyResolver, KeyStatus, DEFAULT_SERVICE, ENV_MASTER_KEY};
+pub use key::{KeyResolver, KeyStatus, RestoreKey, DEFAULT_SERVICE, ENV_MASTER_KEY};
 pub use keychain::Keychain;
 pub use keystore::{KeyMode, Keystore};

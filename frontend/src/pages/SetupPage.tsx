@@ -12,6 +12,7 @@ import { AccountingConfigStep } from '@/components/setup/AccountingConfigStep';
 import { ReviewStep } from '@/components/setup/ReviewStep';
 import { useCompleteSetup } from '@/hooks/useSetup';
 import { extractErrorMessage } from '@/api/client';
+import { RestoreButton } from '@/components/backup/RestoreButton';
 import { isTauri } from '@/lib/platform';
 import { MacTrafficLights, WinControls, useIsMac } from '@/components/layout/WindowControls';
 
@@ -266,6 +267,12 @@ export function SetupPage() {
                   transition={{ duration: 0.25, ease: 'easeInOut' }}
                 >
                   {step === 0 && <LanguageStep value={language} onChange={handleLanguageChange} />}
+                  {step === 0 && isDesktop && (
+                    <div className="mt-5 flex flex-col items-center gap-2 text-center text-sm text-[#1B2B4B]/60">
+                      {t('backup.setup_hint')}
+                      <RestoreButton size="sm" />
+                    </div>
+                  )}
                   {step === 1 && <AdminAccountStep value={admin} onChange={setAdmin} errors={errors} />}
                   {step === 2 && <CompanyInfoStep value={company} onChange={setCompany} errors={errors} />}
                   {step === 3 && <AccountingConfigStep value={accounting} onChange={setAccounting} />}

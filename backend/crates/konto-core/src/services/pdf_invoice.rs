@@ -749,11 +749,7 @@ fn invoice_labels(language: &str) -> InvoiceLabels {
 }
 
 fn load_logo(settings: &company_setting::Model) -> Option<Vec<u8>> {
-    settings
-        .logo_url
-        .as_ref()
-        .and_then(|url| std::fs::read(url).ok())
-        .or_else(|| std::fs::read("uploads/logo.png").ok())
+    super::logo::load(settings.logo_url.as_deref())
 }
 
 /// Get the effective IBAN for SPC payload: QR-IBAN if available, otherwise regular IBAN.

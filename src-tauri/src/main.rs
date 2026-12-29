@@ -12,7 +12,7 @@ mod update;
 
 use commands::{
     crypto_change_password, crypto_disable_password, crypto_enable_password, crypto_status,
-    crypto_unlock, get_app_version, get_server_port, reset_database, set_server_port,
+    crypto_unlock, get_app_version, get_server_address, reset_database, set_server_port,
 };
 use tauri::Manager;
 use tauri::PhysicalSize;
@@ -59,7 +59,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
-            get_server_port,
+            get_server_address,
             get_app_version,
             reset_database,
             crypto_status,

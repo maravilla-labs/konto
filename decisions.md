@@ -509,6 +509,11 @@
 - **Not covered yet**: working offline with a hosted Konto. Books are never synchronized or merged in both directions.
 - **Status**: Active
 
+### TD-087: The App's Relay to a Hosted Konto Needs a Secret
+- **Decision**: The address of the relay on this computer contains a secret made anew at every start. Requests are judged by the parsed target address, and a relay ends when people switch or disconnect.
+- **Rationale**: The relay adds the sign-in to every request. Without the secret, any program or other user of the computer could use it while the app is open. The sign-in itself cannot be revoked one by one; it ends after 12 hours, and removing somebody's access works at once.
+- **Status**: Active
+
 ### TD-085: The Desktop App Offers Updates
 - **Decision**: The app looks for a new version at start and every six hours and asks before installing it. The notice is outside the unlock gate, so a version that fails to start can still be replaced.
 - **Rationale**: The updater was configured, but nothing called it (`dialog` is an option of Tauri 1). Versions up to 0.1.0-beta.8 must be replaced by hand once.

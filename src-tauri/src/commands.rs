@@ -13,9 +13,9 @@ pub fn local_port() -> u16 {
 }
 
 #[tauri::command]
-pub fn get_server_port() -> u16 {
+pub fn get_server_address() -> String {
     // Connected to a hosted Konto, the screens talk to it through the relay.
-    crate::cloud::relay_port().unwrap_or_else(local_port)
+    crate::cloud::relay_address().unwrap_or_else(|| format!("http://127.0.0.1:{}", local_port()))
 }
 
 #[tauri::command]

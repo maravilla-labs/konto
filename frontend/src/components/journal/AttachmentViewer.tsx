@@ -1,3 +1,4 @@
+import { apiUrl } from '@/lib/platform';
 import { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -17,11 +18,11 @@ import {
 import type { JournalAttachment } from '@/types/journal';
 
 function previewUrl(id: string) {
-  return `/api/v1/journal/attachments/${id}/preview`;
+  return apiUrl(`/journal/attachments/${id}/preview`);
 }
 
 function downloadUrl(id: string) {
-  return `/api/v1/journal/attachments/${id}/download`;
+  return apiUrl(`/journal/attachments/${id}/download`);
 }
 
 function getAuthHeaders(): HeadersInit {

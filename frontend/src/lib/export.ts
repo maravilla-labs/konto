@@ -1,3 +1,5 @@
+import { apiUrl } from './platform';
+
 export function downloadCsv(
   endpoint: string,
   params?: Record<string, string>,
@@ -6,7 +8,7 @@ export function downloadCsv(
   const stored = localStorage.getItem('konto_tokens');
   const token = stored ? JSON.parse(stored).access_token : '';
 
-  fetch(`/api/v1${endpoint}?${searchParams}`, {
+  fetch(apiUrl(`${endpoint}?${searchParams}`), {
     headers: { Authorization: `Bearer ${token}` },
   })
     .then((res) => res.blob())

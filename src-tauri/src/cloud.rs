@@ -8,7 +8,6 @@ use konto_crypto::{Dek, aead};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -20,8 +19,8 @@ use crate::{books, relay, server, session};
 const PORTAL: &str = "https://konto.maravilla.cloud";
 const FILE: &str = "cloud.json";
 
-/// 0 while the app works with its own books.
-static RELAY: AtomicU16 = AtomicU16::new(0);
+/// `None` while the app works with its own books.
+static RELAY: Mutex<Option<relay::Running>> = Mutex::new(None);
 static ATTEMPT: Mutex<Option<Attempt>> = Mutex::new(None);
 static EVENT: Mutex<Option<Event>> = Mutex::new(None);
 
@@ -137,20 +136,24 @@ impl Saved {
     }
 }
 
-pub fn relay_port() -> Option<u16> {
-    if RELAY.load(Ordering::Relaxed) == 0
+/// Address the screens use while a hosted Konto is open.
+pub fn relay_address() -> Option<String> {
+    let address = || lock(&RELAY).as_ref().map(|running| running.address.clone());
+    if address().is_none()
         && let saved = load()
         && let Some(connection) = saved.active.as_ref().and_then(|handle| saved.find(handle))
         && let Err(e) = start_relay(connection)
     {
         tracing::error!("Could not start the connection to the hosted Konto: {e}");
     }
-    Some(RELAY.load(Ordering::Relaxed)).filter(|port| *port != 0)
+    address()
 }
 
+/// Ends the one before.
 fn start_relay(connection: Connection) -> Result<(), String> {
     let (rt, _) = server::context()?;
-    RELAY.store(rt.block_on(relay::start(connection))?, Ordering::Relaxed);
+    let running = rt.block_on(relay::start(connection))?;
+    *lock(&RELAY) = Some(running);
     Ok(())
 }
 
@@ -236,7 +239,7 @@ async fn finish(attempt: &Attempt, code: &str) -> Result<Event, String> {
 pub fn cloud_status() -> Status {
     let saved = load();
     Status {
-        active: relay_port().and(saved.active),
+        active: relay_address().and(saved.active),
         known: saved.list.into_iter().map(|c| Known { handle: c.handle, name: c.name, url: c.url }).collect(),
         moved: file().is_ok_and(|f| f.parent().is_some_and(moved)),
     }
@@ -330,7 +333,7 @@ pub fn cloud_use(handle: Option<String>) -> Result<(), String> {
     match connection {
         Some(connection) => start_relay(connection),
         None => {
-            RELAY.store(0, Ordering::Relaxed);
+            *lock(&RELAY) = None;
             Ok(())
         }
     }
@@ -343,7 +346,7 @@ pub fn cloud_disconnect(handle: String) -> Result<(), String> {
     saved.list.retain(|c| c.handle != handle);
     if saved.active.as_ref() == Some(&handle) {
         saved.active = None;
-        RELAY.store(0, Ordering::Relaxed);
+        *lock(&RELAY) = None;
     }
     save(saved)
 }

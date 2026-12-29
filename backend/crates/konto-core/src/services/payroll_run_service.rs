@@ -1,17 +1,17 @@
-use chrono::{NaiveDate, Utc};
+use chrono::{Months, NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::PayrollRunStatus;
 use konto_db::entities::{payroll_run, payroll_run_line};
 use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
-use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::journal_service::{JournalLineInput, JournalService};
 use super::payroll_calculation::calculate_payroll_line;
+use super::payroll_settings_service::PayrollSettingsService;
 
 pub struct PayrollRunService;
 
@@ -64,6 +64,8 @@ impl PayrollRunService {
             return Err(AppError::Validation("Invalid year".into()));
         }
 
+        PayrollSettingsService::for_year(db, year).await?;
+
         if PayrollRunRepo::find_by_period(db, month, year)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -113,22 +115,20 @@ impl PayrollRunService {
             )));
         }
 
-        PayrollRunLineRepo::delete_by_run(db, run_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
+        let settings = PayrollSettingsService::for_year(db, run.period_year).await?;
 
-        let settings = PayrollSettingRepo::find(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Payroll settings not found".into()))?;
-
-        let employees = EmployeeRepo::find_active(db)
+        let (first, last) = month_bounds(run.period_year, run.period_month)?;
+        let employees = EmployeeRepo::find_employed(db, first, last)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
         if employees.is_empty() {
-            return Err(AppError::Validation("No active employees found".into()));
+            return Err(AppError::Validation("No active employees found for this month".into()));
         }
+
+        PayrollRunLineRepo::delete_by_run(db, run_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
 
         let now = Utc::now().naive_utc();
         let mut total_gross = Decimal::ZERO;
@@ -277,6 +277,13 @@ impl PayrollRunService {
             .map_err(|e| AppError::Database(e.to_string()))?;
         Ok(())
     }
+}
+
+fn month_bounds(year: i32, month: i32) -> Result<(NaiveDate, NaiveDate), AppError> {
+    let first = u32::try_from(month).ok().and_then(|m| NaiveDate::from_ymd_opt(year, m, 1));
+    first
+        .and_then(|f| Some((f, f.checked_add_months(Months::new(1))?.pred_opt()?)))
+        .ok_or_else(|| AppError::Validation(format!("Invalid period: {month}/{year}")))
 }
 
 fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<JournalLineInput> {

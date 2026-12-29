@@ -21,6 +21,31 @@ impl EmployeeRepo {
             .await
     }
 
+    /// Everyone employed at some point between `first` and `last`. Someone who
+    /// left since then still belongs to the runs of the months before.
+    pub async fn find_employed(
+        db: &DatabaseConnection,
+        first: chrono::NaiveDate,
+        last: chrono::NaiveDate,
+    ) -> Result<Vec<employee::Model>, DbErr> {
+        use employee::Column;
+        EmployeeEntity::find()
+            .filter(Column::EmploymentStart.lte(last))
+            .filter(
+                Condition::any()
+                    .add(Column::EmploymentEnd.gte(first))
+                    .add(
+                        Column::EmploymentEnd
+                            .is_null()
+                            .and(Column::Status.eq(EmployeeStatus::Active.as_str())),
+                    ),
+            )
+            .filter(Column::Status.ne(EmployeeStatus::Inactive.as_str()))
+            .order_by_asc(Column::LastName)
+            .all(db)
+            .await
+    }
+
     pub async fn find_by_id(
         db: &DatabaseConnection,
         id: &str,

@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: String,
+    #[sea_orm(unique)]
+    pub year: i32,
     #[sea_orm(column_type = "Decimal(Some((5, 2)))")]
     pub ahv_iv_eo_rate_employee: rust_decimal::Decimal,
     #[sea_orm(column_type = "Decimal(Some((5, 2)))")]

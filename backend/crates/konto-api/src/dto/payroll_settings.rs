@@ -4,6 +4,7 @@ use utoipa::ToSchema;
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct PayrollSettingsResponse {
     pub id: String,
+    pub year: i32,
     pub ahv_iv_eo_rate_employee: f64,
     pub ahv_iv_eo_rate_employer: f64,
     pub alv_rate_employee: f64,
@@ -61,6 +62,7 @@ impl From<konto_db::entities::payroll_setting::Model> for PayrollSettingsRespons
         use rust_decimal::prelude::ToPrimitive;
         Self {
             id: m.id,
+            year: m.year,
             ahv_iv_eo_rate_employee: m.ahv_iv_eo_rate_employee.to_f64().unwrap_or(0.0),
             ahv_iv_eo_rate_employer: m.ahv_iv_eo_rate_employer.to_f64().unwrap_or(0.0),
             alv_rate_employee: m.alv_rate_employee.to_f64().unwrap_or(0.0),

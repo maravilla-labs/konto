@@ -1527,14 +1527,23 @@ export function useDeleteEmployee() {
 export function usePayrollSettings() {
   return useQuery({
     queryKey: ['payroll-settings'],
-    queryFn: () => payrollSettingsApi.get().then((r) => r.data),
+    queryFn: () => payrollSettingsApi.list().then((r) => r.data),
   });
 }
 
 export function useUpdatePayrollSettings() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: UpdatePayrollSettings) => payrollSettingsApi.update(data),
+    mutationFn: ({ year, data }: { year: number; data: UpdatePayrollSettings }) =>
+      payrollSettingsApi.update(year, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-settings'] }),
+  });
+}
+
+export function useCreatePayrollYear() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (year: number) => payrollSettingsApi.createYear(year),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-settings'] }),
   });
 }

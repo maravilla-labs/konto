@@ -405,3 +405,15 @@
 - **Decision**: Next number is the highest used plus one, assigned under a lock, with a unique index as backstop (skipped if duplicates already exist).
 - **Rationale**: Counting rows repeats a number once an earlier one is missing.
 - **Status**: Active
+
+### TD-072: Payroll Rates per Calendar Year
+- **Decision**: `payroll_settings` holds one set per year and a run, its recalculation and its payslips use the set of the run's own year. There is no fallback: a year without a set is refused with a message that says where to add it. A new year copies the nearest earlier one. Migration 000095 creates 2025 and 2027 (and any other year that already has runs) from the existing set and changes only the four statutory BVG amounts, only where the standard amount was in use, so company rates and a plan's own coordination deduction stay. The bank account and clearing number are shared by all years.
+- **2027 figures**, each confirmed at a federal source:
+  - BVG entry threshold 23,040, coordination deduction 26,880, minimum coordinated salary 3,840, upper limit 92,160 (so at most 65,280 coordinated): [BSV, amounts valid from 1.1.2027](https://www.bsv.admin.ch/dam/de/sd-web/7b0mzel2zpRw/d_neue-Betraege-2027_bf.pdf), [AS 2026 547](https://www.fedlex.admin.ch/eli/oc/2026/547/de), [AHV/IV leaflet 1.2027](https://www.ahv-iv.ch/p/1.2027.d).
+  - UVG maximum 148,200, unchanged: [UVV Art. 22](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de).
+  - AHV 8.7% + IV 1.4% + EO 0.5% = 10.6%, unchanged: [AHVG Art. 5 and 13](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de), [IVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1959/827_857_845/de), [EOV Art. 36](https://www.fedlex.admin.ch/eli/cc/2005/187/de).
+  - ALV 2.2% up to the UVG maximum, unchanged: [AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d).
+- **Calculation fixes**: BVG age is calendar year minus year of birth; a salary equal to the threshold is not insured; nothing is deducted for BVG before the year of the 18th birthday or after the month of the 65th, for ALV after that month, or for AHV/ALV/FAK before the year of the 18th birthday; the BVG/UVG/KTG switches of an employee count; a run contains only people employed in its month.
+- **Not covered yet**: part months for joiners and leavers, 13th salary, the AHV allowance for pensioners, the transitional reference age of women born 1961 to 1963.
+- **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
+- **Status**: Active

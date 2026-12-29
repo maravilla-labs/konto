@@ -3,12 +3,12 @@ use konto_db::entities::{company_setting, employee, payroll_run, payroll_run_lin
 use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
-use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
 
-use super::payroll_calculation::{calculate_age, get_bvg_savings_rate};
+use super::payroll_calculation::bvg_total_rate;
+use super::payroll_settings_service::PayrollSettingsService;
 
 pub struct PdfPayslipService;
 
@@ -37,10 +37,7 @@ impl PdfPayslipService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
-        let payroll_settings = PayrollSettingRepo::find(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Payroll settings not configured".into()))?;
+        let payroll_settings = PayrollSettingsService::for_year(db, run.period_year).await?;
 
         let mut results = Vec::new();
         for line in &lines {
@@ -95,10 +92,7 @@ async fn fetch_data(
         .await
         .map_err(|e| AppError::Database(e.to_string()))?
         .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
-    let payroll_settings = PayrollSettingRepo::find(db)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound("Payroll settings not configured".into()))?;
+    let payroll_settings = PayrollSettingsService::for_year(db, run.period_year).await?;
 
     Ok(PayslipData { run, line, employee, settings, payroll_settings })
 }
@@ -176,11 +170,8 @@ fn build_typst_source(data: &PayslipData) -> String {
         + l.nbu_employee + l.ktg_employee + l.quellensteuer;
 
     // Calculate BVG effective rate for display
-    let age = calculate_age(e.date_of_birth, r.run_date);
-    let bvg_savings_rate = get_bvg_savings_rate(age, ps);
-    let bvg_total_rate = bvg_savings_rate + ps.bvg_risk_rate;
     let bvg_ee_share = Decimal::from(100) - ps.bvg_employer_share_pct;
-    let bvg_ee_display_rate = bvg_total_rate * bvg_ee_share / Decimal::from(100);
+    let bvg_ee_display_rate = bvg_total_rate(e.date_of_birth, r.run_date, ps) * bvg_ee_share / Decimal::from(100);
 
     let qs_row = if !l.quellensteuer.is_zero() {
         let qs_rate = e.quellensteuer_rate.unwrap_or(Decimal::ZERO);

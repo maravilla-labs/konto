@@ -3,21 +3,68 @@ use konto_common::error::AppError;
 use konto_db::entities::payroll_setting;
 use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel, Set};
 
 pub struct PayrollSettingsService;
 
 impl PayrollSettingsService {
-    pub async fn get(db: &DatabaseConnection) -> Result<payroll_setting::Model, AppError> {
-        PayrollSettingRepo::find(db)
+    pub async fn list(db: &DatabaseConnection) -> Result<Vec<payroll_setting::Model>, AppError> {
+        PayrollSettingRepo::find_all(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))
+    }
+
+    /// The set for `year`. There is no fallback to another year: that would
+    /// calculate with the wrong rates without anyone noticing (TD-072).
+    pub async fn for_year(
+        db: &DatabaseConnection,
+        year: i32,
+    ) -> Result<payroll_setting::Model, AppError> {
+        PayrollSettingRepo::find_by_year(db, year)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Payroll settings not found".into()))
+            .ok_or_else(|| {
+                AppError::Validation(format!(
+                    "No payroll rates for {year}. Add the year under Settings > Payroll first."
+                ))
+            })
+    }
+
+    /// Add a year by copying the closest one, preferably an earlier one. The
+    /// user then checks the statutory amounts.
+    pub async fn create_year(
+        db: &DatabaseConnection,
+        year: i32,
+    ) -> Result<payroll_setting::Model, AppError> {
+        if !(2000..=2100).contains(&year) {
+            return Err(AppError::Validation("Invalid year".into()));
+        }
+        let sets = Self::list(db).await?;
+        if sets.iter().any(|s| s.year == year) {
+            return Err(AppError::Conflict(format!("Payroll rates for {year} already exist")));
+        }
+        let source = sets
+            .iter()
+            .rev()
+            .find(|s| s.year < year)
+            .or_else(|| sets.first())
+            .ok_or_else(|| AppError::NotFound("Payroll settings not found".into()))?;
+
+        let now = Utc::now().naive_utc();
+        let mut copy = source.clone();
+        copy.id = format!("payroll-settings-{year}");
+        copy.year = year;
+        copy.created_at = now;
+        copy.updated_at = now;
+        PayrollSettingRepo::create(db, copy.into_active_model().reset_all())
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))
     }
 
     #[allow(clippy::too_many_arguments)]
     pub async fn update(
         db: &DatabaseConnection,
+        year: i32,
         ahv_iv_eo_rate_employee: Decimal,
         ahv_iv_eo_rate_employer: Decimal,
         alv_rate_employee: Decimal,
@@ -42,7 +89,7 @@ impl PayrollSettingsService {
         payment_bank_account_id: Option<String>,
         company_clearing_number: Option<String>,
     ) -> Result<payroll_setting::Model, AppError> {
-        let existing = Self::get(db).await?;
+        let existing = Self::for_year(db, year).await?;
         let now = Utc::now().naive_utc();
 
         let mut model: payroll_setting::ActiveModel = existing.into();
@@ -67,12 +114,14 @@ impl PayrollSettingsService {
         model.ktg_rate_employer = Set(ktg_rate_employer);
         model.fak_rate_employer = Set(fak_rate_employer);
         model.uvg_max_salary = Set(uvg_max_salary);
-        model.payment_bank_account_id = Set(payment_bank_account_id);
-        model.company_clearing_number = Set(company_clearing_number);
         model.updated_at = Set(now);
 
         PayrollSettingRepo::update(db, model)
             .await
-            .map_err(|e| AppError::Database(e.to_string()))
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        PayrollSettingRepo::set_payment_account(db, payment_bank_account_id, company_clearing_number)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        Self::for_year(db, year).await
     }
 }

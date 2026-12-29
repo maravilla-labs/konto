@@ -12,7 +12,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { usePayrollRuns, useCreatePayrollRun, useDeletePayrollRun } from '@/hooks/useApi';
+import { usePayrollRuns, useCreatePayrollRun, useDeletePayrollRun, usePayrollSettings } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { Plus, Trash2 } from 'lucide-react';
@@ -39,6 +39,7 @@ export function PayrollRunsPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { data: runs, isLoading } = usePayrollRuns();
+  const { data: rates } = usePayrollSettings();
   const createRun = useCreatePayrollRun();
   const deleteRun = useDeletePayrollRun();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -47,6 +48,10 @@ export function PayrollRunsPage() {
   const [year, setYear] = useState(now.getFullYear());
 
   function handleCreate() {
+    if (rates && !rates.some((r) => r.year === year)) {
+      toast.error(t('payroll.no_rates_for_year'));
+      return;
+    }
     createRun.mutate({ month, year }, {
       onSuccess: (res) => {
         toast.success(t('payroll.created'));

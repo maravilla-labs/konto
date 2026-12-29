@@ -46,9 +46,10 @@ impl Pain001Service {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Company settings not found".into()))?;
 
-        let payroll_settings = PayrollSettingRepo::find(db)
+        let payroll_settings = PayrollSettingRepo::find_all(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
+            .pop()
             .ok_or_else(|| AppError::NotFound("Payroll settings not found".into()))?;
 
         let bank_account_id = payroll_settings

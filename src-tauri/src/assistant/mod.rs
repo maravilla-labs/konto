@@ -3,11 +3,8 @@
 //! The assistant starts this program with `--mcp`; that process passes each call
 //! to the running app, which checks it and carries it out.
 
-mod api;
-mod attachments;
 mod bridge;
 mod channel;
-mod checks;
 mod clients;
 mod files;
 mod hosted;
@@ -15,9 +12,7 @@ mod known;
 mod pages;
 mod run;
 mod store;
-mod tools;
 mod trial;
-mod values;
 mod upload;
 
 pub use hosted::assistant_sign_in;

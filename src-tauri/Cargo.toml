@@ -27,6 +27,7 @@ window-vibrancy = "0.7"
 konto-server = { path = "../backend/crates/konto-server" }
 konto-common = { path = "../backend/crates/konto-common" }
 konto-core = { path = "../backend/crates/konto-core" }
+konto-assistant = { path = "../backend/crates/konto-assistant" }
 konto-api = { path = "../backend/crates/konto-api" }
 konto-backup = { path = "../backend/crates/konto-backup" }
 konto-crypto = { path = "../backend/crates/konto-crypto" }

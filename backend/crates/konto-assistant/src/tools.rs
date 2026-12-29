@@ -12,8 +12,37 @@ static TOOLS: LazyLock<Vec<Value>> = LazyLock::new(|| {
     list.iter().map(describe).collect()
 });
 
+#[cfg(test)]
 pub fn all() -> &'static [Value] {
     &TOOLS
+}
+
+/// An assistant elsewhere cannot name files on the person's computer.
+static REMOTE: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    let mut list = TOOLS.clone();
+    for tool in &mut list {
+        if let Some(properties) = tool["inputSchema"]["properties"].as_object_mut()
+            && properties.remove("path").is_some()
+        {
+            tool["inputSchema"]["required"] = match tool["name"].as_str() {
+                Some("attach_file") => json!(["target", "target_id", "content_base64", "file_name"]),
+                _ => json!(["bank_account_id", "content_base64", "file_name"]),
+            };
+            properties_text(tool);
+        }
+    }
+    list
+});
+
+fn properties_text(tool: &mut Value) {
+    let text = tool["description"].as_str().unwrap_or_default();
+    let what = text.split(" Give the full path").next().unwrap_or_default();
+    tool["description"] = json!(format!("{what} Only small files, up to 200 KB; the user adds larger ones in Konto."));
+}
+
+/// The tools for an assistant on this computer, or elsewhere.
+pub fn offered(local: bool) -> &'static [Value] {
+    if local { &TOOLS } else { &REMOTE }
 }
 
 pub fn find(name: &str) -> Option<&'static Value> {
@@ -38,7 +67,7 @@ fn describe(tool: &Value) -> Value {
             "readOnlyHint": kind == "read",
             "destructiveHint": matches!(kind, "replace" | "commit" | "send"),
             "idempotentHint": matches!(kind, "read" | "replace" | "show"),
-            // Only an email leaves this computer.
+            // Only an email reaches others.
             "openWorldHint": kind == "send",
         },
     });
@@ -161,6 +190,15 @@ mod tests {
             }
         }
         all().iter().for_each(|tool| plain(&tool["inputSchema"]));
+    }
+
+    #[test]
+    fn elsewhere_files_come_as_content() {
+        for tool in offered(false) {
+            assert!(tool["inputSchema"]["properties"].get("path").is_none());
+            assert!(!tool["description"].as_str().unwrap().contains("path"), "{tool}");
+        }
+        assert_eq!(offered(false).len(), all().len());
     }
 
     #[test]

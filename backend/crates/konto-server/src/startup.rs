@@ -249,6 +249,7 @@ pub async fn serve(app: Router, host: &str, port: u16) -> u16 {
         .expect("Failed to bind address");
 
     let actual_port = listener.local_addr().unwrap().port();
+    crate::mcp::listening(actual_port);
 
     tokio::spawn(async move {
         axum::serve(listener, app)
@@ -288,6 +289,7 @@ pub async fn run_standalone() {
         .await
         .expect("Failed to bind address");
 
+    crate::mcp::listening(config.server_port);
     axum::serve(listener, app)
         .await
         .expect("Server error");

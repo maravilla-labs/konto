@@ -2344,6 +2344,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "konto-assistant"
+version = "0.1.0-beta.10"
+dependencies = [
+ "base64",
+ "chrono",
+ "konto-core",
+ "reqwest",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "konto-backup"
 version = "0.1.0-beta.10"
 dependencies = [
@@ -2478,11 +2492,13 @@ dependencies = [
  "chrono",
  "dotenvy",
  "konto-api",
+ "konto-assistant",
  "konto-common",
  "konto-core",
  "konto-crypto",
  "konto-db",
  "konto-migration",
+ "reqwest",
  "sea-orm",
  "sea-orm-migration",
  "serde",
@@ -3714,6 +3730,7 @@ dependencies = [
  "base64",
  "bytes",
  "futures-core",
+ "futures-util",
  "http",
  "http-body",
  "http-body-util",
@@ -3722,6 +3739,7 @@ dependencies = [
  "hyper-util",
  "js-sys",
  "log",
+ "mime_guess",
  "percent-encoding",
  "pin-project-lite",
  "quinn",

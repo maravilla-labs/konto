@@ -21,6 +21,8 @@ pub fn build_router(state: AppState) -> Router {
     // Routes that need a login. Who may call which is declared in `access.rs`;
     // a route missing there is refused to everybody but admins, and a test fails.
     let protected = Router::new()
+        // Assistants; every tool calls one of the routes below
+        .route("/api/v1/mcp", post(crate::mcp::answer))
         // Users
         .route("/api/v1/users", get(user_handler::list_users).post(user_handler::create_user))
         .route(

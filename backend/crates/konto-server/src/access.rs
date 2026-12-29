@@ -29,6 +29,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/auth/me/language",
         "/api/v1/auth/me/payslips",
         "/api/v1/auth/me/payslips/{run_id}/{employee_id}",
+        "/api/v1/mcp",
     ]),
     (Area::Books, &[
         "/api/v1/accounts",

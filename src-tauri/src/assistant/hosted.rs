@@ -2,11 +2,11 @@
 //! the sign-in of the screens, kept in memory only: it ends when the person
 //! signs out, and nobody has to connect an assistant again after signing in.
 
+use konto_assistant::api::SILENT;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-use super::api::SILENT;
 use super::store::Person;
 use crate::cloud;
 

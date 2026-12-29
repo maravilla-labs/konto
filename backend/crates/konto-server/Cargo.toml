@@ -9,6 +9,7 @@ konto-crypto = { workspace = true }
 konto-migration = { workspace = true }
 konto-db = { workspace = true }
 konto-core = { workspace = true }
+konto-assistant = { workspace = true }
 konto-api = { workspace = true }
 axum = { workspace = true }
 sea-orm = { workspace = true }
@@ -23,9 +24,10 @@ utoipa = { workspace = true }
 utoipa-swagger-ui = { workspace = true }
 uuid = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 chrono = { workspace = true }
 
 [lints]

@@ -24,7 +24,7 @@ pub struct Call {
     pub tool: String,
     pub arguments: Value,
     /// Read by the assistant's process, if the arguments name one.
-    pub file: Option<super::upload::File>,
+    pub file: Option<konto_assistant::file::File>,
 }
 
 async fn answer<S: AsyncRead + AsyncWrite + Unpin>(stream: S) -> std::io::Result<()> {
@@ -34,7 +34,7 @@ async fn answer<S: AsyncRead + AsyncWrite + Unpin>(stream: S) -> std::io::Result
     tokio::time::timeout(Duration::from_secs(10), limited.read_line(&mut line)).await??;
     let result = match serde_json::from_str::<Call>(&line) {
         Ok(call) => super::run::call(call).await,
-        Err(_) => super::run::failed("Konto did not understand the request."),
+        Err(_) => konto_assistant::run::failed("Konto did not understand the request."),
     };
     stream.write_all(format!("{result}\n").as_bytes()).await?;
     stream.flush().await?;

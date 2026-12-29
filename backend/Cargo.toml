@@ -6,6 +6,7 @@ members = [
     "crates/konto-db",
     "crates/konto-backup",
     "crates/konto-core",
+    "crates/konto-assistant",
     "crates/konto-api",
     "crates/konto-server",
 ]
@@ -111,4 +112,5 @@ konto-migration = { path = "crates/konto-migration" }
 konto-db = { path = "crates/konto-db" }
 konto-backup = { path = "crates/konto-backup" }
 konto-core = { path = "crates/konto-core" }
+konto-assistant = { path = "crates/konto-assistant" }
 konto-api = { path = "crates/konto-api" }

@@ -7,10 +7,9 @@ use reqwest::Method;
 use serde_json::{Value, json};
 
 use super::api::{Books, Done, SILENT, picture};
-use super::pages;
 use super::run::text;
 use super::tools::FILES;
-use super::upload::{self, File};
+use super::file::{self, File};
 
 const DOCUMENTS: &[&str] = &["pdf", "png", "jpg", "jpeg", "gif", "webp", "xlsx", "csv", "txt"];
 /// Pages of a PDF to look at, as for the preview of an invoice.
@@ -30,19 +29,8 @@ fn kind(file: &File, chosen: bool, data: &[u8]) -> Result<&'static str, String> 
     match name.rsplit_once('.') {
         Some((_, "csv")) if chosen => Ok("text/csv"),
         Some((_, "txt")) if chosen => Ok("text/plain"),
-        _ => upload::kind(&file.name, data),
+        _ => file::kind(&file.name, data),
     }
-}
-
-async fn choose(purpose: &str, endings: &[&str]) -> Result<File, String> {
-    let path = pages::choose_file(purpose, endings).await?;
-    let about = |e: std::io::Error| format!("{} cannot be read: {e}", path.display());
-    if std::fs::metadata(&path).map_err(about)?.len() > upload::LARGEST as u64 {
-        return Err(format!("{} is larger than 10 MB.", path.display()));
-    }
-    let data = STANDARD.encode(std::fs::read(&path).map_err(about)?);
-    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    Ok(File { from: path.to_string_lossy().into_owned(), name, data })
 }
 
 impl Books {
@@ -77,7 +65,7 @@ impl Books {
         let chosen = file.is_none();
         let file = match file {
             Some(file) => file,
-            None => choose(&name, DOCUMENTS).await?,
+            None => self.desk.choose(&name, DOCUMENTS).await?,
         };
         let added = self.send_file(&path, &file, chosen, false).await?;
         let data = json!({
@@ -96,7 +84,7 @@ impl Books {
         let chosen = file.is_none();
         let file = match file {
             Some(file) => file,
-            None => choose(&name, &["xml"]).await?,
+            None => self.desk.choose(&name, &["xml"]).await?,
         };
         let result = self.send_file(&format!("/bank-transactions/import/{id}"), &file, chosen, true).await?;
         let data = json!({ "imported_from": file.from, "into": { "id": id, "name": name }, "result": result });

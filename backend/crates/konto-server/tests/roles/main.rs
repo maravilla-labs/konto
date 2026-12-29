@@ -5,6 +5,7 @@ mod harness;
 mod ownership;
 mod payments;
 mod invoices;
+mod mcp;
 mod routes;
 mod session;
 mod users;

@@ -4,6 +4,8 @@
 use reqwest::Method;
 use serde_json::{Value, json};
 
+use crate::Desk;
+
 pub const SILENT: &str = "Konto did not answer. Look up whether the step was done before trying again.";
 
 /// The books on screen, as one user.
@@ -14,7 +16,8 @@ pub struct Books {
     pub user: String,
     pub company: String,
     /// Where the books are, for the assistant to tell the user.
-    pub place: &'static str,
+    pub place: String,
+    pub desk: Box<dyn Desk>,
 }
 
 /// What a tool returns, with further parts such as pictures.

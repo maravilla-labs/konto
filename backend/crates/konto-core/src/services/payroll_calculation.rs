@@ -56,8 +56,8 @@ pub fn calculate_bvg(
     run_date: NaiveDate,
     settings: &payroll_setting::Model,
 ) -> (Decimal, Decimal) {
-    // Check if salary meets entry threshold
-    if gross_annual < settings.bvg_entry_threshold {
+    // Only a salary above the threshold is insured (Art. 2 and 7 BVG)
+    if gross_annual <= settings.bvg_entry_threshold {
         return (Decimal::ZERO, Decimal::ZERO);
     }
 
@@ -66,12 +66,7 @@ pub fn calculate_bvg(
     let coordinated = coordinated.max(settings.bvg_min_insured_salary);
     let coordinated = coordinated.min(settings.bvg_max_insured_salary);
 
-    // Age-based savings rate
-    let age = calculate_age(employee_dob, run_date);
-    let savings_rate = get_bvg_savings_rate(age, settings);
-
-    // Total rate = savings + risk
-    let total_rate = savings_rate + settings.bvg_risk_rate;
+    let total_rate = bvg_total_rate(employee_dob, run_date, settings);
 
     // Monthly total contribution
     let monthly_total = round2(coordinated * total_rate / HUNDRED / TWELVE);
@@ -109,38 +104,56 @@ pub fn calculate_payroll_line(
     let gross_monthly = round2(employee.gross_monthly_salary * pct);
     let gross_annual = gross_monthly * TWELVE;
 
-    // AHV/IV/EO
-    let ahv_employee = calculate_ahv(gross_monthly, settings.ahv_iv_eo_rate_employee);
-    let ahv_employer = calculate_ahv(gross_monthly, settings.ahv_iv_eo_rate_employer);
+    // No AHV, and so no ALV or FAK, before the year of the 18th birthday
+    let ahv_salary = if calendar_age(employee.date_of_birth, run_date) < 18 {
+        Decimal::ZERO
+    } else {
+        gross_monthly
+    };
 
-    // ALV
+    // AHV/IV/EO
+    let ahv_employee = calculate_ahv(ahv_salary, settings.ahv_iv_eo_rate_employee);
+    let ahv_employer = calculate_ahv(ahv_salary, settings.ahv_iv_eo_rate_employer);
+
+    // ALV ends with the month of reaching the reference age
+    let alv_salary = if past_reference_age(employee.date_of_birth, run_date) {
+        Decimal::ZERO
+    } else {
+        ahv_salary
+    };
     let alv_employee = calculate_alv(
-        gross_monthly, gross_annual, settings.alv_rate_employee, settings.alv_salary_cap,
+        alv_salary, alv_salary * TWELVE, settings.alv_rate_employee, settings.alv_salary_cap,
     );
     let alv_employer = calculate_alv(
-        gross_monthly, gross_annual, settings.alv_rate_employer, settings.alv_salary_cap,
+        alv_salary, alv_salary * TWELVE, settings.alv_rate_employer, settings.alv_salary_cap,
     );
 
     // BVG
-    let (bvg_employee, bvg_employer) =
-        calculate_bvg(gross_annual, employee.date_of_birth, run_date, settings);
+    let (bvg_employee, bvg_employer) = if employee.bvg_insured {
+        calculate_bvg(gross_annual, employee.date_of_birth, run_date, settings)
+    } else {
+        (Decimal::ZERO, Decimal::ZERO)
+    };
+
+    let uvg_salary = if employee.uvg_insured { gross_monthly } else { Decimal::ZERO };
+    let ktg_salary = if employee.ktg_insured { gross_monthly } else { Decimal::ZERO };
 
     // NBU (employee pays)
     let nbu_employee = calculate_nbu(
-        gross_monthly, gross_annual, settings.nbu_rate_employee, settings.uvg_max_salary,
+        uvg_salary, uvg_salary * TWELVE, settings.nbu_rate_employee, settings.uvg_max_salary,
     );
 
     // BU (employer pays)
     let bu_employer = calculate_nbu(
-        gross_monthly, gross_annual, settings.bu_rate_employer, settings.uvg_max_salary,
+        uvg_salary, uvg_salary * TWELVE, settings.bu_rate_employer, settings.uvg_max_salary,
     );
 
     // KTG
-    let ktg_employee = round2(gross_monthly * settings.ktg_rate_employee / HUNDRED);
-    let ktg_employer = round2(gross_monthly * settings.ktg_rate_employer / HUNDRED);
+    let ktg_employee = round2(ktg_salary * settings.ktg_rate_employee / HUNDRED);
+    let ktg_employer = round2(ktg_salary * settings.ktg_rate_employer / HUNDRED);
 
     // FAK (employer pays)
-    let fak_employer = round2(gross_monthly * settings.fak_rate_employer / HUNDRED);
+    let fak_employer = round2(ahv_salary * settings.fak_rate_employer / HUNDRED);
 
     // Quellensteuer (withholding tax)
     let quellensteuer = if employee.is_quellensteuer {
@@ -184,22 +197,38 @@ pub fn calculate_payroll_line(
     }
 }
 
-pub fn calculate_age(dob: NaiveDate, on_date: NaiveDate) -> i32 {
-    let mut age = on_date.year() - dob.year();
-    if (on_date.month(), on_date.day()) < (dob.month(), dob.day()) {
-        age -= 1;
-    }
-    age
+/// Age as the social insurances count it: calendar year minus year of birth,
+/// whatever the birthday (BVG savings: Art. 13 BVV 2).
+fn calendar_age(dob: NaiveDate, on_date: NaiveDate) -> i32 {
+    on_date.year() - dob.year()
 }
 
-pub fn get_bvg_savings_rate(age: i32, settings: &payroll_setting::Model) -> Decimal {
-    match age {
+/// True from the month after the 65th birthday. The transitional reference age
+/// of women born 1961 to 1963 (a few months less) is not covered.
+fn past_reference_age(dob: NaiveDate, on_date: NaiveDate) -> bool {
+    let months = |d: NaiveDate| d.year() * 12 + d.month0() as i32;
+    months(on_date) > months(dob) + 65 * 12
+}
+
+/// BVG savings plus risk rate in percent, zero when not compulsorily insured:
+/// risk starts with the year of the 18th birthday, savings with the 25th.
+pub fn bvg_total_rate(
+    dob: NaiveDate,
+    run_date: NaiveDate,
+    settings: &payroll_setting::Model,
+) -> Decimal {
+    let age = calendar_age(dob, run_date);
+    if age < 18 || past_reference_age(dob, run_date) {
+        return Decimal::ZERO;
+    }
+    let savings = match age {
+        ..=24 => Decimal::ZERO,
         25..=34 => settings.bvg_rate_25_34,
         35..=44 => settings.bvg_rate_35_44,
         45..=54 => settings.bvg_rate_45_54,
-        55..=65 => settings.bvg_rate_55_65,
-        _ => Decimal::ZERO, // Under 25 or over 65: no BVG savings
-    }
+        _ => settings.bvg_rate_55_65,
+    };
+    savings + settings.bvg_risk_rate
 }
 
 fn round2(d: Decimal) -> Decimal {

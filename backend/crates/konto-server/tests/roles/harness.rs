@@ -62,14 +62,6 @@ pub async fn app() -> App {
     let db = Database::connect(opts).await.unwrap();
     let storage = Arc::new(LocalStorage::new("storage"));
     let state = build_state(&config, storage, db).await.unwrap();
-    // Migration 000030 declared these DECIMAL, which cannot be read back, so
-    // creating an expense fails. Rebuild them until a migration does.
-    for column in ["advances", "total_reimbursement"] {
-        for change in ["DROP COLUMN {}", "ADD COLUMN {} REAL NOT NULL DEFAULT 0.0"] {
-            let sql = format!("ALTER TABLE expenses {}", change.replace("{}", column));
-            state.db.execute_unprepared(&sql).await.unwrap();
-        }
-    }
 
     for (id, role) in [
         (ADMIN, "role-admin"),

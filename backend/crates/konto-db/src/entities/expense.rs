@@ -44,6 +44,9 @@ pub struct Model {
     pub approved_by: Option<String>,
     pub approved_at: Option<chrono::NaiveDateTime>,
     pub rejected_reason: Option<String>,
+    // Payment details from the bill (added in migration 000096)
+    pub payee_iban: Option<String>,
+    pub payment_reference: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

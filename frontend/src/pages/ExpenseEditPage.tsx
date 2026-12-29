@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PaymentDetailsFields } from '@/components/expenses/PaymentDetailsFields';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -16,6 +17,7 @@ import {
 import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
 import { useAccess } from '@/hooks/useAccess';
 import { toast } from 'sonner';
+import { extractErrorMessage } from '@/api/client';
 
 export function ExpenseEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -41,6 +43,8 @@ export function ExpenseEditPage() {
     expense_date: '',
     due_date: '',
     project_id: '',
+    payee_iban: '',
+    payment_reference: '',
   });
 
   useEffect(() => {
@@ -55,6 +59,8 @@ export function ExpenseEditPage() {
         expense_date: data.expense_date,
         due_date: data.due_date ?? '',
         project_id: data.project_id ?? '',
+        payee_iban: data.payee_iban ?? '',
+        payment_reference: data.payment_reference ?? '',
       });
     }
   }, [data]);
@@ -87,6 +93,8 @@ export function ExpenseEditPage() {
           expense_date: form.expense_date,
           due_date: form.due_date || undefined,
           project_id: form.project_id || undefined,
+          payee_iban: form.payee_iban,
+          payment_reference: form.payment_reference,
         },
       },
       {
@@ -94,7 +102,7 @@ export function ExpenseEditPage() {
           toast.success('Expense updated');
           navigate(`/expenses/${id}`);
         },
-        onError: () => toast.error('Failed to update expense'),
+        onError: (err) => toast.error(extractErrorMessage(err)),
       },
     );
   }
@@ -217,6 +225,8 @@ export function ExpenseEditPage() {
                 </Select>
               </div>
             </div>
+
+            <PaymentDetailsFields value={form} onChange={(v) => setForm({ ...form, ...v })} />
 
             <div className="flex gap-2">
               <Button type="submit" disabled={updateExpense.isPending}>

@@ -6,6 +6,7 @@ use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::expense_payment_service::ExpensePaymentService;
 use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::export_service::ExportService;
 use std::path::Path as StdPath;
@@ -125,6 +126,10 @@ pub async fn create_expense(
 
     // Employees have no access to contacts, so they cannot name one.
     let contact_id = body.contact_id.filter(|_| claims.own_records_only().is_none());
+    let (iban, reference) = (body.payee_iban, body.payment_reference);
+    ExpensePaymentService::check_details(
+        &state.db, contact_id.as_deref(), iban.as_deref(), reference.as_deref(),
+    ).await?;
 
     let exp = ExpenseService::create(
         &state.db,
@@ -138,6 +143,9 @@ pub async fn create_expense(
         due_date,
         body.project_id,
         Some(claims.sub.clone()),
+    ).await?;
+    let exp = ExpensePaymentService::set_details(
+        &state.db, &exp.id, iban.as_deref(), reference.as_deref(),
     ).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
@@ -170,6 +178,10 @@ pub async fn update_expense(
         Some(_) => ExpenseService::get_expense_model(&state.db, &id).await?.contact_id,
         None => body.contact_id,
     };
+    let (iban, reference) = (body.payee_iban, body.payment_reference);
+    ExpensePaymentService::check_details(
+        &state.db, contact_id.as_deref(), iban.as_deref(), reference.as_deref(),
+    ).await?;
 
     let exp = ExpenseService::update(
         &state.db, &id,
@@ -182,6 +194,9 @@ pub async fn update_expense(
         expense_date,
         due_date,
         body.project_id,
+    ).await?;
+    let exp = ExpensePaymentService::set_details(
+        &state.db, &exp.id, iban.as_deref(), reference.as_deref(),
     ).await?;
 
     let resp = ExpenseResponse::from(exp.clone());

@@ -243,3 +243,61 @@ async fn expense_amount_columns_become_real() {
         assert_eq!(scalar(&db, decimals).await, None);
     }
 }
+
+/// The single payroll set becomes 2026; 2027 copies it and only moves the
+/// statutory amounts, except where the company uses its own.
+#[tokio::test]
+async fn payroll_settings_are_split_by_year() {
+    let db = connect().await;
+    Migrator::up(&db, Some(steps_before("m20240101_000095_payroll_settings_per_year"))).await.unwrap();
+    exec(
+        &db,
+        "UPDATE payroll_settings SET nbu_rate_employee = 1.23, bvg_coordination_deduction = 10000, \
+         payment_bank_account_id = 'bank-1'",
+    )
+    .await;
+    // Runs of an old year were calculated with this set and keep it.
+    exec(
+        &db,
+        "INSERT INTO payroll_runs (id, period_month, period_year, status, run_date, created_at, updated_at) \
+         VALUES ('r', 3, 2023, 'paid', '2023-03-25', '2023-03-25', '2023-03-25')",
+    )
+    .await;
+    // Left over from a run that stopped halfway.
+    exec(&db, "ALTER TABLE payroll_settings ADD COLUMN year INTEGER NOT NULL DEFAULT 2026").await;
+
+    Migrator::up(&db, None).await.unwrap();
+
+    let years = "SELECT group_concat(year) AS v FROM (SELECT year FROM payroll_settings ORDER BY year)";
+    assert_eq!(scalar(&db, years).await.as_deref(), Some("2023,2025,2026,2027"));
+    let figures = |year: i32| {
+        format!(
+            "SELECT CAST(bvg_entry_threshold AS INTEGER) || ' ' || CAST(bvg_coordination_deduction AS INTEGER) \
+             || ' ' || CAST(bvg_min_insured_salary AS INTEGER) || ' ' || CAST(bvg_max_insured_salary AS INTEGER) \
+             || ' ' || nbu_rate_employee || ' ' || payment_bank_account_id AS v \
+             FROM payroll_settings WHERE year = {year}"
+        )
+    };
+    let old = Some("22680 10000 3780 64260 1.23 bank-1");
+    assert_eq!(scalar(&db, &figures(2025)).await.as_deref(), old);
+    assert_eq!(scalar(&db, &figures(2026)).await.as_deref(), old);
+    assert_eq!(
+        scalar(&db, &figures(2027)).await.as_deref(),
+        Some("23040 10000 3840 65280 1.23 bank-1")
+    );
+}
+
+#[tokio::test]
+async fn expense_payments_recovers_from_a_half_applied_run() {
+    let db = connect().await;
+    Migrator::up(&db, Some(steps_before("m20240101_000096_expense_payments"))).await.unwrap();
+    exec(&db, "ALTER TABLE contacts ADD COLUMN iban VARCHAR NULL").await;
+    exec(&db, "ALTER TABLE expenses ADD COLUMN payee_iban VARCHAR NULL").await;
+
+    Migrator::up(&db, None).await.unwrap();
+
+    let columns = "SELECT CAST(COUNT(*) AS TEXT) AS v FROM pragma_table_info('expenses') \
+                   WHERE name IN ('payee_iban', 'payment_reference')";
+    assert_eq!(scalar(&db, columns).await.as_deref(), Some("2"));
+    exec(&db, "SELECT message_id, expense_id, created_at FROM expense_payment_exports").await;
+}

@@ -1,4 +1,4 @@
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
@@ -10,23 +10,45 @@ use std::str::FromStr;
 use crate::dto::payroll_settings::*;
 use crate::state::AppState;
 
-/// Get payroll settings.
+/// List the payroll rates of all years, oldest first.
 #[utoipa::path(
     get, path = "/api/v1/payroll-settings",
+    responses((status = 200, body = Vec<PayrollSettingsResponse>)),
+    security(("bearer" = [])),
+    tag = "payroll-settings"
+)]
+pub async fn list_payroll_settings(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<PayrollSettingsResponse>>, AppError> {
+    let sets = PayrollSettingsService::list(&state.db).await?;
+    Ok(Json(sets.into_iter().map(PayrollSettingsResponse::from).collect()))
+}
+
+/// Add a year, copied from the closest existing one.
+#[utoipa::path(
+    post, path = "/api/v1/payroll-settings/{year}",
     responses((status = 200, body = PayrollSettingsResponse)),
     security(("bearer" = [])),
     tag = "payroll-settings"
 )]
-pub async fn get_payroll_settings(
+pub async fn create_payroll_settings_year(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(year): Path<i32>,
 ) -> Result<Json<PayrollSettingsResponse>, AppError> {
-    let settings = PayrollSettingsService::get(&state.db).await?;
-    Ok(Json(PayrollSettingsResponse::from(settings)))
+    let settings = PayrollSettingsService::create_year(&state.db, year).await?;
+    let resp = PayrollSettingsResponse::from(settings);
+    let new_vals = serde_json::to_string(&resp).ok();
+    let _ = AuditService::log(
+        &state.db, Some(&claims.sub), "create", "payroll_settings",
+        Some(&resp.id), None, new_vals.as_deref(),
+    ).await;
+    Ok(Json(resp))
 }
 
-/// Update payroll settings.
+/// Update the payroll rates of one year. The paying account applies to all years.
 #[utoipa::path(
-    put, path = "/api/v1/payroll-settings",
+    put, path = "/api/v1/payroll-settings/{year}",
     request_body = UpdatePayrollSettingsRequest,
     responses((status = 200, body = PayrollSettingsResponse)),
     security(("bearer" = [])),
@@ -35,10 +57,12 @@ pub async fn get_payroll_settings(
 pub async fn update_payroll_settings(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
+    Path(year): Path<i32>,
     Json(body): Json<UpdatePayrollSettingsRequest>,
 ) -> Result<Json<PayrollSettingsResponse>, AppError> {
     let settings = PayrollSettingsService::update(
         &state.db,
+        year,
         d(body.ahv_iv_eo_rate_employee)?,
         d(body.ahv_iv_eo_rate_employer)?,
         d(body.alv_rate_employee)?,

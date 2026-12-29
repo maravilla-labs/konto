@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { usePayrollSettings, useUpdatePayrollSettings } from '@/hooks/useApi';
+import { usePayrollSettings, useUpdatePayrollSettings, useCreatePayrollYear } from '@/hooks/useApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
@@ -25,45 +25,41 @@ const defaultForm: UpdatePayrollSettings = {
 
 export function PayrollSettingsPage() {
   const { t } = useI18n();
-  const { data, isLoading } = usePayrollSettings();
+  const { data: sets, isLoading } = usePayrollSettings();
   const updateSettings = useUpdatePayrollSettings();
+  const createYear = useCreatePayrollYear();
   const { data: bankAccounts } = useBankAccounts();
 
-  const [form, setForm] = useState<UpdatePayrollSettings>({ ...defaultForm });
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [draft, setForm] = useState<UpdatePayrollSettings | null>(null);
 
-  useEffect(() => {
-    if (data) {
-      setForm({
-        ahv_iv_eo_rate_employee: data.ahv_iv_eo_rate_employee,
-        ahv_iv_eo_rate_employer: data.ahv_iv_eo_rate_employer,
-        alv_rate_employee: data.alv_rate_employee,
-        alv_rate_employer: data.alv_rate_employer,
-        alv_salary_cap: data.alv_salary_cap,
-        bvg_coordination_deduction: data.bvg_coordination_deduction,
-        bvg_entry_threshold: data.bvg_entry_threshold,
-        bvg_min_insured_salary: data.bvg_min_insured_salary,
-        bvg_max_insured_salary: data.bvg_max_insured_salary,
-        bvg_rate_25_34: data.bvg_rate_25_34,
-        bvg_rate_35_44: data.bvg_rate_35_44,
-        bvg_rate_45_54: data.bvg_rate_45_54,
-        bvg_rate_55_65: data.bvg_rate_55_65,
-        bvg_risk_rate: data.bvg_risk_rate,
-        bvg_employer_share_pct: data.bvg_employer_share_pct,
-        nbu_rate_employee: data.nbu_rate_employee,
-        bu_rate_employer: data.bu_rate_employer,
-        ktg_rate_employee: data.ktg_rate_employee,
-        ktg_rate_employer: data.ktg_rate_employer,
-        fak_rate_employer: data.fak_rate_employer,
-        uvg_max_salary: data.uvg_max_salary,
-        payment_bank_account_id: data.payment_bank_account_id,
-        company_clearing_number: data.company_clearing_number,
-      });
-    }
-  }, [data]);
+  const years = sets?.map((s) => s.year) ?? [];
+  const thisYear = new Date().getFullYear();
+  const year = selectedYear ?? (years.includes(thisYear) ? thisYear : years[years.length - 1]);
+  const data = sets?.find((s) => s.year === year);
+  const nextYear = years.length > 0 ? years[years.length - 1] + 1 : thisYear;
+
+  const form = draft ?? data ?? defaultForm;
+
+  function selectYear(next: number) {
+    setSelectedYear(next);
+    setForm(null);
+  }
 
   function handleSave() {
-    updateSettings.mutate(form, {
+    if (year === undefined) return;
+    updateSettings.mutate({ year, data: form }, {
       onSuccess: () => toast.success(t('payroll_settings.saved')),
+      onError: () => toast.error(t('payroll_settings.save_failed')),
+    });
+  }
+
+  function handleAddYear() {
+    createYear.mutate(nextYear, {
+      onSuccess: () => {
+        selectYear(nextYear);
+        toast.success(t('payroll_settings.year_added'));
+      },
       onError: () => toast.error(t('payroll_settings.save_failed')),
     });
   }
@@ -83,9 +79,28 @@ export function PayrollSettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">{t('payroll_settings.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('payroll_settings.subtitle')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">{t('payroll_settings.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('payroll_settings.subtitle')}</p>
+          <p className="text-sm text-muted-foreground">{t('payroll_settings.year_hint')}</p>
+        </div>
+        <div className="flex items-end gap-2">
+          <div>
+            <Label>{t('payroll_settings.year')}</Label>
+            <Select value={year ? String(year) : ''} onValueChange={(v) => selectYear(Number(v))}>
+              <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[...years].reverse().map((y) => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" onClick={handleAddYear} disabled={createYear.isPending}>
+            {t('payroll_settings.add_year')} {nextYear}
+          </Button>
+        </div>
       </div>
 
       {/* AHV/IV/EO */}

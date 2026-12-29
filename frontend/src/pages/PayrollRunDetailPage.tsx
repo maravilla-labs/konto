@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/table';
 import {
   usePayrollRun, useCalculatePayrollRun, useApprovePayrollRun,
-  useMarkPayrollRunPaid, useDeletePayrollRun,
+  useMarkPayrollRunPaid, useDeletePayrollRun, usePayrollSettings,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
@@ -40,6 +40,7 @@ export function PayrollRunDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = usePayrollRun(id!);
+  const { data: rates } = usePayrollSettings();
   const calculate = useCalculatePayrollRun();
   const approve = useApprovePayrollRun();
   const markPaid = useMarkPayrollRunPaid();
@@ -59,6 +60,7 @@ export function PayrollRunDetailPage() {
   const period = `${MONTH_NAMES_DE[run.period_month - 1]} ${run.period_year}`;
 
   function handleCalculate() {
+    if (!hasRates()) return;
     calculate.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.calculated')),
       onError: () => toast.error(t('payroll.calculate_failed')),
@@ -98,7 +100,14 @@ export function PayrollRunDetailPage() {
     URL.revokeObjectURL(url);
   }
 
+  function hasRates() {
+    if (!rates || rates.some((r) => r.year === run.period_year)) return true;
+    toast.error(t('payroll.no_rates_for_year'));
+    return false;
+  }
+
   async function handleDownloadPayslip(employeeId: string) {
+    if (!hasRates()) return;
     try {
       const res = await payrollRunsApi.downloadPayslip(id!, employeeId);
       downloadBlob(new Blob([res.data]), `payslip-${period}-${employeeId}.pdf`);
@@ -108,6 +117,7 @@ export function PayrollRunDetailPage() {
   }
 
   async function handleDownloadAllPayslips() {
+    if (!hasRates()) return;
     try {
       const res = await payrollRunsApi.downloadPayslips(id!);
       downloadBlob(new Blob([res.data]), `payslips-${period}.zip`);

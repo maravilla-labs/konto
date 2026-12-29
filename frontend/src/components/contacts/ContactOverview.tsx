@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { extractErrorMessage } from '@/api/client';
 import { useI18n } from '@/i18n';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { VatModeSelector } from '@/components/contacts/VatModeSelector';
@@ -43,6 +44,7 @@ export function ContactOverview({ contact }: Props) {
   const [website, setWebsite] = useState(contact.website ?? '');
   const [vatNumber, setVatNumber] = useState(contact.vat_number ?? '');
   const [language, setLanguage] = useState(contact.language ?? '');
+  const [iban, setIban] = useState(contact.iban ?? '');
   const [vatMode, setVatMode] = useState(contact.vat_mode ?? 'auto');
 
   // Secondary fields
@@ -77,6 +79,7 @@ export function ContactOverview({ contact }: Props) {
     setWebsite(contact.website ?? '');
     setVatNumber(contact.vat_number ?? '');
     setLanguage(contact.language ?? '');
+    setIban(contact.iban ?? '');
     setVatMode(contact.vat_mode ?? 'auto');
     setEmail2(contact.email2 ?? '');
     setPhone2(contact.phone2 ?? '');
@@ -111,6 +114,7 @@ export function ContactOverview({ contact }: Props) {
           vat_number: vatNumber || null,
           language: language || null,
           vat_mode: vatMode || null,
+          iban,
           email2: email2 || null,
           phone2: phone2 || null,
           mobile: mobile || null,
@@ -128,7 +132,7 @@ export function ContactOverview({ contact }: Props) {
       },
       {
         onSuccess: () => toast.success(t('common.saved', 'Saved')),
-        onError: () => toast.error(t('common.save_failed', 'Failed to save')),
+        onError: (err) => toast.error(extractErrorMessage(err)),
       },
     );
   }
@@ -301,6 +305,10 @@ export function ContactOverview({ contact }: Props) {
               <Label>{t('contacts.country', 'Country')}</Label>
               <Input value={country} onChange={(e) => setCountry(e.target.value)} />
             </div>
+          </div>
+          <div>
+            <Label htmlFor="contact-iban">{t('contacts.iban', 'IBAN for payments to this contact')}</Label>
+            <Input id="contact-iban" className="font-mono" value={iban} onChange={(e) => setIban(e.target.value)} />
           </div>
         </CardContent>
       </Card>

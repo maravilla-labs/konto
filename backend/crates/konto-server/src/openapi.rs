@@ -18,6 +18,7 @@ use konto_api::dto::invoice::CreateInvoiceFromTimeEntriesRequest;
 use konto_api::dto::dashboard_charts::*;
 use konto_api::dto::email_template::*;
 use konto_api::dto::expense::*;
+use konto_api::dto::expense_payment::*;
 use konto_api::dto::dunning::*;
 use konto_api::dto::bank_transaction::*;
 use konto_api::dto::contact_tag::*;
@@ -173,6 +174,9 @@ use utoipa::OpenApi;
         expense_handler::cancel_expense,
         expense_handler::upload_receipt,
         expense_handler::get_receipt,
+        expense_payment_handler::list_open_payments,
+        expense_payment_handler::update_payment_details,
+        expense_payment_handler::export_payments,
         expense_category_handler::list_expense_categories,
         expense_category_handler::create_expense_category,
         expense_category_handler::update_expense_category,
@@ -216,7 +220,8 @@ use utoipa::OpenApi;
         employee_handler::create_employee,
         employee_handler::update_employee,
         employee_handler::delete_employee,
-        payroll_settings_handler::get_payroll_settings,
+        payroll_settings_handler::list_payroll_settings,
+        payroll_settings_handler::create_payroll_settings_year,
         payroll_settings_handler::update_payroll_settings,
         payroll_run_handler::list_payroll_runs,
         payroll_run_handler::get_payroll_run,
@@ -314,6 +319,7 @@ use utoipa::OpenApi;
             EmployeeResponse, CreateEmployeeRequest, UpdateEmployeeRequest,
             PayrollSettingsResponse, UpdatePayrollSettingsRequest,
             PayrollRunResponse, PayrollRunLineResponse, PayrollRunDetailResponse, MyPayslipResponse,
+            OpenPaymentResponse, PaymentDetailsRequest, ExportPaymentsRequest,
             CreatePayrollRunRequest,
             PayoutEntryResponse, GeneratePayoutsRequest,
             LohnausweisData, EmployeeSummary,

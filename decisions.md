@@ -414,6 +414,26 @@
 - **Uploads**: `/uploads` serves the logo and avatars only. Receipts need a login (`GET /expenses/{id}/receipt`).
 - **Status**: Active (tests in `konto-server/tests/roles`)
 
+### TD-072: Payroll Rates per Calendar Year
+- **Decision**: `payroll_settings` holds one set per year and a run, its recalculation and its payslips use the set of the run's own year. There is no fallback: a year without a set is refused with a message that says where to add it. A new year copies the nearest earlier one. Migration 000095 creates 2025 and 2027 (and any other year that already has runs) from the existing set and changes only the four statutory BVG amounts, only where the standard amount was in use, so company rates and a plan's own coordination deduction stay. The bank account and clearing number are shared by all years.
+- **2027 figures**, each confirmed at a federal source:
+  - BVG entry threshold 23,040, coordination deduction 26,880, minimum coordinated salary 3,840, upper limit 92,160 (so at most 65,280 coordinated): [BSV, amounts valid from 1.1.2027](https://www.bsv.admin.ch/dam/de/sd-web/7b0mzel2zpRw/d_neue-Betraege-2027_bf.pdf), [AS 2026 547](https://www.fedlex.admin.ch/eli/oc/2026/547/de), [AHV/IV leaflet 1.2027](https://www.ahv-iv.ch/p/1.2027.d).
+  - UVG maximum 148,200, unchanged: [UVV Art. 22](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de).
+  - AHV 8.7% + IV 1.4% + EO 0.5% = 10.6%, unchanged: [AHVG Art. 5 and 13](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de), [IVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1959/827_857_845/de), [EOV Art. 36](https://www.fedlex.admin.ch/eli/cc/2005/187/de).
+  - ALV 2.2% up to the UVG maximum, unchanged: [AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d).
+- **Calculation fixes**: BVG age is calendar year minus year of birth; a salary equal to the threshold is not insured; nothing is deducted for BVG before the year of the 18th birthday or after the month of the 65th, for ALV after that month, or for AHV/ALV/FAK before the year of the 18th birthday; the BVG/UVG/KTG switches of an employee count; a run contains only people employed in its month.
+- **Not covered yet**: part months for joiners and leavers, 13th salary, the AHV allowance for pensioners, the transitional reference age of women born 1961 to 1963.
+- **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
+- **Status**: Active
+
+### TD-073: Supplier Payment File, Schema-Valid pain.001
+- **Decision**: One writer (`pain_001_xml.rs`) produces pain.001.001.09.ch.03 for payroll and for approved, unpaid expenses (supplier bills and employee reports). It checks every payment first and refuses the file, naming the payment, when an IBAN, reference, address, currency or amount is not acceptable. The IBAN comes from the bill if it names one, else from the supplier or employee. A QR-IBAN needs a QR reference, `RF…` is sent as creditor reference, anything else as message. One payment group per currency (CHF, EUR); EUR to SEPA countries outside CH/LI carries service level SEPA; supplier payments ask for one booking per bill so each can be matched on the bank statement.
+- **Exporting does not pay**: `expense_payment_exports` records each expense per file; the expense stays approved. Exporting it again needs an explicit confirmation, which the backend enforces too.
+- **Schema**: `KONTO_PAIN001_XSD=<file> cargo test -p konto-core --test payments` validates the output with xmllint. The schema and the rules (Swiss Payment Standards 2026, customer credit transfer v2.3) come from [SIX](https://www.six-group.com/dam/download/banking-services/standardization/sps/ig-credit-transfer-xml-schema-sps-2026-en.zip).
+- **Rationale**: The former payroll file was not valid: wrong namespace, identifications longer than 35 characters, clearing number before the BIC and both together, names and IBANs with characters that are not allowed.
+- **Not covered yet**: a BIC for suppliers, other currencies, instant payments. EUR within Switzerland goes out as a domestic payment, which ends with euroSIC in November 2027.
+- **Status**: Active
+
 ### TD-075: Moving Books From bexio
 - **Decision**: One bexio journal row becomes one posted entry, recognised by the row's Id (`journal_entries.bexio_id`, migration 000098). Amounts are booked in the ledger currency; the original currency and rate are kept. The VAT code goes on the net row only. Year-opening rows (9100) after the first year and the moves of the result (9200, 2979/2970) are not booked, because balances carry over from the bookings; skipped openings are compared with the ledger and differences reported. Every row is reported as imported, skipped with a reason, or an error.
 - **Decision**: Starting on a cut-over date uses two imports. Opening balances are one posted entry on balance sheet accounts. Open items are documents without revenue, expense or VAT; the amounts are already in 1100 and 2000. Foreign customer items get an entry of 1100 against itself that only carries the exchange rate. They cannot be cancelled, only corrected in the journal.

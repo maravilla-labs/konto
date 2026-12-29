@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PaymentDetailsFields } from '@/components/expenses/PaymentDetailsFields';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -44,6 +45,8 @@ export function ExpenseCreatePage() {
     expense_date: today(),
     due_date: '',
     project_id: '',
+    payee_iban: '',
+    payment_reference: '',
   });
 
   function handleSubmit(e: React.FormEvent) {
@@ -59,6 +62,8 @@ export function ExpenseCreatePage() {
         expense_date: form.expense_date,
         due_date: form.due_date || undefined,
         project_id: form.project_id || undefined,
+        payee_iban: form.payee_iban || undefined,
+        payment_reference: form.payment_reference || undefined,
       },
       {
         onSuccess: (res) => {
@@ -190,6 +195,8 @@ export function ExpenseCreatePage() {
                 </Select>
               </div>
             </div>
+
+            <PaymentDetailsFields value={form} onChange={(v) => setForm({ ...form, ...v })} />
 
             <div className="flex gap-2">
               <Button type="submit" disabled={createExpense.isPending}>

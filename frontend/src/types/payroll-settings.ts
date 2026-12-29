@@ -1,5 +1,6 @@
 export interface PayrollSettings {
   id: string;
+  year: number;
   ahv_iv_eo_rate_employee: number;
   ahv_iv_eo_rate_employer: number;
   alv_rate_employee: number;

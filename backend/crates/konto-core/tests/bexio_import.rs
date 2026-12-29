@@ -29,15 +29,6 @@ async fn setup() -> DatabaseConnection {
     opts.max_connections(1).sqlx_logging(false);
     let db = Database::connect(opts).await.unwrap();
     Migrator::up(&db, None).await.unwrap();
-    // Decimal column type: fixed for real by migration 000100.
-    for column in ["advances", "total_reimbursement"] {
-        db.execute_unprepared(&format!("ALTER TABLE expenses DROP COLUMN {column}")).await.unwrap();
-        db.execute_unprepared(&format!(
-            "ALTER TABLE expenses ADD COLUMN {column} REAL NOT NULL DEFAULT 0.0"
-        ))
-        .await
-        .unwrap();
-    }
     db
 }
 

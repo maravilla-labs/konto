@@ -150,6 +150,8 @@ pub(super) async fn add_supplier_item(
     };
     let now = Utc::now().naive_utc();
     let model = expense::ActiveModel {
+        payee_iban: Set(None),
+        payment_reference: Set(None),
         id: Set(Uuid::new_v4().to_string()),
         expense_number: Set(Some(item.number.clone())),
         contact_id: Set(Some(item.contact_id.clone())),

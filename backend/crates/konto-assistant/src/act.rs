@@ -167,7 +167,10 @@ impl Books {
         let id = text(&given["target_id"]);
         let target = self.get(&if invoice { format!("/invoices/{id}") } else { format!("/expenses/{id}") }, &[]).await?;
         let paid = number(&line["amount"]).map(|amount| if invoice { amount } else { -amount });
-        if paid.is_none() || paid != number(&target["total"]) {
+        let total = number(&target["total"]);
+        // Something was paid before.
+        let started = invoice && number(&target["amount_remaining"]) != total;
+        if paid.is_none() || paid != total || started {
             return Err("Nothing was done: the bank line and the total differ, and matching would book the full total. For a \
                         part payment of an invoice use record_invoice_payment.".into());
         }

@@ -159,6 +159,7 @@ fn representative_routes_per_role() {
         (U, "/settings", false, false, false),
         (P, "/settings/logo", false, false, false),
         (G, "/settings/email", false, false, false),
+        (G, "/settings/email/provided", false, false, false),
         (U, "/settings/email", false, false, false),
         (G, "/users", false, false, false),
         (P, "/users", false, false, false),

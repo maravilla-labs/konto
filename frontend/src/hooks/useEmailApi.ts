@@ -9,6 +9,13 @@ export function useEmailSettings() {
   });
 }
 
+export function useProvidedEmail() {
+  return useQuery({
+    queryKey: ['email-settings', 'provided'],
+    queryFn: () => emailApi.getProvided().then((r) => r.data),
+  });
+}
+
 export function useUpdateEmailSettings() {
   const qc = useQueryClient();
   return useMutation({

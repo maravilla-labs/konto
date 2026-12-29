@@ -28,3 +28,10 @@ export interface UpdateEmailSettings {
 export interface TestEmailRequest {
   to_email?: string;
 }
+
+/** Who emails come from while a host provides the mail server. */
+export interface ProvidedEmail {
+  from_name: string;
+  from_email: string;
+  reply_to_email: string | null;
+}

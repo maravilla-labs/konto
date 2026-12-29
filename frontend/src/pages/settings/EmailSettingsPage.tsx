@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ProvidedEmail } from '@/components/settings/ProvidedEmail';
 import { useEmailSettings, useUpdateEmailSettings, useSendTestEmail } from '@/hooks/useEmailApi';
 import { toast } from 'sonner';
 import { Send } from 'lucide-react';
@@ -95,6 +96,8 @@ export function EmailSettingsPage() {
           Configure SMTP for sending invoices and documents
         </p>
       </div>
+
+      <ProvidedEmail ownServer={data?.is_active ?? false} />
 
       <Card>
         <CardHeader>

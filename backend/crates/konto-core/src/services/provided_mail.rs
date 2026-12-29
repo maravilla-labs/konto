@@ -1,0 +1,86 @@
+//! A mail server that whoever hosts Konto provides, for people who have not set
+//! up their own. It is never stored with the books or shown: an administrator
+//! could otherwise send its password to a server of their choice.
+
+use chrono::{NaiveDate, Utc};
+use konto_common::error::AppError;
+use konto_db::entities::{email_setting, user};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder};
+use std::sync::{Mutex, PoisonError, RwLock};
+
+use super::settings_service::SettingsService;
+
+#[derive(Clone)]
+pub struct ProvidedMail {
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+    pub password: String,
+    pub from_email: String,
+    /// Emails per day, because everybody shares the reputation of the address.
+    pub daily_limit: u32,
+}
+
+static PROVIDED: RwLock<Option<ProvidedMail>> = RwLock::new(None);
+static SENT: Mutex<(NaiveDate, u32)> = Mutex::new((NaiveDate::MIN, 0));
+
+/// From now on, for this whole program.
+pub fn provide(mail: ProvidedMail) {
+    *PROVIDED.write().unwrap_or_else(PoisonError::into_inner) = Some(mail);
+}
+
+/// Sends in the name of the company; answers go to the company.
+pub async fn settings(db: &DatabaseConnection) -> Result<Option<email_setting::Model>, AppError> {
+    let provided = PROVIDED.read().unwrap_or_else(PoisonError::into_inner).clone();
+    let Some(mail) = provided else { return Ok(None) };
+    let company = SettingsService::get_or_create(db).await?;
+    let filled = |text: Option<String>| text.filter(|t| !t.trim().is_empty());
+    let reply_to = match filled(company.email) {
+        Some(email) => Some(email),
+        None => first_admin(db).await?,
+    };
+    let now = Utc::now().naive_utc();
+    Ok(Some(email_setting::Model {
+        id: String::new(),
+        smtp_host: mail.host,
+        smtp_port: mail.port.into(),
+        smtp_username: mail.username,
+        smtp_password: mail.password,
+        smtp_encryption: "starttls".into(),
+        from_email: mail.from_email,
+        from_name: filled(company.trade_name).unwrap_or(company.legal_name),
+        reply_to_email: reply_to,
+        bcc_email: None,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+    }))
+}
+
+async fn first_admin(db: &DatabaseConnection) -> Result<Option<String>, AppError> {
+    let admin = user::Entity::find()
+        .filter(user::Column::RoleId.eq("role-admin"))
+        .filter(user::Column::IsActive.eq(true))
+        .order_by_asc(user::Column::CreatedAt)
+        .one(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    Ok(admin.map(|u| u.email))
+}
+
+/// Counts one email, or refuses it.
+pub fn count() -> Result<(), AppError> {
+    let limit = PROVIDED.read().unwrap_or_else(PoisonError::into_inner).as_ref().map_or(0, |m| m.daily_limit);
+    let today = Utc::now().date_naive();
+    let mut sent = SENT.lock().unwrap_or_else(PoisonError::into_inner);
+    if sent.0 != today {
+        *sent = (today, 0);
+    }
+    if sent.1 >= limit {
+        return Err(AppError::BadRequest(format!(
+            "No more than {limit} emails a day can be sent from this address. Set up your own mail server for more."
+        )));
+    }
+    sent.1 += 1;
+    Ok(())
+}

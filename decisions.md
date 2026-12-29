@@ -523,3 +523,8 @@
 - **Decision**: Inviting somebody means creating a user with an email address and a role; there is no separate invitation. In a hosted Konto people then sign in with the Maravilla account that has this confirmed address, so users there have no password, and `POST /users` accepts none. They need not belong to the organisation, which is how trustees see all their clients with one sign-in. Existing employees get a login with `POST /employees/{id}/access`; an active user with the same address is linked and keeps the role.
 - **Rationale**: One list shows everybody with access, and removing access there works at once, in the browser and in the desktop app.
 - **Status**: Active
+
+### TD-088: A Host May Provide the Mail Server
+- **Decision**: Whoever hosts Konto can provide a mail server with `provided_mail::provide`. It is used while no own mail server is active, for emails somebody asked for, with the company as the sender's name and as the address for replies. Its password is kept outside the books and never shown. Nobody provides one in the desktop app or a self-hosted Konto, where nothing changes.
+- **Rationale**: Invoices can be sent at once. The daily reminders run without anybody looking, with levels that are active from the start, so they still need an own mail server; otherwise books that were just copied would write to customers.
+- **Status**: Active

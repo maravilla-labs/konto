@@ -1,9 +1,13 @@
 import client from './client';
-import type { EmailSettings, UpdateEmailSettings, TestEmailRequest } from '@/types/email';
+import type { EmailSettings, ProvidedEmail, UpdateEmailSettings, TestEmailRequest } from '@/types/email';
 
 export const emailApi = {
   getSettings() {
     return client.get<EmailSettings | null>('/settings/email');
+  },
+
+  getProvided() {
+    return client.get<ProvidedEmail | null>('/settings/email/provided');
   },
 
   updateSettings(data: UpdateEmailSettings) {

@@ -225,6 +225,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
     (Area::AdminOnly, &[
         "/api/v1/roles",
         "/api/v1/settings/email",
+        "/api/v1/settings/email/provided",
         "/api/v1/settings/email/test",
         "/api/v1/users",
         "/api/v1/users/{id}",

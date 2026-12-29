@@ -153,7 +153,7 @@ pub async fn run_dunning(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<DunningRunResponse>, AppError> {
-    let result = DunningService::run_dunning(&state.db).await?;
+    let result = DunningService::run_dunning(&state.db, true).await?;
 
     let summary = format!("sent: {}, errors: {}", result.reminders_sent, result.errors.len());
     let _ = AuditService::log(

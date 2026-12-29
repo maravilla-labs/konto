@@ -2,11 +2,13 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::email_setting;
 use konto_db::repository::email_settings_repo::EmailSettingsRepo;
-use lettre::message::{Attachment, MultiPart, SinglePart, header::ContentType};
+use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart, header::ContentType};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
+
+use super::provided_mail;
 
 pub struct EmailService;
 
@@ -76,27 +78,35 @@ impl EmailService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
+    /// Goes to whoever gets the answers to other emails.
     pub async fn send_test_email(
         db: &DatabaseConnection,
+        to: Option<&str>,
     ) -> Result<(), AppError> {
-        let settings = Self::get_settings(db)
-            .await?
-            .ok_or_else(|| AppError::BadRequest("Email not configured".into()))?;
-
-        if !settings.is_active {
-            return Err(AppError::BadRequest("Email is not active".into()));
-        }
-
-        Self::send_email_smtp(
-            &settings,
-            &settings.from_email,
-            "Hope Test Email",
-            "This is a test email from Hope Accounting.",
-            vec![],
-        )
-        .await
+        let settings = Self::sender(db, true).await?;
+        let to = to.or(settings.reply_to_email.as_deref()).filter(|t| !t.is_empty());
+        let to = to.unwrap_or(&settings.from_email);
+        let body = "This is a test email from Maravilla Konto.";
+        Self::send_email_smtp(&settings, to, "Maravilla Konto", body, vec![]).await
     }
 
+    /// The person's own mail server, else the one the host provides.
+    async fn sender(db: &DatabaseConnection, provided: bool) -> Result<email_setting::Model, AppError> {
+        let own = Self::get_settings(db).await?;
+        if let Some(own) = own.as_ref().filter(|s| s.is_active) {
+            return Ok(own.clone());
+        }
+        if provided && let Some(settings) = provided_mail::settings(db).await? {
+            provided_mail::count()?;
+            return Ok(settings);
+        }
+        Err(AppError::BadRequest(match own {
+            Some(_) => "Email is not active".into(),
+            None => "Email not configured".into(),
+        }))
+    }
+
+    /// An email somebody asked for.
     pub async fn send_email(
         db: &DatabaseConnection,
         to: &str,
@@ -104,15 +114,20 @@ impl EmailService {
         body: &str,
         attachments: Vec<(&str, &[u8])>,
     ) -> Result<(), AppError> {
-        let settings = Self::get_settings(db)
-            .await?
-            .ok_or_else(|| AppError::BadRequest("Email not configured".into()))?;
-
-        if !settings.is_active {
-            return Err(AppError::BadRequest("Email is not active".into()));
-        }
-
+        let settings = Self::sender(db, true).await?;
         Self::send_email_smtp(&settings, to, subject, body, attachments).await
+    }
+
+    /// An email nobody looked at before. It needs the person's own mail server,
+    /// so nothing reaches customers unasked just because a host provides one.
+    pub async fn send_automatic(
+        db: &DatabaseConnection,
+        to: &str,
+        subject: &str,
+        body: &str,
+    ) -> Result<(), AppError> {
+        let settings = Self::sender(db, false).await?;
+        Self::send_email_smtp(&settings, to, subject, body, vec![]).await
     }
 
     async fn send_email_smtp(
@@ -122,9 +137,12 @@ impl EmailService {
         body: &str,
         attachments: Vec<(&str, &[u8])>,
     ) -> Result<(), AppError> {
-        let from = format!("{} <{}>", settings.from_name, settings.from_email)
+        let address = settings
+            .from_email
             .parse()
             .map_err(|e| AppError::BadRequest(format!("Invalid from address: {e}")))?;
+        // Quotes names with a comma, such as "Example, Sons & Co.".
+        let from = Mailbox::new(Some(settings.from_name.clone()), address);
 
         let to_addr = to
             .parse()

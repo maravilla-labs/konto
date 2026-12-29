@@ -5,8 +5,9 @@ use konto_common::enums::UserRole;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::email_service::EmailService;
+use konto_core::services::provided_mail;
 
-use crate::dto::email::{EmailSettingsResponse, TestEmailRequest, UpdateEmailSettingsRequest};
+use crate::dto::email::{EmailSettingsResponse, ProvidedEmailResponse, TestEmailRequest, UpdateEmailSettingsRequest};
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -23,6 +24,23 @@ pub async fn get_email_settings(
             .map_err(|e| AppError::Internal(format!("Failed to serialize email settings: {e}")))?)),
         None => Ok(Json(serde_json::json!(null))),
     }
+}
+
+/// Who emails come from without an own mail server; `null` if nobody provides one.
+#[utoipa::path(
+    get, path = "/api/v1/settings/email/provided",
+    responses((status = 200, body = Option<ProvidedEmailResponse>)),
+    security(("bearer" = []))
+)]
+pub async fn get_provided_email(
+    State(state): State<AppState>,
+) -> Result<Json<Option<ProvidedEmailResponse>>, AppError> {
+    let settings = provided_mail::settings(&state.db).await?;
+    Ok(Json(settings.map(|s| ProvidedEmailResponse {
+        from_name: s.from_name,
+        from_email: s.from_email,
+        reply_to_email: s.reply_to_email,
+    })))
 }
 
 #[utoipa::path(
@@ -86,18 +104,7 @@ pub async fn send_test_email(
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
 
-    if let Some(to) = body.to_email {
-        EmailService::send_email(
-            &state.db,
-            &to,
-            "Hope Test Email",
-            "This is a test email from Hope Accounting.",
-            vec![],
-        )
-        .await?;
-    } else {
-        EmailService::send_test_email(&state.db).await?;
-    }
+    EmailService::send_test_email(&state.db, body.to_email.as_deref()).await?;
 
     AuditService::log(
         &state.db,

@@ -57,3 +57,11 @@ pub struct UpdateEmailSettingsRequest {
 pub struct TestEmailRequest {
     pub to_email: Option<String>,
 }
+
+/// Nothing about the server itself, see `provided_mail`.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ProvidedEmailResponse {
+    pub from_name: String,
+    pub from_email: String,
+    pub reply_to_email: Option<String>,
+}

@@ -242,6 +242,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/dunning/levels", get(dunning_handler::list_dunning_levels))
         // Email Settings (read)
         .route("/api/v1/settings/email", get(email_handler::get_email_settings))
+        .route("/api/v1/settings/email/provided", get(email_handler::get_provided_email))
         // Email Templates (read + preview)
         .route("/api/v1/email-templates", get(email_template_handler::list_email_templates))
         .route("/api/v1/email-templates/{id}", get(email_template_handler::get_email_template))

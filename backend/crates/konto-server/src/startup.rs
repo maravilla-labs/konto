@@ -212,7 +212,7 @@ pub fn spawn_schedulers(db: &DatabaseConnection) -> [tokio::task::JoinHandle<()>
         interval.tick().await; // skip first immediate tick
         loop {
             interval.tick().await;
-            match DunningService::run_dunning(&dunning_db).await {
+            match DunningService::run_dunning(&dunning_db, false).await {
                 Ok(result) if result.reminders_sent > 0 => {
                     tracing::info!("Dunning run: {} reminders sent", result.reminders_sent);
                 }

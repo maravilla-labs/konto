@@ -70,3 +70,9 @@ impl From<konto_db::entities::role::Model> for RoleResponse {
         }
     }
 }
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct InvitationResponse {
+    pub subject: String,
+    pub text: String,
+}

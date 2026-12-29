@@ -231,6 +231,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/setup/company",
         "/api/v1/users",
         "/api/v1/users/{id}",
+        "/api/v1/users/{id}/invitation",
         "/api/v1/users/{id}/password",
     ]),
 ];

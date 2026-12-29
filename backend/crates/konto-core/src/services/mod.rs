@@ -13,6 +13,7 @@ mod report_open_result;
 pub mod audit_service;
 pub mod export_service;
 pub mod time_entry_service;
+pub mod invitations;
 pub mod invoice_service;
 pub(crate) mod invoice_workflow;
 pub mod settings_service;

@@ -1,33 +1,43 @@
-import { useState } from 'react';
-import { Copy, Mail } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Copy, Loader2, Mail } from 'lucide-react';
+import { usersApi } from '@/api/users';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { useI18n } from '@/i18n';
-import { hostedKonto } from '@/lib/cloud';
-import { isTauri } from '@/lib/platform';
 
 interface Props {
-  person: { full_name: string; email: string };
+  person: { id: string; full_name: string; email: string };
+  /** The person was just added, so the invitation goes out at once. */
+  sendNow?: boolean;
   onClose: () => void;
 }
 
-/** Hosted Konto: what the invited person needs to know, ready to pass on. */
-export function InvitationDialog({ person, onClose }: Props) {
+/** Hosted Konto: tells people that they have access and how they sign in. */
+export function InvitationDialog({ person, sendNow = false, onClose }: Props) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
-  const konto = hostedKonto();
-  if (!konto) return null;
+  const started = useRef(false);
+  const { data } = useQuery({
+    queryKey: ['invitation', person.id],
+    queryFn: () => usersApi.getInvitation(person.id).then((r) => r.data),
+  });
+  const { mutate: send, isPending, isSuccess, isError } = useMutation({
+    mutationFn: () => usersApi.sendInvitation(person.id),
+  });
 
-  const subject = `${t('users.mail_subject')} ${konto.name}`;
-  const text = [
-    `${t('users.mail_hello')} ${person.full_name}`.trim() + ',',
-    `${t('users.mail_open')}\n${konto.url}`,
-    `${t('users.mail_account')}\n${person.email}`,
-    t('users.mail_app'),
-  ].join('\n\n');
-  const mail = `mailto:${encodeURIComponent(person.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  useEffect(() => {
+    if (!sendNow || started.current) return;
+    started.current = true;
+    send();
+  }, [sendNow, send]);
+
+  let message = '';
+  if (isPending) message = t('users.mail_sending');
+  else if (isSuccess) message = `${t('users.mail_sent')} ${person.email}`;
+  else if (isError) message = t('users.mail_failed');
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -36,24 +46,27 @@ export function InvitationDialog({ person, onClose }: Props) {
           <DialogTitle>{t('users.invited')}</DialogTitle>
           <DialogDescription>{`${person.full_name || person.email} ${t('users.invited_text')}`}</DialogDescription>
         </DialogHeader>
+        <p role="status" className={`min-h-5 text-sm font-medium ${isError ? 'text-destructive' : ''}`}>{message}</p>
         <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-sans text-sm select-text">
-          {text}
+          {data?.text}
         </pre>
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+            disabled={!data}
+            onClick={() => void navigator.clipboard.writeText(data?.text ?? '').then(() => setCopied(true))}
           >
             <Copy className="mr-1 h-4 w-4" />
             {t(copied ? 'users.copied' : 'users.copy_invitation')}
           </Button>
-          <Button asChild>
-            {/* The desktop app hands only links with a target to the system. */}
-            <a href={mail} target={isTauri() ? '_blank' : undefined} rel="noreferrer">
-              <Mail className="mr-1 h-4 w-4" />
+          {isSuccess ? (
+            <Button onClick={onClose}>{t('users.done')}</Button>
+          ) : (
+            <Button onClick={() => send()} disabled={isPending}>
+              {isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Mail className="mr-1 h-4 w-4" />}
               {t('users.mail_invitation')}
-            </a>
-          </Button>
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -22,6 +22,15 @@ export const usersApi = {
     return client.put(`/users/${id}/password`, data);
   },
 
+  /** Only where a host provides invitations. */
+  getInvitation(id: string) {
+    return client.get<{ subject: string; text: string }>(`/users/${id}/invitation`);
+  },
+
+  sendInvitation(id: string) {
+    return client.post<void>(`/users/${id}/invitation`);
+  },
+
   listRoles() {
     return client.get<Role[]>('/roles');
   },

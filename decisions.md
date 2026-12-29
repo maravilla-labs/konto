@@ -538,3 +538,8 @@
 - **Decision**: `frontend/src/host` is an empty slot. Whoever hosts Konto replaces the folder when building the web version and can add a banner, a menu for switching and texts, and say that people sign in with the host. This repository contains no server of a host and none of its web screens. The desktop app's connection to Maravilla Cloud stays here, because the app is built from here.
 - **Rationale**: Open source and hosted code stay apart, and there is still only one Konto.
 - **Status**: Active
+
+### TD-091: Invitations Are Written by the Server
+- **Decision**: A host can provide the text of invitations with `invitations::provide`. Konto emails it when an administrator adds a person, and shows it for passing on by hand. The request names only the person; the text cannot be changed.
+- **Rationale**: Whoever could choose the text could send anything from the shared address.
+- **Status**: Active

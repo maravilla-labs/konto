@@ -27,6 +27,10 @@ pub fn build_router(state: AppState) -> Router {
             get(user_handler::get_user).put(user_handler::update_user),
         )
         .route("/api/v1/users/{id}/password", put(user_handler::change_password))
+        .route(
+            "/api/v1/users/{id}/invitation",
+            get(user_handler::get_invitation).post(user_handler::send_invitation),
+        )
         .route("/api/v1/roles", get(user_handler::list_roles))
         // Settings (write)
         .route("/api/v1/settings", put(settings_handler::update_settings))

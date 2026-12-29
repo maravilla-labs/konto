@@ -1,13 +1,15 @@
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_common::enums::UserRole;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::invitations;
 use konto_core::services::user_service::{generate_password, UserService};
 
 use crate::dto::user::{
-    ChangePasswordRequest, CreateUserRequest, RoleResponse, UpdateUserRequest, UserResponse,
+    ChangePasswordRequest, CreateUserRequest, InvitationResponse, RoleResponse, UpdateUserRequest, UserResponse,
 };
 use crate::state::AppState;
 
@@ -169,4 +171,39 @@ pub async fn list_roles(
     let roles = UserService::list_roles(&state.db).await?;
     let data = roles.into_iter().map(RoleResponse::from).collect();
     Ok(Json(data))
+}
+
+/// What the invited person needs to know, to pass on by hand
+#[utoipa::path(
+    get, path = "/api/v1/users/{id}/invitation",
+    responses((status = 200, body = InvitationResponse), (status = 404, description = "No host provides invitations")),
+    security(("bearer" = []))
+)]
+pub async fn get_invitation(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+) -> Result<Json<InvitationResponse>, AppError> {
+    require_admin(&claims)?;
+    let (user, _) = UserService::get_by_id(&state.db, &id).await?;
+    let invitation = invitations::write(&state.db, &user).await?;
+    Ok(Json(InvitationResponse { subject: invitation.subject, text: invitation.text }))
+}
+
+/// Emails the invitation to the person
+#[utoipa::path(
+    post, path = "/api/v1/users/{id}/invitation",
+    responses((status = 204)),
+    security(("bearer" = []))
+)]
+pub async fn send_invitation(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    require_admin(&claims)?;
+    let (user, _) = UserService::get_by_id(&state.db, &id).await?;
+    invitations::send(&state.db, &user).await?;
+    AuditService::log(&state.db, Some(&claims.sub), "invite", "user", Some(&id), None, None).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

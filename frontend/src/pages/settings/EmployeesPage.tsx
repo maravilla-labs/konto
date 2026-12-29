@@ -57,7 +57,7 @@ export function EmployeesPage() {
   const [userRoleId, setUserRoleId] = useState('role-employee');
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [accessFor, setAccessFor] = useState<Employee | null>(null);
-  const [invited, setInvited] = useState<Employee | null>(null);
+  const [invited, setInvited] = useState<{ id: string; full_name: string; email: string } | null>(null);
 
   const [editEmp, setEditEmp] = useState<Employee | null>(null);
   const [editForm, setEditForm] = useState({ ...emptyForm });
@@ -65,7 +65,10 @@ export function EmployeesPage() {
   /** How the employee signs in from now on. */
   function showLogin(employee: Employee, user: ProvisionedUser) {
     if (!user.temp_password) toast.success(t('employees.linked'));
-    if (hostedKonto()) setInvited(employee);
+    if (hostedKonto()) {
+      const full_name = `${employee.first_name} ${employee.last_name}`;
+      setInvited({ id: user.user_id, full_name, email: employee.email ?? '' });
+    }
     else setTempPassword(user.temp_password);
   }
 
@@ -330,7 +333,8 @@ export function EmployeesPage() {
       {accessFor && <AccessDialog employee={accessFor} onClose={() => setAccessFor(null)} onGranted={showLogin} />}
       {invited && (
         <InvitationDialog
-          person={{ full_name: `${invited.first_name} ${invited.last_name}`, email: invited.email ?? '' }}
+          person={invited}
+          sendNow
           onClose={() => setInvited(null)}
         />
       )}

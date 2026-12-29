@@ -165,6 +165,7 @@ fn representative_routes_per_role() {
         (G, "/users", false, false, false),
         (P, "/users", false, false, false),
         (U, "/users/u-admin/password", false, false, false),
+        (G, "/users/u-admin/invitation", false, false, false),
         (G, "/roles", false, false, false),
         (P, "/email-templates/none/preview", true, true, false),
         (U, "/email-templates/none", false, false, false),

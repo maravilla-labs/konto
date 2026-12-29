@@ -17,7 +17,7 @@ import { hostedKonto } from '@/lib/cloud';
 import { removesLastAdmin } from '@/lib/last-admin';
 import type { User } from '@/types/user';
 
-type Open = { kind: 'new' } | { kind: 'edit' | 'password' | 'invitation'; user: User } | null;
+type Open = { kind: 'new' } | { kind: 'edit' | 'password' | 'invitation' | 'invited'; user: User } | null;
 
 export function UsersPage() {
   const { t } = useI18n();
@@ -115,12 +115,14 @@ export function UsersPage() {
       {open?.kind === 'new' && (
         <UserDialog
           onClose={close}
-          onCreated={(user) => (hosted ? setOpen({ kind: 'invitation', user }) : toast.success(t('users.saved')))}
+          onCreated={(user) => (hosted ? setOpen({ kind: 'invited', user }) : toast.success(t('users.saved')))}
         />
       )}
       {open?.kind === 'edit' && <UserDialog user={open.user} onClose={close} />}
       {open?.kind === 'password' && <PasswordDialog user={open.user} onClose={close} />}
-      {open?.kind === 'invitation' && <InvitationDialog person={open.user} onClose={close} />}
+      {(open?.kind === 'invitation' || open?.kind === 'invited') && (
+        <InvitationDialog person={open.user} sendNow={open.kind === 'invited'} onClose={close} />
+      )}
     </div>
   );
 }

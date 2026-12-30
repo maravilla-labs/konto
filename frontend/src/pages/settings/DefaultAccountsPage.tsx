@@ -10,11 +10,17 @@ import { Save } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { DefaultAccount } from '@/types/default-account';
+import { isGermanCompany, showAccountNumber } from '@/lib/books';
 
 const BALANCE = [
   'ar_account', 'ap_account', 'vat_payable', 'vat_receivable', 'retained_earnings',
   'annual_result', 'opening_balance',
 ];
+
+/** Payroll and the net tax rate exist only in Swiss books. */
+function isSwissRole(key: string) {
+  return isGermanCompany() && (groupOf(key) === 'accounts.group_payroll' || key === 'vat_difference');
+}
 
 function groupOf(key: string) {
   if (BALANCE.includes(key)) return 'accounts.group_balance';
@@ -72,7 +78,7 @@ export function DefaultAccountsPage() {
 
   const groups = new Map<string, DefaultAccount[]>();
   // Konto books nothing to the cash account by itself.
-  (defaults ?? []).filter((d) => d.setting_key !== 'cash_account').forEach((d) => {
+  (defaults ?? []).filter((d) => d.setting_key !== 'cash_account' && !isSwissRole(d.setting_key)).forEach((d) => {
     const group = groupOf(d.setting_key);
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group)!.push(d);
@@ -115,7 +121,7 @@ export function DefaultAccountsPage() {
                         <SelectItem value="__none__">{t('common.none')}</SelectItem>
                         {accounts.map((a) => (
                           <SelectItem key={a.id} value={a.id}>
-                            {a.number} · {a.name}
+                            {showAccountNumber(a.number)} · {a.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

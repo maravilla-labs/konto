@@ -1,3 +1,5 @@
+import { amountLocale } from '@/lib/books';
+
 const chfFormatter = new Intl.NumberFormat('de-CH', {
   style: 'currency',
   currency: 'CHF',
@@ -14,7 +16,7 @@ export function formatCHF(value: string | number): string {
 export function formatAmount(value: string | number): string {
   const num = typeof value === 'string' ? parseFloat(value) : value;
   if (isNaN(num)) return '0.00';
-  return new Intl.NumberFormat('de-CH', {
+  return new Intl.NumberFormat(amountLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(num);

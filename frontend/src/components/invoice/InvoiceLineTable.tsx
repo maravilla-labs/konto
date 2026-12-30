@@ -25,6 +25,7 @@ import { useI18n } from '@/i18n';
 import type { LineFormData } from './InvoiceFormTypes';
 import { computeLineTotals } from './InvoiceFormTypes';
 import type { VatRate } from '@/types/vat-rate';
+import { showAccountNumber } from '@/lib/books';
 
 interface InvoiceLineTableProps {
   lines: LineFormData[];
@@ -185,7 +186,7 @@ function LineRow({
           )}
           {isAccountOverridden && (
             <Badge variant="outline" className="border-primary text-xs text-primary">
-              {accounts.find((a) => a.id === line.account_id)?.number}
+              {accounts.filter((a) => a.id === line.account_id).map((a) => showAccountNumber(a.number))}
             </Badge>
           )}
           <button
@@ -236,7 +237,7 @@ function LineRow({
                 <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
                 {accounts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
-                    {a.number} {a.name}
+                    {showAccountNumber(a.number)} {a.name}
                   </SelectItem>
                 ))}
               </SelectContent>

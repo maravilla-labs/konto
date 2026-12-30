@@ -3,6 +3,7 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::chart_service::ChartKind;
 use konto_core::services::default_account_service::DefaultAccountService;
 use konto_db::repository::account_repo::AccountRepo;
 
@@ -22,6 +23,7 @@ pub async fn get_default_accounts(
     let defaults = DefaultAccountService::list(&state.db).await?;
     let mut results = Vec::new();
 
+    let chart = ChartKind::of(&state.db).await?;
     for da in defaults {
         let (account_name, account_number) =
             if let Some(ref aid) = da.account_id {
@@ -29,7 +31,7 @@ pub async fn get_default_accounts(
                     .await
                     .map_err(|e| AppError::Database(e.to_string()))?;
                 match acc {
-                    Some(a) => (Some(a.name), Some(a.number.to_string())),
+                    Some(a) => (Some(a.name), Some(chart.show(a.number))),
                     None => (None, None),
                 }
             } else {

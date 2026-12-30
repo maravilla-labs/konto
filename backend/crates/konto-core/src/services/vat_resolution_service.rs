@@ -46,11 +46,11 @@ impl VatResolutionService {
         };
 
         if let Some(id) = rate_id {
-            // Verify the rate exists
+            // Verify the rate exists and is in use
             let exists = VatRateRepo::find_by_id(db, id)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?;
-            if exists.is_some() {
+            if exists.is_some_and(|rate| rate.is_active) {
                 Ok(Some(id.to_string()))
             } else {
                 Ok(None)

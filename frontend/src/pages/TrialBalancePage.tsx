@@ -17,6 +17,7 @@ import { StickyToolbar, type ToolbarAction, type ToolbarOverflowItem } from '@/c
 import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
+import { showAccountNumber } from '@/lib/books';
 
 export function TrialBalancePage() {
   const today = isoDate();
@@ -72,7 +73,7 @@ export function TrialBalancePage() {
                 {data.map((row) => (
                   <TableRow key={row.account_id}>
                     <TableCell className="font-mono text-sm text-muted-foreground">
-                      {row.account_number}
+                      {showAccountNumber(row.account_number)}
                     </TableCell>
                     <TableCell className="font-medium">{row.account_name}</TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">

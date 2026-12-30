@@ -10,6 +10,7 @@ import { StickyToolbar, type ToolbarAction, type ToolbarOverflowItem } from '@/c
 import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
+import { amountLocale } from '@/lib/books';
 
 export function ApAgingPage() {
   const { data, isLoading, refetch } = useApAging();
@@ -54,7 +55,7 @@ export function ApAgingPage() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip
                       formatter={(value: number | string | undefined) =>
-                        new Intl.NumberFormat('de-CH', { minimumFractionDigits: 2 }).format(
+                        new Intl.NumberFormat(amountLocale(), { minimumFractionDigits: 2 }).format(
                           typeof value === 'number' ? value : parseFloat(String(value ?? 0)),
                         )
                       }

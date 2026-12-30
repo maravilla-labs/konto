@@ -93,7 +93,7 @@
 - **Status**: Active
 
 ### TD-017: Default Account Configuration
-- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Extended by TD-098: until then only the revenue and exchange accounts were really used.
+- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Extended by TD-099: until then only the revenue and exchange accounts were really used.
 - **Rationale**: Eliminates hardcoded account references, allows customization per company, Swiss KMU Kontenrahmen defaults out-of-the-box.
 - **Status**: Active
 
@@ -597,7 +597,7 @@
 - **Bank lines**: The API books the full invoice when a bank line is matched. The tool therefore refuses when amount or currency differ.
 - **Status**: Active
 
-### TD-098: Accounts have a stored class, and bookings use account roles
+### TD-099: Accounts have a stored class, and bookings use account roles
 - **Decision**: What an account is used for in reports is stored with it (`accounts.account_class`: cash, current asset, fixed asset, current liability, loan, equity, revenue, material, expense, system). Dashboards, cash flow and the VAT report no longer look at account numbers. Everything Konto books by itself goes to a role (`AccountRole`, stored in `default_accounts`) instead of a fixed number: receivables, payables, VAT, wages, annual result and so on.
 - **Rationale**: The numbers were those of the Swiss chart. Other charts use the same numbers for other things.
 - **Same figures as before**: The upgrade gives every account the class its number had. Roles that could be chosen in the settings but were ignored are set to the account that was really used. `tests/swiss_books` keeps a year of made-up books with its reports, and upgrades a database of the version before.
@@ -605,4 +605,20 @@
 - **Changing a role**: Receivables and payables stay where they are while documents are unpaid, because payments clear the account a document was booked to. The type of the account must fit the role. An account with a role cannot be deleted.
 - **Still Swiss by number**: The groups of the Swiss annual report and the import of a bexio journal, which exist only for the Swiss chart.
 - **New accounts**: The type can be given. Without it, the number decides as before.
+- **Status**: Active
+
+### TD-100: The currency of the books is chosen at setup
+- **Decision**: The ledger currency is the primary currency. The setup and the company settings choose it, and it is fixed once there is a journal entry, because amounts in the ledger are never converted afterwards.
+- **One setting instead of two**: The default currency in the settings had no effect on bookings. The upgrade sets it to the currency the books are really kept in. Existing books stay in francs.
+- **Screens**: Amounts of the ledger show its code instead of a fixed "CHF". Bank statement lines show the currency of their bank account.
+- **Status**: Active
+
+### TD-101: Own chart of accounts for German companies
+- **Decision**: Konto ships its own selection of accounts with its own names, under the numbers in common use in Germany, in both usual orders (`de-04` as in the annual accounts, `de-03` by process). A company chooses at setup; the choice is fixed after the first entry or document. `company_settings.chart` holds it, and all existing books are `ch-kmu`.
+- **Rationale**: Published charts may not be reprinted. A short list is also easier to use, and companies can add or import their own accounts.
+- **Type and class**: Accounts that come without a type get one from their number, by the rules of the chosen chart. German accounts have no parents, as the numbers do not form a tree.
+- **Leading zeros**: Numbers are stored as integers and shown with at least four digits in German books (0860).
+- **Result of the year**: 9999 is Konto's own account for the closing entry; it has no counterpart in common use.
+- **Hidden in German books**: Payroll, salary certificates, the Swiss annual report with shareholders, the Swiss VAT report, the net tax rate method, and the import of a bexio journal. Swiss VAT rates are switched off. German VAT rates are not part of this decision.
+- **Scope**: GmbH and UG with VAT due when invoiced. The turnover of EUR 800,000 is only mentioned, never enforced.
 - **Status**: Active

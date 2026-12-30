@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
 import { useBankTransactions, useImportCamt053, useAutoMatch } from '@/hooks/useBankingApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
+import { amountLocale } from '@/lib/books';
 
 const statusColors: Record<string, string> = {
   unmatched: 'bg-yellow-100 text-yellow-800',
@@ -146,7 +147,7 @@ export function BankingPage() {
                     <TableCell>{tx.counterparty_name ?? '-'}</TableCell>
                     <TableCell className="font-mono text-xs">{tx.reference ?? tx.bank_reference ?? '-'}</TableCell>
                     <TableCell className={`text-right font-mono ${parseFloat(tx.amount) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {parseFloat(tx.amount).toLocaleString('de-CH', { minimumFractionDigits: 2 })} {tx.currency}
+                      {parseFloat(tx.amount).toLocaleString(amountLocale(), { minimumFractionDigits: 2 })} {tx.currency}
                     </TableCell>
                     <TableCell>
                       <Badge className={statusColors[tx.status] ?? ''}>{tx.status}</Badge>

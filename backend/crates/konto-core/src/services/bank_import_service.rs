@@ -16,7 +16,6 @@ pub struct ParsedTransaction {
     pub transaction_date: NaiveDate,
     pub value_date: NaiveDate,
     pub amount: Decimal,
-    pub currency: String,
     pub description: String,
     pub counterparty_name: Option<String>,
     pub counterparty_iban: Option<String>,
@@ -181,7 +180,6 @@ struct EntryBuilder {
     booking_date: Option<NaiveDate>,
     value_date: Option<NaiveDate>,
     amount: Option<Decimal>,
-    currency: Option<String>,
     credit_debit: Option<String>,
     description: Option<String>,
     counterparty_name: Option<String>,
@@ -252,12 +250,6 @@ impl EntryBuilder {
             }
             _ => {}
         }
-
-        // Currency from amount attribute captured separately would need attr parsing;
-        // use default CHF if not set
-        if self.currency.is_none() {
-            self.currency = Some("CHF".to_string());
-        }
     }
 
     fn build(self) -> Option<ParsedTransaction> {
@@ -274,7 +266,6 @@ impl EntryBuilder {
             transaction_date: booking,
             value_date: value,
             amount,
-            currency: self.currency.unwrap_or_else(|| "CHF".into()),
             description: self.description.unwrap_or_default(),
             counterparty_name: self.counterparty_name,
             counterparty_iban: self.counterparty_iban,

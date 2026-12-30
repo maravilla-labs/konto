@@ -32,6 +32,7 @@ import {
   Pencil, Send, CreditCard, XCircle, Trash2, Download, Mail,
   ReceiptText, Bell, Plus, Copy, Eye,
 } from 'lucide-react';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary', sent: 'default', partial: 'default',
@@ -40,6 +41,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 
 export function InvoiceDetailPage() {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: settings } = useSettings();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -461,7 +463,7 @@ export function InvoiceDetailPage() {
                     <TableCell><Badge variant="outline">{d.level_name}</Badge></TableCell>
                     <TableCell className="text-sm">{formatDate(d.sent_at.split(' ')[0], dateFormat)}</TableCell>
                     <TableCell className="font-mono text-sm">
-                      {parseFloat(d.fee_amount) > 0 ? `CHF ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}
+                      {parseFloat(d.fee_amount) > 0 ? `${currency} ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-sm">{d.email_sent ? t('common.yes', 'Yes') : t('common.no', 'No')}</TableCell>
                   </TableRow>

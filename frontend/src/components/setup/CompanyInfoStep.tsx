@@ -37,6 +37,11 @@ const ENTITY_TYPES = [
   { value: 'KmG', label: 'KmG' },
 ];
 
+const GERMAN_ENTITY_TYPES = [
+  { value: 'GmbH', label: 'GmbH' },
+  { value: 'UG (haftungsbeschränkt)', label: 'UG (haftungsbeschränkt)' },
+];
+
 const fieldVariants = {
   hidden: { opacity: 0, y: 10 },
   visible: (i: number) => ({
@@ -170,13 +175,16 @@ export function CompanyInfoStep({ value, onChange, errors }: CompanyInfoStepProp
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ENTITY_TYPES.map((et) => (
+                {(value.country === 'DE' ? GERMAN_ENTITY_TYPES : ENTITY_TYPES).map((et) => (
                   <SelectItem key={et.value} value={et.value}>{et.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         </motion.div>
+        {value.country === 'DE' && (
+          <p className="rounded-xl bg-[#1B2B4B]/5 px-4 py-3 text-xs text-[#1B2B4B]/70">{t('germany.scope')}</p>
+        )}
       </div>
     </div>
   );

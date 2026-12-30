@@ -10,6 +10,7 @@ import { useAccounts, useCurrencies } from '@/hooks/useApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { useI18n } from '@/i18n';
 import type { PayExpenseData } from '@/types/expense';
+import { showAccountNumber } from '@/lib/books';
 
 export function PayExpenseDialog({ open, onOpenChange, currencyId, isPending, onConfirm }: {
   open: boolean;
@@ -49,7 +50,7 @@ export function PayExpenseDialog({ open, onOpenChange, currencyId, isPending, on
               <SelectTrigger><SelectValue placeholder={t('expenses.pay_account')} /></SelectTrigger>
               <SelectContent>
                 {accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>
+                  <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} — {a.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

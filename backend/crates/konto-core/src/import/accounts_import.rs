@@ -1,5 +1,6 @@
 use chrono::Utc;
 use konto_common::account_class::AccountClass;
+use konto_common::enums::AccountType;
 use konto_common::error::AppError;
 use konto_db::entities::account;
 use konto_db::repository::account_repo::AccountRepo;
@@ -7,19 +8,22 @@ use sea_orm::{DatabaseConnection, Set};
 use std::collections::HashMap;
 use uuid::Uuid;
 
-use super::accounts_csv::{infer_account_type, parse_accounts_csv};
+use super::accounts_csv::{parse_accounts_csv, type_name};
+use crate::services::chart_service::ChartKind;
+
 use super::outcome::ImportOutcome;
 
 /// The chart of accounts during an import: number -> id.
 pub struct Chart {
     ids: HashMap<i32, String>,
+    kind: ChartKind,
 }
 
 impl Chart {
     pub async fn load(db: &DatabaseConnection) -> Result<Self, AppError> {
         let accounts =
             AccountRepo::find_all(db).await.map_err(|e| AppError::Database(e.to_string()))?;
-        Ok(Self { ids: accounts.into_iter().map(|a| (a.number, a.id)).collect() })
+        Ok(Self { ids: accounts.into_iter().map(|a| (a.number, a.id)).collect(), kind: ChartKind::of(db).await? })
     }
 
     pub fn id(&self, number: i32) -> Option<&String> {
@@ -41,7 +45,7 @@ impl Chart {
             number: Set(number),
             name: Set(name.to_string()),
             account_type: Set(account_type.to_string()),
-            account_class: Set(AccountClass::from_swiss_number(number).as_str().to_string()),
+            account_class: Set(self.class(number, account_type).as_str().to_string()),
             description: Set(description),
             parent_id: Set(self.parent_of(number)),
             currency_id: Set(None),
@@ -66,13 +70,23 @@ impl Chart {
             return Ok(id.clone());
         }
         let name = if name.is_empty() { format!("Account {number}") } else { name.to_string() };
-        let id = self.create(db, number, &name, infer_account_type(number), None).await?;
+        let id = self.create(db, number, &name, &type_name(self.kind, number), None).await?;
         out.note(format!("Account {number} '{name}' was missing and has been added"));
         Ok(id)
     }
 
+    /// The number decides, unless a German list gives another type.
+    fn class(&self, number: i32, account_type: &str) -> AccountClass {
+        let (usual, class) = self.kind.classify(number);
+        let given = AccountType::parse(account_type).unwrap_or(usual);
+        if self.kind.is_german() && given != usual { AccountClass::from_type(given) } else { class }
+    }
+
     /// Swiss KMU hierarchy: 1020 belongs to 102, else 10, else 1.
     fn parent_of(&self, number: i32) -> Option<String> {
+        if self.kind.is_german() {
+            return None;
+        }
         let groups = std::iter::successors(Some(number / 10), |n| Some(n / 10));
         groups.take_while(|n| *n > 0).find_map(|n| self.ids.get(&n).cloned())
     }
@@ -82,7 +96,7 @@ pub async fn execute_accounts_import(
     db: &DatabaseConnection,
     data: &[u8],
 ) -> Result<ImportOutcome, AppError> {
-    let mut rows = parse_accounts_csv(data)?;
+    let mut rows = parse_accounts_csv(data, ChartKind::of(db).await?)?;
     let mut out = ImportOutcome::new(rows.len());
     let mut chart = Chart::load(db).await?;
 
@@ -93,6 +107,13 @@ pub async fn execute_accounts_import(
             out.error(format!("'{}': no account number", row.name));
             continue;
         };
+        if chart.kind.is_german() && AccountType::parse(&row.account_type).is_none() {
+            out.error(format!(
+                "Account {number}: unknown type '{}'. Use asset, liability, equity, revenue, expense or system.",
+                row.account_type
+            ));
+            continue;
+        }
         if chart.id(number).is_some() {
             out.skip("already in the chart of accounts", number.to_string());
             continue;

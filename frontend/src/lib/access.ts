@@ -1,4 +1,5 @@
 import { navItems } from '@/lib/navigation';
+import { isHiddenPage } from '@/lib/books';
 import { isLocalDesktop } from '@/lib/cloud';
 import type { Role } from '@/types/auth';
 
@@ -11,6 +12,7 @@ export function homePath(role: Role): string {
 export function canOpen(role: Role, pathname: string): boolean {
   // The address of the books on this computer changes at every start.
   if (pathname === '/settings/api' && isLocalDesktop()) return false;
+  if (isHiddenPage(pathname)) return false;
   if (role === 'auditor' && /\/(new|edit)$/.test(pathname)) return false;
 
   let closest: (typeof navItems)[number] | undefined;

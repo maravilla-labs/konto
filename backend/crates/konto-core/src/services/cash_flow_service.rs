@@ -8,6 +8,8 @@ use sea_orm::*;
 use serde::Serialize;
 use std::collections::HashMap;
 
+use super::chart_service::ChartKind;
+
 #[derive(Debug, Serialize, Clone)]
 pub struct CashFlowItem {
     pub description: String,
@@ -68,6 +70,7 @@ impl CashFlowService {
         from_date: NaiveDate,
         to_date: NaiveDate,
     ) -> Result<CashFlowReport, AppError> {
+        let chart = ChartKind::of(db).await?;
         let accounts: Vec<account::Model> = account::Entity::find()
             .all(db)
             .await
@@ -182,7 +185,7 @@ impl CashFlowService {
                 let category = flow(&acct_map, &cp.account_id);
                 let acct_label = acct_map
                     .get(&cp.account_id)
-                    .map(|a| format!("{} {}", a.number, a.name))
+                    .map(|a| format!("{} {}", chart.show(a.number), a.name))
                     .unwrap_or_else(|| "Other".to_string());
 
                 let items = match category {

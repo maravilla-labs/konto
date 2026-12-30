@@ -4,6 +4,8 @@ import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/i18n';
 import type { AccountTreeWithBalance } from '@/types/accounts';
+import { showAccountNumber } from '@/lib/books';
+import { amountLocale } from '@/lib/books';
 
 const typeColors: Record<string, string> = {
   asset: 'bg-blue-100 text-blue-800',
@@ -16,7 +18,7 @@ const typeColors: Record<string, string> = {
 function formatBalance(balance: string): string {
   const num = parseFloat(balance);
   if (isNaN(num)) return '0.00';
-  return num.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return num.toLocaleString(amountLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** An account with its balance, and the accounts below it. */
@@ -60,7 +62,7 @@ export function AccountNode({
           to={`/reports/account-ledger?account_id=${account.id}`}
           className="font-mono text-sm text-muted-foreground hover:text-primary hover:underline"
         >
-          {account.number}
+          {showAccountNumber(account.number)}
         </Link>
         <div className="min-w-0 flex-1">
           <Link

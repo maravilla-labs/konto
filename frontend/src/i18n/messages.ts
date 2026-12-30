@@ -4,12 +4,14 @@ import { API_MESSAGES } from './api';
 import { ASSISTANT_MESSAGES } from './assistants';
 import { CLOUD_MESSAGES } from './cloud';
 import { EMAIL_MESSAGES } from './email';
+import { GERMANY_MESSAGES } from './germany';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
     ...ACCOUNT_MESSAGES.en,
+    ...GERMANY_MESSAGES.en,
     ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
     ...EMAIL_MESSAGES.en,
@@ -1303,7 +1305,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Company Information',
     'setup.company_info_desc': 'Enter your company details. These appear on invoices and documents.',
     'setup.accounting_config': 'Accounting Configuration',
-    'setup.accounting_config_desc': 'Configure your accounting defaults. You can change these later in settings.',
+    'setup.accounting_config_desc': 'Configure your accounting defaults. You can change most of these later in settings.',
     'setup.review_title': 'Review & Complete',
     'setup.review_desc': 'Review your settings before completing the setup.',
     'setup.complete': 'Complete Setup',
@@ -1384,6 +1386,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   },
   de: {
     ...ACCOUNT_MESSAGES.de,
+    ...GERMANY_MESSAGES.de,
     ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
     ...EMAIL_MESSAGES.de,
@@ -2676,7 +2679,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Firmeninformationen',
     'setup.company_info_desc': 'Geben Sie Ihre Firmendaten ein. Diese erscheinen auf Rechnungen und Dokumenten.',
     'setup.accounting_config': 'Buchhaltungskonfiguration',
-    'setup.accounting_config_desc': 'Konfigurieren Sie Ihre Buchhaltungsstandards. Sie können diese später in den Einstellungen ändern.',
+    'setup.accounting_config_desc': 'Konfigurieren Sie Ihre Buchhaltungsstandards. Das meiste können Sie später in den Einstellungen ändern.',
     'setup.review_title': 'Überprüfung & Abschluss',
     'setup.review_desc': 'Überprüfen Sie Ihre Einstellungen vor dem Abschluss der Einrichtung.',
     'setup.complete': 'Einrichtung abschliessen',
@@ -2757,6 +2760,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   },
   fr: {
     ...ACCOUNT_MESSAGES.fr,
+    ...GERMANY_MESSAGES.fr,
     ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
     ...EMAIL_MESSAGES.fr,
@@ -4049,7 +4053,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Informations sur l\'entreprise',
     'setup.company_info_desc': 'Entrez les details de votre entreprise. Ils apparaissent sur les factures et documents.',
     'setup.accounting_config': 'Configuration comptable',
-    'setup.accounting_config_desc': 'Configurez vos parametres comptables par defaut. Vous pouvez les modifier plus tard.',
+    'setup.accounting_config_desc': 'Configurez vos parametres comptables par defaut. Vous pourrez en modifier la plupart plus tard.',
     'setup.review_title': 'Verification & Finalisation',
     'setup.review_desc': 'Verifiez vos parametres avant de finaliser la configuration.',
     'setup.complete': 'Terminer la configuration',
@@ -4130,6 +4134,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   },
   it: {
     ...ACCOUNT_MESSAGES.it,
+    ...GERMANY_MESSAGES.it,
     ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,
     ...EMAIL_MESSAGES.it,
@@ -5422,7 +5427,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Informazioni aziendali',
     'setup.company_info_desc': 'Inserisci i dati della tua azienda. Appariranno su fatture e documenti.',
     'setup.accounting_config': 'Configurazione contabile',
-    'setup.accounting_config_desc': 'Configura le impostazioni contabili predefinite. Puoi modificarle in seguito.',
+    'setup.accounting_config_desc': 'Configura le impostazioni contabili predefinite. Puoi modificarne la maggior parte in seguito.',
     'setup.review_title': 'Revisione & Completamento',
     'setup.review_desc': 'Rivedi le tue impostazioni prima di completare la configurazione.',
     'setup.complete': 'Completa configurazione',

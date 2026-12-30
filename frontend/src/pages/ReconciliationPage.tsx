@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n';
 import { useBankTransactions, useManualMatch, useIgnoreTransaction, useCreateJournalFromTx } from '@/hooks/useBankingApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
 import type { BankTransaction } from '@/types/bank-transaction';
+import { amountLocale } from '@/lib/books';
 
 export function ReconciliationPage() {
   const { t } = useI18n();
@@ -115,7 +116,7 @@ export function ReconciliationPage() {
                   <TableCell className="max-w-[200px] truncate">{tx.description}</TableCell>
                   <TableCell>{tx.counterparty_name ?? '-'}</TableCell>
                   <TableCell className={`text-right font-mono ${parseFloat(tx.amount) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {parseFloat(tx.amount).toLocaleString('de-CH', { minimumFractionDigits: 2 })}
+                    {parseFloat(tx.amount).toLocaleString(amountLocale(), { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-1">

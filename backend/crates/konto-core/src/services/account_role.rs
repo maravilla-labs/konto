@@ -7,6 +7,8 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::default_account_repo::DefaultAccountRepo;
 use sea_orm::{DatabaseConnection, DbErr};
 
+use super::chart_service::ChartKind;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccountRole {
     Receivables,
@@ -113,6 +115,10 @@ impl AccountRole {
         let setting = DefaultAccountRepo::find_by_key(db, self.key()).await.map_err(db_err)?;
         if let Some(id) = setting.and_then(|s| s.account_id) {
             return AccountRepo::find_by_id(db, &id).await.map_err(db_err);
+        }
+        // In other charts these numbers mean something else.
+        if ChartKind::of(db).await? != ChartKind::Swiss {
+            return Ok(None);
         }
         for number in self.usual_numbers() {
             if let Some(found) = AccountRepo::find_by_number(db, *number).await.map_err(db_err)? {

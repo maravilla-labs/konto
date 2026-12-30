@@ -19,6 +19,7 @@ import { Download, ChevronDown, ArrowRight, Check, AlertTriangle, RefreshCw } fr
 import { SparklineCard } from '@/components/cash-flow/SparklineCard';
 import { CashFlowChart } from '@/components/cash-flow/CashFlowChart';
 import type { CashFlowSection } from '@/types/dashboard-charts';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 function yearStart(): string {
   return `${new Date().getFullYear()}-01-01`;
@@ -32,7 +33,7 @@ export function CashFlowPage() {
   const { t } = useI18n();
   const { data: settings } = useSettings();
   const numberFormat = settings?.number_format ?? 'ch';
-  const currency = settings?.default_currency_id ?? 'CHF';
+  const currency = useLedgerCurrency();
 
   const [from, setFrom] = useState(yearStart());
   const [to, setTo] = useState(today());
@@ -248,7 +249,7 @@ function ReconciliationLine({ difference }: { difference: number }) {
   const { t } = useI18n();
   const { data: settings } = useSettings();
   const numberFormat = settings?.number_format ?? 'ch';
-  const currency = settings?.default_currency_id ?? 'CHF';
+  const currency = useLedgerCurrency();
   const isZero = Math.abs(difference) < 0.005;
 
   if (isZero) {

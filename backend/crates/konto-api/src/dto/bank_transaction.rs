@@ -24,15 +24,16 @@ pub struct BankTransactionResponse {
     pub import_batch_id: Option<String>,
 }
 
-impl From<bank_transaction::Model> for BankTransactionResponse {
-    fn from(m: bank_transaction::Model) -> Self {
+impl BankTransactionResponse {
+    /// `currency` is the one of the bank account.
+    pub fn new(m: bank_transaction::Model, currency: String) -> Self {
         Self {
             id: m.id,
             bank_account_id: m.bank_account_id,
             transaction_date: m.transaction_date.to_string(),
             value_date: m.value_date.to_string(),
             amount: m.amount,
-            currency: m.currency_id.unwrap_or_else(|| "CHF".into()),
+            currency,
             description: m.description,
             counterparty_name: m.counterparty_name,
             counterparty_iban: m.counterparty_iban,

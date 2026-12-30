@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use konto_common::enums::JournalStatus;
+use konto_common::enums::{AccountType, JournalStatus};
 use konto_common::error::AppError;
 use konto_db::entities::{journal_entry, journal_line};
 use rust_decimal::Decimal;
@@ -12,6 +12,7 @@ use super::journal_lookup::FiscalYears;
 use super::outcome::ImportOutcome;
 use super::table::{parse_account, parse_amount, parse_date, Table};
 use crate::services::account_role::AccountRole;
+use crate::services::chart_service::ChartKind;
 use crate::services::journal_service::{JournalLineInput, JournalService};
 
 const REFERENCE: &str = "OPENING-";
@@ -85,12 +86,13 @@ pub async fn execute_opening_import(
         )));
     }
 
+    let kind = ChartKind::of(db).await?;
     let mut date = None;
     let mut balances: BTreeMap<i32, (String, Decimal)> = BTreeMap::new();
     let mut booked = 0;
     for (i, row) in rows.into_iter().enumerate() {
         let label = format!("Row {}", i + 2);
-        match parse_row(&row) {
+        match parse_row(&row, kind) {
             Ok((d, _, _, _)) if date.is_some_and(|first| first != d) => {
                 out.error(format!("{label}: all rows need the same date"));
             }
@@ -114,9 +116,15 @@ pub async fn execute_opening_import(
 
     let difference: Decimal = balances.values().map(|(_, b)| *b).sum();
     if !difference.is_zero() {
+        let accounts = if kind.is_german() {
+            let retained = AccountRole::RetainedEarnings.account(db).await?;
+            kind.show(retained.number)
+        } else {
+            "2979 or 2970".to_string()
+        };
         return Err(AppError::Validation(format!(
             "Debit and credit differ by {difference}. The result of the last year must be \
-             included in 2979 or 2970."
+             included in {accounts}."
         )));
     }
     let older = journal_entry::Entity::find()
@@ -162,12 +170,19 @@ pub async fn execute_opening_import(
 }
 
 /// Date, account number, name and balance (debit positive).
-fn parse_row(row: &OpeningRow) -> Result<(NaiveDate, i32, String, Decimal), String> {
+fn parse_row(row: &OpeningRow, kind: ChartKind) -> Result<(NaiveDate, i32, String, Decimal), String> {
     let date = row.date.as_deref().and_then(parse_date).ok_or("invalid date")?;
     let account = row.account.as_deref().unwrap_or_default();
     let (number, label) =
         parse_account(account).ok_or_else(|| format!("invalid account '{account}'"))?;
-    if !(1000..3000).contains(&number) {
+    let german = matches!(
+        kind.classify(number).0,
+        AccountType::Asset | AccountType::Liability | AccountType::Equity
+    );
+    if kind.is_german() && !german {
+        return Err(format!("{} is not a balance sheet account", kind.show(number)));
+    }
+    if !kind.is_german() && !(1000..3000).contains(&number) {
         return Err(format!("{number} is not a balance sheet account (1000 to 2999)"));
     }
     let amount = |v: &Option<String>| match v.as_deref() {

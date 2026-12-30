@@ -13,6 +13,7 @@ export interface CompanyAnswers {
   country?: string;
   legal_entity_type?: string;
   default_currency?: string;
+  chart?: string;
   vat_method?: string;
   flat_rate_percentage?: number;
   date_format?: string;

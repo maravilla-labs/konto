@@ -25,6 +25,7 @@ import { Plus, Pencil, Trash2, Calendar, Play } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { FixedAsset } from '@/types/fixed-asset';
 import { confirmDelete } from '@/lib/confirm';
+import { showAccountNumber } from '@/lib/books';
 
 const defaultCreate = {
   name: '', description: '', account_id: '', depreciation_account_id: '',
@@ -221,14 +222,14 @@ export function FixedAssetsPage() {
                 <Label>{t('fixed_assets.asset_account')}</Label>
                 <Select value={createForm.account_id} onValueChange={(v) => setCreateForm({ ...createForm, account_id: v })}>
                   <SelectTrigger><SelectValue placeholder={t('fixed_assets.select_account')} /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>{t('fixed_assets.depreciation_account')}</Label>
                 <Select value={createForm.depreciation_account_id} onValueChange={(v) => setCreateForm({ ...createForm, depreciation_account_id: v })}>
                   <SelectTrigger><SelectValue placeholder={t('fixed_assets.select_account')} /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
@@ -272,14 +273,14 @@ export function FixedAssetsPage() {
                 <Label>{t('fixed_assets.asset_account')}</Label>
                 <Select value={editForm.account_id ?? ''} onValueChange={(v) => setEditForm({ ...editForm, account_id: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>{t('fixed_assets.depreciation_account')}</Label>
                 <Select value={editForm.depreciation_account_id ?? ''} onValueChange={(v) => setEditForm({ ...editForm, depreciation_account_id: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>)}</SelectContent>
+                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>

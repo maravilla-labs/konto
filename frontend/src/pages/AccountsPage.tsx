@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import type { AccountTreeWithBalance } from '@/types/accounts';
 import { useI18n } from '@/i18n';
+import { showAccountNumber } from '@/lib/books';
+import { amountLocale } from '@/lib/books';
 
 const classConfig: { key: string; label: string; types: string[]; color: string }[] = [
   { key: '1', label: 'accounts.type_asset', types: ['asset'], color: 'text-blue-700 bg-blue-50 border-blue-200' },
@@ -25,7 +27,7 @@ const classConfig: { key: string; label: string; types: string[]; color: string 
 
 function matchesSearch(account: AccountTreeWithBalance, term: string): boolean {
   const lower = term.toLowerCase();
-  if (account.number.toString().includes(term)) return true;
+  if (showAccountNumber(account.number).includes(term)) return true;
   if (account.name.toLowerCase().includes(lower)) return true;
   return account.children.some((c) => matchesSearch(c, term));
 }
@@ -132,7 +134,7 @@ export function AccountsPage() {
                     <span className="text-sm font-semibold">{t(group.label)}</span>
                   </div>
                   <span className="font-mono text-sm tabular-nums">
-                    {group.total.toLocaleString('de-CH', {
+                    {group.total.toLocaleString(amountLocale(), {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}

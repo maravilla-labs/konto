@@ -18,6 +18,7 @@ import type {
 } from '@/types/recurring-invoice';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { useI18n } from '@/i18n';
+import { showAccountNumber } from '@/lib/books';
 
 interface Props {
   open: boolean;
@@ -333,7 +334,7 @@ function LineItemsEditor({
                 <SelectContent>
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.number} {a.name}
+                      {showAccountNumber(a.number)} {a.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

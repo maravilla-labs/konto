@@ -11,6 +11,7 @@ import { formatAmount } from '@/lib/format';
 import type { DunningLevel } from '@/types/dunning';
 import type { BankAccount } from '@/types/settings';
 import { useI18n } from '@/i18n';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface ReminderDialogProps {
   open: boolean;
@@ -24,6 +25,7 @@ interface ReminderDialogProps {
 
 export function ReminderDialog({ open, onOpenChange, levelId, onLevelChange, levels, onSend, isPending }: ReminderDialogProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -36,7 +38,7 @@ export function ReminderDialog({ open, onOpenChange, levelId, onLevelChange, lev
               <SelectContent>
                 {levels.filter((l) => l.is_active).map((l) => (
                   <SelectItem key={l.id} value={l.id}>
-                    {t('invoice_dialogs.reminder.level', 'Level')} {l.level} - {l.days_after_due} {t('invoice_dialogs.days', 'days')}, CHF {parseFloat(l.fee_amount).toFixed(2)}
+                    {t('invoice_dialogs.reminder.level', 'Level')} {l.level} - {l.days_after_due} {t('invoice_dialogs.days', 'days')}, {currency} {parseFloat(l.fee_amount).toFixed(2)}
                   </SelectItem>
                 ))}
               </SelectContent>

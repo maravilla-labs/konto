@@ -25,6 +25,8 @@ import { backupErrorMessage } from '@/lib/backup';
 import { confirmDelete } from '@/lib/confirm';
 import { NumberingCard } from '@/components/settings/NumberingCard';
 import { useI18n } from '@/i18n';
+import { extractErrorMessage } from '@/api/client';
+import { isGermanCompany } from '@/lib/books';
 
 const vatMethods = [
   { value: 'effective', label: 'Effective Method' },
@@ -114,7 +116,7 @@ export function CompanySettingsPage() {
     }
     updateSettings.mutate(form, {
       onSuccess: () => toast.success('Settings saved'),
-      onError: () => toast.error('Failed to save settings'),
+      onError: (err) => toast.error(extractErrorMessage(err)),
     });
   }
 
@@ -228,14 +230,14 @@ export function CompanySettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label>VAT Number</Label>
-              <Input value={form.vat_number ?? ''} onChange={(e) => set('vat_number', e.target.value)} placeholder="e.g. CHE-123.456.789 MWST" />
+              <Input value={form.vat_number ?? ''} onChange={(e) => set('vat_number', e.target.value)} placeholder={isGermanCompany() ? 'DE123456789' : 'e.g. CHE-123.456.789 MWST'} />
             </div>
             <div>
               <Label>VAT Method</Label>
               <Select value={form.vat_method} onValueChange={(v) => set('vat_method', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {vatMethods.map((m) => (
+                  {vatMethods.filter((m) => !isGermanCompany() || m.value !== 'flat_rate').map((m) => (
                     <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
                   ))}
                 </SelectContent>
@@ -271,19 +273,19 @@ export function CompanySettingsPage() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>Default Currency</Label>
+              <Label>{t('germany.currency')}</Label>
               <Select
-                value={form.default_currency_id || '__none__'}
-                onValueChange={(v) => setForm({ ...form, default_currency_id: v === '__none__' ? '' : v })}
+                value={form.default_currency_id ?? ''}
+                onValueChange={(v) => setForm({ ...form, default_currency_id: v })}
               >
-                <SelectTrigger><SelectValue placeholder="Select currency" /></SelectTrigger>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Not set</SelectItem>
                   {(currencies ?? []).map((c) => (
                     <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="mt-1 text-xs text-muted-foreground">{t('germany.currency_fixed')}</p>
             </div>
             <div>
               <Label>Tax ID Label</Label>
@@ -390,25 +392,27 @@ export function CompanySettingsPage() {
         setForm={setForm}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Audit & Revision</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label>Verzicht auf Revision (Opting-out)</Label>
-              <p className="text-xs text-muted-foreground">
-                When enabled, the company opts out of audit review per Art. 727a Abs. 2 OR. This section will be included in the Anhang of the annual report.
-              </p>
+      {!isGermanCompany() && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Audit & Revision</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label>Verzicht auf Revision (Opting-out)</Label>
+                <p className="text-xs text-muted-foreground">
+                  When enabled, the company opts out of audit review per Art. 727a Abs. 2 OR. This section will be included in the Anhang of the annual report.
+                </p>
+              </div>
+              <Switch
+                checked={form.audit_optout ?? true}
+                onCheckedChange={(checked) => setForm({ ...form, audit_optout: checked })}
+              />
             </div>
-            <Switch
-              checked={form.audit_optout ?? true}
-              onCheckedChange={(checked) => setForm({ ...form, audit_optout: checked })}
-            />
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={updateSettings.isPending}>

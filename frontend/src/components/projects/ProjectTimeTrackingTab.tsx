@@ -28,6 +28,7 @@ import type { ProjectSummary, TimeEntry } from '@/types/projects';
 import type { ActivityType } from '@/types/activity-type';
 import { useActivityTypes, useProjectActivityTypes } from '@/hooks/useApi';
 import { projectsApi } from '@/api/projects';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 type GroupBy = 'none' | 'user' | 'task';
 
@@ -63,6 +64,7 @@ interface ProjectTimeTrackingTabProps {
 
 export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTrackingTabProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const navigate = useNavigate();
   const currentUser = useAuthStore((s) => s.user);
   const isAdmin = currentUser?.role === 'admin';
@@ -432,7 +434,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
             </div>
             <div className="flex justify-between text-sm font-semibold border-t pt-2">
               <span>{t('common.total', 'Total')}: {invoicePreview.totalHrs.toFixed(1)}h</span>
-              <span>CHF {invoicePreview.totalAmount.toFixed(2)}</span>
+              <span>{currency} {invoicePreview.totalAmount.toFixed(2)}</span>
             </div>
             {invoicePreview.lines.some((l) => l.rate == null) && (
               <p className="text-xs text-destructive">

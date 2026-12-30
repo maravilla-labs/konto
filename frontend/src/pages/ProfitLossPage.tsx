@@ -13,6 +13,7 @@ import { formatAmount } from '@/lib/format';
 import { compareAccounts, type AccountBalance as Acct } from '@/lib/compare-accounts';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
+import { showAccountNumber } from '@/lib/books';
 
 function firstOfMonth(): string {
   const d = new Date();
@@ -113,7 +114,7 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
           <TableBody>
             {compareAccounts(accounts, compAccounts).map(({ account: a, cur, prev, variance: v, percent }) => (
               <TableRow key={a.account_id}>
-                <TableCell className="font-mono text-sm text-muted-foreground">{a.account_number}</TableCell>
+                <TableCell className="font-mono text-sm text-muted-foreground">{showAccountNumber(a.account_number)}</TableCell>
                 <TableCell>{a.account_name}</TableCell>
                 <TableCell className="text-right font-mono text-sm">{formatAmount(cur)}</TableCell>
                 {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(prev)}</TableCell>}

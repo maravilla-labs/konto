@@ -8,10 +8,35 @@ use konto_core::services::audit_service::AuditService;
 use konto_core::services::bank_import_service::BankImportService;
 use konto_core::services::bank_reconciliation_service::BankReconciliationService;
 use konto_core::services::export_service::ExportService;
+use konto_core::services::currency_service::CurrencyService;
+use konto_core::services::exchange_rate_service::ExchangeRateService;
+use konto_db::entities::bank_transaction;
+use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::bank_transaction_repo::BankTransactionRepo;
+
+use sea_orm::DatabaseConnection;
+use std::collections::HashMap;
 
 use crate::dto::bank_transaction::*;
 use crate::state::AppState;
+
+/// Statement lines have the currency of their account.
+async fn with_currency(
+    db: &DatabaseConnection,
+    txs: Vec<bank_transaction::Model>,
+) -> Result<Vec<BankTransactionResponse>, AppError> {
+    let base = ExchangeRateService::base_currency(db).await?;
+    let codes: HashMap<_, _> =
+        CurrencyService::list(db).await?.into_iter().map(|c| (c.id, c.code)).collect();
+    let accounts = BankAccountRepo::list_all(db).await;
+    let accounts: HashMap<_, _> = accounts
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .into_iter()
+        .filter_map(|a| Some((a.id, codes.get(&a.currency_id?)?.clone())))
+        .collect();
+    let currency = |id: &str| accounts.get(id).unwrap_or(&base.code).clone();
+    Ok(txs.into_iter().map(|t| { let c = currency(&t.bank_account_id); BankTransactionResponse::new(t, c) }).collect())
+}
 
 /// List bank transactions (paginated, filterable).
 #[utoipa::path(
@@ -32,7 +57,7 @@ pub async fn list_bank_transactions(
             params.status.as_deref(),
         ).await.map_err(|e| AppError::Database(e.to_string()))?;
         let data: Vec<BankTransactionResponse> =
-            txs.into_iter().map(BankTransactionResponse::from).collect();
+            with_currency(&state.db, txs).await?;
         let csv = ExportService::to_csv(&data)?;
         return Ok((
             [(header::CONTENT_TYPE, "text/csv".to_string()),
@@ -50,7 +75,7 @@ pub async fn list_bank_transactions(
     ).await.map_err(|e| AppError::Database(e.to_string()))?;
 
     let data: Vec<BankTransactionResponse> =
-        txs.into_iter().map(BankTransactionResponse::from).collect();
+        with_currency(&state.db, txs).await?;
     let body = serde_json::json!({ "data": data, "total": total });
     Ok(Json(body).into_response())
 }
@@ -170,7 +195,7 @@ pub async fn manual_match(
         Some(&format!("Matched to {} {}", body.target_type, body.target_id)),
     ).await;
 
-    Ok(Json(BankTransactionResponse::from(tx)))
+    Ok(Json(with_currency(&state.db, vec![tx]).await?.remove(0)))
 }
 
 /// Create a journal entry from an unmatched transaction.
@@ -196,7 +221,7 @@ pub async fn create_journal_from_tx(
         Some(&id), None, None,
     ).await;
 
-    Ok(Json(BankTransactionResponse::from(tx)))
+    Ok(Json(with_currency(&state.db, vec![tx]).await?.remove(0)))
 }
 
 /// Ignore a transaction (mark as ignored).
@@ -218,5 +243,5 @@ pub async fn ignore_transaction(
         Some(&id), None, None,
     ).await;
 
-    Ok(Json(BankTransactionResponse::from(tx)))
+    Ok(Json(with_currency(&state.db, vec![tx]).await?.remove(0)))
 }

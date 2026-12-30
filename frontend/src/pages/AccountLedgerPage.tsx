@@ -23,6 +23,7 @@ import {
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import { formatAmount } from '@/lib/format';
 import { RefreshCw } from 'lucide-react';
+import { showAccountNumber } from '@/lib/books';
 
 function firstOfMonth(): string {
   const d = new Date();
@@ -53,7 +54,7 @@ export function AccountLedgerPage() {
           <SelectContent>
             {accounts.map((a) => (
               <SelectItem key={a.id} value={a.id}>
-                {a.number} — {a.name}
+                {showAccountNumber(a.number)} — {a.name}
               </SelectItem>
             ))}
           </SelectContent>

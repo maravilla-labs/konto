@@ -22,6 +22,8 @@ export interface CompanySettings {
   tax_id_label: string;
   audit_optout: boolean;
   legal_entity_type?: string | null;
+  /** ch-kmu, de-03 or de-04 */
+  chart: string;
   /** null: nobody was asked yet. */
   automatic_reminders: boolean | null;
   project_number_auto: boolean;

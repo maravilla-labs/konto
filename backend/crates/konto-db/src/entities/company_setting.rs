@@ -27,6 +27,8 @@ pub struct Model {
     pub fiscal_year_start_month: i32,
     pub tax_id_label: String,
     pub jurisdiction: String,
+    /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
+    pub chart: String,
     pub legal_entity_type: Option<String>,
     pub audit_optout: bool,
     /// `None`: nobody was asked yet, which counts as no.

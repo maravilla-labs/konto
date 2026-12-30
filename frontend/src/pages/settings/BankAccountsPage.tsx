@@ -180,7 +180,7 @@ export function BankAccountsPage() {
           <div className="space-y-4">
             <div>
               <Label>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Main CHF Account" />
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Main Account" />
             </div>
             <div>
               <Label>Bank Name</Label>

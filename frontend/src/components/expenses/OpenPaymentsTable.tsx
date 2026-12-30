@@ -9,6 +9,7 @@ import {
 import { useI18n } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import type { OpenPayment } from '@/types/expense-payment';
+import { amountLocale } from '@/lib/books';
 
 interface Props {
   payments: OpenPayment[];
@@ -99,7 +100,7 @@ export function OpenPaymentsTable({ payments, selected, onSelect, onEdit }: Prop
               {p.last_exported_at && (
                 <Badge variant="outline">
                   {t('expense_payments.exported_on', 'Exported on')}{' '}
-                  {new Date(p.last_exported_at).toLocaleDateString('de-CH')}
+                  {new Date(p.last_exported_at).toLocaleDateString(amountLocale())}
                 </Badge>
               )}
             </TableCell>

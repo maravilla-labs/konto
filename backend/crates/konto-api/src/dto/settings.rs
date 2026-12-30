@@ -28,6 +28,8 @@ pub struct CompanySettingsResponse {
     pub tax_id_label: String,
     pub automatic_reminders: Option<bool>,
     pub legal_entity_type: Option<String>,
+    /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
+    pub chart: String,
     pub audit_optout: bool,
     pub project_number_auto: bool,
     pub project_number_prefix: String,
@@ -151,6 +153,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             tax_id_label: m.tax_id_label,
             automatic_reminders: m.automatic_reminders,
             legal_entity_type: m.legal_entity_type,
+            chart: m.chart,
             audit_optout: m.audit_optout,
             project_number_auto: m.project_number_auto,
             project_number_prefix: m.project_number_prefix,

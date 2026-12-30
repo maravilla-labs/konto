@@ -13,6 +13,7 @@ import { useAccounts, useContacts, useInvoices } from '@/hooks/useApi';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CreateCreditNoteLine } from '@/types/credit-note';
 import { useI18n } from '@/i18n';
+import { showAccountNumber } from '@/lib/books';
 
 export interface CreditNoteFormData {
   contact_id: string;
@@ -245,7 +246,7 @@ function LineItemRow({
             <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
             <SelectContent>
               {accounts.map((a) => (
-                <SelectItem key={a.id} value={a.id}>{a.number} {a.name}</SelectItem>
+                <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} {a.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>

@@ -2,6 +2,8 @@ pub mod api_key_service;
 pub mod auth_service;
 pub mod account_role;
 pub mod account_service;
+mod chart_german;
+pub mod chart_service;
 pub mod contact_service;
 pub mod dashboard_service;
 pub mod exchange_rate_service;

@@ -10,6 +10,8 @@ use serde::Serialize;
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use super::chart_service::ChartKind;
+
 pub struct AccountService;
 
 impl AccountService {
@@ -54,11 +56,11 @@ impl AccountService {
             return Err(AppError::Conflict(format!("Account number {number} already exists")));
         }
 
-        // Without a type the number of the Swiss chart decides.
-        let usual = AccountType::from_account_number(number);
+        // Without a type the number decides.
+        let (usual, usual_class) = ChartKind::of(db).await?.classify(number);
         let account_type = account_type.unwrap_or(usual);
         let class = if account_type == usual {
-            AccountClass::from_swiss_number(number)
+            usual_class
         } else {
             AccountClass::from_type(account_type)
         };

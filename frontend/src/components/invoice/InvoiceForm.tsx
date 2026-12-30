@@ -33,6 +33,7 @@ import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
+import { showAccountNumber } from '@/lib/books';
 
 // Re-export types for backward compatibility
 export type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
@@ -353,7 +354,7 @@ export function InvoiceForm({
                       <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
                       {accounts.map((a) => (
                         <SelectItem key={a.id} value={a.id}>
-                          {a.number} {a.name}
+                          {showAccountNumber(a.number)} {a.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

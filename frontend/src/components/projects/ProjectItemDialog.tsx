@@ -13,6 +13,7 @@ import { useCreateProjectItem, useUpdateProjectItem, useUsers } from '@/hooks/us
 import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
 import type { ProjectItem, ProjectItemType, ProjectItemStatus } from '@/types/project-item';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface ProjectItemDialogProps {
   projectId: string;
@@ -72,6 +73,7 @@ export function ProjectItemDialog({
   projectId, item, parentId, defaultType, phases, open, onOpenChange,
 }: ProjectItemDialogProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: usersRaw } = useUsers();
   const createItem = useCreateProjectItem();
   const updateItem = useUpdateProjectItem();
@@ -238,7 +240,7 @@ export function ProjectItemDialog({
               <Input type="number" step="0.5" value={form.budget_hours} onChange={(e) => setForm({ ...form, budget_hours: e.target.value })} />
             </div>
             <div>
-              <Label>{t('projects.budget_amount_field', 'Budget CHF')}</Label>
+              <Label>{t('projects.budget_amount_field', 'Budget CHF').replace('CHF', currency)}</Label>
               <Input type="number" step="0.01" value={form.budget_amount} onChange={(e) => setForm({ ...form, budget_amount: e.target.value })} />
             </div>
           </div>

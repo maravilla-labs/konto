@@ -36,6 +36,7 @@ import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   active: 'default',
@@ -47,6 +48,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 
 export function ProjectsPage() {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: settings } = useSettings();
   const [page, setPage] = useState(1);
   const { data, isLoading } = useProjects({ page });
@@ -212,7 +214,7 @@ export function ProjectsPage() {
                   />
                 </div>
                 <div>
-                  <Label>{t('projects.hourly_rate_field', 'Hourly Rate (CHF)')}</Label>
+                  <Label>{t('projects.hourly_rate_field', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -260,7 +262,7 @@ export function ProjectsPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>{t('projects.soft_budget_amount_field', 'Soft Budget (CHF)')}</Label>
+                  <Label>{t('projects.soft_budget_amount_field', 'Soft Budget (CHF)').replace('CHF', currency)}</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -269,7 +271,7 @@ export function ProjectsPage() {
                   />
                 </div>
                 <div>
-                  <Label>{t('projects.hard_budget_amount_field', 'Hard Budget (CHF)')}</Label>
+                  <Label>{t('projects.hard_budget_amount_field', 'Hard Budget (CHF)').replace('CHF', currency)}</Label>
                   <Input
                     type="number"
                     step="0.01"

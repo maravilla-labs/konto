@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import type { ProjectMember } from '@/types/project-member';
 import { confirmDelete } from '@/lib/confirm';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface ProjectMembersTabProps {
   projectId: string;
@@ -27,6 +28,7 @@ interface ProjectMembersTabProps {
 
 export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: members, isLoading } = useProjectMembers(projectId);
   const { data: rateFunctions } = useRateFunctions();
   const removeMember = useRemoveProjectMember();
@@ -109,7 +111,7 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
                   <TableHead>{t('projects.member_name', 'Name')}</TableHead>
                   <TableHead>{t('projects.role_label', 'Role')}</TableHead>
                   <TableHead>{t('projects.rate_function', 'Function')}</TableHead>
-                  <TableHead className="text-right">{t('projects.resolved_rate', 'Rate (CHF/h)')}</TableHead>
+                  <TableHead className="text-right">{t('projects.resolved_rate', 'Rate (CHF/h)').replace('CHF', currency)}</TableHead>
                   <TableHead className="text-right">{t('project_budget.budget_hours', 'Budget Hours')}</TableHead>
                   <TableHead className="w-24">{t('common.actions', 'Actions')}</TableHead>
                 </TableRow>
@@ -174,7 +176,7 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
                 <SelectContent>
                   <SelectItem value="__none__">{t('common.none', 'None')}</SelectItem>
                   {functions.map((rf) => (
-                    <SelectItem key={rf.id} value={rf.id}>{rf.name} (CHF {rf.hourly_rate}/h)</SelectItem>
+                    <SelectItem key={rf.id} value={rf.id}>{rf.name} ({currency} {rf.hourly_rate}/h)</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

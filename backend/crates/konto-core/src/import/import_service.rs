@@ -6,6 +6,8 @@ use konto_db::repository::import_repo::ImportRepo;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use crate::services::chart_service::ChartKind;
+
 use super::accounts_csv::parse_accounts_csv;
 use super::accounts_import::execute_accounts_import;
 use super::contacts_csv::parse_contacts_csv;
@@ -63,7 +65,7 @@ impl ImportService {
 
         let data = &job.file_data;
         let preview = match job.import_type.as_str() {
-            "accounts" => preview_rows(parse_accounts_csv(data)?),
+            "accounts" => preview_rows(parse_accounts_csv(data, ChartKind::of(db).await?)?),
             "contacts" => preview_rows(parse_contacts_csv(data)?),
             "time_entries" => preview_rows(parse_time_entries_csv(data)?),
             "projects" => preview_rows(parse_projects_xlsx(data)?),

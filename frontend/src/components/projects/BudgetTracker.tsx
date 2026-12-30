@@ -1,6 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { useI18n } from '@/i18n';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface BudgetTrackerProps {
   currentHours?: number;
@@ -31,6 +32,7 @@ export function BudgetTracker({
   hardBudgetAmount,
 }: BudgetTrackerProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
 
   const softHours = Number(softBudgetHours) || 0;
   const hardHours = Number(hardBudgetHours) || 0;
@@ -84,14 +86,14 @@ export function BudgetTracker({
                 {t('projects.amount_budget', 'Amount Budget')}
               </span>
               <span className="font-medium">
-                CHF {currentAmount.toFixed(0)} / CHF {amountMax.toFixed(0)} ({amountPct.toFixed(0)}%)
+                {currency} {currentAmount.toFixed(0)} / {currency} {amountMax.toFixed(0)} ({amountPct.toFixed(0)}%)
               </span>
             </div>
             <Progress value={amountPct} className={amountColor} />
             {softAmount > 0 && hardAmount > 0 && (
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{t('projects.soft_limit', 'Soft')}: CHF {softAmount}</span>
-                <span>{t('projects.hard_limit', 'Hard')}: CHF {hardAmount}</span>
+                <span>{t('projects.soft_limit', 'Soft')}: {currency} {softAmount}</span>
+                <span>{t('projects.hard_limit', 'Hard')}: {currency} {hardAmount}</span>
               </div>
             )}
           </div>

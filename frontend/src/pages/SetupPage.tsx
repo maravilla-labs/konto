@@ -75,6 +75,7 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
   });
   const [accounting, setAccounting] = useState({
     default_currency: settings?.default_currency_id ?? 'cur-chf',
+    chart: settings?.chart ?? 'ch-kmu',
     vat_method: settings?.vat_method ?? 'effective',
     flat_rate_percentage: settings?.flat_rate_percentage ?? '',
     date_format: settings?.date_format ?? 'dd.MM.yyyy',
@@ -85,6 +86,23 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
   function handleLanguageChange(lang: SupportedLanguage) {
     setLanguage(lang);
     setUiLang(lang);
+  }
+
+  /** Another country brings its own legal forms, currency, chart and VAT method. */
+  function handleCompanyChange(next: typeof company) {
+    if (next.country !== company.country) {
+      next = { ...next, legal_entity_type: 'GmbH' };
+      const german = next.country === 'DE';
+      if (german || company.country === 'DE') {
+        setAccounting((a) => ({
+          ...a,
+          default_currency: german ? 'cur-eur' : 'cur-chf',
+          chart: german ? 'de-04' : 'ch-kmu',
+          vat_method: 'effective',
+        }));
+      }
+    }
+    setCompany(next);
   }
 
   function validate(): boolean {
@@ -147,6 +165,7 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
       country: company.country || undefined,
       legal_entity_type: company.legal_entity_type || undefined,
       default_currency: accounting.default_currency || undefined,
+      chart: accounting.chart,
       vat_method: accounting.vat_method || undefined,
       flat_rate_percentage:
         accounting.vat_method === 'flat_rate' ? parseFloat(accounting.flat_rate_percentage) || undefined : undefined,
@@ -201,8 +220,8 @@ export function SetupPage({ settings }: { settings?: CompanySettings }) {
                 </div>
               )}
               {current === 'account' && <AdminAccountStep value={admin} onChange={setAdmin} errors={errors} />}
-              {current === 'company' && <CompanyInfoStep value={company} onChange={setCompany} errors={errors} />}
-              {current === 'accounting' && <AccountingConfigStep value={accounting} onChange={setAccounting} errors={errors} />}
+              {current === 'company' && <CompanyInfoStep value={company} onChange={handleCompanyChange} errors={errors} />}
+              {current === 'accounting' && <AccountingConfigStep german={company.country === 'DE'} value={accounting} onChange={setAccounting} errors={errors} />}
               {current === 'reminders' && (
                 <RemindersStep value={reminders} onChange={(automatic) => { setReminders(automatic); setErrors({}); }} error={errors.reminders} existing={onlyReminders} />
               )}

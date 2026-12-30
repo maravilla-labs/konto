@@ -102,6 +102,8 @@ mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
 mod m20240101_000106_account_roles;
+mod m20240101_000107_ledger_currency;
+mod m20240101_000109_chart_kind;
 
 pub struct Migrator;
 
@@ -211,6 +213,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
             Box::new(m20240101_000106_account_roles::Migration),
+            Box::new(m20240101_000107_ledger_currency::Migration),
+            Box::new(m20240101_000109_chart_kind::Migration),
         ]
     }
 }

@@ -6,9 +6,20 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::chart_service::ChartKind;
+use super::currency_service::CurrencyService;
+use super::exchange_rate_service::ExchangeRateService;
 use super::language::normalize_or_default;
 
 pub struct SettingsService;
+
+/// The net tax rate method exists only in Switzerland.
+pub(super) fn check_german_vat(chart: ChartKind, vat_method: &str) -> Result<(), AppError> {
+    if chart.is_german() && vat_method == "flat_rate" {
+        return Err(AppError::Validation("The net tax rate method is only for Swiss books".into()));
+    }
+    Ok(())
+}
 
 impl SettingsService {
     /// Returns the singleton company settings, or creates a default row if none exists.
@@ -39,13 +50,14 @@ impl SettingsService {
             flat_rate_percentage: Set(None),
             register_number: Set(None),
             logo_url: Set(None),
-            default_currency_id: Set(None),
+            default_currency_id: Set(Some(ExchangeRateService::base_currency(db).await?.id)),
             date_format: Set("dd.MM.yyyy".to_string()),
             number_format: Set("ch".to_string()),
             ui_language: Set("en".to_string()),
             fiscal_year_start_month: Set(1),
             tax_id_label: Set("UID/MWST".to_string()),
             jurisdiction: Set("CH".to_string()),
+            chart: Set(ChartKind::Swiss.as_str().to_string()),
             legal_entity_type: Set(Some("GmbH".to_string())),
             audit_optout: Set(true),
             automatic_reminders: Set(None),
@@ -114,6 +126,7 @@ impl SettingsService {
     ) -> Result<company_setting::Model, AppError> {
         check_vat_method(vat_method, flat_rate_percentage)?;
         let existing = Self::get_or_create(db).await?;
+        check_german_vat(ChartKind::parse(&existing.chart).unwrap_or(ChartKind::Swiss), vat_method)?;
         let now = Utc::now().naive_utc();
 
         let mut model: company_setting::ActiveModel = existing.into();
@@ -130,8 +143,9 @@ impl SettingsService {
         model.vat_method = Set(vat_method.to_string());
         model.flat_rate_percentage = Set(flat_rate_percentage);
         model.register_number = Set(register_number);
-        if let Some(cid) = default_currency_id {
-            model.default_currency_id = Set(if cid.is_empty() { None } else { Some(cid) });
+        if let Some(cid) = default_currency_id.filter(|c| !c.is_empty()) {
+            CurrencyService::set_ledger_currency(db, &cid).await?;
+            model.default_currency_id = Set(Some(cid));
         }
         if let Some(df) = date_format {
             model.date_format = Set(df);

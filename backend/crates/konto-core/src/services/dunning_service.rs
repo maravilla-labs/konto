@@ -8,6 +8,8 @@ use sea_orm::{
     ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
 };
 
+use super::dunning_pending;
+use super::invoice_balance::balance;
 use super::dunning_notice::remind;
 use super::invoice_payments::can_be_paid;
 
@@ -127,6 +129,15 @@ impl DunningService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Dunning level not found".into()))?;
 
+        if let Some(why) = dunning_pending::held(db, &inv, &balance(db, &inv).await?).await? {
+            return Err(AppError::Refused {
+                code: if why == "nothing_open" { "reminder_nothing_open" } else { "reminder_unclear" },
+                message: match why {
+                    "nothing_open" => "Nothing of this invoice is open.".into(),
+                    _ => "A payment on the bank statement may be for this invoice. Match it first.".into(),
+                },
+            });
+        }
         remind(db, &inv, &level, send_email, user_id, None).await
     }
 
@@ -156,16 +167,14 @@ impl DunningService {
             let history = DunningRepo::find_entries_by_invoice(db, &inv.id)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?;
-            let reminded: Vec<(i32, i32, chrono::NaiveDate)> = history
-                .iter()
-                .filter_map(|e| {
-                    let level = all.iter().find(|l| l.id == e.dunning_level_id)?;
-                    Some((level.level, level.days_after_due, e.sent_at.date()))
-                })
-                .collect();
-            let Some(level) = next_level(&levels, &reminded, (today - inv.due_date).num_days(), today) else {
+            let days_overdue = (today - inv.due_date).num_days();
+            let Some(level) = next_level(&levels, &reminded(&history, &all), days_overdue, today) else {
                 continue;
             };
+            // Held back invoices are shown in the list instead.
+            if dunning_pending::held(db, inv, &balance(db, inv).await?).await?.is_some() {
+                continue;
+            }
             match remind(db, inv, level, true, None, Some("Automated dunning run")).await {
                 Ok(_) => sent += 1,
                 Err(e) => errors.push(format!("{}: {e}", inv.invoice_number.as_deref().unwrap_or(&inv.id))),
@@ -201,10 +210,24 @@ impl DunningService {
     }
 }
 
+/// Level, days after due and date of each reminder there was.
+pub(super) fn reminded(
+    history: &[dunning_entry::Model],
+    levels: &[dunning_level::Model],
+) -> Vec<(i32, i32, chrono::NaiveDate)> {
+    history
+        .iter()
+        .filter_map(|e| {
+            let level = levels.iter().find(|l| l.id == e.dunning_level_id)?;
+            Some((level.level, level.days_after_due, e.sent_at.date()))
+        })
+        .collect()
+}
+
 /// The level the automatic run sends next: one after the other, never a later
 /// one at once, and not before the time between the two levels has passed.
 /// `reminded` holds level, days after due and date of each reminder there was.
-fn next_level<'a>(
+pub(super) fn next_level<'a>(
     active: &'a [dunning_level::Model],
     reminded: &[(i32, i32, chrono::NaiveDate)],
     days_overdue: i64,

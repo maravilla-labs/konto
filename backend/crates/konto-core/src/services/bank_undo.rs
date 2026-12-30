@@ -106,11 +106,16 @@ async fn reopen(db: &impl ConnectionTrait, found: &bank_match::Model) -> Result<
     let target = found.target_id.as_deref().unwrap_or_default();
     match found.kind.as_str() {
         "invoice" => {
+            let mut fee_only = false;
             if let Some(payment) = &found.payment_id {
+                let row = invoice_payment::Entity::find_by_id(payment).one(db).await.map_err(db_err)?;
+                fee_only = row.is_some_and(|p| p.amount.is_zero() && !p.fee_amount.is_zero());
                 invoice_payment::Entity::delete_by_id(payment).exec(db).await.map_err(db_err)?;
             }
             let inv = InvoiceService::get_invoice_model(db, target).await?;
-            invoice_payments::settle(db, inv, None).await?;
+            if !fee_only {
+                invoice_payments::settle(db, inv, None).await?;
+            }
         }
         // The payment of a difference: the expense stays paid.
         "expense" if found.payment_id.is_some() => {

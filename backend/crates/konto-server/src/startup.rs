@@ -4,6 +4,7 @@ use konto_api::middleware::rate_limit::RateLimiter;
 use konto_api::state::AppState;
 use konto_common::config::AppConfig;
 use konto_core::auth::jwt::JwtService;
+use konto_core::services::dunning_pending;
 use konto_core::services::dunning_service::DunningService;
 use konto_core::services::public_files;
 use konto_core::services::recurring_invoice_service::RecurringInvoiceService;
@@ -216,7 +217,9 @@ pub fn spawn_schedulers(db: &DatabaseConnection) -> [tokio::task::JoinHandle<()>
         loop {
             interval.tick().await;
             match SettingsService::get_or_create(&dunning_db).await {
-                Ok(settings) if settings.automatic_reminders == Some(true) => {}
+                // Not before somebody has looked at the overdue invoices once.
+                Ok(settings) if settings.automatic_reminders == Some(true)
+                    && dunning_pending::confirmed(&dunning_db).await.unwrap_or(false) => {}
                 Ok(_) => continue,
                 Err(e) => {
                     tracing::error!("Dunning run failed: {e}");

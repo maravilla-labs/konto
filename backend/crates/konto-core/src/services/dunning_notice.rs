@@ -2,8 +2,7 @@
 
 use chrono::Utc;
 use konto_common::error::AppError;
-use konto_db::entities::{account, contact, currency, dunning_entry, dunning_level, invoice};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::{contact, currency, dunning_entry, dunning_level, invoice};
 use konto_db::repository::dunning_repo::DunningRepo;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait, Set};
@@ -12,7 +11,7 @@ use uuid::Uuid;
 use super::email_service::EmailService;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_payments::open_amount;
-use super::journal_service::{JournalLineInput, JournalService};
+use super::reminder_fee;
 use super::settings_service::SettingsService;
 
 fn db_err(e: sea_orm::DbErr) -> AppError {
@@ -31,14 +30,14 @@ pub(super) async fn remind(
 ) -> Result<dunning_entry::Model, AppError> {
     let fee = level.fee_amount;
     // Before anything is sent: the fee must be bookable.
-    let accounts = if fee > Decimal::ZERO { Some(fee_accounts(db).await?) } else { None };
+    let accounts = if fee > Decimal::ZERO { Some(reminder_fee::accounts(db).await?) } else { None };
     if send_email {
         send(db, invoice, level).await?;
     }
     let journal_entry_id = match accounts {
-        Some((receivable, income)) => {
+        Some(accounts) => {
             let text = format!("Dunning fee L{} for {}", level.level, invoice.invoice_number.as_deref().unwrap_or("?"));
-            Some(book_fee(db, invoice, fee, &receivable, &income, &text, user_id).await?)
+            Some(reminder_fee::book(db, invoice, fee, &accounts, &text, user_id).await?)
         }
         None => None,
     };
@@ -49,53 +48,13 @@ pub(super) async fn remind(
         dunning_level_id: Set(level.id.clone()),
         sent_at: Set(now),
         fee_amount: Set(fee),
+        waived_amount: Set(Decimal::ZERO),
         email_sent: Set(send_email),
         journal_entry_id: Set(journal_entry_id),
         notes: Set(note.map(str::to_string)),
         created_at: Set(now),
     };
     DunningRepo::create_entry(db, entry).await.map_err(db_err)
-}
-
-/// Debtors 1100 and the income account for fees: 8590 or 8000 where a chart has
-/// them, else 3680 (other revenue) of the standard chart.
-async fn fee_accounts(db: &DatabaseConnection) -> Result<(account::Model, account::Model), AppError> {
-    let find = async |number| AccountRepo::find_by_number(db, number).await.map_err(db_err);
-    let missing = |what: &str| AppError::Validation(format!("The fee cannot be booked: there is no account {what}."));
-    let receivable = find(1100).await?.ok_or_else(|| missing("1100"))?;
-    for number in [8590, 8000, 3680] {
-        if let Some(income) = find(number).await? {
-            return Ok((receivable, income));
-        }
-    }
-    Err(missing("3680"))
-}
-
-async fn book_fee(
-    db: &DatabaseConnection,
-    invoice: &invoice::Model,
-    fee: Decimal,
-    receivable: &account::Model,
-    income: &account::Model,
-    text: &str,
-    user_id: Option<&str>,
-) -> Result<String, AppError> {
-    let line = |account: &account::Model, debit, credit| JournalLineInput {
-        account_id: account.id.clone(),
-        debit_amount: debit,
-        credit_amount: credit,
-        description: Some(text.to_string()),
-        vat_rate_id: None,
-    };
-    let lines = vec![line(receivable, fee, Decimal::ZERO), line(income, Decimal::ZERO, fee)];
-    // The fee of a level is in the company's currency, whatever the invoice is in.
-    let (entry, _) = JournalService::create(
-        db, chrono::Local::now().date_naive(), text, invoice.invoice_number.clone(),
-        None, None, user_id.map(str::to_string), lines,
-    )
-    .await?;
-    JournalService::post_entry(db, &entry.id).await?;
-    Ok(entry.id)
 }
 
 async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning_level::Model) -> Result<(), AppError> {

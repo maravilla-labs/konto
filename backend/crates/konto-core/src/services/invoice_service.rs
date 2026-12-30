@@ -410,7 +410,7 @@ impl InvoiceService {
         .await
     }
 
-    pub(crate) async fn get_invoice_model(
+    pub async fn get_invoice_model(
         db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<invoice::Model, AppError> {

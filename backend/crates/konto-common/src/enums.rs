@@ -186,6 +186,8 @@ pub enum InvoiceStatus {
     Paid,
     Cancelled,
     Partial,
+    /// Nothing is owed because of a credit note; not the same as paid.
+    Credited,
 }
 
 impl std::fmt::Display for InvoiceStatus {
@@ -203,6 +205,7 @@ impl InvoiceStatus {
             Self::Paid => "paid",
             Self::Cancelled => "cancelled",
             Self::Partial => "partial",
+            Self::Credited => "credited",
         }
     }
 }

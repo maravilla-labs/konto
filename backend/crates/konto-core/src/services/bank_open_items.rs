@@ -11,6 +11,7 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 
 use super::expense_difference;
+use super::invoice_balance;
 use super::bank_match_targets::moved;
 use super::bank_reconciliation_service::db_err;
 use super::exchange_rate_service::ExchangeRateService;
@@ -101,20 +102,24 @@ impl OpenItems {
 }
 
 async fn invoices(db: &DatabaseConnection, base: &str) -> Result<Vec<Item>, AppError> {
-    let statuses = [InvoiceStatus::Sent, InvoiceStatus::Overdue, InvoiceStatus::Partial].map(|s| s.to_string());
+    // Settled invoices stay while a reminder fee of theirs is open.
+    let statuses = [InvoiceStatus::Sent, InvoiceStatus::Overdue, InvoiceStatus::Partial, InvoiceStatus::Paid, InvoiceStatus::Credited]
+        .map(|s| s.to_string());
     let all = InvoiceRepo::find_by_status_list(db, &statuses.each_ref().map(String::as_str)).await.map_err(db_err)?;
-    let mut paid: HashMap<String, Decimal> = HashMap::new();
-    for payment in invoice_payment::Entity::find().all(db).await.map_err(db_err)? {
-        *paid.entry(payment.invoice_id).or_default() += payment.amount;
-    }
     let contacts: HashMap<_, _> = contact::Entity::find().all(db).await.map_err(db_err)?.into_iter().map(|c| (c.id.clone(), c)).collect();
-    Ok(all.into_iter().filter_map(|inv| {
-        let open = (inv.total - paid.get(&inv.id).copied().unwrap_or_default()).round_dp(2);
+    let mut items = Vec::new();
+    for inv in all {
+        let state = invoice_balance::balance(db, &inv).await?;
+        let settled = state.open.is_zero();
+        let open = if settled { state.fee_open } else { state.open };
+        if open <= Decimal::ZERO {
+            continue;
+        }
         let contact = contacts.get(&inv.contact_id);
         let name = contact.map(|c| format!("{} {}", c.name1, c.name2.clone().unwrap_or_default()).trim().to_string()).unwrap_or_default();
         let number = inv.invoice_number.clone();
         let references = number.iter().flat_map(|n| [generate_creditor_reference(n), generate_qrr_reference(n)]).map(|r| plain(&r)).collect();
-        (open > Decimal::ZERO).then(|| Item {
+        items.push(Item {
             kind: "invoice",
             label: format!("{} {name}", number.clone().unwrap_or_default()).trim().to_string(),
             id: inv.id,
@@ -125,8 +130,9 @@ async fn invoices(db: &DatabaseConnection, base: &str) -> Result<Vec<Item>, AppE
             open,
             currency_id: inv.currency_id.unwrap_or_else(|| base.to_string()),
             date: inv.issue_date,
-        })
-    }).collect())
+        });
+    }
+    Ok(items)
 }
 
 /// Approved expenses, and differences still to pay. What a supplier owes us is

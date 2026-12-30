@@ -9,6 +9,7 @@ use rust_decimal::Decimal;
 use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 use uuid::Uuid;
 
+use super::invoice_balance::balance;
 use super::invoice_service::InvoiceService;
 use super::invoice_workflow::{build_payment_journal_lines, resolve_bank_account};
 use super::journal_service::JournalService;
@@ -59,19 +60,27 @@ pub(super) async fn book_payment(
     user_id: &str,
 ) -> Result<invoice_payment::Model, AppError> {
     let inv = InvoiceService::get_invoice_model(db, invoice_id).await?;
-    if !can_be_paid(&inv) {
+    let state = balance(db, &inv).await?;
+    // A settled invoice can still have reminder fees to pay.
+    if !can_be_paid(&inv) && state.fee_open.is_zero() {
         return Err(AppError::Validation(
             "Only sent, overdue or partially-paid invoices can receive payments".to_string(),
         ));
     }
 
     let amount = payment.amount;
+    let base = super::exchange_rate_service::ExchangeRateService::base_currency(db).await?.id;
     if amount <= Decimal::ZERO {
         return Err(AppError::Validation("Payment amount must be positive".into()));
     }
-    if amount > open_amount(db, &inv).await? {
+    let open = open_amount(db, &inv).await?;
+    // What is paid beyond the invoice settles fees, which are in the company's currency.
+    let own_currency = inv.currency_id.as_ref().is_none_or(|c| *c == base);
+    let fee_open = if own_currency { state.fee_open } else { Decimal::ZERO };
+    if amount > open + fee_open {
         return Err(AppError::Validation("Payment is more than the open amount of the invoice".into()));
     }
+    let fee_part = (amount - open).max(Decimal::ZERO);
 
     let bank_account = resolve_bank_account(db, payment.bank_account_id).await?;
     // `amount` is denominated in the invoice's own currency (its face value) —
@@ -101,7 +110,8 @@ pub(super) async fn book_payment(
     let booked = invoice_payment::ActiveModel {
         id: Set(Uuid::new_v4().to_string()),
         invoice_id: Set(invoice_id.to_string()),
-        amount: Set(amount),
+        amount: Set(amount - fee_part),
+        fee_amount: Set(fee_part),
         payment_date: Set(payment.date),
         payment_method: Set(payment.method),
         reference: Set(payment.reference),
@@ -112,19 +122,25 @@ pub(super) async fn book_payment(
     let booked = InvoicePaymentRepo::create(db, booked)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
-    settle(db, inv, booked.journal_entry_id.clone()).await?;
+    // A fee alone changes nothing about the invoice.
+    if !booked.amount.is_zero() {
+        settle(db, inv, booked.journal_entry_id.clone()).await?;
+    }
     Ok(booked)
 }
 
-/// Sets the status that follows from the payments there are now.
+/// Sets the status that follows from the payments and credit notes there are now.
 pub(super) async fn settle(
     db: &impl ConnectionTrait,
     inv: invoice::Model,
     last_entry: Option<String>,
 ) -> Result<(), AppError> {
-    let paid = amount_paid(db, &inv.id).await?.round_dp(2);
+    let state = balance(db, &inv).await?;
+    let paid = state.paid;
     let status = if paid >= inv.total {
         InvoiceStatus::Paid
+    } else if state.credited > Decimal::ZERO && paid + state.credited >= inv.total {
+        InvoiceStatus::Credited
     } else if paid > Decimal::ZERO {
         InvoiceStatus::Partial
     } else if inv.due_date < chrono::Local::now().date_naive() {
@@ -155,7 +171,7 @@ pub async fn open_amount(
     if !can_be_paid(inv) {
         return Ok(Decimal::ZERO);
     }
-    Ok((inv.total - amount_paid(db, &inv.id).await?).round_dp(2).max(Decimal::ZERO))
+    Ok(balance(db, inv).await?.open)
 }
 
 /// List payments for an invoice.

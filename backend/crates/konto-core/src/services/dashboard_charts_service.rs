@@ -248,7 +248,7 @@ impl DashboardChartsService {
             entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2);
         }
 
-        let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Partial.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Cancelled.as_str()];
+        let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Partial.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Credited.as_str(), InvoiceStatus::Cancelled.as_str()];
         let mut result: Vec<InvoiceAgingBucket> = order
             .iter()
             .filter_map(|s| {

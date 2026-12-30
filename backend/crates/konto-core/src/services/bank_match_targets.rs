@@ -80,7 +80,8 @@ impl Context<'_> {
             return Err(wrong_direction("money that went out cannot pay an invoice to a customer"));
         }
         let inv: invoice::Model = InvoiceService::get_invoice_model(self.db, &part.target_id).await?;
-        if !invoice_payments::can_be_paid(&inv) {
+        let fees = super::invoice_balance::balance(self.db, &inv).await?.fee_open;
+        if !invoice_payments::can_be_paid(&inv) && fees.is_zero() {
             return Err(AppError::Validation(format!(
                 "Nothing was booked: this invoice has the status {}. Only issued invoices with an open amount can be paid.",
                 inv.status
@@ -91,8 +92,10 @@ impl Context<'_> {
         let same = own == currency_or_base(self.db, &inv.currency_id).await?;
 
         let (cleared, taken, actual) = if same {
-            let amount = part.amount.unwrap_or(if alone { open.min(rest) } else { open });
-            if amount > open {
+            // Reminder fees are in the company's currency and can be paid along.
+            let due = if currency_or_base(self.db, &inv.currency_id).await? == self.base.id { open + fees } else { open };
+            let amount = part.amount.unwrap_or(if alone { due.min(rest) } else { open });
+            if amount > due {
                 return Err(AppError::Validation(format!(
                     "Nothing was booked: only {open:.2} of this invoice is open, not {amount:.2}."
                 )));

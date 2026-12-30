@@ -164,6 +164,7 @@ pub async fn cancel_invoice(
             )
         })?;
     JournalService::reverse_entry(db, &entry.id, user_id).await?;
+    super::reminder_fee::waive_open(db, &inv, user_id).await?;
 
     let now = Utc::now().naive_utc();
     let mut model: invoice::ActiveModel = inv.into();

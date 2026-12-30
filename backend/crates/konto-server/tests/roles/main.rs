@@ -18,6 +18,7 @@ mod invoices;
 mod correction;
 mod journal_vat;
 mod mcp;
+mod open_items;
 mod open_sums;
 mod receipts;
 mod reminders;

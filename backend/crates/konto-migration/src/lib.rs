@@ -105,6 +105,7 @@ mod m20240101_000105_api_keys;
 mod m20240101_000108_bank_matches;
 mod m20240101_000130_seed_reduced_input_vat;
 mod m20240101_000131_expense_corrections;
+mod m20240101_000132_open_amounts;
 
 pub struct Migrator;
 
@@ -216,6 +217,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000108_bank_matches::Migration),
             Box::new(m20240101_000130_seed_reduced_input_vat::Migration),
             Box::new(m20240101_000131_expense_corrections::Migration),
+            Box::new(m20240101_000132_open_amounts::Migration),
         ]
     }
 }

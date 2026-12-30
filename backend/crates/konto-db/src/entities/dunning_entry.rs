@@ -11,6 +11,8 @@ pub struct Model {
     pub sent_at: chrono::NaiveDateTime,
     #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
     pub fee_amount: rust_decimal::Decimal,
+    #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
+    pub waived_amount: rust_decimal::Decimal,
     pub email_sent: bool,
     pub journal_entry_id: Option<String>,
     #[sea_orm(column_type = "Text", nullable)]

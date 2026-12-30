@@ -29,6 +29,7 @@ pub mod credit_note_line;
 pub mod expense;
 pub mod expense_category;
 pub mod expense_correction;
+pub mod reminder_confirmation;
 pub mod email_template;
 pub mod contact_tag;
 pub mod contact_tag_assignment;

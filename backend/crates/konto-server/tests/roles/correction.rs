@@ -5,7 +5,7 @@ use axum::http::Method;
 use chrono::{Datelike, Local};
 use konto_db::entities::{journal_entry, journal_line};
 use rust_decimal::Decimal;
-use sea_orm::EntityTrait;
+use sea_orm::{ConnectionTrait, EntityTrait};
 use serde_json::{json, Value};
 
 use crate::bank::Bank;
@@ -232,6 +232,11 @@ fn an_assistant_corrects_after_a_preview() {
         let (bank, _) = books().await;
         let today = Local::now().date_naive().to_string();
         let made = expense(&bank, "108.10", &today).await;
+        // What is entered after the update is not listed.
+        let found = bank.me.ok("read_action", json!({ "action": "list_expenses_to_check" })).await;
+        assert!(!found.to_string().contains(&made), "{found}");
+        let later = "UPDATE seaql_migrations SET applied_at = applied_at + 60 WHERE version LIKE '%expense_corrections'";
+        bank.app.state.db.execute_unprepared(later).await.unwrap();
         let found = bank.me.ok("read_action", json!({ "action": "list_expenses_to_check" })).await;
         assert!(found.to_string().contains(&made), "{found}");
         let mut arguments = json!({ "expense_id": made, "amount": "108.10" });

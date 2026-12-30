@@ -250,6 +250,7 @@ pub async fn to_check(db: &DatabaseConnection) -> Result<Vec<expense::Model>, Ap
         .filter(expense::Column::ExpenseType.eq("single"))
         .filter(expense::Column::VatAmount.gt(0.0))
         .filter(expense::Column::CreatedAt.gte(since))
+        .filter(expense::Column::CreatedAt.lt(updated_at(db).await?))
         .order_by_asc(expense::Column::ExpenseDate)
         .all(db).await.map_err(db_err)?;
     let mut open = Vec::new();
@@ -263,6 +264,19 @@ pub async fn to_check(db: &DatabaseConnection) -> Result<Vec<expense::Model>, Ap
         }
     }
     Ok(open)
+}
+
+/// When these books got the version with "Correct". What is entered from then on
+/// is not in doubt.
+async fn updated_at(db: &DatabaseConnection) -> Result<chrono::NaiveDateTime, AppError> {
+    let query = Statement::from_string(
+        db.get_database_backend(),
+        "SELECT applied_at FROM seaql_migrations WHERE version = 'm20240101_000131_expense_corrections'",
+    );
+    let seconds: i64 = db.query_one(query).await.map_err(db_err)?
+        .ok_or_else(|| AppError::Database("migration 131 is not recorded".into()))?
+        .try_get("", "applied_at").map_err(db_err)?;
+    Ok(chrono::DateTime::from_timestamp(seconds, 0).unwrap_or_default().naive_utc())
 }
 
 /// The person compared it with the receipt and it is right.

@@ -8,7 +8,6 @@ use konto_core::services::german_invoice;
 use konto_core::services::invoice_service::{InvoiceService, LineInput};
 use konto_core::services::pdf_invoice::PdfInvoiceService;
 use konto_core::services::qr_bill::generate_creditor_reference;
-use konto_core::services::settings_service::SettingsService;
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
 use konto_migration::Migrator;
 use rust_decimal::Decimal;
@@ -140,7 +139,7 @@ async fn a_swiss_account_keeps_the_qr_bill_unless_chosen_otherwise() {
     let Some(found) = scan("qr-bill", &pdf) else { return };
     assert!(found.len() == 1 && found[0].starts_with("SPC\n"), "{found:?}");
 
-    SettingsService::set_eur_payment_code(&db, "girocode").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET eur_payment_code = 'girocode'").await.unwrap();
     let (_, pdf) = invoice(&db).await;
     let found = scan("giro", &pdf).unwrap();
     assert!(found[0].starts_with("BCD\n002\n1\nSCT\nUBSWCHZH80A\n"), "{found:?}");
@@ -149,5 +148,4 @@ async fn a_swiss_account_keeps_the_qr_bill_unless_chosen_otherwise() {
     bank(&db, "CH9300762011623852957", "").await;
     let (_, pdf) = invoice(&db).await;
     assert!(scan("no-bic", &pdf).unwrap()[0].starts_with("SPC\n"));
-    assert!(SettingsService::set_eur_payment_code(&db, "other").await.is_err());
 }

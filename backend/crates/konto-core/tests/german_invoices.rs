@@ -7,7 +7,6 @@ use konto_core::services::fiscal_year_service::FiscalYearService;
 use konto_core::services::german_invoice;
 use konto_core::services::invoice_service::{InvoiceService, LineInput};
 use konto_core::services::pdf_invoice::PdfInvoiceService;
-use konto_core::services::settings_service::SettingsService;
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
 use konto_migration::Migrator;
 use rust_decimal::Decimal;
@@ -92,7 +91,7 @@ async fn an_invoice_is_issued_only_when_it_is_complete() {
     assert_eq!(issue(&db, &id).await, ["tax_id", "customer_address", "delivery_date", "vat_rate"]);
 
     let id = draft(&db, "home", 1000, Some("vat-de19")).await;
-    SettingsService::set_tax_number(&db, "11/222/33333").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET tax_number = '11/222/33333'").await.unwrap();
     db.execute_unprepared("UPDATE contacts SET address = 'Weg 2', postal_code = '20000', city = 'Ort'")
         .await
         .unwrap();
@@ -126,7 +125,7 @@ fn pdf_text(pdf: &[u8]) -> Option<String> {
 #[tokio::test]
 async fn the_paper_shows_the_tax_number_the_date_and_the_reason() {
     let db = books().await;
-    SettingsService::set_tax_number(&db, "11/222/33333").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET tax_number = '11/222/33333'").await.unwrap();
     db.execute_unprepared(
         "UPDATE company_settings SET vat_method = 'exempt'; \
          UPDATE contacts SET address = 'Weg 2', postal_code = '20000', city = 'Ort'",

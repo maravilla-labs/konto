@@ -2,14 +2,14 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::audit_log;
 use konto_db::repository::audit_repo::AuditRepo;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, Set};
 use uuid::Uuid;
 
 pub struct AuditService;
 
 impl AuditService {
-    pub async fn log(
-        db: &DatabaseConnection,
+    pub async fn log<C: ConnectionTrait>(
+        db: &C,
         user_id: Option<&str>,
         action: &str,
         entity_type: &str,

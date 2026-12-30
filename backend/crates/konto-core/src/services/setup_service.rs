@@ -182,6 +182,9 @@ impl SetupService {
             .unwrap_or_else(|| "dd.MM.yyyy".to_string());
         let fy_start = input.fiscal_year_start_month.unwrap_or(1);
 
+        if let Some(chart) = chart {
+            ChartService::can_install(db, chart).await?;
+        }
         if let Some(id) = input.default_currency.as_deref().filter(|c| !c.is_empty()) {
             CurrencyService::set_ledger_currency(db, id).await?;
         }

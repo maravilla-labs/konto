@@ -2,7 +2,7 @@ use konto_common::error::AppError;
 use konto_db::entities::{currency, dunning_level, journal_entry};
 use konto_db::repository::currency_repo::CurrencyRepo;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, PaginatorTrait, QueryFilter,
+    ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DbErr, EntityTrait, PaginatorTrait, QueryFilter,
     Set, TransactionTrait,
 };
 use uuid::Uuid;
@@ -10,7 +10,7 @@ use uuid::Uuid;
 pub struct CurrencyService;
 
 /// Some choices are made once, before the first entry.
-pub(super) async fn ensure_not_booked(db: &DatabaseConnection, what: &str) -> Result<(), AppError> {
+pub(super) async fn ensure_not_booked<C: ConnectionTrait>(db: &C, what: &str) -> Result<(), AppError> {
     let entries = journal_entry::Entity::find().count(db).await;
     match entries.map_err(|e| AppError::Database(e.to_string()))? {
         0 => Ok(()),
@@ -23,7 +23,8 @@ pub(super) async fn ensure_not_booked(db: &DatabaseConnection, what: &str) -> Re
 impl CurrencyService {
     /// Makes this the currency of the books. Amounts in the ledger are not
     /// converted, so it is fixed as soon as there is an entry.
-    pub async fn set_ledger_currency(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+    pub async fn set_ledger_currency<C: ConnectionTrait + TransactionTrait>(
+        db: &C, id: &str) -> Result<(), AppError> {
         let db_err = |e: DbErr| AppError::Database(e.to_string());
         let wanted = CurrencyRepo::find_by_id(db, id)
             .await

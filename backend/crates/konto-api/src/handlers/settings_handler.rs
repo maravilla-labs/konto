@@ -1,3 +1,4 @@
+use sea_orm::{DbErr, TransactionTrait};
 use axum::extract::{Multipart, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
@@ -33,8 +34,12 @@ pub async fn update_settings(
     Extension(claims): Extension<Claims>,
     Json(body): Json<UpdateCompanySettingsRequest>,
 ) -> Result<Json<CompanySettingsResponse>, AppError> {
+    // The settings and their entry in the audit log are saved together or not at all.
+    SettingsService::get_or_create(&state.db).await?;
+    let database = |e: DbErr| AppError::Database(e.to_string());
+    let txn = state.db.begin().await.map_err(database)?;
     let settings = SettingsService::update(
-        &state.db,
+        &txn,
         &body.legal_name,
         body.trade_name,
         &body.street,
@@ -70,24 +75,20 @@ pub async fn update_settings(
         body.employee_number_restart_yearly,
         body.employee_number_start,
         body.employee_number_min_length,
+        body.eur_payment_code,
+        body.tax_number,
     )
     .await?;
 
-    let settings = match &body.eur_payment_code {
-        Some(code) => SettingsService::set_eur_payment_code(&state.db, code).await?,
-        None => settings,
-    };
-    let settings = match &body.tax_number {
-        Some(number) => SettingsService::set_tax_number(&state.db, number).await?,
-        None => settings,
-    };
     let resp = CompanySettingsResponse::from(settings.clone());
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(
-        &state.db, Some(&claims.sub), "update", "company_settings",
+        &txn, Some(&claims.sub), "update", "company_settings",
         Some(&settings.id), None, new_vals.as_deref(),
     )
     .await?;
+
+    txn.commit().await.map_err(database)?;
 
     Ok(Json(resp))
 }

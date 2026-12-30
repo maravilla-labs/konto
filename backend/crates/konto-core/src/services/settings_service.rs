@@ -3,7 +3,7 @@ use konto_common::error::AppError;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, TransactionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::chart_service::ChartKind;
@@ -88,8 +88,8 @@ impl SettingsService {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub async fn update(
-        db: &DatabaseConnection,
+    pub async fn update<C: ConnectionTrait + TransactionTrait>(
+        db: &C,
         legal_name: &str,
         trade_name: Option<String>,
         street: &str,
@@ -125,9 +125,20 @@ impl SettingsService {
         employee_number_restart_yearly: Option<bool>,
         employee_number_start: Option<i32>,
         employee_number_min_length: Option<i32>,
+        eur_payment_code: Option<String>,
+        tax_number: Option<String>,
     ) -> Result<company_setting::Model, AppError> {
         check_vat_method(vat_method, flat_rate_percentage)?;
-        let existing = Self::get_or_create(db).await?;
+        // Everything is checked before anything is written.
+        if let Some(code) = eur_payment_code.as_deref() {
+            if !matches!(code, "swiss_qr" | "girocode") {
+                return Err(AppError::Validation(format!("Unknown payment code '{code}'")));
+            }
+        }
+        let existing = SettingsRepo::find(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
         check_german_vat(ChartKind::parse(&existing.chart).unwrap_or(ChartKind::Swiss), vat_method)?;
         let now = Utc::now().naive_utc();
 
@@ -182,28 +193,17 @@ impl SettingsService {
         if let Some(v) = employee_number_restart_yearly { model.employee_number_restart_yearly = Set(v); }
         if let Some(v) = employee_number_start { model.employee_number_start = Set(v); }
         if let Some(v) = employee_number_min_length { model.employee_number_min_length = Set(v); }
+        if let Some(code) = eur_payment_code {
+            model.eur_payment_code = Set(code);
+        }
+        if let Some(number) = tax_number {
+            model.tax_number = Set(Some(number.trim().to_string()).filter(|n| !n.is_empty()));
+        }
         model.updated_at = Set(now);
 
         SettingsRepo::update(db, model)
             .await
             .map_err(|e| AppError::Database(e.to_string()))
-    }
-
-    pub async fn set_eur_payment_code(db: &DatabaseConnection, code: &str) -> Result<company_setting::Model, AppError> {
-        if !matches!(code, "swiss_qr" | "girocode") {
-            return Err(AppError::Validation(format!("Unknown payment code '{code}'")));
-        }
-        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
-        model.eur_payment_code = Set(code.to_string());
-        model.updated_at = Set(Utc::now().naive_utc());
-        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
-    }
-
-    pub async fn set_tax_number(db: &DatabaseConnection, number: &str) -> Result<company_setting::Model, AppError> {
-        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
-        model.tax_number = Set(Some(number.trim().to_string()).filter(|n| !n.is_empty()));
-        model.updated_at = Set(Utc::now().naive_utc());
-        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
     }
 
     pub async fn set_automatic_reminders(db: &DatabaseConnection, automatic: bool) -> Result<(), AppError> {

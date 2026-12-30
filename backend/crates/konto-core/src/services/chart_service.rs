@@ -118,11 +118,10 @@ fn by_accounts(number: i32) -> AccountClass {
 pub struct ChartService;
 
 impl ChartService {
-    /// Replaces the chart a new database starts with. Expects the settings to
-    /// exist. Accounts, roles and expense categories change together.
-    pub async fn install(db: &DatabaseConnection, kind: ChartKind) -> Result<(), AppError> {
+    /// Whether installing changes anything; an error if it is not possible.
+    pub async fn can_install(db: &DatabaseConnection, kind: ChartKind) -> Result<bool, AppError> {
         if ChartKind::of(db).await? == kind {
-            return Ok(());
+            return Ok(false);
         }
         ensure_not_booked(db, "The chart of accounts").await?;
         if !kind.is_german() {
@@ -134,6 +133,15 @@ impl ChartService {
             return Err(AppError::Validation(
                 "The chart of accounts cannot be changed any more, because there are documents".into(),
             ));
+        }
+        Ok(true)
+    }
+
+    /// Replaces the chart a new database starts with. Expects the settings to
+    /// exist. Accounts, roles and expense categories change together.
+    pub async fn install(db: &DatabaseConnection, kind: ChartKind) -> Result<(), AppError> {
+        if !Self::can_install(db, kind).await? {
+            return Ok(());
         }
         let txn = db.begin().await.map_err(db_err)?;
         replace(&txn, kind).await.map_err(db_err)?;

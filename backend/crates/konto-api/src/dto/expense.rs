@@ -1,3 +1,4 @@
+use konto_core::services::expense_service::ExpenseAmount;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -48,8 +49,11 @@ pub struct CreateExpenseRequest {
     pub contact_id: Option<String>,
     pub category_id: Option<String>,
     pub description: String,
+    /// Without VAT, unless `amount_includes_vat` is set.
     #[schema(value_type = String)]
     pub amount: Decimal,
+    /// `amount` is the total of the receipt.
+    pub amount_includes_vat: Option<bool>,
     pub currency_id: String,
     pub vat_rate_id: Option<String>,
     pub expense_date: String,
@@ -62,6 +66,12 @@ pub struct CreateExpenseRequest {
 }
 
 pub type UpdateExpenseRequest = CreateExpenseRequest;
+
+impl CreateExpenseRequest {
+    pub fn expense_amount(&self) -> ExpenseAmount {
+        if self.amount_includes_vat == Some(true) { ExpenseAmount::Gross(self.amount) } else { ExpenseAmount::Net(self.amount) }
+    }
+}
 
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ExpenseListParams {

@@ -20,6 +20,28 @@ pub struct ExpenseDetail {
     pub project_name: Option<String>,
 }
 
+/// The amount as the person has it: without VAT, or the total of the receipt,
+/// which then stays exactly as it is.
+#[derive(Debug, Clone, Copy)]
+pub enum ExpenseAmount {
+    Net(Decimal),
+    Gross(Decimal),
+}
+
+impl ExpenseAmount {
+    fn given(self) -> Decimal {
+        match self {
+            Self::Net(amount) | Self::Gross(amount) => amount,
+        }
+    }
+}
+
+impl From<Decimal> for ExpenseAmount {
+    fn from(net: Decimal) -> Self {
+        Self::Net(net)
+    }
+}
+
 pub struct ExpenseService;
 
 impl ExpenseService {
@@ -86,7 +108,7 @@ impl ExpenseService {
         contact_id: Option<String>,
         category_id: Option<String>,
         description: &str,
-        amount: Decimal,
+        amount: impl Into<ExpenseAmount>,
         currency_id: &str,
         vat_rate_id: Option<String>,
         expense_date: chrono::NaiveDate,
@@ -94,7 +116,8 @@ impl ExpenseService {
         project_id: Option<String>,
         user_id: Option<String>,
     ) -> Result<expense::Model, AppError> {
-        if amount <= Decimal::ZERO {
+        let amount = amount.into();
+        if amount.given() <= Decimal::ZERO {
             return Err(AppError::Validation("Amount must be greater than 0".to_string()));
         }
 
@@ -121,7 +144,7 @@ impl ExpenseService {
         }
 
         // Compute VAT
-        let vat_amount = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
+        let (amount, vat_amount) = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
         let total = amount + vat_amount;
 
         // Assign expense number on create
@@ -181,7 +204,7 @@ impl ExpenseService {
         contact_id: Option<String>,
         category_id: Option<String>,
         description: &str,
-        amount: Decimal,
+        amount: impl Into<ExpenseAmount>,
         currency_id: &str,
         vat_rate_id: Option<String>,
         expense_date: chrono::NaiveDate,
@@ -195,7 +218,8 @@ impl ExpenseService {
             ));
         }
 
-        if amount <= Decimal::ZERO {
+        let amount = amount.into();
+        if amount.given() <= Decimal::ZERO {
             return Err(AppError::Validation("Amount must be greater than 0".to_string()));
         }
 
@@ -221,7 +245,7 @@ impl ExpenseService {
                 .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
         }
 
-        let vat_amount = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
+        let (amount, vat_amount) = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
         let total = amount + vat_amount;
         let now = Utc::now().naive_utc();
 
@@ -316,21 +340,24 @@ impl ExpenseService {
 
 async fn compute_vat(
     db: &DatabaseConnection,
-    amount: Decimal,
+    amount: ExpenseAmount,
     vat_rate_id: Option<&str>,
-) -> Result<Decimal, AppError> {
-    if let Some(vat_id) = vat_rate_id {
-        let vat = vat_rate::Entity::find_by_id(vat_id)
-            .one(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound(format!("VAT rate {vat_id} not found")))?;
-        // Acquisition tax is not on the supplier's bill; it is booked on approval.
-        if vat.vat_category == ACQUISITION {
-            return Ok(Decimal::ZERO);
-        }
-        Ok(round_centimes(amount * vat.rate / Decimal::ONE_HUNDRED))
-    } else {
-        Ok(Decimal::ZERO)
+) -> Result<(Decimal, Decimal), AppError> {
+    let Some(vat_id) = vat_rate_id else { return Ok((amount.given(), Decimal::ZERO)) };
+    let vat = vat_rate::Entity::find_by_id(vat_id)
+        .one(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound(format!("VAT rate {vat_id} not found")))?;
+    // Acquisition tax is not on the supplier's bill; it is booked on approval.
+    if vat.vat_category == ACQUISITION {
+        return Ok((amount.given(), Decimal::ZERO));
     }
+    Ok(match amount {
+        ExpenseAmount::Net(net) => (net, round_centimes(net * vat.rate / Decimal::ONE_HUNDRED)),
+        ExpenseAmount::Gross(gross) => {
+            let part = round_centimes(gross * vat.rate / (Decimal::ONE_HUNDRED + vat.rate));
+            (gross - part, part)
+        }
+    })
 }

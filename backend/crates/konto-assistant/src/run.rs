@@ -160,7 +160,10 @@ impl Books {
             }
             "create_expense_draft" => {
                 self.check_vat(Some(&vec![given.clone()]), "input").await?;
-                self.post("/expenses", given.clone()).await?
+                // People give the total of the receipt, the API expects it without VAT.
+                let mut body = given.clone();
+                body["amount_includes_vat"] = json!(true);
+                self.post("/expenses", body).await?
             }
             "create_journal_draft" => self.post("/journal", given.clone()).await?,
             "issue_invoice" => {

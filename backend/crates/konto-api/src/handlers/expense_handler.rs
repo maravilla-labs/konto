@@ -128,6 +128,7 @@ pub async fn create_expense(
     Extension(claims): Extension<Claims>,
     Json(body): Json<CreateExpenseRequest>,
 ) -> Result<Json<ExpenseResponse>, AppError> {
+    let amount = body.expense_amount();
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
 
@@ -143,7 +144,7 @@ pub async fn create_expense(
         contact_id,
         body.category_id,
         &body.description,
-        body.amount,
+        amount,
         &body.currency_id,
         body.vat_rate_id,
         expense_date,
@@ -177,6 +178,7 @@ pub async fn update_expense(
     Path(id): Path<String>,
     Json(body): Json<UpdateExpenseRequest>,
 ) -> Result<Json<ExpenseResponse>, AppError> {
+    let amount = body.expense_amount();
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
 
@@ -196,7 +198,7 @@ pub async fn update_expense(
         contact_id,
         body.category_id,
         &body.description,
-        body.amount,
+        amount,
         &body.currency_id,
         body.vat_rate_id,
         expense_date,

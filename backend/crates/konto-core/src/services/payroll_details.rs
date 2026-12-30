@@ -3,6 +3,8 @@
 
 use konto_common::error::AppError;
 use rust_decimal::Decimal;
+
+use super::payroll_amounts::Amounts;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -95,8 +97,28 @@ impl PayrollNotice {
     }
 }
 
+/// The difference of one earlier month, settled with a salary.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct SettledCorrection {
+    pub id: String,
+    pub year: i32,
+    pub month: i32,
+    pub difference: Amounts,
+    /// Part of the gross difference that is 13th salary.
+    #[serde(with = "number")]
+    #[schema(value_type = f64)]
+    pub thirteenth: Decimal,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct PayrollLineDetails {
+    /// Corrections of earlier months paid with this salary. Their amounts are not
+    /// in the other figures of the line, only in what is paid out.
+    #[serde(default)]
+    pub corrections: Vec<SettledCorrection>,
+    /// No salary this month: the line only settles corrections.
+    #[serde(default)]
+    pub correction_only: bool,
     /// Salary of a whole month at the given percentage.
     #[serde(with = "number")]
     #[schema(value_type = f64)]

@@ -1,12 +1,11 @@
-use std::collections::HashMap;
 
 use chrono::{Months, NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::PayrollRunStatus;
 use konto_db::entities::{payroll_run, payroll_run_line};
-use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
+use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
@@ -15,8 +14,9 @@ use super::employee_service::EmployeeService;
 use super::journal_service::JournalService;
 use super::payroll_accrual;
 use super::payroll_booking;
-use super::payroll_calculation::calculate_payroll_line;
-use super::payroll_run_inputs::{fixed_thirteenths, years_so_far};
+use super::payroll_settlement;
+use super::payroll_run_calculate;
+use super::payroll_run_inputs::fixed_thirteenths;
 use super::payroll_settings_service::PayrollSettingsService;
 use super::payroll_thirteenth::Fixed;
 
@@ -139,7 +139,7 @@ impl PayrollRunService {
         run_id: &str,
     ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
         let fixed = fixed_thirteenths(db, run_id).await?;
-        Self::calculate_with(db, run_id, &fixed).await
+        payroll_run_calculate::calculate(db, run_id, &fixed).await
     }
 
     /// Set the 13th salary of one employee in this run by hand, or go back to the
@@ -164,96 +164,7 @@ impl PayrollRunService {
         let mut fixed = fixed_thirteenths(db, run_id).await?;
         fixed.remove(employee_id);
         fixed.extend(by_hand.map(|f| (employee_id.to_string(), f)));
-        Self::calculate_with(db, run_id, &fixed).await
-    }
-
-    async fn calculate_with(
-        db: &DatabaseConnection,
-        run_id: &str,
-        fixed: &HashMap<String, Fixed>,
-    ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
-        let run = Self::get(db, run_id).await?;
-        if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
-            return Err(AppError::Validation(format!(
-                "Cannot calculate run with status '{}'", run.status
-            )));
-        }
-
-        let settings = PayrollSettingsService::for_year(db, run.period_year).await?;
-
-        let (first, last) = month_bounds(run.period_year, run.period_month)?;
-        let employees = EmployeeRepo::find_employed(db, first, last)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        if employees.is_empty() {
-            return Err(AppError::Validation("No active employees found for this month".into()));
-        }
-
-        let mut years = years_so_far(db, &run, &settings).await?;
-
-        PayrollRunLineRepo::delete_by_run(db, run_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let now = Utc::now().naive_utc();
-        let mut total_gross = Decimal::ZERO;
-        let mut total_net = Decimal::ZERO;
-        let mut total_employer_cost = Decimal::ZERO;
-
-        for emp in &employees {
-            let so_far = years.remove(&emp.id).unwrap_or_default();
-            let fixed = fixed.get(&emp.id).copied();
-            let calc = calculate_payroll_line(emp, &settings, run.run_date, &so_far, fixed);
-
-            let line = payroll_run_line::ActiveModel {
-                id: Set(Uuid::new_v4().to_string()),
-                payroll_run_id: Set(run_id.to_string()),
-                employee_id: Set(emp.id.clone()),
-                gross_salary: Set(calc.gross_salary),
-                ahv_employee: Set(calc.ahv_employee),
-                ahv_employer: Set(calc.ahv_employer),
-                alv_employee: Set(calc.alv_employee),
-                alv_employer: Set(calc.alv_employer),
-                bvg_employee: Set(calc.bvg_employee),
-                bvg_employer: Set(calc.bvg_employer),
-                nbu_employee: Set(calc.nbu_employee),
-                bu_employer: Set(calc.bu_employer),
-                ktg_employee: Set(calc.ktg_employee),
-                ktg_employer: Set(calc.ktg_employer),
-                fak_employer: Set(calc.fak_employer),
-                quellensteuer: Set(calc.quellensteuer),
-                child_allowance: Set(calc.child_allowance),
-                net_salary: Set(calc.net_salary),
-                payout_amount: Set(calc.payout_amount),
-                total_employer_cost: Set(calc.total_employer_cost),
-                details: Set(Some(calc.details.write()?)),
-                created_at: Set(now),
-            };
-
-            PayrollRunLineRepo::create(db, line)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-            total_gross += calc.gross_salary;
-            total_net += calc.payout_amount;
-            total_employer_cost += calc.total_employer_cost;
-        }
-
-        let mut run_model: payroll_run::ActiveModel = run.into();
-        run_model.status = Set(PayrollRunStatus::Calculated.to_string());
-        tracing::info!(payroll_run_id = %run_id, action = "calculated", "Payroll run calculated");
-        run_model.total_gross = Set(total_gross);
-        run_model.total_net = Set(total_net);
-        run_model.total_employer_cost = Set(total_employer_cost);
-        run_model.updated_at = Set(now);
-
-        let updated = PayrollRunRepo::update(db, run_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let lines = Self::get_lines(db, run_id).await?;
-        Ok((updated, lines))
+        payroll_run_calculate::calculate(db, run_id, &fixed).await
     }
 
     pub async fn approve(
@@ -276,8 +187,10 @@ impl PayrollRunService {
             return Err(AppError::Validation("No payroll lines to approve".into()));
         }
 
+        let split = payroll_settlement::split(&lines);
+        payroll_settlement::check_open(db, &split.ids).await?;
         let accrued = payroll_accrual::for_run(db, &run, &lines).await?;
-        let mut journal_lines = payroll_booking::lines(db, &run, &lines).await?;
+        let mut journal_lines = payroll_booking::lines(db, &run, &split.salary).await?;
         journal_lines.extend(payroll_accrual::journal_lines(db, &accrued).await?);
         let description = format!(
             "Payroll {}/{}", run.period_month, run.period_year
@@ -300,6 +213,11 @@ impl PayrollRunService {
             payroll_accrual::record(db, &accrued, Some(run_id), &entry.id).await?;
             Some(entry.id)
         };
+        payroll_booking::corrections(db, &run, &split, user_id).await?;
+
+        for id in &split.ids {
+            PayrollCorrectionRepo::settle(db, id, run_id).await.map_err(|e| AppError::Database(e.to_string()))?;
+        }
 
         let now = Utc::now().naive_utc();
         let mut run_model: payroll_run::ActiveModel = run.into();
@@ -356,7 +274,7 @@ impl PayrollRunService {
     }
 }
 
-fn month_bounds(year: i32, month: i32) -> Result<(NaiveDate, NaiveDate), AppError> {
+pub(super) fn month_bounds(year: i32, month: i32) -> Result<(NaiveDate, NaiveDate), AppError> {
     let first = u32::try_from(month).ok().and_then(|m| NaiveDate::from_ymd_opt(year, m, 1));
     first
         .and_then(|f| Some((f, f.checked_add_months(Months::new(1))?.pred_opt()?)))

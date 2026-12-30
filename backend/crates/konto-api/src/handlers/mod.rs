@@ -49,6 +49,7 @@ pub mod project_activity_type_handler;
 pub mod fixed_asset_handler;
 pub mod employee_handler;
 pub mod employee_leave_handler;
+pub mod payroll_correction_handler;
 pub mod payroll_settings_handler;
 pub mod my_payslip_handler;
 pub mod payroll_run_handler;

@@ -53,6 +53,7 @@ pub mod project_activity_type;
 pub mod fixed_asset;
 pub mod depreciation_entry;
 pub mod employee;
+pub mod payroll_correction;
 pub mod employee_leave;
 pub mod payroll_setting;
 pub mod payroll_run;

@@ -658,3 +658,13 @@ Sources checked on 30 December 2026.
 - **13th salary**: Follows the salaries paid. **Child allowances**: For the month the leave starts and three more, then none until the month work resumes ([FamZV Art. 10](https://www.fedlex.admin.ch/eli/cc/2008/52/de)). **Salary certificate**: No change; it shows what was paid.
 - **Notices, without calculation**: Minimum AHV contribution ([leaflet 2.03](https://www.ahv-iv.ch/p/2.03.d)) and the end of accident insurance outside work ([UVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/1676_1676_1676/de)).
 - **Status**: Active
+
+### TD-112: Correcting Earlier Payroll Months
+Sources checked on 30 December 2026.
+- **Decision**: An approved run never changes. A correction calculates an approved month again for one employee, keeps old amounts, difference and the new details, and is settled with the next payroll run of a later month, also for somebody who has left.
+- **With which data**: The data as it is now (leave, children, insurances, rates and the payroll settings of that year). The monthly salary is the one of that month unless the user gives another.
+- **Later calculations**: A corrected month counts as corrected for ceilings, the allowance after the reference age and the 13th salary. Later approved months are not recalculated.
+- **Books and documents**: One journal entry per corrected month at the approval of the settling run, paid together with the salary. A payslip line per month. The salary certificate counts it in the year it is paid ([ESTV guide 2026, no. 7](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)).
+- **Notices**: Refund time limit ([AHVG Art. 16 para. 3](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de)), reporting ([AHVV Art. 36](https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de)), the year in the AHV account (AHVG Art. 30ter para. 3), withholding tax until 31 March ([Kreisschreiben 45, 9.4](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf)).
+- **Not covered**: The monthly booking of the 13th salary does not take corrections into account until the 13th is paid, when the difference goes to the expense.
+- **Status**: Active

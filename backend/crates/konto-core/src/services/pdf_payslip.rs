@@ -136,6 +136,22 @@ fn build_typst_source(data: &PayslipData) -> String {
     } else {
         String::new()
     };
+    // Each corrected month, with what it adds to the pay.
+    let corrected: String = details
+        .iter()
+        .flat_map(|d| &d.corrections)
+        .map(|c| {
+            let label = t.correction.replace("{period}", &format!("{:02}/{}", c.month, c.year));
+            let sign = if c.difference.payout_amount < Decimal::ZERO { "\\- " } else { "\\+ " };
+            format!(
+                "  [{label}], [#align(right)[{sign}{}]],\n  [#text(size: 7.5pt, fill: gray)[{} {}, {} {}]], [],\n",
+                fmt_money(c.difference.payout_amount.abs()),
+                t.correction_gross, fmt_money(c.difference.gross_salary),
+                t.correction_deductions, fmt_money(c.difference.deductions()),
+            )
+        })
+        .collect();
+    let child_row = format!("{child_row}{corrected}");
 
     format!(
         r##"#set page(paper: "a4", margin: (top: 20mm, bottom: 20mm, left: 25mm, right: 25mm))

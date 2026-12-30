@@ -7,7 +7,8 @@ use konto_db::repository::bank_account_repo::BankAccountRepo;
 use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
 
-use super::journal_service::JournalLineInput;
+use super::journal_service::{JournalLineInput, JournalService};
+use super::payroll_settlement::Split;
 use super::payroll_settings_service::PayrollSettingsService;
 
 /// The bank account of books without a payment account for salaries.
@@ -23,7 +24,54 @@ pub(super) async fn lines(
     lines: &[payroll_run_line::Model],
 ) -> Result<Vec<JournalLineInput>, AppError> {
     let pay_from = payment_ledger_account(db, run.period_year).await?;
-    let mut entry = build(lines, &pay_from);
+    resolve(db, build(lines, &pay_from, false)).await
+}
+
+/// One entry per corrected month. They are paid together with the salary.
+pub(super) async fn corrections(
+    db: &DatabaseConnection,
+    run: &payroll_run::Model,
+    split: &Split,
+    user_id: &str,
+) -> Result<(), AppError> {
+    let pay_from = payment_ledger_account(db, run.period_year).await?;
+    let mut entries: Vec<(String, Vec<JournalLineInput>)> = split
+        .months
+        .iter()
+        .map(|((year, month), lines)| (format!("{month:02}/{year}"), build(lines, &pay_from, true)))
+        .collect();
+    if let Some((_, last)) = entries.last_mut() {
+        // What the salary and the corrections together leave the employees owing.
+        last.push(jl(OWED, split.owed, Decimal::ZERO, "Forderung an Mitarbeitende"));
+        last.push(jl(&pay_from, Decimal::ZERO, split.owed, "Lohnauszahlung"));
+    }
+    for (month, entry) in entries {
+        let entry = resolve(db, entry).await?;
+        if entry.is_empty() {
+            continue;
+        }
+        let (created, _) = JournalService::create(
+            db,
+            run.run_date,
+            &format!("Payroll correction {month}"),
+            Some(format!("PAYROLL-CORR-{month}")),
+            None, None,
+            Some(user_id.to_string()),
+            entry,
+        )
+        .await?;
+        JournalService::post_entry(db, &created.id).await?;
+    }
+    Ok(())
+}
+
+/// Fill in the accounts that have another id in some books.
+async fn resolve(
+    db: &DatabaseConnection,
+    mut entry: Vec<JournalLineInput>,
+) -> Result<Vec<JournalLineInput>, AppError> {
+    // A month without pay has no salary to book.
+    entry.retain(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero());
     // Books where somebody added 2279 by hand have it with another id.
     if let Some(tax) = entry.iter_mut().find(|l| l.account_id == WITHHOLDING_TAX) {
         let account = AccountRepo::find_by_number(db, 2279).await;
@@ -40,8 +88,6 @@ pub(super) async fn lines(
             })?;
         owed.account_id = account.id;
     }
-    // A month without pay has no salary to book.
-    entry.retain(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero());
     Ok(entry)
 }
 
@@ -64,7 +110,8 @@ async fn payment_ledger_account(db: &DatabaseConnection, year: i32) -> Result<St
     })
 }
 
-fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineInput> {
+/// `signed` keeps a negative payout on the payment account.
+fn build(lines: &[payroll_run_line::Model], pay_from: &str, signed: bool) -> Vec<JournalLineInput> {
     let mut sg = Decimal::ZERO; // sum gross
     let mut sae = Decimal::ZERO; // sum ahv employee
     let mut sar = Decimal::ZERO; // sum ahv employer
@@ -89,8 +136,12 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineIn
         sne += l.nbu_employee; sub += l.bu_employer;
         ske += l.ktg_employee; skr += l.ktg_employer;
         sfr += l.fak_employer; sc += l.child_allowance;
-        sp += l.payout_amount.max(Decimal::ZERO);
-        owed -= l.payout_amount.min(Decimal::ZERO);
+        if signed {
+            sp += l.payout_amount;
+        } else {
+            sp += l.payout_amount.max(Decimal::ZERO);
+            owed -= l.payout_amount.min(Decimal::ZERO);
+        }
     }
 
     let mut sq = Decimal::ZERO; // sum quellensteuer

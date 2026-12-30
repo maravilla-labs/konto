@@ -107,6 +107,7 @@ mod m20240101_000112_employee_language;
 mod m20240101_000113_thirteenth_accrual;
 mod m20240101_000114_bvg_after_reference;
 mod m20240101_000115_employee_leaves;
+mod m20240101_000116_payroll_corrections;
 
 pub struct Migrator;
 
@@ -221,6 +222,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000113_thirteenth_accrual::Migration),
             Box::new(m20240101_000114_bvg_after_reference::Migration),
             Box::new(m20240101_000115_employee_leaves::Migration),
+            Box::new(m20240101_000116_payroll_corrections::Migration),
         ]
     }
 }

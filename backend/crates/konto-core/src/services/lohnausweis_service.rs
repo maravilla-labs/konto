@@ -181,7 +181,10 @@ fn aggregate(
             marital_status: emp.marital_status.clone(),
         },
         year,
-        months_worked: lines.len() as i32,
+        // Not the months that only settle a correction.
+        months_worked: lines.iter()
+            .filter(|l| !PayrollLineDetails::read(l.details.as_deref()).is_some_and(|d| d.correction_only))
+            .count() as i32,
         total_gross: zero,
         total_thirteenth: zero,
         total_ahv_employee: zero,
@@ -198,9 +201,20 @@ fn aggregate(
 
     for line in lines {
         data.total_gross += line.gross_salary + line.child_allowance;
-        data.total_thirteenth += PayrollLineDetails::read(line.details.as_deref())
-            .map(|d| d.thirteenth_amount())
-            .unwrap_or_default();
+        let details = PayrollLineDetails::read(line.details.as_deref()).unwrap_or_default();
+        data.total_thirteenth += details.thirteenth_amount();
+        // A correction counts in the year it is paid (ESTV guide, no. 7).
+        for c in &details.corrections {
+            data.total_gross += c.difference.gross_salary + c.difference.child_allowance;
+            data.total_thirteenth += c.thirteenth;
+            data.total_ahv_employee += c.difference.ahv_employee;
+            data.total_alv_employee += c.difference.alv_employee;
+            data.total_bvg_employee += c.difference.bvg_employee;
+            data.total_nbu_employee += c.difference.nbu_employee;
+            data.total_ktg_employee += c.difference.ktg_employee;
+            data.total_quellensteuer += c.difference.quellensteuer;
+            data.total_child_allowance += c.difference.child_allowance;
+        }
         data.total_ahv_employee += line.ahv_employee;
         data.total_alv_employee += line.alv_employee;
         data.total_bvg_employee += line.bvg_employee;

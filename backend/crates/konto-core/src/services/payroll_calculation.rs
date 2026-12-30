@@ -220,6 +220,8 @@ pub fn calculate_payroll_line(
         payout_amount,
         total_employer_cost: gross_salary + employer_contributions,
         details: PayrollLineDetails {
+            corrections: vec![],
+            correction_only: false,
             monthly_salary,
             base_salary,
             paid_days: part.paid,

@@ -104,10 +104,6 @@ async fn setup() -> DatabaseConnection {
          VALUES ('user', 'user@example.com', '-', 'Erika Muster', 'role-admin', 1, 'de', '2026-01-01 00:00:00', \
          '2026-01-01 00:00:00')").await;
     sql(&db, "DELETE FROM fiscal_years").await;
-    // The standard chart has no account for withholding tax yet.
-    sql(&db, "INSERT OR IGNORE INTO accounts (id, number, name, account_type, is_active, created_at, updated_at) \
-              SELECT 'acct-2279', 2279, 'KK Quellensteuer', account_type, 1, created_at, updated_at \
-              FROM accounts WHERE id = 'acct-2274'").await;
     let mut company: konto_db::entities::company_setting::ActiveModel =
         SettingsService::get_or_create(&db).await.unwrap().into();
     company.legal_name = Set("Muster GmbH".into());

@@ -5,6 +5,7 @@ use konto_common::error::AppError;
 use konto_common::enums::PayrollRunStatus;
 use konto_db::entities::{payroll_run, payroll_run_line};
 use konto_db::repository::employee_repo::EmployeeRepo;
+use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
@@ -272,7 +273,14 @@ impl PayrollRunService {
             return Err(AppError::Validation("No payroll lines to approve".into()));
         }
 
-        let journal_lines = build_payroll_journal_lines(&lines);
+        let mut journal_lines = build_payroll_journal_lines(&lines);
+        // Books where somebody added 2279 by hand have it with another id.
+        if let Some(tax) = journal_lines.iter_mut().find(|l| l.account_id == WITHHOLDING_TAX) {
+            let account = AccountRepo::find_by_number(db, 2279).await;
+            if let Some(account) = account.map_err(|e| AppError::Database(e.to_string()))? {
+                tax.account_id = account.id;
+            }
+        }
         let description = format!(
             "Payroll {}/{}", run.period_month, run.period_year
         );
@@ -351,6 +359,8 @@ fn month_bounds(year: i32, month: i32) -> Result<(NaiveDate, NaiveDate), AppErro
         .ok_or_else(|| AppError::Validation(format!("Invalid period: {month}/{year}")))
 }
 
+const WITHHOLDING_TAX: &str = "acct-2279";
+
 fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<JournalLineInput> {
     let mut sg = Decimal::ZERO; // sum gross
     let mut sae = Decimal::ZERO; // sum ahv employee
@@ -415,7 +425,7 @@ fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<Journal
         j.push(jl("acct-2272", kk_fak.abs(), z, "KK FAK (Überschuss Kinderzulagen)"));
     }
 
-    if !sq.is_zero() { j.push(jl("acct-2279", z, sq, "Quellensteuer")); }
+    if !sq.is_zero() { j.push(jl(WITHHOLDING_TAX, z, sq, "Quellensteuer")); }
 
     if !sp.is_zero() { j.push(jl("acct-1020", z, sp, "Lohnauszahlung")); }
 

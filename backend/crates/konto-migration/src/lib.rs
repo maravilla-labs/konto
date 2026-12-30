@@ -102,6 +102,7 @@ mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
 mod m20240101_000110_payroll_special_cases;
+mod m20240101_000111_withholding_tax_account;
 
 pub struct Migrator;
 
@@ -211,6 +212,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
             Box::new(m20240101_000110_payroll_special_cases::Migration),
+            Box::new(m20240101_000111_withholding_tax_account::Migration),
         ]
     }
 }

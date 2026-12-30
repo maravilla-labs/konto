@@ -25,17 +25,32 @@ pub struct Books {
 
 impl Books {
     pub async fn new() -> Self {
+        let books = Self::empty().await;
+        books.update().await;
+        books
+    }
+
+    async fn empty() -> Self {
         let mut opts = ConnectOptions::new("sqlite::memory:");
         opts.max_connections(1);
-        let db = Database::connect(opts).await.unwrap();
-        Migrator::up(&db, None).await.unwrap();
-        db.execute_unprepared("DELETE FROM fiscal_years").await.unwrap();
-        SettingsService::get_or_create(&db).await.unwrap();
-        let books = Self { db };
-        books.sql("INSERT INTO users (id, email, password_hash, full_name, role_id, is_active, language, created_at, updated_at) \
+        Self { db: Database::connect(opts).await.unwrap() }
+    }
+
+    /// Books from before a migration. `update` brings them up to date.
+    pub async fn before(migration: &str) -> Self {
+        let books = Self::empty().await;
+        let steps = Migrator::migrations().iter().position(|m| m.name().contains(migration)).unwrap();
+        Migrator::up(&books.db, Some(u32::try_from(steps).unwrap())).await.unwrap();
+        books
+    }
+
+    pub async fn update(&self) {
+        Migrator::up(&self.db, None).await.unwrap();
+        self.sql("DELETE FROM fiscal_years").await;
+        SettingsService::get_or_create(&self.db).await.unwrap();
+        self.sql("INSERT INTO users (id, email, password_hash, full_name, role_id, is_active, language, created_at, updated_at) \
              VALUES ('user', 'user@example.com', '-', 'Erika Muster', 'role-admin', 1, 'de', '2026-01-01 00:00:00', \
              '2026-01-01 00:00:00')").await;
-        books
     }
 
     pub async fn sql(&self, statement: &str) {

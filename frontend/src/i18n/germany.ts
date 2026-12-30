@@ -4,7 +4,7 @@ import type { SupportedLanguage } from '@/lib/language';
 export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
     'germany.country': 'Germany (in development)',
-    'germany.scope': 'Germany is in development: the VAT return and e-invoices are still to come, so do not rely on it for real filings yet. It is made for GmbH and UG with a turnover of up to EUR 800,000 a year and VAT due when invoiced.',
+    'germany.scope': 'Germany is in development: e-invoices are still to come and the VAT return figures are new, so do not rely on it for real filings yet. It is made for GmbH and UG with a turnover of up to EUR 800,000 a year and VAT due when invoiced.',
     'germany.currency': 'Currency of the books',
     'germany.currency_fixed': 'The currency of the books can only be changed until the first journal entry.',
     'germany.chart': 'Account numbers',
@@ -83,7 +83,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   },
   de: {
     'germany.country': 'Deutschland (in Entwicklung)',
-    'germany.scope': 'Deutschland ist in Entwicklung: Umsatzsteuer-Voranmeldung und E-Rechnungen fehlen noch, verlassen Sie sich also noch nicht für echte Meldungen darauf. Gemacht für GmbH und UG mit bis zu 800.000 EUR Umsatz im Jahr und Soll-Versteuerung.',
+    'germany.scope': 'Deutschland ist in Entwicklung: E-Rechnungen fehlen noch und die Zahlen zur Umsatzsteuer-Voranmeldung sind neu, verlassen Sie sich also noch nicht für echte Meldungen darauf. Gemacht für GmbH und UG mit bis zu 800.000 EUR Umsatz im Jahr und Soll-Versteuerung.',
     'germany.currency': 'Währung der Buchhaltung',
     'germany.currency_fixed': 'Die Währung der Buchhaltung lässt sich nur bis zur ersten Buchung ändern.',
     'germany.chart': 'Kontonummern',
@@ -162,7 +162,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   },
   fr: {
     'germany.country': 'Allemagne (en développement)',
-    'germany.scope': 'L’Allemagne est en développement : la déclaration de TVA et les factures électroniques manquent encore, ne vous y fiez donc pas encore pour de vraies déclarations. Prévu pour les GmbH et UG jusqu’à 800 000 EUR de chiffre d’affaires par an, TVA due à la facturation.',
+    'germany.scope': 'L’Allemagne est en développement : les factures électroniques manquent encore et les chiffres de la déclaration de TVA sont nouveaux, ne vous y fiez donc pas encore pour de vraies déclarations. Prévu pour les GmbH et UG jusqu’à 800 000 EUR de chiffre d’affaires par an, TVA due à la facturation.',
     'germany.currency': 'Monnaie de la comptabilité',
     'germany.currency_fixed': 'La monnaie de la comptabilité ne peut être modifiée que jusqu’à la première écriture.',
     'germany.chart': 'Numéros de compte',
@@ -241,7 +241,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   },
   it: {
     'germany.country': 'Germania (in sviluppo)',
-    'germany.scope': 'La Germania è in sviluppo: la dichiarazione IVA e le fatture elettroniche mancano ancora, quindi non fateci ancora affidamento per dichiarazioni reali. Pensata per GmbH e UG fino a 800’000 EUR di fatturato annuo, con IVA dovuta alla fatturazione.',
+    'germany.scope': 'La Germania è in sviluppo: le fatture elettroniche mancano ancora e i dati della dichiarazione IVA sono nuovi, quindi non fateci ancora affidamento per dichiarazioni reali. Pensata per GmbH e UG fino a 800’000 EUR di fatturato annuo, con IVA dovuta alla fatturazione.',
     'germany.currency': 'Valuta della contabilità',
     'germany.currency_fixed': 'La valuta della contabilità può essere modificata solo fino alla prima registrazione.',
     'germany.chart': 'Numeri di conto',

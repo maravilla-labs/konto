@@ -15,6 +15,7 @@ mod harness;
 mod ownership;
 mod payments;
 mod invoices;
+mod journal_vat;
 mod mcp;
 mod open_sums;
 mod receipts;

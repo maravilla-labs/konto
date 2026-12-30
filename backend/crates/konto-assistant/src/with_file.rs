@@ -24,6 +24,7 @@ impl Books {
     }
 
     pub async fn create_entry(&self, given: &Value, file: Option<File>) -> Result<Done, String> {
+        self.check_journal_vat(given).await?;
         let created = self.post("/journal", without(given, &OF_FILE)).await?;
         let path = format!("/journal/{}/attachments", text(&created["entry"]["id"]));
         Ok(self.with_file(created, &path, "journal_entry", file).await)

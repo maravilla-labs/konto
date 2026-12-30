@@ -34,7 +34,7 @@
      "content_base64": {"type": "string"}, "file_name": {"type": "string", "description": "Only with content_base64"},
      "lines": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false,
        "properties": {"account_id": {"type": "string"}, "debit_amount": {"type": "string", "description": "0 on a credit line"},
-         "credit_amount": {"type": "string", "description": "0 on a debit line"}, "description": {"type": "string"}, "vat_rate_id": {"type": "string", "description": "Only on a line whose amount is without VAT; the VAT return takes it as the net amount. Book the VAT on its own line on the VAT account. Purchases: use create_expense_draft"}},
+         "credit_amount": {"type": "string", "description": "0 on a debit line"}, "description": {"type": "string"}, "vat_rate_id": {"type": "string", "description": "Only on a line whose amount is without VAT; the VAT return takes it as the net amount. The VAT needs its own line without a rate: input VAT on account 1170, VAT owed on 2200. Otherwise the draft is refused. Purchases: use create_expense_draft"}},
        "required": ["account_id", "debit_amount", "credit_amount"]}}},
    "required": ["date", "description", "lines"]},
   {"name": "issue_invoice", "calls": ["POST /invoices/{}/send"], "title": "Issue an invoice", "kind": "commit",

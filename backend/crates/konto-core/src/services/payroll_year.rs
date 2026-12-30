@@ -49,6 +49,13 @@ impl EarlierLine {
     }
 }
 
+impl EarlierLine {
+    /// Salary with the 13th, without child allowances.
+    pub fn line_salary(&self) -> Decimal {
+        self.details.base_salary + self.details.thirteenth_amount()
+    }
+}
+
 /// Approved lines of the earlier months, by month.
 #[derive(Debug, Clone, Default)]
 pub struct YearSoFar {

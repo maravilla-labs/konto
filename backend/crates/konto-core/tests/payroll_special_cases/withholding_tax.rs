@@ -32,3 +32,19 @@ async fn an_account_added_by_hand_is_used() {
     PayrollRunService::approve(&books.db, &run, "user").await.unwrap();
     assert_eq!(chf(&booked_to_2279(&books).await), chf("500"));
 }
+
+/// Kreisschreiben 45 of the ESTV, 6.12: salary 4'800 and allowances of 1'200 are taxed together.
+#[tokio::test]
+async fn child_allowances_are_taxed() {
+    let books = Books::new().await;
+    books.person("A", "1980-01-01", "4800",
+        "is_quellensteuer = 1, quellensteuer_rate = 10, has_children = 1, number_of_children = 1, \
+         child_allowance_amount = 1200").await;
+    let january = books.month(1).await;
+    assert_eq!(january.details.withholding_basis, chf("6000"));
+    assert_eq!(january.line.quellensteuer, chf("600"));
+    assert_eq!(january.line.gross_salary, chf("4800")); // no social contributions on allowances
+    assert_eq!(january.line.payout_amount, january.line.net_salary + chf("1200"));
+    assert_eq!(january.notices(), ["withholding_allowance"]);
+    assert!(books.month(2).await.notices().is_empty());
+}

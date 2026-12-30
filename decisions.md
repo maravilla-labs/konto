@@ -618,5 +618,6 @@ Sources checked on 30 December 2026.
 Sources checked on 30 December 2026.
 - **Certificate** ([ESTV guide 2026](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)): child allowances are part of field 1 (no. 15) and mentioned in field 15 (no. 63). Contributions to daily sickness benefits insurance are not deducted in field 9 (no. 42), only mentioned. Field 11 is field 8 less 9 and 10 (no. 47), so withholding tax no longer lowers it.
 - **Earlier certificates**: Konto stores none. Each is worked out from the approved runs when somebody downloads it, so a new download has the corrected fields; files already handed out stay as they are.
+- **Withholding tax** ([Kreisschreiben 45](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf), 3.2.1 and the examples in 6.5 and 6.12): family allowances paid by the employer are taxed and count for the rate. The rate is still entered by hand, so the first run of a year with both asks to check it. Approved runs keep their amounts.
 - **Account 2279**: The standard chart had none, so runs with withholding tax could not be approved. Migration 000111 adds it to all books that have 2274 and do not use the number yet.
 - **Status**: Active

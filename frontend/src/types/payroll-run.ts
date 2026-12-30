@@ -54,6 +54,8 @@ export interface PayrollLineDetails {
   ceilings_for_year: boolean;
   bvg_salary: number;
   bvg_rate: number;
+  /** Zero without withholding tax. */
+  withholding_basis: number;
   notices: PayrollNotice[];
 }
 

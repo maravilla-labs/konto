@@ -68,6 +68,11 @@ export function LineDetailsDialog({ line, details: d, canChange, onClose }: Prop
           <Row label={t('payroll.how_bvg')} amount={d.bvg_salary}>
             {d.bvg_salary > 0 && text('how_bvg_rate', { rate: d.bvg_rate, days: d.insured_days })}
           </Row>
+          {d.withholding_basis > 0 && (
+            <Row label={t('payroll.how_withholding')} amount={d.withholding_basis}>
+              {line.child_allowance > 0 && t('payroll.how_withholding_basis')}
+            </Row>
+          )}
         </dl>
         {canChange && <ThirteenthByHand line={line} details={d} onDone={onClose} />}
       </DialogContent>

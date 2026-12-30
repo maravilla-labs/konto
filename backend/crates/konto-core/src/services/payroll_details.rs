@@ -75,7 +75,7 @@ pub struct AfterReferenceAge {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct PayrollNotice {
     /// `thirteenth_undecided`, `thirteenth_overpaid`, `earlier_months_missing`,
-    /// `withholding_rate`, `allowance_from_now`, `waiver_next_year` or `sex_missing`.
+    /// `withholding_rate`, `withholding_allowance`, `allowance_from_now`, `waiver_next_year` or `sex_missing`.
     pub code: String,
     /// Months the notice is about.
     #[serde(default)]
@@ -125,6 +125,10 @@ pub struct PayrollLineDetails {
     #[serde(with = "number")]
     #[schema(value_type = f64)]
     pub bvg_rate: Decimal,
+    /// Income with withholding tax: salary and child allowances. Zero without the tax.
+    #[serde(default, with = "number")]
+    #[schema(value_type = f64)]
+    pub withholding_basis: Decimal,
     pub notices: Vec<PayrollNotice>,
 }
 

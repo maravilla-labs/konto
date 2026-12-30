@@ -149,17 +149,6 @@ pub fn calculate_payroll_line(
     // FAK (employer pays) on the salary with AHV (Art. 16 para. 2 FamZG)
     let fak_employer = contribution(ahv_basis, settings.fak_rate_employer);
 
-    // Quellensteuer (withholding tax)
-    let quellensteuer = if employee.is_quellensteuer {
-        contribution(gross_salary, employee.quellensteuer_rate.unwrap_or(Decimal::ZERO))
-    } else {
-        Decimal::ZERO
-    };
-    if employee.is_quellensteuer && !extra_amount.is_zero() {
-        // The 13th salary counts for the rate in the month it is paid.
-        notices.push(PayrollNotice::new("withholding_rate"));
-    }
-
     // Child allowance, for the days employed (FamZWL no. 511)
     let child_allowance = if employee.has_children {
         let month = round2(employee.child_allowance_amount * Decimal::from(employee.number_of_children));
@@ -167,6 +156,21 @@ pub fn calculate_payroll_line(
     } else {
         Decimal::ZERO
     };
+
+    // Withholding tax on all gross income, child allowances included
+    // (Kreisschreiben 45 of the ESTV, 3.2.1)
+    let withholding_basis =
+        if employee.is_quellensteuer { gross_salary + child_allowance } else { Decimal::ZERO };
+    let quellensteuer =
+        contribution(withholding_basis, employee.quellensteuer_rate.unwrap_or(Decimal::ZERO));
+    if employee.is_quellensteuer && !extra_amount.is_zero() {
+        // The 13th salary counts for the rate in the month it is paid.
+        notices.push(PayrollNotice::new("withholding_rate"));
+    }
+    let told = so_far.lines.values().any(|l| l.details.withholding_basis > l.line_salary());
+    if employee.is_quellensteuer && !child_allowance.is_zero() && !told {
+        notices.push(PayrollNotice::new("withholding_allowance"));
+    }
 
     notices.extend(age_notices(employee, run_date, after_age.as_ref(), so_far));
     if for_year && (alv.basis < alv.salary || uvg.basis < uvg.salary) {
@@ -210,6 +214,7 @@ pub fn calculate_payroll_line(
             ceilings_for_year: for_year,
             bvg_salary,
             bvg_rate,
+            withholding_basis,
             notices,
         },
     }

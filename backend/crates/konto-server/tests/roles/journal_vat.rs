@@ -1,6 +1,7 @@
 //! Journal drafts from assistants that name a VAT rate.
 
 use axum::http::Method;
+use sea_orm::ConnectionTrait;
 use serde_json::{Value, json};
 
 use crate::bank::{Bank, id};
@@ -47,5 +48,25 @@ fn a_rate_needs_its_vat_line() {
         let (taxable, tax) = input_vat(&bank).await;
         assert_eq!((taxable.parse::<f64>().unwrap(), tax.parse::<f64>().unwrap()), (100.0, 8.1));
         assert_eq!(bank.balance("1170").await.to_string(), "8.1");
+    });
+}
+
+#[test]
+fn reduced_input_rates_exist_once() {
+    run(|| async {
+        let bank = Bank::open().await;
+        let db = &bank.app.state.db;
+        let count = async || {
+            let rows = bank.me.ok("booking_options", json!({})).await;
+            let rows = rows["vat_rates"].as_array().unwrap().clone();
+            ["2.6", "3.8"].map(|rate| rows.iter().filter(|r| {
+                r["vat_type"] == "input" && r["vat_category"] == "standard" && r["rate"].to_string().contains(rate)
+            }).count())
+        };
+        assert_eq!(count().await, [1, 1]);
+        // A company that made its own gets no second one.
+        db.execute_unprepared("UPDATE vat_rates SET id = 'own', code = 'MINE' WHERE id = 'vat-vm26'").await.unwrap();
+        db.execute_unprepared(konto_migration::REDUCED_INPUT_VAT_SQL).await.unwrap();
+        assert_eq!(count().await, [1, 1]);
     });
 }

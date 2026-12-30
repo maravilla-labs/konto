@@ -635,7 +635,7 @@
 - **Decision**: A EUR invoice carries the code of EPC069-12, version 002: UTF-8, error correction M, amount 0.01 to 999999999.99, beneficiary at most 70 characters and a structured ISO 11649 creditor reference, the same one the bank import matches.
 - **When**: The account is in the SEPA area (the country list of EPC409-09). Outside the EEA, including Switzerland, the BIC is needed as well.
 - **Swiss accounts**: Where the Swiss QR bill is possible too, `company_settings.eur_payment_code` decides. The default is the QR bill, so existing invoices look as before. EUR invoices to accounts in other SEPA countries now carry the code.
-- **Source**: European Payments Council, EPC069-12 version 2.1 (read 30 December 2026 from a copy; the council's site did not allow the download, and it lists a newer issue 3.x of the document that was not read).
+- **Source**: European Payments Council, EPC069-12 version 2.1 (read 30 December 2026 from a copy; the council's site does not allow automated downloads). Version 3.1 of 19 March 2024 was not read in full: search excerpts show the same error correction, size limit and BIC rule; its element lengths are not checked.
 - **Status**: Active
 
 ### TD-122: German invoices are checked before they are issued

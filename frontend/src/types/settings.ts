@@ -27,6 +27,7 @@ export interface CompanySettings {
   /** null: nobody was asked yet. */
   automatic_reminders: boolean | null;
   eur_payment_code: string;
+  tax_number: string | null;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;
@@ -63,6 +64,7 @@ export interface UpdateCompanySettings {
   register_number?: string | null;
   default_currency_id?: string | null;
   eur_payment_code?: string;
+  tax_number?: string;
   date_format?: string;
   number_format?: string;
   ui_language?: string;

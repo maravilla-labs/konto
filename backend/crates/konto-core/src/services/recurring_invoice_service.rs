@@ -6,6 +6,8 @@ use konto_db::repository::recurring_invoice_repo::RecurringInvoiceRepo;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::chart_service::ChartKind;
+use super::german_invoice;
 use super::invoice_service::{InvoiceService, LineInput};
 
 /// JSON structure stored in template_data
@@ -218,6 +220,11 @@ async fn generate_single(
         None,
     )
     .await?;
+
+    // A German invoice names the delivery date: here the day it is made for.
+    if ChartKind::of(db).await?.is_german() {
+        german_invoice::set_service_period(db, &inv.id, Some(today), None).await?;
+    }
 
     if let Some(user_id) = rec.created_by.as_ref().filter(|_| rec.auto_send) {
         let _ = InvoiceService::send_invoice(db, &inv.id, user_id).await;

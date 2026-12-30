@@ -37,6 +37,8 @@ pub async fn send_invoice(
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
+    super::german_invoice::check_before_issue(db, &inv, &lines).await?;
+
     // Assign invoice number
     let year = inv.issue_date.format("%Y").to_string().parse::<i32>().unwrap_or(2024);
     let inv_number = InvoiceRepo::next_invoice_number(db, year)

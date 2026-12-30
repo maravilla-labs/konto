@@ -637,3 +637,12 @@
 - **Swiss accounts**: Where the Swiss QR bill is possible too, `company_settings.eur_payment_code` decides. The default is the QR bill, so existing invoices look as before. EUR invoices to accounts in other SEPA countries now carry the code.
 - **Source**: European Payments Council, EPC069-12 version 2.1 (read 30 December 2026 from a copy; the council's site did not allow the download, and it lists a newer issue 3.x of the document that was not read).
 - **Status**: Active
+
+### TD-122: German invoices are checked before they are issued
+- **Decision**: In German books an invoice is issued only with the company's address, a tax number or VAT ID, the customer's address, a delivery date and a VAT rate on every line; cross-border cases need both VAT IDs, and a small business cannot charge VAT. The invoice prints the sentence that says why no VAT is charged. Swiss books are not checked.
+- **Small amounts**: Up to EUR 250 the tax number, delivery date and customer address are not asked for, except where the customer owes the tax or goods go to another EU country (§ 33 UStDV).
+- **Sources**: §§ 14 and 14a UStG, §§ 31, 33 and 34a UStDV, gesetze-im-internet.de, read 30 December 2026.
+- **Recurring invoices**: The day an invoice is made is taken as its delivery date.
+- **Wording**: German invoices say "USt." instead of "MWST", and a credit note is a "Rechnungskorrektur".
+- **Not covered**: Company register details (§ 35a GmbHG), e-invoices, German number format on the PDF, and the same checks for credit notes.
+- **Status**: Active

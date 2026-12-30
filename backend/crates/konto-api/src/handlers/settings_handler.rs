@@ -77,6 +77,10 @@ pub async fn update_settings(
         Some(code) => SettingsService::set_eur_payment_code(&state.db, code).await?,
         None => settings,
     };
+    let settings = match &body.tax_number {
+        Some(number) => SettingsService::set_tax_number(&state.db, number).await?,
+        None => settings,
+    };
     let resp = CompanySettingsResponse::from(settings.clone());
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(

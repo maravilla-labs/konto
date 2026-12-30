@@ -166,6 +166,8 @@ impl InvoiceService {
             footer_text: Set(footer_text),
             contact_person_id: Set(contact_person_id),
             bank_account_id: Set(bank_account_id),
+            service_date: Set(None),
+            service_date_end: Set(None),
         };
 
         let inv = InvoiceRepo::create(db, model)

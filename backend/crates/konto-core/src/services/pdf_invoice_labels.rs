@@ -9,6 +9,9 @@ pub(super) struct InvoiceLabels {
     pub due_date: &'static str,
     pub customer_number: &'static str,
     pub vat_number: &'static str,
+    /// Only printed on German invoices
+    pub delivery_date: &'static str,
+    pub tax_number: &'static str,
     pub customer_vat_number: &'static str,
     pub totals: TotalLabels,
     pub position_header: &'static str,
@@ -43,6 +46,8 @@ pub(super) fn invoice_labels(language: &str) -> InvoiceLabels {
             due_date: "Zahlbar bis",
             customer_number: "Kundennummer",
             vat_number: "MWST-Nummer",
+            delivery_date: "Leistungsdatum",
+            tax_number: "Steuernummer",
             customer_vat_number: "Ihre MWST-Nummer",
             totals: TotalLabels { subtotal: "Zwischentotal", plus: "zzgl.", vat: "MWST", on: "auf", total: "Total" },
             position_header: "Pos.",
@@ -73,6 +78,8 @@ pub(super) fn invoice_labels(language: &str) -> InvoiceLabels {
             due_date: "Échéance",
             customer_number: "Numéro client",
             vat_number: "Numéro TVA",
+            delivery_date: "Date de livraison",
+            tax_number: "Numéro fiscal",
             customer_vat_number: "Votre numéro TVA",
             totals: TotalLabels { subtotal: "Sous-total", plus: "plus", vat: "TVA", on: "sur", total: "Total" },
             position_header: "Pos.",
@@ -103,6 +110,8 @@ pub(super) fn invoice_labels(language: &str) -> InvoiceLabels {
             due_date: "Scadenza",
             customer_number: "Numero cliente",
             vat_number: "Numero IVA",
+            delivery_date: "Data di consegna",
+            tax_number: "Numero fiscale",
             customer_vat_number: "La vostra partita IVA",
             totals: TotalLabels { subtotal: "Totale parziale", plus: "più", vat: "IVA", on: "su", total: "Totale" },
             position_header: "Pos.",
@@ -133,6 +142,8 @@ pub(super) fn invoice_labels(language: &str) -> InvoiceLabels {
             due_date: "Due Date",
             customer_number: "Customer Number",
             vat_number: "VAT Number",
+            delivery_date: "Delivery date",
+            tax_number: "Tax number",
             customer_vat_number: "Your VAT number",
             totals: TotalLabels { subtotal: "Subtotal", plus: "plus", vat: "VAT", on: "on", total: "Total" },
             position_header: "Pos.",
@@ -156,5 +167,19 @@ pub(super) fn invoice_labels(language: &str) -> InvoiceLabels {
             amount: "Amount",
             acceptance_point: "Acceptance point",
         },
+    }
+}
+
+impl InvoiceLabels {
+    /// German law and usage name the tax differently from Swiss.
+    pub(super) fn use_german_law(&mut self, language: &str) {
+        if language == "de" {
+            self.vat_number = "USt-IdNr.";
+            self.customer_vat_number = "Ihre USt-IdNr.";
+            self.vat_header = "USt.";
+            self.totals.vat = "USt.";
+            self.totals.subtotal = "Zwischensumme";
+            self.totals.total = "Gesamtbetrag";
+        }
     }
 }

@@ -1,3 +1,4 @@
+import { invoiceErrorMessage } from '@/lib/invoice-errors';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -100,7 +101,7 @@ export function InvoiceDetailPage() {
   function handleSend() {
     sendInvoice.mutate(id!, {
       onSuccess: () => toast.success(t('invoices.sent', 'Invoice sent')),
-      onError: (err) => toast.error(extractErrorMessage(err)),
+      onError: (err) => toast.error(invoiceErrorMessage(err, t)),
     });
   }
 

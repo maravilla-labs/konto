@@ -20,6 +20,8 @@ export interface Invoice {
   created_by: string | null;
   header_text: string | null;
   footer_text: string | null;
+  service_date: string | null;
+  service_date_end: string | null;
   contact_person_id: string | null;
   bank_account_id: string | null;
   created_at: string;
@@ -67,6 +69,8 @@ export interface CreateInvoice {
   payment_terms?: string;
   header_text?: string;
   footer_text?: string;
+  service_date?: string;
+  service_date_end?: string;
   contact_person_id?: string;
   bank_account_id?: string;
   lines: CreateInvoiceLine[];

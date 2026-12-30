@@ -107,6 +107,8 @@ pub(super) async fn add_customer_item(
         footer_text: Set(None),
         contact_person_id: Set(None),
         bank_account_id: Set(None),
+        service_date: Set(None),
+        service_date_end: Set(None),
     };
     let line = invoice_line::ActiveModel {
         id: Set(Uuid::new_v4().to_string()),

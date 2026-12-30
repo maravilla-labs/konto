@@ -46,6 +46,7 @@ impl SettingsService {
             phone: Set(None),
             website: Set(None),
             vat_number: Set(None),
+            tax_number: Set(None),
             vat_method: Set("effective".to_string()),
             flat_rate_percentage: Set(None),
             register_number: Set(None),
@@ -194,6 +195,13 @@ impl SettingsService {
         }
         let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
         model.eur_payment_code = Set(code.to_string());
+        model.updated_at = Set(Utc::now().naive_utc());
+        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
+    }
+
+    pub async fn set_tax_number(db: &DatabaseConnection, number: &str) -> Result<company_setting::Model, AppError> {
+        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
+        model.tax_number = Set(Some(number.trim().to_string()).filter(|n| !n.is_empty()));
         model.updated_at = Set(Utc::now().naive_utc());
         SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
     }

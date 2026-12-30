@@ -32,6 +32,7 @@ import { TimeEntryImportDialog } from './TimeEntryImportDialog';
 import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
+import { DeliveryDateFields } from './DeliveryDateFields';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
 import { showAccountNumber } from '@/lib/books';
 
@@ -290,6 +291,7 @@ export function InvoiceForm({
                     onChange={(e) => setForm({ ...form, due_date: e.target.value })}
                   />
                 </div>
+                <DeliveryDateFields form={form} setForm={setForm} />
                 <div>
                   <Label>{t('common.language', 'Language')}</Label>
                   <Select

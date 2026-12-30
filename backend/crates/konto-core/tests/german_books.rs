@@ -15,6 +15,7 @@ use konto_core::services::currency_service::CurrencyService;
 use konto_core::services::dashboard_charts_service::DashboardChartsService;
 use konto_core::services::exchange_rate_service::ExchangeRateService;
 use konto_core::services::expense_service::ExpenseService;
+use konto_core::services::german_invoice;
 use konto_core::services::fiscal_year_service::FiscalYearService;
 use konto_core::services::invoice_service::{InvoiceService, LineInput};
 use konto_core::services::report_service::ReportService;
@@ -38,6 +39,9 @@ fn company(chart: &str) -> CompanyInput {
         country: Some("DE".into()),
         default_currency: Some("cur-eur".into()),
         chart: Some(chart.into()),
+        street: Some("Beispielweg 1".into()),
+        postal_code: Some("10000".into()),
+        city: Some("Musterstadt".into()),
         ..Default::default()
     }
 }
@@ -66,10 +70,11 @@ async fn books(chart: &str) -> DatabaseConnection {
     let db = empty().await;
     set_up(&db, company(chart)).await.unwrap();
     db.execute_unprepared("DELETE FROM fiscal_periods; DELETE FROM fiscal_years").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET vat_number = 'DE000000000'").await.unwrap();
     FiscalYearService::create(&db, "2027", day(1, 1), day(12, 31)).await.unwrap();
     db.execute_unprepared(
-        "INSERT INTO contacts (id, contact_type, name1, country, language, vat_mode, is_active, \
-         created_at, updated_at) VALUES ('customer', 'company', 'Kunde GmbH', 'DE', 'de', 'auto', 1, \
+        "INSERT INTO contacts (id, contact_type, name1, address, postal_code, city, country, language, vat_mode, is_active, \
+         created_at, updated_at) VALUES ('customer', 'company', 'Kunde GmbH', 'Weg 2', '20000', 'Ort', 'DE', 'de', 'auto', 1, \
          '2027-01-01 00:00:00', '2027-01-01 00:00:00')",
     )
     .await
@@ -146,7 +151,7 @@ async fn a_year_of_bookings() {
             description: "Beratung".into(),
             quantity: Decimal::ONE,
             unit_price: Decimal::from(1000),
-            vat_rate_id: None,
+            vat_rate_id: Some("vat-de19".into()),
             account_id: None,
             discount_percent: None,
         };
@@ -156,8 +161,9 @@ async fn a_year_of_bookings() {
         )
         .await
         .unwrap();
+        german_invoice::set_service_period(&db, &invoice.id, Some(day(1, 10)), None).await.unwrap();
         InvoiceService::send_invoice(&db, &invoice.id, USER).await.unwrap();
-        assert_eq!(balance(&db, receivable).await, Decimal::from(1000));
+        assert_eq!(balance(&db, receivable).await, Decimal::from(1190));
         InvoiceService::mark_paid(&db, &invoice.id, day(2, 1), "bank", None, USER).await.unwrap();
 
         // 500 dollars at 0.90 are 450 euros; 440 leave the account.
@@ -174,13 +180,13 @@ async fn a_year_of_bookings() {
             .await
             .unwrap();
         for (account, amount) in [
-            (bank, 25560), (receivable, 0), (payable, 0), (revenue, -1000), (gain, -10),
+            (bank, 25750), (receivable, 0), (payable, 0), (revenue, -1000), (gain, -10),
         ] {
             assert_eq!(balance(&db, account).await, Decimal::from(amount), "{chart} {account}");
         }
 
         let flow = CashFlowService::cash_flow_report(&db, day(1, 1), day(12, 31)).await.unwrap();
-        assert_eq!(flow.closing_balance, Decimal::from(25560));
+        assert_eq!(flow.closing_balance, Decimal::from(25750));
         let overview = DashboardChartsService::overview(&db, 2027).await.unwrap();
         assert_eq!((overview.total_income, overview.total_expenses), (Decimal::from(1010), Decimal::from(450)));
 
@@ -216,6 +222,7 @@ async fn invoice(db: &DatabaseConnection, contact: &str, lines: Vec<LineInput>) 
     )
     .await
     .unwrap();
+    german_invoice::set_service_period(db, &invoice.id, Some(day(1, 10)), None).await.unwrap();
     InvoiceService::send_invoice(db, &invoice.id, USER).await.unwrap();
     invoice.id
 }
@@ -239,8 +246,8 @@ async fn each_vat_rate_books_to_its_accounts() {
     for (chart, numbers) in [("de-03", de03), ("de-04", de04)] {
         let db = books(chart).await;
         db.execute_unprepared(
-            "INSERT INTO contacts (id, contact_type, name1, country, vat_number, language, vat_mode, \
-             is_active, created_at, updated_at) VALUES ('eu', 'company', 'Client SARL', 'FR', \
+            "INSERT INTO contacts (id, contact_type, name1, address, postal_code, city, country, vat_number, language, vat_mode, \
+             is_active, created_at, updated_at) VALUES ('eu', 'company', 'Client SARL', 'Rue 3', '75000', 'Ville', 'FR', \
              'FR00000000000', 'fr', 'auto', 1, '2027-01-01 00:00:00', '2027-01-01 00:00:00')",
         )
         .await

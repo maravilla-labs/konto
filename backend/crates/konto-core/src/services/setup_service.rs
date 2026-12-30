@@ -230,6 +230,7 @@ impl SetupService {
                 phone: Set(None),
                 website: Set(None),
                 vat_number: Set(None),
+                tax_number: Set(None),
                 vat_method: Set(vat_method),
                 flat_rate_percentage: Set(flat_rate),
                 register_number: Set(None),

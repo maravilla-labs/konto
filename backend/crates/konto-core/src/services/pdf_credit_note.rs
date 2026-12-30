@@ -7,6 +7,7 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use sea_orm::{DatabaseConnection, DbErr};
 
+use super::chart_service::ChartKind;
 use super::language::normalize_or_default;
 use super::pdf_common::*;
 
@@ -66,10 +67,16 @@ async fn fetch_data(db: &DatabaseConnection, id: &str) -> Result<PdfData, AppErr
 
 fn source(data: &PdfData, has_logo: bool) -> String {
     let (s, cn) = (&data.company, &data.credit_note);
-    let labels = credit_note_labels(&data.language);
+    let mut labels = credit_note_labels(&data.language);
+    let german = ChartKind::parse(&s.chart).is_some_and(ChartKind::is_german);
+    if german && data.language == "de" {
+        // In German VAT law a "Gutschrift" is an invoice the customer writes.
+        labels.credit_note_title = "Rechnungskorrektur";
+    }
     let some = |v: &Option<String>| v.clone().unwrap_or_default();
     let left = details(&[
         (labels.date, date(cn.issue_date)),
+        (if german { "Steuernummer" } else { "" }, if german { some(&s.tax_number) } else { String::new() }),
         (labels.vat_number, some(&s.vat_number)),
     ]);
     let right = details(&[(labels.invoice, some(&data.invoice_number))]);

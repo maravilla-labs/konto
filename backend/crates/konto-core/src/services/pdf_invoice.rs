@@ -1,6 +1,6 @@
 use konto_common::error::AppError;
 use konto_common::markdown::md_to_typst;
-use konto_db::entities::{bank_account, company_setting, contact, invoice, invoice_line};
+use konto_db::entities::{bank_account, company_setting, contact, invoice, invoice_line, vat_rate};
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
@@ -8,6 +8,7 @@ use konto_db::repository::settings_repo::SettingsRepo;
 use sea_orm::{DatabaseConnection, DbErr};
 
 use super::chart_service::ChartKind;
+use super::german_invoice;
 use super::language::normalize_or_default;
 use super::pdf_common::*;
 use super::pdf_invoice_girocode::GiroCode;
@@ -45,6 +46,8 @@ struct PdfData {
     currency: String,
     rates: Rates,
     contact_person: Option<String>,
+    /// The rate of each line
+    line_rates: Vec<Option<vat_rate::Model>>,
 }
 
 fn database(e: DbErr) -> AppError {
@@ -79,7 +82,8 @@ async fn fetch_data(db: &DatabaseConnection, id: &str) -> Result<PdfData, AppErr
         None => None,
     };
     let rates = vat_rates(db).await?;
-    Ok(PdfData { invoice, lines, contact, company, bank, currency: currency.code, rates, contact_person })
+    let line_rates = german_invoice::line_rates(db, &lines).await?;
+    Ok(PdfData { line_rates, invoice, lines, contact, company, bank, currency: currency.code, rates, contact_person })
 }
 
 type Files = Vec<(&'static str, Vec<u8>)>;
@@ -89,7 +93,11 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
     let number = inv.invoice_number.as_deref().unwrap_or("DRAFT");
     let language =
         normalize_or_default(inv.language.as_deref().or(c.language.as_deref()), &s.ui_language);
-    let labels = invoice_labels(&language);
+    let german = ChartKind::parse(&s.chart).is_some_and(ChartKind::is_german);
+    let mut labels = invoice_labels(&language);
+    if german {
+        labels.use_german_law(&language);
+    }
     let some = |v: &Option<String>| v.clone().unwrap_or_default();
 
     let mut files = Files::new();
@@ -102,9 +110,15 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         .clone()
         .or_else(|| c.bexio_id.map(|id| format!("{id:06}")))
         .unwrap_or_default();
+    let period = match (inv.service_date, inv.service_date_end) {
+        (Some(from), Some(to)) => format!("{} – {}", date(from), date(to)),
+        (from, _) => from.map(date).unwrap_or_default(),
+    };
     let left = details(&[
         (labels.date, date(inv.issue_date)),
+        (labels.delivery_date, if german { period } else { String::new() }),
         (labels.due_date, date(inv.due_date)),
+        (labels.tax_number, if german { some(&s.tax_number) } else { String::new() }),
         (labels.vat_number, some(&s.vat_number)),
     ]);
     let right = details(&[
@@ -162,7 +176,13 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         intro = paragraph(inv.header_text.as_deref()),
         table = line_table(data, &labels),
         totals = totals(&labels.totals, &data.currency, &data.rates, &vat_lines, inv.total),
-        vat_notice = if inv.vat_amount.is_zero() { vat_notice(c, &language, s) } else { String::new() },
+        vat_notice = if german {
+            german_invoice::notices(s, &data.line_rates, &language).iter().map(|n| notice(n)).collect()
+        } else if inv.vat_amount.is_zero() {
+            vat_notice(c, &language, s)
+        } else {
+            String::new()
+        },
         closing = paragraph(inv.footer_text.as_deref()),
     );
     Ok((source, files))
@@ -211,6 +231,10 @@ fn line_table(data: &PdfData, labels: &InvoiceLabels) -> String {
     )
 }
 
+fn notice(sentence: &str) -> String {
+    format!("\n#v(3mm)\n#text(size: 8pt, style: \"italic\")[{}]\n", text(sentence))
+}
+
 /// Why no VAT is charged, for customers abroad.
 fn vat_notice(contact: &contact::Model, language: &str, company: &company_setting::Model) -> String {
     let chart = ChartKind::parse(&company.chart).unwrap_or(ChartKind::Swiss);
@@ -222,7 +246,7 @@ fn vat_notice(contact: &contact::Model, language: &str, company: &company_settin
                 "it" => "Inversione contabile — L'obbligo IVA è trasferito al destinatario.",
                 _ => "Reverse charge — VAT liability transferred to recipient.",
             };
-            format!("\n#v(3mm)\n#text(size: 8pt, style: \"italic\")[{}]\n", text(notice))
+            self::notice(notice)
         }
         "export_exempt" => {
             let notice = match language {
@@ -231,7 +255,7 @@ fn vat_notice(contact: &contact::Model, language: &str, company: &company_settin
                 "it" => "Esportazione esente — Nessuna IVA applicata.",
                 _ => "Export exempt — No VAT applied.",
             };
-            format!("\n#v(3mm)\n#text(size: 8pt, style: \"italic\")[{}]\n", text(notice))
+            self::notice(notice)
         }
         _ => String::new(),
     }

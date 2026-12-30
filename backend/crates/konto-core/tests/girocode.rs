@@ -4,6 +4,7 @@
 use chrono::NaiveDate;
 use konto_core::auth::jwt::JwtService;
 use konto_core::services::fiscal_year_service::FiscalYearService;
+use konto_core::services::german_invoice;
 use konto_core::services::invoice_service::{InvoiceService, LineInput};
 use konto_core::services::pdf_invoice::PdfInvoiceService;
 use konto_core::services::qr_bill::generate_creditor_reference;
@@ -30,16 +31,20 @@ async fn books() -> DatabaseConnection {
             country: Some("DE".into()),
             default_currency: Some("cur-eur".into()),
             chart: Some("de-04".into()),
+            street: Some("Beispielweg 1".into()),
+            postal_code: Some("10000".into()),
+            city: Some("Musterstadt".into()),
             ..Default::default()
         },
     };
     SetupService::complete_setup(&db, &JwtService::new("test", 60, 60), input).await.unwrap();
     db.execute_unprepared("DELETE FROM fiscal_periods; DELETE FROM fiscal_years").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET vat_number = 'DE000000000'").await.unwrap();
     let day = |m, d| NaiveDate::from_ymd_opt(2027, m, d).unwrap();
     FiscalYearService::create(&db, "2027", day(1, 1), day(12, 31)).await.unwrap();
     db.execute_unprepared(
-        "INSERT INTO contacts (id, contact_type, name1, country, language, vat_mode, is_active, \
-         created_at, updated_at) VALUES ('customer', 'company', 'Kunde GmbH', 'DE', 'de', 'auto', 1, \
+        "INSERT INTO contacts (id, contact_type, name1, address, postal_code, city, country, language, vat_mode, is_active, \
+         created_at, updated_at) VALUES ('customer', 'company', 'Kunde GmbH', 'Weg 2', '20000', 'Ort', 'DE', 'de', 'auto', 1, \
          '2027-01-01 00:00:00', '2027-01-01 00:00:00')",
     )
     .await
@@ -74,6 +79,7 @@ async fn invoice(db: &DatabaseConnection) -> (String, Vec<u8>) {
     )
     .await
     .unwrap();
+    german_invoice::set_service_period(db, &invoice.id, Some(day), None).await.unwrap();
     let sent = InvoiceService::send_invoice(db, &invoice.id, "user").await.unwrap();
     let pdf = PdfInvoiceService::generate(db, &sent.id).await.unwrap();
     (sent.invoice_number.unwrap(), pdf)

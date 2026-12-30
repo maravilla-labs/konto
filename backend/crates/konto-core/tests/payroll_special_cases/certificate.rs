@@ -23,6 +23,8 @@ async fn the_certificate_follows_the_guide() {
     let text = PdfLohnausweisService::source(&books.db, YEAR, "A").await.unwrap();
     assert!(text.contains("Im Bruttolohn enthaltene Kinderzulagen: CHF 860.00"), "{text}");
     assert!(text.contains("Krankentaggeldversicherung: CHF 60.00"), "{text}");
+    assert!(text.contains("ledig / célibataire"), "{text}");
+    assert!(!text.contains("[- "), "{text}");
     assert!(!text.contains("[13.]"), "{text}");
     PdfLohnausweisService::generate(&books.db, YEAR, "A").await.unwrap();
 }

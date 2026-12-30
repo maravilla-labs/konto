@@ -27,6 +27,8 @@ async fn payslips_are_in_the_language_of_the_employee_or_the_company() {
         for word in words {
             assert!(slip.contains(word), "{person}: {word}\n{slip}");
         }
+        // Typst would make a list of a leading sign.
+        assert!(!slip.contains("[- ") && !slip.contains("[+ "), "{slip}");
         PdfPayslipService::generate(&books.db, &run, person).await.unwrap();
     }
 }

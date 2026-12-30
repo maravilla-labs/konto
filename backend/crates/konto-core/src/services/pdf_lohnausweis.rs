@@ -171,10 +171,10 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
   [8.], [*Bruttolohn total*], [*#align(right)[{gross}]*],
   table.hline(stroke: 0.5pt),
 
-  [9.], [Beiträge AHV/IV/EO/ALV/NBUV], [#align(right)[- {social}]],
+  [9.], [Beiträge AHV/IV/EO/ALV/NBUV], [#align(right)[\- {social}]],
   table.hline(stroke: 0.3pt),
 
-  [10.1], [Berufliche Vorsorge, ordentliche Beiträge], [#align(right)[- {bvg}]],
+  [10.1], [Berufliche Vorsorge, ordentliche Beiträge], [#align(right)[\- {bvg}]],
   table.hline(stroke: 0.3pt),
 
   [11.], [*Nettolohn*], [*#align(right)[{net}]*],
@@ -216,7 +216,7 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
         emp_city = esc(&e.city),
         ahv = esc(&e.ahv_number),
         dob = esc(&e.date_of_birth),
-        marital = esc(&e.marital_status),
+        marital = esc(marital_status(&e.marital_status)),
         emp_start = esc(&e.employment_start),
         emp_end = esc(emp_end),
         months = data.months_worked,
@@ -246,6 +246,16 @@ fn remarks(data: &LohnausweisData) -> String {
         .filter(|(_, amount)| !amount.is_zero())
         .map(|(text, amount)| format!("  #text(size: 8pt)[{text}: CHF {}]\\\n", fmt_money(*amount)))
         .collect()
+}
+
+fn marital_status(status: &str) -> &str {
+    match status {
+        "single" => "ledig / célibataire",
+        "married" => "verheiratet / marié(e)",
+        "divorced" => "geschieden / divorcé(e)",
+        "widowed" => "verwitwet / veuf, veuve",
+        other => other,
+    }
 }
 
 fn esc(s: &str) -> String {

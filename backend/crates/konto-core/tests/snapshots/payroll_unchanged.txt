@@ -167,7 +167,7 @@ Paid Young: 3932.52
   align(left)[
     #text(size: 16pt, weight: "bold")[Muster GmbH]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\\
+    #text(size: 8pt, fill: gray)[\
  ]
   ],
   align(right)[
@@ -215,13 +215,13 @@ Paid Young: 3932.52
   table.hline(stroke: 0.6pt),
   table.header([*Abzüge Arbeitnehmer*], []),
   table.hline(stroke: 0.4pt),
-  [AHV / IV / EO (5.3%)], [#align(right)[- 318.00]],
-  [ALV (1.1%)], [#align(right)[- 66.00]],
-  [BVG (6.25%)], [#align(right)[- 235.00]],
-  [NBU (1.5%)], [#align(right)[- 90.00]],
-  [KTG (0.5%)], [#align(right)[- 30.00]],
+  [AHV / IV / EO (5.3%)], [#align(right)[\- 318.00]],
+  [ALV (1.1%)], [#align(right)[\- 66.00]],
+  [BVG (6.25%)], [#align(right)[\- 235.00]],
+  [NBU (1.5%)], [#align(right)[\- 90.00]],
+  [KTG (0.5%)], [#align(right)[\- 30.00]],
   table.hline(stroke: 0.4pt),
-  [*Total Abzüge*], [#align(right)[*- 739.00*]],
+  [*Total Abzüge*], [#align(right)[*\- 739.00*]],
   table.hline(stroke: 0.6pt),
 )
 
@@ -253,7 +253,7 @@ Paid Young: 3932.52
   align(left)[
     #text(size: 16pt, weight: "bold")[Muster GmbH]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\\
+    #text(size: 8pt, fill: gray)[\
  ]
   ],
   align(right)[
@@ -301,14 +301,14 @@ Paid Young: 3932.52
   table.hline(stroke: 0.6pt),
   table.header([*Abzüge Arbeitnehmer*], []),
   table.hline(stroke: 0.4pt),
-  [AHV / IV / EO (5.3%)], [#align(right)[- 376.30]],
-  [ALV (1.1%)], [#align(right)[- 78.10]],
-  [BVG (6.25%)], [#align(right)[- 303.75]],
-  [NBU (1.5%)], [#align(right)[- 106.50]],
-  [KTG (0.5%)], [#align(right)[- 35.50]],
-  [Quellensteuer (8.37%) auf CHF 7'560.00], [#align(right)[- 632.77]],
+  [AHV / IV / EO (5.3%)], [#align(right)[\- 376.30]],
+  [ALV (1.1%)], [#align(right)[\- 78.10]],
+  [BVG (6.25%)], [#align(right)[\- 303.75]],
+  [NBU (1.5%)], [#align(right)[\- 106.50]],
+  [KTG (0.5%)], [#align(right)[\- 35.50]],
+  [Quellensteuer (8.37%) auf CHF 7'560.00], [#align(right)[\- 632.77]],
   table.hline(stroke: 0.4pt),
-  [*Total Abzüge*], [#align(right)[*- 1'532.92*]],
+  [*Total Abzüge*], [#align(right)[*\- 1'532.92*]],
   table.hline(stroke: 0.6pt),
 )
 
@@ -320,7 +320,7 @@ Paid Young: 3932.52
   inset: (x: 4pt, y: 5pt),
   table.hline(stroke: 0.6pt),
   [*Nettolohn*], [#align(right)[*5'567.08*]],
-  [Kinderzulagen], [#align(right)[+ 460.00]],
+  [Kinderzulagen], [#align(right)[\+ 460.00]],
   table.hline(stroke: 0.4pt),
   [*#text(size: 11pt)[Auszahlung]*], [#align(right)[*#text(size: 11pt)[6'027.08]*]],
   table.hline(stroke: 0.6pt),
@@ -341,7 +341,7 @@ Paid Young: 3932.52
   align(left)[
     #text(size: 16pt, weight: "bold")[Muster GmbH]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\\
+    #text(size: 8pt, fill: gray)[\
  ]
   ],
   align(right)[
@@ -389,13 +389,13 @@ Paid Young: 3932.52
   table.hline(stroke: 0.6pt),
   table.header([*Abzüge Arbeitnehmer*], []),
   table.hline(stroke: 0.4pt),
-  [AHV / IV / EO (5.3%)], [#align(right)[- 318.00]],
-  [ALV (1.1%)], [#align(right)[- 66.00]],
-  [BVG (10.25%)], [#align(right)[- 385.40]],
-  [NBU (1.5%)], [#align(right)[- 90.00]],
-  [KTG (0.5%)], [#align(right)[- 30.00]],
+  [AHV / IV / EO (5.3%)], [#align(right)[\- 318.00]],
+  [ALV (1.1%)], [#align(right)[\- 66.00]],
+  [BVG (10.25%)], [#align(right)[\- 385.40]],
+  [NBU (1.5%)], [#align(right)[\- 90.00]],
+  [KTG (0.5%)], [#align(right)[\- 30.00]],
   table.hline(stroke: 0.4pt),
-  [*Total Abzüge*], [#align(right)[*- 889.40*]],
+  [*Total Abzüge*], [#align(right)[*\- 889.40*]],
   table.hline(stroke: 0.6pt),
 )
 

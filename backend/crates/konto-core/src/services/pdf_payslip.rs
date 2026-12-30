@@ -101,12 +101,8 @@ fn build_typst_source(data: &PayslipData) -> String {
         format!(r#"#text(size: 16pt, weight: "bold")[{}]"#, esc(name))
     };
 
-    let company_addr = format!(
-        "{}\\\n{} {}",
-        &s.street,
-        &s.postal_code,
-        &s.city
-    );
+    // The line break is Typst, so only the parts are escaped.
+    let company_addr = format!("{}\\\n{} {}", esc(&s.street), esc(&s.postal_code), esc(&s.city));
 
     let period = format!("{} {}", t.month(r.period_month), r.period_year);
 
@@ -125,7 +121,7 @@ fn build_typst_source(data: &PayslipData) -> String {
     let qs_row = if !l.quellensteuer.is_zero() {
         let qs_rate = e.quellensteuer_rate.unwrap_or(Decimal::ZERO);
         format!(
-            "  [{name} ({qs_rate}%){note}], [#align(right)[- {qs_amt}]],\n",
+            "  [{name} ({qs_rate}%){note}], [#align(right)[\\- {qs_amt}]],\n",
             name = t.withholding,
             note = notes.withholding,
             qs_rate = fmt_rate(qs_rate),
@@ -136,7 +132,7 @@ fn build_typst_source(data: &PayslipData) -> String {
     };
 
     let child_row = if !l.child_allowance.is_zero() {
-        format!("  [{}], [#align(right)[+ {}]],\n", t.child_allowances, fmt_money(l.child_allowance))
+        format!("  [{}], [#align(right)[\\+ {}]],\n", t.child_allowances, fmt_money(l.child_allowance))
     } else {
         String::new()
     };
@@ -198,12 +194,12 @@ fn build_typst_source(data: &PayslipData) -> String {
   table.header([*{l_deductions}*], []),
   table.hline(stroke: 0.4pt),
   [{l_ahv} ({ahv_rate}%){ahv_note}], [#align(right)[{ahv_ee}]],
-  [{l_alv} ({alv_rate}%){alv_note}], [#align(right)[- {alv_ee}]],
-  [{l_bvg} ({bvg_rate}%)], [#align(right)[- {bvg_ee}]],
-  [{l_nbu} ({nbu_rate}%){nbu_note}], [#align(right)[- {nbu_ee}]],
-  [{l_ktg} ({ktg_rate}%)], [#align(right)[- {ktg_ee}]],
+  [{l_alv} ({alv_rate}%){alv_note}], [#align(right)[\- {alv_ee}]],
+  [{l_bvg} ({bvg_rate}%)], [#align(right)[\- {bvg_ee}]],
+  [{l_nbu} ({nbu_rate}%){nbu_note}], [#align(right)[\- {nbu_ee}]],
+  [{l_ktg} ({ktg_rate}%)], [#align(right)[\- {ktg_ee}]],
 {qs_row}  table.hline(stroke: 0.4pt),
-  [*{l_total}*], [#align(right)[*- {total_ded}*]],
+  [*{l_total}*], [#align(right)[*\- {total_ded}*]],
   table.hline(stroke: 0.6pt),
 )
 
@@ -244,7 +240,7 @@ fn build_typst_source(data: &PayslipData) -> String {
         l_payout = t.payout,
         l_payout_to = t.payout_to,
         l_created = t.created,
-        company_addr = esc(&company_addr),
+        company_addr = company_addr,
         legal = esc(&s.legal_name),
         emp_name = esc(&format!("{} {}", e.first_name, e.last_name)),
         emp_addr = esc(&e.street),

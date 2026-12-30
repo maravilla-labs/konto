@@ -102,8 +102,9 @@ pub(super) fn fmt_rate(d: Decimal) -> String {
 }
 
 /// A contribution can be paid back when the allowance is worked out for the year.
+/// Without the backslash, Typst makes a list of a leading sign.
 pub(super) fn deduction(amount: Decimal) -> String {
-    let sign = if amount < Decimal::ZERO { "+" } else { "-" };
+    let sign = if amount < Decimal::ZERO { "\\+" } else { "\\-" };
     format!("{sign} {}", fmt_money(amount.abs()))
 }
 

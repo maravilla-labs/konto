@@ -53,7 +53,7 @@ async fn the_allowance_counts_for_the_year() {
     assert_eq!(march.details.ahv_basis + april.details.ahv_basis, chf("6400"));
     assert_eq!(april.line.ahv_employee, chf("-10.6")); // 200 too much in March
     let slip = PdfPayslipService::source(&books.db, &april.line.payroll_run_id, "A").await.unwrap();
-    assert!(slip.contains("[+ 10.60]"), "{slip}");
+    assert!(slip.contains("[\\+ 10.60]"), "{slip}");
     assert!(slip.contains("Monatslohn: 6 von 30 Tagen, voller Monat CHF 6'000.00"), "{slip}");
 
     // A small salary uses the rest of the allowance with the 13th salary.

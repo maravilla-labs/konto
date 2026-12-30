@@ -97,5 +97,58 @@ fn an_assistant_works_as_the_person_who_let_it_in() {
         // A path would mean a file on the server.
         let file = json!({ "target": "project", "target_id": "p1", "path": "/etc/hosts" });
         assert_eq!(accountant.tool("attach_file", file).await["isError"], true);
+
+        // A process knows the address of one server only, so no test of its own.
+        records_the_total_of_a_receipt(&app, &accountant).await;
     });
+}
+
+/// People give the total of the receipt. Entered on the screen, an amount is
+/// without VAT, as before.
+async fn records_the_total_of_a_receipt(app: &App, me: &Assistant) {
+    let result = |answer: Value| -> Value {
+        assert!(answer["isError"].is_null(), "{answer}");
+        serde_json::from_str(answer["content"][1]["text"].as_str().unwrap()).unwrap()
+    };
+    let cents = |value: &Value| (value.to_string().trim_matches('"').parse::<f64>().unwrap() * 100.0).round() as i64;
+    for (code, rate) in [("V26", 2.6), ("V38", 3.8)] {
+        let new = json!({ "code": code, "name": code, "rate": rate, "vat_type": "input", "vat_category": "standard" });
+        app.create(ADMIN, "/vat-rates", new).await;
+    }
+    let options = result(me.tool("booking_options", json!({})).await);
+    let rate = |wanted: &str, category: bool| {
+        let all = options["vat_rates"].as_array().unwrap().iter();
+        all.clone().find(|r| r["vat_type"] == "input" && cents(&r["rate"]) == cents(&json!(wanted)) && (r["vat_category"] == "acquisition") == category)
+            .unwrap_or_else(|| panic!("no input rate {wanted}"))["id"].clone()
+    };
+    let draft = |amount: &str, vat: Value| json!({ "description": "Receipt", "amount": amount, "currency_id": "cur-chf",
+        "expense_date": "2031-02-01", "vat_rate_id": vat });
+
+    // Every one is another purchase, or the second of a date and total is refused.
+    let again = |mut draft: Value| {
+        draft["another_one"] = json!(true);
+        draft
+    };
+
+    let mut checked = 0;
+    for (vat, percent) in [("8.1", 810), ("2.6", 260), ("3.8", 380)] {
+        let rate = rate(vat, false);
+        for total in ["108.10", "42.00", "0.01", "0.05", "19.95", "99999.99"] {
+            let made = result(me.tool("create_expense_draft", again(draft(total, rate.clone()))).await);
+            let (net, tax, sum) = (cents(&made["amount"]), cents(&made["vat_amount"]), cents(&made["total"]));
+            assert_eq!((sum, net + tax), (cents(&json!(total)), sum), "{vat} {total}: {made}");
+            assert_eq!(tax, (sum as f64 * percent as f64 / (10000 + percent) as f64).round() as i64, "{vat} {total}: {made}");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 18);
+    let made = result(me.tool("create_expense_draft", again(draft("108.10", rate("8.1", false)))).await);
+    assert_eq!((cents(&made["amount"]), cents(&made["vat_amount"])), (10000, 810), "{made}");
+    for vat in [Value::Null, rate("8.1", true)] {
+        let made = result(me.tool("create_expense_draft", again(draft("108.10", vat))).await);
+        assert_eq!((cents(&made["amount"]), cents(&made["vat_amount"]), cents(&made["total"])), (10810, 0, 10810), "{made}");
+    }
+
+    let screen = app.call(ACCOUNTANT, Method::POST, "/expenses", Some(draft("100.00", rate("8.1", false)))).await.1;
+    assert_eq!((cents(&screen["amount"]), cents(&screen["vat_amount"]), cents(&screen["total"])), (10000, 810, 10810), "{screen}");
 }

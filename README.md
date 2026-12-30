@@ -58,7 +58,11 @@ The backend runs on `http://localhost:3000` and the frontend dev server on `http
 
 ## Download
 
-You can download pre-built desktop binaries from our [releases page](https://maravilla-labs.github.io/konto/i9PzuZMDu283vAbf5a13AQ/), or build from source using the instructions above.
+Download the desktop app for macOS and Windows from [maravilla.cloud/konto](https://www.maravilla.cloud/konto#download), or build from source using the instructions above. All versions are on the [releases page](https://github.com/maravilla-labs/konto/releases).
+
+## Documentation
+
+Read the [user documentation](https://www.maravilla.cloud/konto/docs).
 
 ## Background
 

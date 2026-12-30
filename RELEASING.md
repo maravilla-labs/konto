@@ -118,9 +118,9 @@ Beta releases are marked as prereleases on GitHub. Every release (including beta
 
 Source code lives on the `main` branch of `maravilla-labs/konto`. Release artifacts and the download page are served from the `gh-pages` branch via GitHub Pages.
 
-- **Beta download page**: `https://maravilla-labs.github.io/konto/i9PzuZMDu283vAbf5a13AQ/`
+- **Download page**: `https://www.maravilla.cloud/konto` (reads the newest version when the website is built)
 - **Updater endpoint**: `https://maravilla-labs.github.io/konto/i9PzuZMDu283vAbf5a13AQ/releases/latest.json`
-- **Landing page**: `https://maravilla-labs.github.io/konto/`
+- **Old pages**: `https://maravilla-labs.github.io/konto/` redirects to the download page
 
 The release workflow:
 1. Builds artifacts and creates a GitHub Release

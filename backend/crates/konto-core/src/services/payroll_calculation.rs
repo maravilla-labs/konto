@@ -3,7 +3,7 @@ use konto_db::entities::{employee, payroll_setting};
 use rust_decimal::Decimal;
 
 use super::payroll_bvg::{bvg_salary, bvg_total_rate, calculate_bvg, calendar_age};
-use super::payroll_days::{month_part, month_start, past_reference_age, MonthPart};
+use super::payroll_days::{month_part, month_start, past_bvg_age, past_reference_age, MonthPart};
 use super::payroll_details::{AfterReferenceAge, PayrollLineDetails, PayrollNotice};
 use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth, Fixed};
 use super::payroll_year::YearSoFar;
@@ -125,7 +125,11 @@ pub fn calculate_payroll_line(
     // (Art. 2 para. 2 BVG). It ends with the month of the reference age.
     let gross_annual = monthly_salary * TWELVE
         + if is_paid(employee, settings) { monthly_salary } else { Decimal::ZERO };
-    let bvg_rate = bvg_total_rate(employee.date_of_birth, sex, run_date, settings);
+    // Unless the person stays insured (Art. 33b BVG).
+    let continued = employee
+        .bvg_after_reference_rate
+        .filter(|_| past_age && !past_bvg_age(employee.date_of_birth, run_date));
+    let bvg_rate = continued.unwrap_or_else(|| bvg_total_rate(employee.date_of_birth, sex, run_date, settings));
     let bvg_salary = if employee.bvg_insured && !bvg_rate.is_zero() {
         bvg_salary(gross_annual, settings)
     } else {

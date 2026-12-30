@@ -152,6 +152,16 @@ export function EmployeeFormFields({ form, setForm, t, showStatus }: {
               <p className="mt-1 text-xs text-muted-foreground">{t('employees.ahv_allowance_waived_hint')}</p>
             </div>
           </div>
+          {form.bvg_insured && (
+            <div className="sm:col-span-2">
+              <Label>{t('employees.bvg_after_reference_rate')}</Label>
+              <Input
+                type="number" step="0.01" min={0} max={100} value={form.bvg_after_reference_rate || ''}
+                onChange={(e) => setForm({ ...form, bvg_after_reference_rate: parseFloat(e.target.value) || 0 })}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">{t('employees.bvg_after_reference_hint')}</p>
+            </div>
+          )}
         </div>
       </div>
 

@@ -642,3 +642,9 @@ Sources checked on 30 December 2026.
 - **Paid next year**: an amount set by hand can be marked as last year's. It releases that liability and does not count against the new year's 13th salary. Ceilings and contributions treat it like any amount paid in that month.
 - **Switched off again**: nothing new is booked, payments still release what was.
 - **Status**: Active
+
+### TD-110: Pension Fund After the Reference Age
+Source checked on 30 December 2026.
+- **Decision**: An employee can stay insured, by entering the total rate the pension fund charges ([BVG Art. 33b](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de): if the fund's rules provide it and the person asks, to the end of work, at most to the completed 70th year). Without a rate the insurance ends with the month of the reference age, as before (Art. 10 para. 2). Konto stops after the month of the 70th birthday.
+- **How**: The rate applies to the insured salary as before the reference age, split by the employer share of the payroll settings. A fund with another insured salary or split is not covered.
+- **Status**: Active

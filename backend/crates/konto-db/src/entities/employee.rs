@@ -44,6 +44,10 @@ pub struct Model {
     /// Pays AHV on the whole salary after the reference age (Art. 6quater AHVV).
     pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
+    /// Total pension fund rate after the reference age, for somebody who stays
+    /// insured (BVG Art. 33b).
+    #[sea_orm(column_type = "Decimal(Some((5, 2)))", nullable)]
+    pub bvg_after_reference_rate: Option<rust_decimal::Decimal>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,

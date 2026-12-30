@@ -31,6 +31,8 @@ export interface Employee {
   child_allowance_amount: number;
   education_allowance_amount: number;
   ahv_allowance_waived: boolean;
+  /** Pension fund rate for somebody who stays insured after the reference age. */
+  bvg_after_reference_rate: number | null;
   bvg_insured: boolean;
   uvg_insured: boolean;
   ktg_insured: boolean;
@@ -73,6 +75,7 @@ export interface CreateEmployee {
   number_of_children?: number;
   child_allowance_amount?: number;
   education_allowance_amount?: number;
+  bvg_after_reference_rate?: number;
   ahv_allowance_waived?: boolean;
   bvg_insured?: boolean;
   uvg_insured?: boolean;
@@ -127,6 +130,7 @@ export interface UpdateEmployee {
   number_of_children: number;
   child_allowance_amount: number;
   education_allowance_amount: number;
+  bvg_after_reference_rate?: number | null;
   ahv_allowance_waived?: boolean;
   bvg_insured: boolean;
   uvg_insured: boolean;

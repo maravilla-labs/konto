@@ -63,6 +63,7 @@ fn person(id: &str, born: NaiveDate, monthly: i64) -> employee::Model {
         education_allowance_amount: Decimal::ZERO,
         ahv_allowance_waived: false,
         bvg_insured: true,
+        bvg_after_reference_rate: None,
         uvg_insured: true,
         ktg_insured: true,
         is_quellensteuer: false,

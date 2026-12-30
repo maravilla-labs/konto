@@ -8,6 +8,7 @@ export const emptyForm = {
   has_children: false, number_of_children: 0,
   child_allowance_amount: 215, education_allowance_amount: 268,
   ahv_allowance_waived: false,
+  bvg_after_reference_rate: 0,
   bvg_insured: true, uvg_insured: true, ktg_insured: true,
   is_quellensteuer: false, quellensteuer_tariff: '', quellensteuer_rate: 0,
   marital_status: 'single', canton: 'BS', status: 'active', notes: '',

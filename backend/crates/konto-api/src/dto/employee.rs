@@ -38,6 +38,9 @@ pub struct EmployeeResponse {
     /// True when the employee wants to pay AHV on the whole salary after the reference age.
     pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
+    /// Total pension fund rate in percent for somebody who stays insured after the
+    /// reference age, up to 70. Empty when the insurance ends then.
+    pub bvg_after_reference_rate: Option<f64>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -95,6 +98,9 @@ pub struct CreateEmployeeRequest {
     pub ahv_allowance_waived: bool,
     #[serde(default = "default_true")]
     pub bvg_insured: bool,
+    /// Total pension fund rate in percent for somebody who stays insured after the
+    /// reference age, up to 70. Empty when the insurance ends then.
+    pub bvg_after_reference_rate: Option<f64>,
     #[serde(default = "default_true")]
     pub uvg_insured: bool,
     #[serde(default = "default_true")]
@@ -147,6 +153,9 @@ pub struct UpdateEmployeeRequest {
     /// True when the employee wants to pay AHV on the whole salary after the reference age.
     pub ahv_allowance_waived: Option<bool>,
     pub bvg_insured: bool,
+    /// Total pension fund rate in percent for somebody who stays insured after the
+    /// reference age, up to 70. Empty when the insurance ends then.
+    pub bvg_after_reference_rate: Option<f64>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -216,6 +225,7 @@ impl From<konto_db::entities::employee::Model> for EmployeeResponse {
             education_allowance_amount: m.education_allowance_amount.to_f64().unwrap_or(268.0),
             ahv_allowance_waived: m.ahv_allowance_waived,
             bvg_insured: m.bvg_insured,
+            bvg_after_reference_rate: m.bvg_after_reference_rate.and_then(|d| d.to_f64()),
             uvg_insured: m.uvg_insured,
             ktg_insured: m.ktg_insured,
             is_quellensteuer: m.is_quellensteuer,

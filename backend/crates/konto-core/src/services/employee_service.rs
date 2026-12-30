@@ -7,7 +7,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
-use super::employee_checks::{known_language, known_sex, validate_ahv};
+use super::employee_checks::{known_bvg_rate, known_language, known_sex, validate_ahv};
 
 pub struct EmployeeService;
 
@@ -44,6 +44,7 @@ pub struct CreateEmployeeInput {
     pub education_allowance_amount: Decimal,
     pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
+    pub bvg_after_reference_rate: Option<Decimal>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -88,6 +89,7 @@ pub struct UpdateEmployeeInput {
     /// Missing means unchanged.
     pub ahv_allowance_waived: Option<bool>,
     pub bvg_insured: bool,
+    pub bvg_after_reference_rate: Option<Decimal>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -160,6 +162,7 @@ impl EmployeeService {
             education_allowance_amount: Set(input.education_allowance_amount),
             ahv_allowance_waived: Set(input.ahv_allowance_waived),
             bvg_insured: Set(input.bvg_insured),
+            bvg_after_reference_rate: Set(known_bvg_rate(input.bvg_after_reference_rate)?),
             uvg_insured: Set(input.uvg_insured),
             ktg_insured: Set(input.ktg_insured),
             is_quellensteuer: Set(input.is_quellensteuer),
@@ -228,6 +231,7 @@ impl EmployeeService {
         model.child_allowance_amount = Set(input.child_allowance_amount);
         model.education_allowance_amount = Set(input.education_allowance_amount);
         model.bvg_insured = Set(input.bvg_insured);
+        model.bvg_after_reference_rate = Set(known_bvg_rate(input.bvg_after_reference_rate)?);
         model.uvg_insured = Set(input.uvg_insured);
         model.ktg_insured = Set(input.ktg_insured);
         model.is_quellensteuer = Set(input.is_quellensteuer);

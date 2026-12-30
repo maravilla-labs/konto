@@ -92,6 +92,12 @@ pub fn reference_month(born: NaiveDate, sex: Option<&str>) -> i32 {
     month_index(born) + 65 * 12 - earlier
 }
 
+/// True from the month after the 70th birthday: nobody stays in the pension
+/// fund longer (Art. 33b BVG).
+pub fn past_bvg_age(born: NaiveDate, on: NaiveDate) -> bool {
+    month_index(on) > month_index(born) + 70 * 12
+}
+
 /// True from the month after reaching the reference age.
 pub fn past_reference_age(born: NaiveDate, sex: Option<&str>, on: NaiveDate) -> bool {
     month_index(on) > reference_month(born, sex)

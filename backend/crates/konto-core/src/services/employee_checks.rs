@@ -1,6 +1,7 @@
 //! Checks of what is entered for an employee.
 
 use konto_common::error::AppError;
+use rust_decimal::Decimal;
 
 use super::language::normalize_language;
 
@@ -34,4 +35,14 @@ pub(super) fn validate_ahv(ahv: &str) -> Result<(), AppError> {
         ));
     }
     Ok(())
+}
+
+/// A rate of 0 means the same as none: the pension fund insurance ends.
+pub(super) fn known_bvg_rate(rate: Option<Decimal>) -> Result<Option<Decimal>, AppError> {
+    match rate {
+        Some(r) if r < Decimal::ZERO || r > Decimal::from(100) => {
+            Err(AppError::Validation("The pension fund rate must be between 0 and 100".into()))
+        }
+        rate => Ok(rate.filter(|r| !r.is_zero())),
+    }
 }

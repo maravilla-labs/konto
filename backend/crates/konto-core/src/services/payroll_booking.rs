@@ -5,9 +5,9 @@ use konto_db::entities::{payroll_run, payroll_run_line};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use rust_decimal::Decimal;
-use sea_orm::DatabaseConnection;
+use sea_orm::ConnectionTrait;
 
-use super::journal_service::{JournalLineInput, JournalService};
+use super::journal_service::JournalLineInput;
 use super::payroll_details::PayrollLineDetails;
 use super::payroll_settlement::Split;
 use super::payroll_settings_service::PayrollSettingsService;
@@ -20,7 +20,7 @@ const CLEARING: i32 = 1091;
 const OWED: &str = "acct-1091";
 
 pub(super) async fn lines(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     run: &payroll_run::Model,
     lines: &[payroll_run_line::Model],
 ) -> Result<Vec<JournalLineInput>, AppError> {
@@ -28,47 +28,47 @@ pub(super) async fn lines(
     resolve(db, build(lines, &pay_from, false)).await
 }
 
+/// A journal entry to be written.
+pub(super) struct Entry {
+    pub description: String,
+    pub reference: String,
+    pub lines: Vec<JournalLineInput>,
+}
+
 /// One entry per corrected month. They are paid together with the salary.
 pub(super) async fn corrections(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     run: &payroll_run::Model,
     split: &Split,
-    user_id: &str,
-) -> Result<(), AppError> {
+) -> Result<Vec<Entry>, AppError> {
     let pay_from = payment_ledger_account(db, run.period_year).await?;
-    let mut entries: Vec<(String, Vec<JournalLineInput>)> = split
+    let mut months: Vec<(String, Vec<JournalLineInput>)> = split
         .months
         .iter()
         .map(|((year, month), lines)| (format!("{month:02}/{year}"), build(lines, &pay_from, true)))
         .collect();
-    if let Some((_, last)) = entries.last_mut() {
+    if let Some((_, last)) = months.last_mut() {
         // What the salary and the corrections together leave the employees owing.
         last.push(jl(OWED, split.owed, Decimal::ZERO, "Forderung an Mitarbeitende"));
         last.push(jl(&pay_from, Decimal::ZERO, split.owed, "Lohnauszahlung"));
     }
-    for (month, entry) in entries {
-        let entry = resolve(db, entry).await?;
-        if entry.is_empty() {
-            continue;
+    let mut entries = vec![];
+    for (month, lines) in months {
+        let lines = resolve(db, lines).await?;
+        if !lines.is_empty() {
+            entries.push(Entry {
+                description: format!("Payroll correction {month}"),
+                reference: format!("PAYROLL-CORR-{month}"),
+                lines,
+            });
         }
-        let (created, _) = JournalService::create(
-            db,
-            run.run_date,
-            &format!("Payroll correction {month}"),
-            Some(format!("PAYROLL-CORR-{month}")),
-            None, None,
-            Some(user_id.to_string()),
-            entry,
-        )
-        .await?;
-        JournalService::post_entry(db, &created.id).await?;
     }
-    Ok(())
+    Ok(entries)
 }
 
 /// Fill in the accounts that have another id in some books.
 async fn resolve(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     mut entry: Vec<JournalLineInput>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
     // A month without pay has no salary to book.
@@ -94,7 +94,7 @@ async fn resolve(
 
 /// The ledger account of the account salaries are paid from, as chosen in the
 /// payroll settings.
-async fn payment_ledger_account(db: &DatabaseConnection, year: i32) -> Result<String, AppError> {
+async fn payment_ledger_account(db: &impl ConnectionTrait, year: i32) -> Result<String, AppError> {
     let settings = PayrollSettingsService::for_year(db, year).await?;
     let Some(id) = settings.payment_bank_account_id.filter(|id| !id.is_empty()) else {
         return Ok(DEFAULT_BANK.to_string());

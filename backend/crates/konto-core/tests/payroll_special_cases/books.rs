@@ -30,6 +30,16 @@ impl Books {
         books
     }
 
+    /// Books in a file, with several connections as the server has them.
+    pub async fn on_file(path: &std::path::Path) -> Self {
+        let db = konto_db::connection::establish_sqlite(path, None).await.unwrap();
+        let books = Self { db };
+        let single = konto_db::connection::single_connection(&books.db).await.unwrap();
+        Migrator::up(&single, None).await.unwrap();
+        books.update().await;
+        books
+    }
+
     async fn empty() -> Self {
         let mut opts = ConnectOptions::new("sqlite::memory:");
         opts.max_connections(1);

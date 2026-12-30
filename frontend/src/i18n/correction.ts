@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/lib/language';
 /** Corrections of approved payroll months. */
 export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'correction.already_open': 'There is already an open correction for this month. It is paid with the next payroll run; delete it to make another one.',
     'debt.title': 'Still owed',
     'debt.hint': 'A set-off is limited to the part of the salary that could be seized: what the person needs for living must be paid (Art. 323b para. 2 OR).',
     'debt.owes': '{name} owes {amount}.',
@@ -42,6 +43,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Later months are approved ({months}) and stay as they are. Ceilings even out in later runs; check whether the month of a 13th salary paid since then needs a correction too.',
   },
   de: {
+    'correction.already_open': 'Für diesen Monat gibt es schon eine offene Korrektur. Sie wird mit dem nächsten Lohnlauf bezahlt; löschen Sie sie, um eine andere zu erfassen.',
     'debt.title': 'Noch geschuldet',
     'debt.hint': 'Verrechnet werden darf nur, soweit der Lohn pfändbar ist: Was die Person zum Leben braucht, muss ausbezahlt werden (Art. 323b Abs. 2 OR).',
     'debt.owes': '{name} schuldet {amount}.',
@@ -81,6 +83,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Spätere Monate sind genehmigt ({months}) und bleiben. Höchstbeträge gleichen sich in späteren Läufen aus; prüfen Sie, ob auch der Monat eines seither bezahlten 13. Monatslohns zu korrigieren ist.',
   },
   fr: {
+    'correction.already_open': 'Une correction est déjà ouverte pour ce mois. Elle sera payée avec le prochain décompte ; supprimez-la pour en saisir une autre.',
     'debt.title': 'Montant encore dû',
     'debt.hint': 'La compensation n’est permise que dans la mesure où le salaire est saisissable : le nécessaire pour vivre doit être versé (art. 323b al. 2 CO).',
     'debt.owes': '{name} doit {amount}.',
@@ -120,6 +123,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Des mois ultérieurs sont approuvés ({months}) et restent tels quels. Les plafonds se compensent dans les décomptes suivants ; vérifiez si le mois d’un 13e salaire payé depuis doit aussi être corrigé.',
   },
   it: {
+    'correction.already_open': 'Per questo mese esiste già una correzione aperta. Sarà pagata con il prossimo conteggio; eliminatela per registrarne un’altra.',
     'debt.title': 'Importo ancora dovuto',
     'debt.hint': 'La compensazione è ammessa solo nella misura in cui il salario è pignorabile: il necessario per vivere va versato (art. 323b cpv. 2 CO).',
     'debt.owes': '{name} deve {amount}.',

@@ -12,7 +12,8 @@ use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, DbErr, Set};
+use sea_orm::ConnectionTrait;
+use sea_orm::{DatabaseConnection, TransactionTrait, DbErr, Set};
 use uuid::Uuid;
 
 use super::payroll_amounts::Amounts;
@@ -49,10 +50,13 @@ pub struct CorrectionRow {
     details: PayrollLineDetails,
 }
 
+/// The screens look for these words.
+pub const ALREADY_OPEN: &str = "There is already an open correction for this month";
+
 pub struct PayrollCorrectionService;
 
 impl PayrollCorrectionService {
-    pub async fn list(db: &DatabaseConnection) -> Result<Vec<payroll_correction::Model>, AppError> {
+    pub async fn list(db: &impl ConnectionTrait) -> Result<Vec<payroll_correction::Model>, AppError> {
         PayrollCorrectionRepo::find_all(db).await.map_err(database)
     }
 
@@ -60,7 +64,7 @@ impl PayrollCorrectionService {
     /// that month unless another is given. Without an employee, only those whose
     /// month would change.
     pub async fn preview(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         year: i32,
         month: i32,
         employee_id: Option<&str>,
@@ -155,7 +159,15 @@ impl PayrollCorrectionService {
         reason: Option<String>,
         user_id: &str,
     ) -> Result<payroll_correction::Model, AppError> {
-        let row = Self::preview(db, year, month, Some(employee_id), monthly_salary)
+        let txn = db.begin().await.map_err(database)?;
+        PayrollCorrectionRepo::lock(&txn).await.map_err(database)?;
+        let open = Self::list(&txn).await?.into_iter().any(|c| {
+            c.employee_id == employee_id && c.year == year && c.month == month && c.settled_run_id.is_none()
+        });
+        if open {
+            return Err(AppError::Conflict(ALREADY_OPEN.into()));
+        }
+        let row = Self::preview(&txn, year, month, Some(employee_id), monthly_salary)
             .await?
             .pop()
             .ok_or_else(|| AppError::NotFound("Employee not found in this month".into()))?;
@@ -179,11 +191,13 @@ impl PayrollCorrectionService {
             created_by: Set(user_id.to_string()),
             created_at: Set(Utc::now().naive_utc()),
         };
-        PayrollCorrectionRepo::create(db, model).await.map_err(database)
+        let made = PayrollCorrectionRepo::create(&txn, model).await.map_err(database)?;
+        txn.commit().await.map_err(database)?;
+        Ok(made)
     }
 
     /// Only while no salary has settled it, and no later correction builds on it.
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<(), AppError> {
         let all = Self::list(db).await?;
         let found = all.iter().find(|c| c.id == id)
             .ok_or_else(|| AppError::NotFound("Correction not found".into()))?;
@@ -197,7 +211,9 @@ impl PayrollCorrectionService {
         if built_on {
             return Err(AppError::Conflict("Delete the later correction of this month first".into()));
         }
-        PayrollCorrectionRepo::delete(db, id).await.map_err(database)?;
+        if !PayrollCorrectionRepo::delete_open(db, id).await.map_err(database)? {
+            return Err(AppError::Conflict("This correction has been paid with a salary meanwhile".into()));
+        }
         Ok(())
     }
 }
@@ -216,14 +232,14 @@ fn is_approved(run: &payroll_run::Model) -> bool {
     run.status == PayrollRunStatus::Approved.as_str() || run.status == PayrollRunStatus::Paid.as_str()
 }
 
-async fn approved_run(db: &DatabaseConnection, year: i32, month: i32) -> Result<payroll_run::Model, AppError> {
+async fn approved_run(db: &impl ConnectionTrait, year: i32, month: i32) -> Result<payroll_run::Model, AppError> {
     let runs = PayrollRunRepo::find_all(db).await.map_err(database)?;
     runs.into_iter()
         .find(|r| r.period_year == year && r.period_month == month && is_approved(r))
         .ok_or_else(|| AppError::Validation("Only a month with an approved payroll run can be corrected".into()))
 }
 
-async fn approved_after(db: &DatabaseConnection, year: i32, month: i32) -> Result<Vec<i32>, AppError> {
+async fn approved_after(db: &impl ConnectionTrait, year: i32, month: i32) -> Result<Vec<i32>, AppError> {
     let runs = PayrollRunRepo::find_all(db).await.map_err(database)?;
     let mut later: Vec<i32> = runs.iter()
         .filter(|r| r.period_year == year && r.period_month > month && is_approved(r))

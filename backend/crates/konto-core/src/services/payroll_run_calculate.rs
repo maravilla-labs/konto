@@ -10,7 +10,7 @@ use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{DatabaseConnection, Set, TransactionTrait};
 use uuid::Uuid;
 
 use super::payroll_back_pay;
@@ -29,26 +29,29 @@ pub(super) async fn calculate(
     // Replaces what one employee has set off.
     change: Option<(&str, Decimal)>,
 ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
-    let run = PayrollRunService::get(db, run_id).await?;
-    if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
+    let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+    let open = [PayrollRunStatus::Draft.as_str(), PayrollRunStatus::Calculated.as_str()];
+    let claimed = PayrollRunRepo::claim(&txn, run_id, &open).await.map_err(|e| AppError::Database(e.to_string()))?;
+    let run = PayrollRunService::get(&txn, run_id).await?;
+    if !claimed {
         return Err(AppError::Validation(format!(
             "Cannot calculate run with status '{}'", run.status
         )));
     }
 
-    let settings = PayrollSettingsService::for_year(db, run.period_year).await?;
+    let settings = PayrollSettingsService::for_year(&txn, run.period_year).await?;
 
     let (first, last) = month_bounds(run.period_year, run.period_month)?;
-    let employees = EmployeeRepo::find_employed(db, first, last)
+    let employees = EmployeeRepo::find_employed(&txn, first, last)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-    let mut corrections = payroll_settlement::open(db, &run).await?;
+    let mut corrections = payroll_settlement::open(&txn, &run).await?;
     // Somebody who has left still gets, or owes, a correction.
     let mut employees = employees;
     let mut gone = vec![];
     for id in corrections.keys().filter(|id| !employees.iter().any(|e| &e.id == *id)) {
-        gone.extend(EmployeeRepo::find_by_id(db, id).await.map_err(|e| AppError::Database(e.to_string()))?);
+        gone.extend(EmployeeRepo::find_by_id(&txn, id).await.map_err(|e| AppError::Database(e.to_string()))?);
     }
     let without_salary: Vec<String> = gone.iter().map(|e| e.id.clone()).collect();
     employees.extend(gone);
@@ -57,17 +60,17 @@ pub(super) async fn calculate(
         return Err(AppError::Validation("No active employees found for this month".into()));
     }
 
-    let mut years = years_so_far(db, run.period_year, run.period_month, &settings).await?;
+    let mut years = years_so_far(&txn, run.period_year, run.period_month, &settings).await?;
 
-    let owed = payroll_debt::outstanding(db).await?;
+    let owed = payroll_debt::outstanding(&txn).await?;
     let mut set_offs = HashMap::new();
-    for line in PayrollRunLineRepo::find_by_run(db, run_id).await.map_err(|e| AppError::Database(e.to_string()))? {
+    for line in PayrollRunLineRepo::find_by_run(&txn, run_id).await.map_err(|e| AppError::Database(e.to_string()))? {
         let details = PayrollLineDetails::read(line.details.as_deref()).unwrap_or_default();
         set_offs.insert(line.employee_id, details.set_off);
     }
     set_offs.extend(change.map(|(id, amount)| (id.to_string(), amount)));
 
-    PayrollRunLineRepo::delete_by_run(db, run_id)
+    PayrollRunLineRepo::delete_by_run(&txn, run_id)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
@@ -117,7 +120,7 @@ pub(super) async fn calculate(
             created_at: Set(now),
         };
 
-        PayrollRunLineRepo::create(db, line)
+        PayrollRunLineRepo::create(&txn, line)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
@@ -134,10 +137,11 @@ pub(super) async fn calculate(
     run_model.total_employer_cost = Set(total_employer_cost);
     run_model.updated_at = Set(now);
 
-    let updated = PayrollRunRepo::update(db, run_model)
+    let updated = PayrollRunRepo::update(&txn, run_model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-    let lines = PayrollRunService::get_lines(db, run_id).await?;
+    let lines = PayrollRunService::get_lines(&txn, run_id).await?;
+    txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
     Ok((updated, lines))
 }

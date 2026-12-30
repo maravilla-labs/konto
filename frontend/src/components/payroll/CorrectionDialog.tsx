@@ -53,7 +53,11 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
       toast.success(t('correction.done'));
       qc.invalidateQueries({ queryKey: ['payroll-runs'] });
     },
-    onError: () => toast.error(t('correction.failed')),
+    onError: (error: unknown) => {
+      // The server's words for a second correction of the same month.
+      const open = JSON.stringify((error as { response?: { data?: unknown } }).response?.data ?? '').includes('open correction');
+      toast.error(t(open ? 'correction.already_open' : 'correction.failed'));
+    },
   });
   const changed = rows?.filter((row) => FIGURES.some((name) => figure(row, 'difference', name) !== 0));
 

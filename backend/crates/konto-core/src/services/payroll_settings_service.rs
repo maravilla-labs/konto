@@ -3,6 +3,7 @@ use konto_common::error::AppError;
 use konto_db::entities::payroll_setting;
 use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use rust_decimal::Decimal;
+use sea_orm::ConnectionTrait;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel, Set};
 
 use super::payroll_accrual;
@@ -73,7 +74,7 @@ impl PayrollSettingsService {
     /// The set for `year`. There is no fallback to another year: that would
     /// calculate with the wrong rates without anyone noticing (TD-072).
     pub async fn for_year(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         year: i32,
     ) -> Result<payroll_setting::Model, AppError> {
         PayrollSettingRepo::find_by_year(db, year)

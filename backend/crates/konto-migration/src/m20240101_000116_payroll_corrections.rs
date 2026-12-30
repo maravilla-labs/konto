@@ -19,6 +19,14 @@ impl MigrationTrait for Migration {
                  settled_run_id TEXT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL)",
             )
             .await?;
+        // One open correction per person and month.
+        manager
+            .get_connection()
+            .execute_unprepared(
+                "CREATE UNIQUE INDEX IF NOT EXISTS payroll_corrections_open \
+                 ON payroll_corrections (employee_id, year, month) WHERE settled_run_id IS NULL",
+            )
+            .await?;
         Ok(())
     }
 

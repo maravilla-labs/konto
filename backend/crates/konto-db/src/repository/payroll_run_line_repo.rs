@@ -7,7 +7,7 @@ pub struct PayrollRunLineRepo;
 
 impl PayrollRunLineRepo {
     pub async fn find_by_run(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         run_id: &str,
     ) -> Result<Vec<payroll_run_line::Model>, DbErr> {
         PayrollRunLineEntity::find()
@@ -18,7 +18,7 @@ impl PayrollRunLineRepo {
 
     /// Lines of the employee records linked to a user.
     pub async fn find_by_user(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         user_id: &str,
     ) -> Result<Vec<payroll_run_line::Model>, DbErr> {
         PayrollRunLineEntity::find()
@@ -29,14 +29,14 @@ impl PayrollRunLineRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: payroll_run_line::ActiveModel,
     ) -> Result<payroll_run_line::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn delete_by_run(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         run_id: &str,
     ) -> Result<DeleteResult, DbErr> {
         PayrollRunLineEntity::delete_many()

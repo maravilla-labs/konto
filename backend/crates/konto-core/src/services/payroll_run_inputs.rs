@@ -9,7 +9,8 @@ use konto_db::repository::employee_leave_repo::EmployeeLeaveRepo;
 use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
-use sea_orm::{DatabaseConnection, DbErr};
+use sea_orm::ConnectionTrait;
+use sea_orm::{DbErr};
 
 use super::payroll_details::PayrollLineDetails;
 use super::payroll_thirteenth::Fixed;
@@ -21,7 +22,7 @@ fn database(error: DbErr) -> AppError {
 
 /// Amounts set by hand, by employee. They stay when a run is calculated again.
 pub async fn fixed_thirteenths(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     run_id: &str,
 ) -> Result<HashMap<String, Fixed>, AppError> {
     let lines = PayrollRunLineRepo::find_by_run(db, run_id).await.map_err(database)?;
@@ -36,7 +37,7 @@ pub async fn fixed_thirteenths(
 
 /// Approved earlier months of the same year, by employee.
 pub async fn years_so_far(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     year: i32,
     month: i32,
     settings: &payroll_setting::Model,

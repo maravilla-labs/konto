@@ -6,14 +6,14 @@ use crate::entities::employee::{self, Entity as EmployeeEntity};
 pub struct EmployeeRepo;
 
 impl EmployeeRepo {
-    pub async fn find_all(db: &DatabaseConnection) -> Result<Vec<employee::Model>, DbErr> {
+    pub async fn find_all(db: &impl ConnectionTrait) -> Result<Vec<employee::Model>, DbErr> {
         EmployeeEntity::find()
             .order_by_asc(employee::Column::LastName)
             .all(db)
             .await
     }
 
-    pub async fn find_active(db: &DatabaseConnection) -> Result<Vec<employee::Model>, DbErr> {
+    pub async fn find_active(db: &impl ConnectionTrait) -> Result<Vec<employee::Model>, DbErr> {
         EmployeeEntity::find()
             .filter(employee::Column::Status.eq(EmployeeStatus::Active.as_str()))
             .order_by_asc(employee::Column::LastName)
@@ -24,7 +24,7 @@ impl EmployeeRepo {
     /// Everyone employed at some point between `first` and `last`. Someone who
     /// left since then still belongs to the runs of the months before.
     pub async fn find_employed(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         first: chrono::NaiveDate,
         last: chrono::NaiveDate,
     ) -> Result<Vec<employee::Model>, DbErr> {
@@ -47,27 +47,27 @@ impl EmployeeRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<employee::Model>, DbErr> {
         EmployeeEntity::find_by_id(id).one(db).await
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: employee::ActiveModel,
     ) -> Result<employee::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: employee::ActiveModel,
     ) -> Result<employee::Model, DbErr> {
         model.update(db).await
     }
 
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<DeleteResult, DbErr> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<DeleteResult, DbErr> {
         EmployeeEntity::delete_by_id(id).exec(db).await
     }
 }

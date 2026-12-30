@@ -5,17 +5,14 @@ use konto_common::enums::PayrollRunStatus;
 use konto_db::entities::{payroll_run, payroll_run_line};
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
-use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use rust_decimal::Decimal;
+use sea_orm::{ConnectionTrait, TransactionTrait};
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::employee_service::EmployeeService;
-use super::journal_service::JournalService;
-use super::payroll_accrual;
-use super::payroll_booking;
 use super::payroll_debt;
-use super::payroll_settlement;
+use super::payroll_run_approve;
 use super::payroll_run_calculate;
 use super::payroll_run_inputs::fixed_thirteenths;
 use super::payroll_settings_service::PayrollSettingsService;
@@ -56,7 +53,7 @@ impl PayrollRunService {
     }
 
     pub async fn get(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<payroll_run::Model, AppError> {
         PayrollRunRepo::find_by_id(db, id)
@@ -66,7 +63,7 @@ impl PayrollRunService {
     }
 
     pub async fn get_lines(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         run_id: &str,
     ) -> Result<Vec<payroll_run_line::Model>, AppError> {
         PayrollRunLineRepo::find_by_run(db, run_id)
@@ -184,71 +181,13 @@ impl PayrollRunService {
         payroll_run_calculate::calculate(db, run_id, &fixed, Some((employee_id, amount))).await
     }
 
+    /// Books the run and settles what it pays, all or nothing.
     pub async fn approve(
         db: &DatabaseConnection,
         run_id: &str,
         user_id: &str,
     ) -> Result<payroll_run::Model, AppError> {
-        let run = Self::get(db, run_id).await?;
-        if run.status != PayrollRunStatus::Calculated.as_str() {
-            return Err(AppError::Validation(format!(
-                "Cannot approve run with status '{}'. Must be 'calculated'.", run.status
-            )));
-        }
-
-        let lines = PayrollRunLineRepo::find_by_run(db, run_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        if lines.is_empty() {
-            return Err(AppError::Validation("No payroll lines to approve".into()));
-        }
-
-        let split = payroll_settlement::split(&lines);
-        payroll_settlement::check_open(db, &split.ids).await?;
-        payroll_debt::check(db, &lines).await?;
-        let accrued = payroll_accrual::for_run(db, &run, &lines).await?;
-        let mut journal_lines = payroll_booking::lines(db, &run, &split.salary).await?;
-        journal_lines.extend(payroll_accrual::journal_lines(db, &accrued).await?);
-        let description = format!(
-            "Payroll {}/{}", run.period_month, run.period_year
-        );
-
-        // Everybody on unpaid leave: the run has nothing to book.
-        let entry_id = if journal_lines.is_empty() {
-            None
-        } else {
-            let (entry, _) = JournalService::create(
-                db,
-                run.run_date,
-                &description,
-                Some(format!("PAYROLL-{:02}/{}", run.period_month, run.period_year)),
-                None, None,
-                Some(user_id.to_string()),
-                journal_lines,
-            ).await?;
-            JournalService::post_entry(db, &entry.id).await?;
-            payroll_accrual::record(db, &accrued, Some(run_id), &entry.id).await?;
-            Some(entry.id)
-        };
-        payroll_booking::corrections(db, &run, &split, user_id).await?;
-
-        for id in &split.ids {
-            PayrollCorrectionRepo::settle(db, id, run_id).await.map_err(|e| AppError::Database(e.to_string()))?;
-        }
-
-        let now = Utc::now().naive_utc();
-        let mut run_model: payroll_run::ActiveModel = run.into();
-        run_model.status = Set(PayrollRunStatus::Approved.to_string());
-        tracing::info!(payroll_run_id = %run_id, action = "approved", "Payroll run approved");
-        run_model.approved_by = Set(Some(user_id.to_string()));
-        run_model.approved_at = Set(Some(now));
-        run_model.journal_entry_id = Set(entry_id);
-        run_model.updated_at = Set(now);
-
-        PayrollRunRepo::update(db, run_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
+        payroll_run_approve::approve(db, run_id, user_id).await
     }
 
     pub async fn mark_paid(
@@ -278,16 +217,21 @@ impl PayrollRunService {
         db: &DatabaseConnection,
         run_id: &str,
     ) -> Result<(), AppError> {
-        let run = Self::get(db, run_id).await?;
-        if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
+        // Not while somebody else approves it.
+        let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+        let open = [PayrollRunStatus::Draft.as_str(), PayrollRunStatus::Calculated.as_str()];
+        let claimed = PayrollRunRepo::claim(&txn, run_id, &open).await.map_err(|e| AppError::Database(e.to_string()))?;
+        Self::get(&txn, run_id).await?;
+        if !claimed {
             return Err(AppError::Validation(
                 "Only draft or calculated payroll runs can be deleted".into(),
             ));
         }
 
-        PayrollRunRepo::delete(db, run_id)
+        PayrollRunRepo::delete(&txn, run_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
+        txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
         Ok(())
     }
 }

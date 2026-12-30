@@ -7,6 +7,7 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
+use sea_orm::ConnectionTrait;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
@@ -58,7 +59,7 @@ impl JournalService {
 
     #[allow(clippy::too_many_arguments)]
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         date: chrono::NaiveDate,
         description: &str,
         reference: Option<String>,
@@ -170,7 +171,7 @@ impl JournalService {
     }
 
     pub async fn post_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<journal_entry::Model, AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
@@ -314,7 +315,7 @@ impl JournalService {
 
 /// Validate that the given date falls within an open fiscal year.
 async fn validate_fiscal_year(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     date: chrono::NaiveDate,
 ) -> Result<(), AppError> {
     let (years, _) = FiscalYearRepo::find_paginated(db, 1, 100, None)

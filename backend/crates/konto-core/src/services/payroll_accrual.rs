@@ -16,7 +16,8 @@ use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ActiveModelTrait, DatabaseConnection, DbErr, EntityTrait, Set};
+use sea_orm::ConnectionTrait;
+use sea_orm::{ActiveModelTrait, DbErr, EntityTrait, Set};
 use uuid::Uuid;
 
 use super::journal_service::JournalLineInput;
@@ -75,7 +76,7 @@ pub(super) fn database(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
 }
 
-pub(super) async fn liability_account(db: &DatabaseConnection) -> Result<String, AppError> {
+pub(super) async fn liability_account(db: &impl ConnectionTrait) -> Result<String, AppError> {
     let account = AccountRepo::find_by_number(db, LIABILITY).await.map_err(database)?;
     account.map(|a| a.id).ok_or_else(|| {
         AppError::Validation(format!(
@@ -86,7 +87,7 @@ pub(super) async fn liability_account(db: &DatabaseConnection) -> Result<String,
 
 /// The lines of the approved runs of a year, by person, oldest first.
 pub(super) async fn approved_lines(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     year: i32,
 ) -> Result<HashMap<String, Vec<payroll_run_line::Model>>, AppError> {
     let mut runs = PayrollRunRepo::find_all(db).await.map_err(database)?;
@@ -132,7 +133,7 @@ pub(super) fn owed(
 }
 
 /// What has been booked and not released, by person and year.
-pub(super) async fn booked(db: &DatabaseConnection) -> Result<BTreeMap<(String, i32), Share>, AppError> {
+pub(super) async fn booked(db: &impl ConnectionTrait) -> Result<BTreeMap<(String, i32), Share>, AppError> {
     let mut booked: BTreeMap<(String, i32), Share> = BTreeMap::new();
     for row in thirteenth_accrual::Entity::find().all(db).await.map_err(database)? {
         let share = Share { gross: row.gross, contributions: row.contributions };
@@ -144,7 +145,7 @@ pub(super) async fn booked(db: &DatabaseConnection) -> Result<BTreeMap<(String, 
 
 /// The bookings that go with approving a run.
 pub(super) async fn for_run(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     run: &payroll_run::Model,
     lines: &[payroll_run_line::Model],
 ) -> Result<Vec<Movement>, AppError> {
@@ -185,7 +186,7 @@ pub(super) async fn for_run(
 
 /// Expense against the liability; a release has the sides swapped.
 pub(super) async fn journal_lines(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     movements: &[Movement],
 ) -> Result<Vec<JournalLineInput>, AppError> {
     let all = movements.iter().fold(Share::default(), |sum, m| sum.add(m.share));
@@ -203,7 +204,7 @@ pub(super) async fn journal_lines(
 }
 
 pub(super) async fn record(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     movements: &[Movement],
     run_id: Option<&str>,
     journal_entry_id: &str,

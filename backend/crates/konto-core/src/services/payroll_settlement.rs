@@ -6,7 +6,8 @@ use konto_common::error::AppError;
 use konto_db::entities::{payroll_correction, payroll_run, payroll_run_line};
 use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, DbErr};
+use sea_orm::ConnectionTrait;
+use sea_orm::{DbErr};
 
 use super::payroll_calculation::PayrollLineCalc;
 use super::payroll_details::{PayrollLineDetails, PayrollNotice, SettledCorrection};
@@ -17,7 +18,7 @@ fn database(error: DbErr) -> AppError {
 
 /// Open corrections of months before the run, by employee.
 pub async fn open(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     run: &payroll_run::Model,
 ) -> Result<HashMap<String, Vec<SettledCorrection>>, AppError> {
     let mut open: HashMap<String, Vec<SettledCorrection>> = HashMap::new();
@@ -101,7 +102,7 @@ pub fn split(lines: &[payroll_run_line::Model]) -> Split {
 }
 
 /// A run is approved only with the corrections that are still open.
-pub async fn check_open(db: &DatabaseConnection, ids: &[String]) -> Result<(), AppError> {
+pub async fn check_open(db: &impl ConnectionTrait, ids: &[String]) -> Result<(), AppError> {
     for id in ids {
         let found = PayrollCorrectionRepo::find_by_id(db, id).await.map_err(database)?;
         if found.is_none_or(|c| c.settled_run_id.is_some()) {

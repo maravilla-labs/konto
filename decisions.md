@@ -675,3 +675,8 @@ Sources checked on 30 December 2026.
 - **Salary of an earlier year**: [WBB no. 2036-2040](https://sozialversicherungen.admin.ch/de/d/6923/download) (status 1 January 2027): whether contributions are due follows the time the salary is for; rates and ceilings follow the year of payment while the employment goes on, and the year earned after it has ended. Konto works the contributions of a correction of an earlier year out with the settling salary, or keeps those of the year earned for somebody who has left. The preview shows the year earned and says so.
 - **Not covered**: The WBB names the ALV ceiling (the accident insurance maximum). For accident insurance premiums Konto does the same; no rule of its own was found. A person who counts as not employed in the year of payment (no. 2039.1) and the age rules on back pay earned before the reference age are not checked. A repayment in cash by the employee is booked by hand and does not clear the reminder.
 - **Status**: Active
+
+### TD-114: Approval and Corrections Are All or Nothing
+- **Decision**: Approving a run writes the salary entry, the 13th salary accrual, correction entries, set-offs and the status in one database transaction. Its first write takes the run, so a second approval waits and is refused. A correction is settled or deleted only while it is open, and a partial unique index allows one open correction per employee and month.
+- **How**: `JournalService` and the repositories take any connection, so the same posting code runs inside the transaction.
+- **Status**: Active

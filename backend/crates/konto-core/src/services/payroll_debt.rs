@@ -9,7 +9,8 @@ use konto_db::entities::payroll_run_line;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, DbErr};
+use sea_orm::ConnectionTrait;
+use sea_orm::{DbErr};
 
 use super::payroll_calculation::PayrollLineCalc;
 use super::payroll_details::{PayrollLineDetails, PayrollNotice};
@@ -19,7 +20,7 @@ fn database(error: DbErr) -> AppError {
 }
 
 /// What each employee still owes after the approved runs.
-pub async fn outstanding(db: &DatabaseConnection) -> Result<HashMap<String, Decimal>, AppError> {
+pub async fn outstanding(db: &impl ConnectionTrait) -> Result<HashMap<String, Decimal>, AppError> {
     let mut owed: HashMap<String, Decimal> = HashMap::new();
     for run in PayrollRunRepo::find_all(db).await.map_err(database)? {
         if run.status != PayrollRunStatus::Approved.as_str() && run.status != PayrollRunStatus::Paid.as_str() {
@@ -50,7 +51,7 @@ pub fn set_off(calc: &mut PayrollLineCalc, wanted: Decimal, owed: Decimal) {
 }
 
 /// A run is approved only if what it sets off is still owed.
-pub async fn check(db: &DatabaseConnection, lines: &[payroll_run_line::Model]) -> Result<(), AppError> {
+pub async fn check(db: &impl ConnectionTrait, lines: &[payroll_run_line::Model]) -> Result<(), AppError> {
     let owed = outstanding(db).await?;
     for line in lines {
         let set_off = PayrollLineDetails::read(line.details.as_deref()).map(|d| d.set_off).unwrap_or_default();
@@ -63,7 +64,7 @@ pub async fn check(db: &DatabaseConnection, lines: &[payroll_run_line::Model]) -
 
 /// At most what is owed and what the line pays can be taken off.
 pub async fn check_amount(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     line: &payroll_run_line::Model,
     amount: Decimal,
 ) -> Result<(), AppError> {

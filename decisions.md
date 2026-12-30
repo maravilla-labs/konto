@@ -594,5 +594,15 @@
 - **Final steps**: Issuing, approving, paying and deleting name the recipient, total or name, which must match the books, wherever a record has one. The tools tell the assistant to ask the user first.
 - **Changes**: Many addresses of the API replace the whole record. For these the current record is read first and only the given fields change, so nothing is lost by not mentioning it.
 - **Closed**: Users, passwords, invitations and API keys, the settings of the mail server, the first setup, and imports over existing books. The desktop app works with the user's own sign-in and not with a key, so the catalogue itself leaves these out. Roles and read-only keys are enforced by the API as before.
-- **Bank lines**: The API books the full invoice when a bank line is matched. The tool therefore refuses when amount or currency differ.
+- **Status**: Active
+
+### TD-098: Bank Transactions Are Matched With Parts, and Every Match Can Be Undone
+- **Decision**: A table `bank_matches` remembers what each transaction was matched with: kind, record, signed amount, journal entry, payment and the status before. Undoing reverses exactly these entries and removes exactly these payments, in one database transaction. The rows stay and carry the time of undoing.
+- **Targets**: An invoice, an expense, a salary, a whole payroll run, an account, an entry that is in the journal already, or several of them. Less than the open amount pays an invoice in part. More is refused, unless an account for the difference is given; then the invoice or expense counts as paid in full.
+- **Salaries**: The payroll run has booked them, so matching only marks them as paid. If the money left another account than the run had credited, the amount moves between the two. Who may not change payroll cannot do so here either.
+- **Automatic**: Only incoming payments that are certain: by payment reference, or by amount together with the invoice number or the payer. The amount alone never counts, nor does anything that fits two invoices or that may be in the journal already.
+- **Already booked**: The entry behind a matched transaction cannot be reversed in the journal; the match has to be undone. A payment that was booked by hand is matched with its entry and not booked again.
+- **Matches from before**: They have no rows. They are undone only if it is clear which entry belongs to them, and otherwise refused.
+- **Import**: The IBAN in the file decides about the account. A file is imported as a whole or not at all, and is refused if opening balance and transactions do not give the closing balance. Payments booked as one sum are shown one by one. The balances are kept and compared with the ledger.
+- **Files from assistants**: By path in the desktop app, as text or Base64 if they are small, or as an address from the assistant's app. Such an address must be https and public; it is connected to as it was checked, without redirects, up to 10 MB and 30 seconds.
 - **Status**: Active

@@ -20,7 +20,7 @@ fn db_err(e: DbErr) -> AppError {
 }
 
 async fn find_account_by_number(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     number: i32,
 ) -> Result<account::Model, AppError> {
     AccountRepo::find_by_number(db, number)
@@ -112,7 +112,7 @@ pub(super) async fn approval_lines(
 /// Currency of the bank account behind a ledger account; cash and unlinked
 /// accounts are kept in the ledger currency.
 async fn account_currency(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     account_id: &str,
     base: &str,
 ) -> Result<String, AppError> {
@@ -127,7 +127,7 @@ async fn account_currency(
 /// Lines for paying. The payable is cleared with exactly the amount it was
 /// booked at; if the payment converted money, the difference is an FX result.
 pub(super) async fn payment_lines(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     exp: &expense::Model,
     payment_account_id: &str,
     actual_base_amount: Option<Decimal>,

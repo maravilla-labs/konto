@@ -22,6 +22,7 @@ pub mod email_template_repo;
 pub mod contact_tag_repo;
 pub mod contact_person_repo;
 pub mod dunning_repo;
+pub mod bank_match_repo;
 pub mod bank_transaction_repo;
 pub mod vat_rate_repo;
 pub mod currency_repo;

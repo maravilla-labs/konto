@@ -1,7 +1,7 @@
 use konto_common::error::AppError;
 use konto_db::entities::default_account;
 use konto_db::repository::default_account_repo::DefaultAccountRepo;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 
 pub struct DefaultAccountService;
 
@@ -15,7 +15,7 @@ impl DefaultAccountService {
     }
 
     pub async fn get_by_key(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         key: &str,
     ) -> Result<Option<default_account::Model>, AppError> {
         DefaultAccountRepo::find_by_key(db, key)

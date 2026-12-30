@@ -7,7 +7,7 @@ pub struct FiscalYearRepo;
 
 impl FiscalYearRepo {
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         search: Option<&str>,
@@ -24,7 +24,7 @@ impl FiscalYearRepo {
         Ok((items, total))
     }
 
-    pub async fn find_all(db: &DatabaseConnection) -> Result<Vec<fiscal_year::Model>, DbErr> {
+    pub async fn find_all(db: &impl ConnectionTrait) -> Result<Vec<fiscal_year::Model>, DbErr> {
         FiscalYearEntity::find()
             .order_by_desc(fiscal_year::Column::StartDate)
             .all(db)
@@ -32,21 +32,21 @@ impl FiscalYearRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<fiscal_year::Model>, DbErr> {
         FiscalYearEntity::find_by_id(id).one(db).await
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: ActiveModel,
     ) -> Result<fiscal_year::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: ActiveModel,
     ) -> Result<fiscal_year::Model, DbErr> {
         model.update(db).await
@@ -57,7 +57,7 @@ pub struct FiscalPeriodRepo;
 
 impl FiscalPeriodRepo {
     pub async fn find_by_fiscal_year_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         fiscal_year_id: &str,
     ) -> Result<Vec<fiscal_period::Model>, DbErr> {
         FiscalPeriodEntity::find()
@@ -68,7 +68,7 @@ impl FiscalPeriodRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: fiscal_period::ActiveModel,
     ) -> Result<fiscal_period::Model, DbErr> {
         model.insert(db).await

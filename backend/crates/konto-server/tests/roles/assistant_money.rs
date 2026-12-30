@@ -1,7 +1,6 @@
 //! Whole tasks with credit notes, expenses, the bank and the journal, as an
 //! assistant does them.
 
-use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{json, Value};
 
 use crate::harness::*;
@@ -86,45 +85,6 @@ fn an_expense_from_receipt_to_payment() {
         let pay = json!({ "expense_id": expense, "total": "43.50", "payment_account_id": account(&me, "1020").await, "payment_date": "2031-01-20" });
         me.ok("record_expense_payment", pay).await;
         assert_eq!(me.ok("get_expense", json!({ "expense_id": expense })).await["status"], "paid");
-    });
-}
-
-fn statement(amount: &str) -> String {
-    let xml = format!(
-        "<?xml version=\"1.0\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\"><BkToCstmrStmt><Stmt><Ntry>\
-         <Amt Ccy=\"CHF\">{amount}</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>2031-02-20</Dt></BookgDt><ValDt><Dt>2031-02-20</Dt></ValDt>\
-         <AcctSvcrRef>REF{amount}</AcctSvcrRef><AddtlNtryInf>Payment</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>"
-    );
-    STANDARD.encode(xml)
-}
-
-#[test]
-fn a_bank_line_pays_only_what_fits() {
-    run(|| async {
-        let app = app().await;
-        app.create_year().await;
-        let me = assistants(&app).await(ADMIN);
-        let contact = customer(&me).await;
-        let invoice = invoice(&me, &contact).await;
-        let bank = json!({ "name": "Main", "bank_name": "Musterbank", "iban": "CH9300762011623852957", "currency_id": "cur-chf",
-                           "account_id": account(&me, "1020").await, "is_default": true });
-        let bank = id(&me.ok("add_action", act("create_bank_account", bank)).await);
-        for amount in ["400.00", "1000.00", "7.00"] {
-            let file = json!({ "bank_account_id": bank, "content_base64": statement(amount), "file_name": "statement.xml" });
-            me.ok("import_bank_statement", file).await;
-        }
-        let lines = me.ok("find_bank_transactions", json!({ "status": "unmatched" })).await;
-        let line = |amount: &str| {
-            let rows = lines["data"].as_array().unwrap();
-            id(rows.iter().find(|r| r["amount"].as_str().unwrap().starts_with(amount)).unwrap())
-        };
-        let pays = |line: String| json!({ "transaction_id": line, "target_type": "invoice", "target_id": invoice });
-        assert!(me.refused("match_bank_transaction", pays(line("400"))).await.contains("differ"));
-        me.ok("match_bank_transaction", pays(line("1000"))).await;
-        assert_eq!(me.ok("get_invoice", json!({ "invoice_id": invoice })).await["status"], "paid");
-        let interest = json!({ "transaction_id": line("7"), "debit_account_id": account(&me, "1020").await,
-                               "credit_account_id": account(&me, "3400").await });
-        me.ok("book_bank_transaction", interest).await;
     });
 }
 

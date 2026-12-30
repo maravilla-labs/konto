@@ -196,7 +196,7 @@ pub async fn reverse_journal_entry(
     Path(id): Path<String>,
 ) -> Result<Json<JournalDetailResponse>, AppError> {
     let (entry, lines) =
-        JournalService::reverse_entry(&state.db, &id, &claims.sub).await?;
+        JournalService::reverse_by_hand(&state.db, &id, &claims.sub).await?;
 
     AuditService::log(
         &state.db,

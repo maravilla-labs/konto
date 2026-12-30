@@ -7,7 +7,7 @@ pub struct InvoiceRepo;
 
 impl InvoiceRepo {
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         status_filter: Option<&str>,
@@ -44,14 +44,14 @@ impl InvoiceRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<invoice::Model>, DbErr> {
         InvoiceEntity::find_by_id(id).one(db).await
     }
 
     pub async fn find_lines_by_invoice(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         invoice_id: &str,
     ) -> Result<Vec<invoice_line::Model>, DbErr> {
         InvoiceLineEntity::find()
@@ -62,32 +62,32 @@ impl InvoiceRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: invoice::ActiveModel,
     ) -> Result<invoice::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: invoice::ActiveModel,
     ) -> Result<invoice::Model, DbErr> {
         model.update(db).await
     }
 
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<DeleteResult, DbErr> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<DeleteResult, DbErr> {
         InvoiceEntity::delete_by_id(id).exec(db).await
     }
 
     pub async fn create_line(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: invoice_line::ActiveModel,
     ) -> Result<invoice_line::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn delete_lines_by_invoice(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         invoice_id: &str,
     ) -> Result<DeleteResult, DbErr> {
         InvoiceLineEntity::delete_many()
@@ -98,7 +98,7 @@ impl InvoiceRepo {
 
     /// Find all invoices matching any of the given statuses.
     pub async fn find_by_status_list(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         statuses: &[&str],
     ) -> Result<Vec<invoice::Model>, DbErr> {
         InvoiceEntity::find()
@@ -109,7 +109,7 @@ impl InvoiceRepo {
     }
 
     pub async fn next_invoice_number(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         year: i32,
     ) -> Result<String, DbErr> {
         let prefix = format!("RE-{year}-");

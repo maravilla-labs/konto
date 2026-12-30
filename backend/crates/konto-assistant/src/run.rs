@@ -247,7 +247,7 @@ impl Books {
             }
             "open_in_konto" => {
                 let page = id("page");
-                let single = given["id"].as_str().filter(|_| !matches!(page.as_str(), "dashboard" | "reports"));
+                let single = given["id"].as_str().filter(|_| !matches!(page.as_str(), "dashboard" | "reports" | "banking"));
                 self.desk.show(single.map_or_else(|| format!("/{page}"), |id| format!("/{page}/{id}")))?
             }
             _ => return Err("Unknown tool".into()),

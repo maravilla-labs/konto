@@ -35,6 +35,7 @@ import {
 import { Plus, CheckCircle, CheckCircle2, Undo2, Download, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
+import { bankError } from '@/lib/bank-error';
 import { downloadCsv } from '@/lib/export';
 import { useCallback, useState } from 'react';
 
@@ -97,7 +98,7 @@ export function JournalPage() {
   function handleReverse(id: string) {
     reverseJournal.mutate(id, {
       onSuccess: () => toast.success('Entry reversed'),
-      onError: () => toast.error('Failed to reverse entry'),
+      onError: (error) => toast.error(bankError(error, t('journal.reverse_failed'))),
     });
   }
 

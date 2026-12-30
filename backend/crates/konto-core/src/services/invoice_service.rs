@@ -8,7 +8,7 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::project_repo::ProjectRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
+use sea_orm::{ConnectionTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 use uuid::Uuid;
 
 use super::language::{normalize_language, normalize_or_default};
@@ -411,7 +411,7 @@ impl InvoiceService {
     }
 
     pub(crate) async fn get_invoice_model(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<invoice::Model, AppError> {
         InvoiceRepo::find_by_id(db, id)

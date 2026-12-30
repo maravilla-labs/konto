@@ -66,7 +66,6 @@ impl Books {
     pub async fn act(&self, action: &Action, given: &Value) -> Result<Done, String> {
         self.checked(action, given).await?;
         match action.entry["special"].as_str() {
-            Some("match") => self.pays_exactly(given).await?,
             Some("document") if given["content_json"].is_null() => {
                 let mut given = given.clone();
                 given["content_json"] = self.document_text(&given).await?;
@@ -153,32 +152,6 @@ impl Books {
             if !amounts && !same(named, &actual) {
                 return Err(format!("Nothing was done: \"{argument}\" is not what this record has in Konto. Read it again and ask the user."));
             }
-        }
-        Ok(())
-    }
-
-    /// The server books the whole invoice or bill, whatever the bank line says.
-    async fn pays_exactly(&self, given: &Value) -> Result<(), String> {
-        let wanted = &given["transaction_id"];
-        let open = self.rows("/bank-transactions", &[("status", "unmatched".into())]).await?;
-        let line = open.iter().find(|row| row["id"] == *wanted);
-        let line = line.ok_or("Nothing was done: there is no unmatched bank line with this id.")?;
-        let invoice = given["target_type"] == "invoice";
-        let id = text(&given["target_id"]);
-        let target = self.get(&if invoice { format!("/invoices/{id}") } else { format!("/expenses/{id}") }, &[]).await?;
-        let paid = number(&line["amount"]).map(|amount| if invoice { amount } else { -amount });
-        let total = number(&target["total"]);
-        // Something was paid before.
-        let started = invoice && number(&target["amount_remaining"]) != total;
-        if paid.is_none() || paid != total || started {
-            return Err("Nothing was done: the bank line and the total differ, and matching would book the full total. For a \
-                        part payment of an invoice use record_invoice_payment.".into());
-        }
-        let list = self.rows("/currencies", &[]).await?;
-        let id = &target["currency_id"];
-        let own = list.iter().find(|c| if id.is_null() { c["is_primary"] == true } else { c["id"] == *id });
-        if own.is_none_or(|currency| currency["code"] != line["currency"]) {
-            return Err("Nothing was done: the bank line is in another currency. Record the payment with its actual_base_amount instead.".into());
         }
         Ok(())
     }

@@ -5,18 +5,18 @@ use crate::entities::account::{self, ActiveModel, Entity as AccountEntity};
 pub struct AccountRepo;
 
 impl AccountRepo {
-    pub async fn find_all(db: &DatabaseConnection) -> Result<Vec<account::Model>, DbErr> {
+    pub async fn find_all(db: &impl ConnectionTrait) -> Result<Vec<account::Model>, DbErr> {
         AccountEntity::find()
             .order_by_asc(account::Column::Number)
             .all(db)
             .await
     }
 
-    pub async fn find_by_id(db: &DatabaseConnection, id: &str) -> Result<Option<account::Model>, DbErr> {
+    pub async fn find_by_id(db: &impl ConnectionTrait, id: &str) -> Result<Option<account::Model>, DbErr> {
         AccountEntity::find_by_id(id).one(db).await
     }
 
-    pub async fn find_by_number(db: &DatabaseConnection, number: i32) -> Result<Option<account::Model>, DbErr> {
+    pub async fn find_by_number(db: &impl ConnectionTrait, number: i32) -> Result<Option<account::Model>, DbErr> {
         AccountEntity::find()
             .filter(account::Column::Number.eq(number))
             .one(db)
@@ -24,7 +24,7 @@ impl AccountRepo {
     }
 
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         search: Option<&str>,
@@ -45,15 +45,15 @@ impl AccountRepo {
         Ok((items, total))
     }
 
-    pub async fn create(db: &DatabaseConnection, model: ActiveModel) -> Result<account::Model, DbErr> {
+    pub async fn create(db: &impl ConnectionTrait, model: ActiveModel) -> Result<account::Model, DbErr> {
         model.insert(db).await
     }
 
-    pub async fn update(db: &DatabaseConnection, model: ActiveModel) -> Result<account::Model, DbErr> {
+    pub async fn update(db: &impl ConnectionTrait, model: ActiveModel) -> Result<account::Model, DbErr> {
         model.update(db).await
     }
 
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<DeleteResult, DbErr> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<DeleteResult, DbErr> {
         AccountEntity::delete_by_id(id).exec(db).await
     }
 }

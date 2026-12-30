@@ -1,124 +1,192 @@
+//! Matches bank transactions with what they paid. Every match is remembered
+//! (`bank_matches`), so that exactly what it did can be undone.
 use chrono::Utc;
-use konto_common::error::AppError;
-use konto_common::enums::InvoiceStatus;
 use konto_common::enums::BankTransactionStatus;
-use konto_db::entities::bank_transaction;
+use konto_common::error::AppError;
+use konto_db::entities::{bank_account, bank_match, bank_transaction, currency};
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::bank_transaction_repo::BankTransactionRepo;
-use konto_db::repository::invoice_repo::InvoiceRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::*;
+use uuid::Uuid;
 
+use super::bank_match_targets::Booked;
 use super::exchange_rate_service::ExchangeRateService;
-use super::expense_workflow;
-use super::invoice_workflow;
 use super::journal_service::{JournalLineInput, JournalService};
-use super::qr_bill;
+pub use super::bank_undo::{undo, Undone};
 
 pub struct BankReconciliationService;
 
-/// Result of an auto-match run.
-pub struct AutoMatchResult {
-    pub matched_count: u64,
-    pub unmatched_count: u64,
+/// What a transaction, or a part of it, pays.
+#[derive(Debug, Clone, Default)]
+pub struct Part {
+    /// invoice, expense, payout, payroll_run, account or entry
+    pub kind: String,
+    pub target_id: String,
+    /// Positive, in the currency of the bank account. Without it: what is open,
+    /// or for an account the rest of the transaction.
+    pub amount: Option<Decimal>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct MatchRequest {
+    pub parts: Vec<Part>,
+    /// Books what is left over or missing, such as bank fees, to this account.
+    pub difference_account_id: Option<String>,
+    /// Whether the caller may change payouts of salaries.
+    pub may_change_payroll: bool,
+}
+
+/// What a match needs to know about its transaction.
+pub(super) struct Context<'a> {
+    pub db: &'a DatabaseTransaction,
+    pub tx: bank_transaction::Model,
+    pub bank: bank_account::Model,
+    /// The account of the ledger behind the bank account.
+    pub ledger: String,
+    pub base: currency::Model,
+    /// Ledger units per unit of the bank account's currency.
+    pub rate: Option<Decimal>,
+    pub user: &'a str,
+}
+
+pub(super) fn db_err(e: DbErr) -> AppError {
+    AppError::Database(e.to_string())
+}
+
+/// Loads a transaction and holds the database for writing from here on, so that
+/// nothing changes between reading and booking.
+pub(super) async fn claim(
+    db: &DatabaseTransaction,
+    transaction_id: &str,
+) -> Result<bank_transaction::Model, AppError> {
+    use bank_transaction::Column;
+    bank_transaction::Entity::update_many()
+        .col_expr(Column::Status, sea_query::Expr::col(Column::Status).into())
+        .filter(Column::Id.eq(transaction_id))
+        .exec(db)
+        .await
+        .map_err(db_err)?;
+    BankTransactionRepo::find_by_id(db, transaction_id)
+        .await
+        .map_err(db_err)?
+        .ok_or_else(|| AppError::NotFound("Transaction not found".into()))
+}
+
+fn require_unmatched(tx: &bank_transaction::Model) -> Result<(), AppError> {
+    if tx.status == BankTransactionStatus::Unmatched.as_str() {
+        return Ok(());
+    }
+    Err(AppError::Validation("Transaction is already matched or ignored. Undo that first.".into()))
+}
+
+impl<'a> Context<'a> {
+    async fn load(
+        db: &'a DatabaseTransaction,
+        transaction_id: &str,
+        user: &'a str,
+    ) -> Result<Self, AppError> {
+        let tx = claim(db, transaction_id).await?;
+        require_unmatched(&tx)?;
+        if tx.amount.is_zero() {
+            return Err(AppError::Validation("There is nothing to book for an amount of 0. Ignore this transaction.".into()));
+        }
+        let bank = BankAccountRepo::find_by_id(db, &tx.bank_account_id)
+            .await
+            .map_err(db_err)?
+            .ok_or_else(|| AppError::NotFound("Bank account not found".into()))?;
+        let ledger = bank.account_id.clone().ok_or_else(|| AppError::Refused {
+            code: "bank_no_ledger_account",
+            message: "Bank account has no linked ledger account. Choose one in the settings of the bank account.".into(),
+        })?;
+        let base = ExchangeRateService::base_currency(db).await?;
+        let rate = ExchangeRateService::rate_to_base(db, bank.currency_id.as_deref(), tx.transaction_date).await?;
+        Ok(Self { db, tx, bank, ledger, base, rate, user })
+    }
+
+    pub fn incoming(&self) -> bool {
+        self.tx.amount > Decimal::ZERO
+    }
+
+    /// A positive amount with the sign of the transaction.
+    pub fn signed(&self, amount: Decimal) -> Decimal {
+        if self.incoming() { amount } else { -amount }
+    }
+
+    pub fn in_base(&self, amount: Decimal) -> Decimal {
+        (amount * self.rate.unwrap_or(Decimal::ONE)).round_dp(2)
+    }
+
+    /// Books an amount between the bank and another account and posts it. A
+    /// positive amount came in.
+    pub async fn book(&self, amount: Decimal, other: &str, text: &str) -> Result<String, AppError> {
+        if other == self.ledger {
+            return Err(AppError::Validation("Choose another account than the one of the bank itself.".into()));
+        }
+        let value = self.in_base(amount.abs());
+        let (debit, credit) = if amount > Decimal::ZERO { (self.ledger.as_str(), other) } else { (other, self.ledger.as_str()) };
+        let line = |account: &str, debit: Decimal, credit: Decimal| JournalLineInput {
+            account_id: account.to_string(),
+            debit_amount: debit,
+            credit_amount: credit,
+            description: Some(text.to_string()),
+            vat_rate_id: None,
+        };
+        let lines = vec![line(debit, value, Decimal::ZERO), line(credit, Decimal::ZERO, value)];
+        let currency_id = self.rate.and(self.bank.currency_id.clone());
+        let (entry, _) = JournalService::create(
+            self.db, self.tx.transaction_date, &format!("Bank: {text}"), self.tx.bank_reference.clone(),
+            currency_id, self.rate, Some(self.user.to_string()), lines,
+        )
+        .await?;
+        JournalService::post_entry(self.db, &entry.id).await?;
+        Ok(entry.id)
+    }
+
+    pub fn text(&self) -> String {
+        let own = [Some(&self.tx.description), self.tx.counterparty_name.as_ref(), self.tx.reference.as_ref()];
+        own.into_iter().flatten().find(|t| !t.is_empty()).cloned().unwrap_or_else(|| "Transaction".into())
+    }
+
+    async fn remember(&self, booked: &Booked) -> Result<(), AppError> {
+        bank_match::ActiveModel {
+            id: Set(Uuid::new_v4().to_string()),
+            bank_transaction_id: Set(self.tx.id.clone()),
+            kind: Set(booked.kind.into()),
+            target_id: Set(Some(booked.target_id.clone())),
+            amount: Set(booked.amount),
+            journal_entry_id: Set(booked.entry_id.clone()),
+            payment_id: Set(booked.payment_id.clone()),
+            status_before: Set(booked.status_before.clone()),
+            created_at: Set(Utc::now().naive_utc()),
+            undone_at: Set(None),
+        }
+        .insert(self.db)
+        .await
+        .map_err(db_err)?;
+        Ok(())
+    }
 }
 
 impl BankReconciliationService {
-    /// Auto-match unmatched bank transactions for a given bank account.
-    /// Strategy: 1) SCOR reference → invoice, 2) amount + date proximity.
-    pub async fn auto_match(
+    /// Match a transaction and book what is needed, all of it or nothing.
+    pub async fn match_transaction(
         db: &DatabaseConnection,
-        bank_account_id: &str,
+        transaction_id: &str,
+        request: &MatchRequest,
         user_id: &str,
-    ) -> Result<AutoMatchResult, AppError> {
+    ) -> Result<bank_transaction::Model, AppError> {
         let _matching = super::settling_lock::lock_matching().await;
-        let bank_account = BankAccountRepo::find_by_id(db, bank_account_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Bank account not found".into()))?;
-        if bank_account.account_id.is_none() {
-            return Err(AppError::Validation(
-                "Bank account has no linked ledger account".into(),
-            ));
-        }
-
-        let transactions = BankTransactionRepo::find_unmatched_by_account(db, bank_account_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        // Load open invoices (sent or overdue) for SCOR matching
-        let open_invoices = InvoiceRepo::find_by_status_list(db, &[InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str()])
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut matched = 0u64;
-
-        for tx in &transactions {
-            // Only try to match credit (incoming) transactions to invoices
-            if tx.amount > Decimal::ZERO {
-                if let Some(ref tx_ref) = tx.reference {
-                    // Strategy 1: SCOR reference match
-                    let found = open_invoices.iter().find(|inv| {
-                        if let Some(ref inv_num) = inv.invoice_number {
-                            let scor = qr_bill::generate_creditor_reference(inv_num);
-                            tx_ref == &scor || tx_ref.contains(&scor)
-                        } else {
-                            false
-                        }
-                    });
-
-                    if let Some(inv) = found {
-                        // Trigger invoice pay workflow
-                        let pay_result = invoice_workflow::mark_paid(
-                            db,
-                            &inv.id,
-                            tx.transaction_date,
-                            bank_account_id,
-                            None,
-                            user_id,
-                        )
-                        .await;
-
-                        if pay_result.is_ok() {
-                            update_tx_matched(db, &tx.id, "invoice", &inv.id).await?;
-                            matched += 1;
-                            continue;
-                        }
-                    }
-                }
-
-                // Strategy 2: exact amount match on open invoices
-                let amount_match = open_invoices.iter().find(|inv| inv.total == tx.amount);
-                if let Some(inv) = amount_match {
-                    let pay_result = invoice_workflow::mark_paid(
-                        db,
-                        &inv.id,
-                        tx.transaction_date,
-                        bank_account_id,
-                        None,
-                        user_id,
-                    )
-                    .await;
-
-                    if pay_result.is_ok() {
-                        update_tx_matched(db, &tx.id, "invoice", &inv.id).await?;
-                        matched += 1;
-                        continue;
-                    }
-                }
-            }
-
-            // Debit (outgoing) transactions could match expenses — skip for auto
-        }
-
-        let unmatched = transactions.len() as u64 - matched;
-        Ok(AutoMatchResult {
-            matched_count: matched,
-            unmatched_count: unmatched,
-        })
+        let _settling = super::settling_lock::lock_settling().await;
+        let txn = db.begin().await.map_err(db_err)?;
+        let context = Context::load(&txn, transaction_id, user_id).await?;
+        let done = context.settle(request).await?;
+        txn.commit().await.map_err(db_err)?;
+        tracing::info!(transaction_id = %transaction_id, action = "matched", "Bank transaction matched");
+        Ok(done)
     }
 
-    /// Manually match a bank transaction to an invoice or expense.
+    /// Match a whole transaction with one thing.
     pub async fn manual_match(
         db: &DatabaseConnection,
         transaction_id: &str,
@@ -126,124 +194,9 @@ impl BankReconciliationService {
         target_id: &str,
         user_id: &str,
     ) -> Result<bank_transaction::Model, AppError> {
-        let _matching = super::settling_lock::lock_matching().await;
-        let tx = BankTransactionRepo::find_by_id(db, transaction_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Transaction not found".into()))?;
-
-        if tx.status != BankTransactionStatus::Unmatched.as_str() {
-            return Err(AppError::Validation(
-                "Transaction is already matched or ignored".into(),
-            ));
-        }
-
-        let bank_account = BankAccountRepo::find_by_id(db, &tx.bank_account_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Bank account not found".into()))?;
-
-        let payment_account_id = bank_account.account_id.as_deref().ok_or_else(|| {
-            AppError::Validation("Bank account has no linked ledger account".into())
-        })?;
-
-        match target_type {
-            "invoice" => {
-                invoice_workflow::mark_paid(
-                    db,
-                    target_id,
-                    tx.transaction_date,
-                    &tx.bank_account_id,
-                    None,
-                    user_id,
-                )
-                .await?;
-                update_tx_matched(db, transaction_id, "invoice", target_id).await
-            }
-            "expense" => {
-                // Only a statement in the ledger currency tells what left the account.
-                let base = ExchangeRateService::base_currency(db).await?;
-                let in_base = bank_account.currency_id.as_ref().is_none_or(|c| *c == base.id);
-                expense_workflow::pay_expense(
-                    db,
-                    target_id,
-                    payment_account_id,
-                    tx.transaction_date,
-                    in_base.then(|| tx.amount.abs()),
-                    user_id,
-                )
-                .await?;
-                update_tx_matched(db, transaction_id, "expense", target_id).await
-            }
-            _ => Err(AppError::Validation(
-                "target_type must be 'invoice' or 'expense'".into(),
-            )),
-        }
-    }
-
-    /// Create a journal entry from an unmatched transaction.
-    pub async fn create_journal_entry(
-        db: &DatabaseConnection,
-        transaction_id: &str,
-        debit_account_id: &str,
-        credit_account_id: &str,
-        user_id: &str,
-    ) -> Result<bank_transaction::Model, AppError> {
-        let _matching = super::settling_lock::lock_matching().await;
-        let tx = BankTransactionRepo::find_by_id(db, transaction_id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Transaction not found".into()))?;
-
-        if tx.status != BankTransactionStatus::Unmatched.as_str() {
-            return Err(AppError::Validation(
-                "Transaction is already matched or ignored".into(),
-            ));
-        }
-
-        let abs_amount = tx.amount.abs();
-        let journal_lines = vec![
-            JournalLineInput {
-                account_id: debit_account_id.to_string(),
-                debit_amount: abs_amount,
-                credit_amount: Decimal::ZERO,
-                description: Some(tx.description.clone()),
-                vat_rate_id: None,
-            },
-            JournalLineInput {
-                account_id: credit_account_id.to_string(),
-                debit_amount: Decimal::ZERO,
-                credit_amount: abs_amount,
-                description: Some(tx.description.clone()),
-                vat_rate_id: None,
-            },
-        ];
-
-        let description = format!("Bank: {}", tx.description);
-        let (entry, _) = JournalService::create(
-            db,
-            tx.transaction_date,
-            &description,
-            tx.bank_reference.clone(),
-            None,
-            None,
-            Some(user_id.to_string()),
-            journal_lines,
-        )
-        .await?;
-
-        JournalService::post_entry(db, &entry.id).await?;
-
-        // Update transaction status
-        let now = Utc::now().naive_utc();
-        let mut model: bank_transaction::ActiveModel = tx.into();
-        model.status = Set(BankTransactionStatus::Matched.to_string());
-        model.matched_journal_entry_id = Set(Some(entry.id));
-        model.created_at = Set(now);
-
-        BankTransactionRepo::update(db, model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
+        let part = Part { kind: target_type.into(), target_id: target_id.into(), amount: None };
+        let request = MatchRequest { parts: vec![part], ..MatchRequest::default() };
+        Self::match_transaction(db, transaction_id, &request, user_id).await
     }
 
     /// Mark a transaction as ignored.
@@ -254,45 +207,87 @@ impl BankReconciliationService {
         let _matching = super::settling_lock::lock_matching().await;
         let tx = BankTransactionRepo::find_by_id(db, transaction_id)
             .await
-            .map_err(|e| AppError::Database(e.to_string()))?
+            .map_err(db_err)?
             .ok_or_else(|| AppError::NotFound("Transaction not found".into()))?;
-
-        if tx.status != BankTransactionStatus::Unmatched.as_str() {
-            return Err(AppError::Validation(
-                "Transaction is already matched or ignored".into(),
-            ));
-        }
-
+        require_unmatched(&tx)?;
         let mut model: bank_transaction::ActiveModel = tx.into();
         model.status = Set(BankTransactionStatus::Ignored.to_string());
-
-        BankTransactionRepo::update(db, model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
+        BankTransactionRepo::update(db, model).await.map_err(db_err)
     }
 }
 
-async fn update_tx_matched(
-    db: &DatabaseConnection,
-    tx_id: &str,
-    target_type: &str,
-    target_id: &str,
-) -> Result<bank_transaction::Model, AppError> {
-    let tx = BankTransactionRepo::find_by_id(db, tx_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound("Transaction not found".into()))?;
+impl Context<'_> {
+    async fn settle(&self, request: &MatchRequest) -> Result<bank_transaction::Model, AppError> {
+        let mut parts = self.expand(&request.parts, request.may_change_payroll).await?;
+        if parts.is_empty() {
+            return Err(AppError::Validation("Say what this transaction is matched with.".into()));
+        }
+        let whole = self.tx.amount.abs();
+        // An account takes what the others leave.
+        parts.sort_by_key(|p| p.kind == "account");
+        let alone = parts.len() == 1 && request.difference_account_id.is_none();
 
-    let mut model: bank_transaction::ActiveModel = tx.into();
-    model.status = Set(BankTransactionStatus::Matched.to_string());
+        let mut done: Vec<Booked> = Vec::new();
+        for (i, part) in parts.iter().enumerate() {
+            if part.amount.is_some_and(|a| a <= Decimal::ZERO || a != a.round_dp(2)) {
+                return Err(AppError::Validation("The amount of each part must be positive, with two decimals.".into()));
+            }
+            let paid = done.iter().map(|b| b.amount).sum::<Decimal>().abs();
+            let later: Decimal = parts[i + 1..].iter().filter_map(|p| p.amount).sum();
+            done.push(self.pay(part, whole - paid - later, alone).await?);
+        }
+        let left = self.tx.amount - done.iter().map(|b| b.amount).sum::<Decimal>();
+        if !left.is_zero() {
+            let Some(account) = &request.difference_account_id else {
+                return Err(AppError::Refused {
+                    code: "bank_difference",
+                    message: format!(
+                        "Nothing was booked: the bank transaction is over {whole:.2}, but what it is matched with comes to \
+                         {:.2}. Add what else it pays, or choose an account for the difference of {:.2}, such as bank fees.",
+                        (self.tx.amount - left).abs(), left.abs()
+                    ),
+                });
+            };
+            let entry_id = self.book(left, account, &format!("Difference, {}", self.text())).await?;
+            done.push(Booked { kind: "difference", target_id: account.clone(), amount: left, entry_id: Some(entry_id), ..Booked::default() });
+        }
 
-    match target_type {
-        "invoice" => model.matched_invoice_id = Set(Some(target_id.to_string())),
-        "expense" => model.matched_expense_id = Set(Some(target_id.to_string())),
-        _ => {}
+        let first = |kind: &str| done.iter().find(|b| b.kind == kind);
+        let mut model: bank_transaction::ActiveModel = self.tx.clone().into();
+        model.status = Set(BankTransactionStatus::Matched.to_string());
+        model.matched_invoice_id = Set(first("invoice").map(|b| b.target_id.clone()));
+        model.matched_expense_id = Set(first("expense").map(|b| b.target_id.clone()));
+        model.matched_journal_entry_id = Set(first("account").or(first("entry")).and_then(|b| b.entry_id.clone()));
+        for booked in &done {
+            self.remember(booked).await?;
+        }
+        BankTransactionRepo::update(self.db, model).await.map_err(db_err)
     }
+}
 
-    BankTransactionRepo::update(db, model)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))
+/// Which of two accounts is not the one of the bank. Money that came in is a
+/// debit of the bank's account, money that went out a credit.
+pub async fn other_account(
+    db: &DatabaseConnection,
+    transaction_id: &str,
+    debit_account_id: &str,
+    credit_account_id: &str,
+) -> Result<String, AppError> {
+    let tx = BankTransactionRepo::find_by_id(db, transaction_id).await.map_err(db_err)?
+        .ok_or_else(|| AppError::NotFound("Transaction not found".into()))?;
+    let bank = BankAccountRepo::find_by_id(db, &tx.bank_account_id).await.map_err(db_err)?;
+    let ledger = bank.and_then(|b| b.account_id).unwrap_or_default();
+    let (own, other) = if tx.amount > Decimal::ZERO {
+        (debit_account_id, credit_account_id)
+    } else {
+        (credit_account_id, debit_account_id)
+    };
+    if own != ledger {
+        return Err(AppError::Validation(
+            "Nothing was booked: money that came in is a debit of the bank's ledger account, money that went out a \
+             credit of it."
+                .into(),
+        ));
+    }
+    Ok(other.to_string())
 }

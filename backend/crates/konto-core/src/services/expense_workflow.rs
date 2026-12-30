@@ -5,7 +5,7 @@ use konto_db::entities::expense;
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 
 use super::expense_booking;
 use super::expense_payee::{find_payee, iban_to_pay};
@@ -81,6 +81,21 @@ pub async fn pay_expense(
 ) -> Result<expense::Model, AppError> {
     // Until the status is written, so nothing is booked twice.
     let _settling = super::settling_lock::lock_settling().await;
+    let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+    let paid = book_payment(&txn, id, payment_account_id, payment_date, actual_base_amount, user_id).await?;
+    txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
+    Ok(paid)
+}
+
+/// Books the payment of an approved expense. The caller holds the lock and commits.
+pub(super) async fn book_payment(
+    db: &impl ConnectionTrait,
+    id: &str,
+    payment_account_id: &str,
+    payment_date: NaiveDate,
+    actual_base_amount: Option<Decimal>,
+    user_id: &str,
+) -> Result<expense::Model, AppError> {
     let exp = ExpenseService::get_expense_model(db, id).await?;
     if exp.status != ExpenseStatus::Approved.as_str() {
         return Err(AppError::Validation(
@@ -138,7 +153,9 @@ pub async fn cancel_expense(
     let exp = ExpenseService::get_expense_model(db, id).await?;
     if exp.status != ExpenseStatus::Pending.as_str() && exp.status != "approved" {
         return Err(AppError::Validation(
-            "Only pending or approved expenses can be cancelled".into(),
+            "Only pending or approved expenses can be cancelled. If this one was paid with a bank \
+             transaction, undo the match first."
+                .into(),
         ));
     }
 

@@ -7,7 +7,7 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 use uuid::Uuid;
 
 pub struct JournalService;
@@ -41,7 +41,7 @@ impl JournalService {
     }
 
     pub async fn get_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
@@ -58,7 +58,7 @@ impl JournalService {
 
     #[allow(clippy::too_many_arguments)]
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         date: chrono::NaiveDate,
         description: &str,
         reference: Option<String>,
@@ -170,7 +170,7 @@ impl JournalService {
     }
 
     pub async fn post_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<journal_entry::Model, AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
@@ -237,8 +237,30 @@ impl JournalService {
         Ok(posted)
     }
 
-    pub async fn reverse_entry(
+    /// Reverse an entry on request of a user. An entry behind a bank transaction is
+    /// undone there, or the transaction would stay matched without a payment.
+    pub async fn reverse_by_hand(
         db: &DatabaseConnection,
+        id: &str,
+        user_id: &str,
+    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
+        let _matching = super::settling_lock::lock_matching().await;
+        let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+        if super::bank_match_targets::entry_in_use(&txn, id).await? {
+            return Err(AppError::Refused {
+                code: "bank_entry_matched",
+                message: "This entry belongs to a matched bank transaction. Undo the match in Banking instead: that \
+                          reverses the entry and opens the invoice, expense or salary again."
+                    .into(),
+            });
+        }
+        let done = Self::reverse_entry(&txn, id, user_id).await?;
+        txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(done)
+    }
+
+    pub async fn reverse_entry(
+        db: &impl ConnectionTrait,
         id: &str,
         user_id: &str,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
@@ -314,7 +336,7 @@ impl JournalService {
 
 /// Validate that the given date falls within an open fiscal year.
 async fn validate_fiscal_year(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     date: chrono::NaiveDate,
 ) -> Result<(), AppError> {
     let (years, _) = FiscalYearRepo::find_paginated(db, 1, 100, None)

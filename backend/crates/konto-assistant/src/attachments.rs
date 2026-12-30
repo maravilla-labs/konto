@@ -93,7 +93,7 @@ impl Books {
     async fn send_file(&self, path: &str, file: &File, chosen: bool, statement: bool) -> Result<Value, String> {
         let data = STANDARD.decode(&file.data).map_err(|_| "The file did not arrive.")?;
         let kind = kind(file, chosen, &data)?;
-        if (kind == "application/xml") != statement {
+        if matches!(kind, "application/xml" | "application/zip") != statement {
             return Err("This kind of file does not belong here.".into());
         }
         let part = reqwest::multipart::Part::bytes(data).file_name(file.name.clone());
@@ -119,17 +119,26 @@ impl Books {
     }
 
     pub async fn import_statement(&self, given: &Value, file: Option<File>) -> Result<Done, String> {
-        let id = text(&given["bank_account_id"]);
-        let accounts = self.rows("/bank-accounts", &[]).await?;
-        let account = accounts.iter().find(|a| a["id"] == id.as_str());
-        let name = account.map(|a| text(&a["name"])).ok_or("There is no such bank account.")?;
-        let chosen = file.is_none();
         let file = match file {
             Some(file) => file,
-            None => self.desk.choose(&name, &["xml"]).await?,
+            None => self.desk.choose("bank statement", &["xml", "zip"]).await?,
         };
-        let result = self.send_file(&format!("/bank-transactions/import/{id}"), &file, chosen, true).await?;
-        let data = json!({ "imported_from": file.from, "into": { "id": id, "name": name }, "result": result });
+        let path = match given["bank_account_id"].as_str() {
+            Some(_) => fill("/bank-transactions/import/{bank_account_id}", given)?,
+            None => "/bank-transactions/import".into(),
+        };
+        let mut result = self.send_file(&path, &file, false, true).await?;
+        for statement in result["statements"].as_array_mut().into_iter().flatten() {
+            let checked = !statement["opening_balance"].is_null() && !statement["closing_balance"].is_null();
+            statement["balances"] = json!(if checked {
+                "checked: opening balance and transactions give the closing balance"
+            } else {
+                "not in the file, so nobody can tell whether it is complete"
+            });
+        }
+        let next = "Nothing is booked yet. Go on with bank_suggestions for this account, also if everything was known already.";
+        let data = json!({ "imported_from": file.from, "imported_count": result["imported_count"],
+                           "already_known": result["skipped_count"], "statements": result["statements"], "next": next });
         Ok(Done { data, ..Done::default() })
     }
 

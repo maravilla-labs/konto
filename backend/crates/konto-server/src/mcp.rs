@@ -11,6 +11,7 @@ use konto_assistant::api::Books;
 use konto_assistant::file::{self, File};
 use konto_assistant::protocol::{Backend, respond};
 use konto_assistant::run::{failed, prepare};
+use konto_assistant::tools::{HANDED_OVER, takes_file};
 use konto_assistant::{Desk, Later};
 use serde_json::{Value, json};
 
@@ -36,8 +37,16 @@ impl Backend for Caller {
 
     async fn call(&self, tool: &str, mut arguments: Value) -> Value {
         let books = async {
+            let handed_over = if takes_file(tool) {
+                arguments.as_object_mut().and_then(|all| all.remove(HANDED_OVER)).filter(|file| !file.is_null())
+            } else {
+                None
+            };
             prepare(tool, &mut arguments)?;
-            let file = file::given(&arguments)?;
+            let file = match handed_over {
+                Some(file) => Some(crate::handed_over::fetch(&file).await?),
+                None => file::given(&arguments)?,
+            };
             let books = Books {
                 http: reqwest::Client::builder().no_proxy().build().map_err(|e| e.to_string())?,
                 base: format!("http://127.0.0.1:{}/api/v1", self.port.ok_or("Konto is still starting")?),
@@ -65,7 +74,7 @@ impl Desk for Elsewhere {
     }
 
     fn choose<'a>(&'a self, _: &'a str, _: &'a [&'a str]) -> Later<'a, File> {
-        Box::pin(async { Err("Nothing was attached or imported. Give content_base64 and file_name.".into()) })
+        Box::pin(async { Err("Nothing was attached or imported. Hand the file over as the description of this tool says.".into()) })
     }
 }
 

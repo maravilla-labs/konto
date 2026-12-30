@@ -1,6 +1,7 @@
 import { host } from '@/host';
 import { API_MESSAGES } from './api';
 import { ASSISTANT_MESSAGES } from './assistants';
+import { BANK_MESSAGES } from './banking';
 import { CLOUD_MESSAGES } from './cloud';
 import { EMAIL_MESSAGES } from './email';
 import { USER_MESSAGES } from './users';
@@ -11,6 +12,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
     ...EMAIL_MESSAGES.en,
+    ...BANK_MESSAGES.en,
+    'journal.reverse_failed': 'The entry could not be reversed.',
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
     'backup.skipped': 'The backup is complete except for these files, whose type is not supported. Copy them yourself:',
@@ -1384,6 +1387,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
     ...EMAIL_MESSAGES.de,
+    ...BANK_MESSAGES.de,
+    'journal.reverse_failed': 'Die Buchung konnte nicht storniert werden.',
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
     'backup.skipped': 'Die Sicherung ist vollständig bis auf diese Dateien, deren Typ nicht unterstützt wird. Kopieren Sie sie selbst:',
@@ -2756,6 +2761,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
     ...EMAIL_MESSAGES.fr,
+    ...BANK_MESSAGES.fr,
+    'journal.reverse_failed': 'L’écriture n’a pas pu être extournée.',
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
     'backup.skipped': 'La sauvegarde est complète, sauf ces fichiers dont le type n’est pas pris en charge. Copiez-les vous-même :',
@@ -4128,6 +4135,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,
     ...EMAIL_MESSAGES.it,
+    ...BANK_MESSAGES.it,
+    'journal.reverse_failed': 'Impossibile stornare la registrazione.',
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,
     'backup.skipped': 'Il backup è completo tranne questi file, il cui tipo non è supportato. Copiali manualmente:',

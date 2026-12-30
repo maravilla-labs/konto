@@ -1,17 +1,28 @@
-use axum::extract::{Multipart, Path, Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::auth::rbac::Area;
 use konto_core::services::audit_service::AuditService;
-use konto_core::services::bank_import_service::BankImportService;
-use konto_core::services::bank_reconciliation_service::BankReconciliationService;
+use konto_core::services::bank_reconciliation_service::{self, BankReconciliationService, MatchRequest, Part};
 use konto_core::services::export_service::ExportService;
+use konto_db::entities::bank_transaction;
 use konto_db::repository::bank_transaction_repo::BankTransactionRepo;
 
+use super::bank_answers::Answers;
 use crate::dto::bank_transaction::*;
 use crate::state::AppState;
+
+/// Salaries may be changed through the bank by whoever may change them in payroll.
+fn may_change_payroll(claims: &Claims) -> bool {
+    Area::AdminManaged.allows(claims.role, false)
+}
+
+pub(super) async fn log(state: &AppState, claims: &Claims, action: &str, id: &str, what: &str) {
+    let _ = AuditService::log(&state.db, Some(&claims.sub), action, "bank_transaction", Some(id), None, Some(what)).await;
+}
 
 /// List bank transactions (paginated, filterable).
 #[utoipa::path(
@@ -25,128 +36,60 @@ pub async fn list_bank_transactions(
     State(state): State<AppState>,
     Query(params): Query<BankTransactionListParams>,
 ) -> Result<impl IntoResponse, AppError> {
-    if params.format.as_deref() == Some("csv") {
-        let (txs, _) = BankTransactionRepo::find_paginated(
-            &state.db, 1, konto_common::pagination::ALL_ROWS,
-            params.bank_account_id.as_deref(),
-            params.status.as_deref(),
-        ).await.map_err(|e| AppError::Database(e.to_string()))?;
-        let data: Vec<BankTransactionResponse> =
-            txs.into_iter().map(BankTransactionResponse::from).collect();
-        let csv = ExportService::to_csv(&data)?;
+    let csv = params.format.as_deref() == Some("csv");
+    let (page, per_page) =
+        if csv { (1, konto_common::pagination::ALL_ROWS) } else { (params.page(), params.per_page()) };
+    let (txs, total) = BankTransactionRepo::find_paginated(
+        &state.db, page, per_page, params.bank_account_id.as_deref(), params.status.as_deref(),
+    ).await.map_err(|e| AppError::Database(e.to_string()))?;
+    let data = Answers::load(&state.db).await?.transactions(&state.db, txs).await?;
+    if csv {
+        let rows: Vec<BankTransactionRow> = data.into_iter().map(Into::into).collect();
         return Ok((
             [(header::CONTENT_TYPE, "text/csv".to_string()),
              (header::CONTENT_DISPOSITION, "attachment; filename=\"bank_transactions.csv\"".to_string())],
-            csv,
+            ExportService::to_csv(&rows)?,
         ).into_response());
     }
-
-    let (txs, total) = BankTransactionRepo::find_paginated(
-        &state.db,
-        params.page(),
-        params.per_page(),
-        params.bank_account_id.as_deref(),
-        params.status.as_deref(),
-    ).await.map_err(|e| AppError::Database(e.to_string()))?;
-
-    let data: Vec<BankTransactionResponse> =
-        txs.into_iter().map(BankTransactionResponse::from).collect();
-    let body = serde_json::json!({ "data": data, "total": total });
-    Ok(Json(body).into_response())
+    Ok(Json(serde_json::json!({ "data": data, "total": total })).into_response())
 }
 
-/// Upload CAMT.053 XML and import transactions.
-#[utoipa::path(
-    post, path = "/api/v1/bank-transactions/import/{bank_account_id}",
-    responses((status = 201, body = ImportResponse)),
-    security(("bearer" = [])),
-    tag = "bank-transactions"
-)]
-pub async fn import_camt053(
-    State(state): State<AppState>,
-    Extension(claims): Extension<Claims>,
-    Path(bank_account_id): Path<String>,
-    mut multipart: Multipart,
-) -> Result<Json<ImportResponse>, AppError> {
-    let mut file_data: Option<Vec<u8>> = None;
+async fn answer(state: &AppState, tx: bank_transaction::Model) -> Result<BankTransactionResponse, AppError> {
+    let mut all = Answers::load(&state.db).await?.transactions(&state.db, vec![tx]).await?;
+    all.pop().ok_or_else(|| AppError::NotFound("Transaction not found".into()))
+}
 
-    while let Some(field) = multipart
-        .next_field()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Multipart error: {e}")))?
-    {
-        let name = field.name().unwrap_or("").to_string();
-        if name == "file" {
-            file_data = Some(
-                field.bytes().await
-                    .map_err(|e| AppError::BadRequest(format!("Failed to read file: {e}")))?
-                    .to_vec(),
-            );
-        }
+fn part(kind: &Option<String>, id: &Option<String>) -> Option<Part> {
+    Some(Part { kind: kind.clone()?, target_id: id.clone()?, amount: None })
+}
+
+fn request(item: &ManualMatchRequest, claims: &Claims) -> MatchRequest {
+    let several = item.parts.iter().map(|p| Part {
+        kind: p.target_type.clone(), target_id: p.target_id.clone(), amount: p.amount,
+    });
+    MatchRequest {
+        parts: part(&item.target_type, &item.target_id).into_iter().chain(several).collect(),
+        difference_account_id: item.difference_account_id.clone(),
+        may_change_payroll: may_change_payroll(claims),
     }
-
-    let data = file_data.ok_or_else(|| AppError::BadRequest("No file uploaded".into()))?;
-    let xml = String::from_utf8(data)
-        .map_err(|_| AppError::BadRequest("File is not valid UTF-8".into()))?;
-
-    let parsed = BankImportService::parse_camt053(&xml)?;
-    let outcome = BankImportService::import(&state.db, &bank_account_id, &parsed).await?;
-
-    let _ = AuditService::log(
-        &state.db,
-        Some(&claims.sub),
-        "import",
-        "bank_transaction",
-        Some(&bank_account_id),
-        None,
-        Some(&format!(
-            "Imported {} transactions from CAMT.053, skipped {} already present",
-            outcome.imported, outcome.skipped
-        )),
-    ).await;
-
-    Ok(Json(ImportResponse {
-        imported_count: outcome.imported,
-        skipped_count: outcome.skipped,
-        batch_id: bank_account_id,
-    }))
 }
 
-/// Auto-match unmatched transactions for a bank account.
-#[utoipa::path(
-    post, path = "/api/v1/bank-transactions/auto-match/{bank_account_id}",
-    responses((status = 200, body = AutoMatchResponse)),
-    security(("bearer" = [])),
-    tag = "bank-transactions"
-)]
-pub async fn auto_match(
-    State(state): State<AppState>,
-    Extension(claims): Extension<Claims>,
-    Path(bank_account_id): Path<String>,
-) -> Result<Json<AutoMatchResponse>, AppError> {
-    let result = BankReconciliationService::auto_match(
-        &state.db,
-        &bank_account_id,
-        &claims.sub,
-    ).await?;
-
-    let _ = AuditService::log(
-        &state.db,
-        Some(&claims.sub),
-        "auto_match",
-        "bank_transaction",
-        Some(&bank_account_id),
-        None,
-        Some(&format!("Matched {} transactions", result.matched_count)),
-    ).await;
-
-    Ok(Json(AutoMatchResponse {
-        matched_count: result.matched_count,
-        unmatched_count: result.unmatched_count,
-    }))
+async fn match_one(
+    state: &AppState,
+    claims: &Claims,
+    id: &str,
+    item: &ManualMatchRequest,
+) -> Result<bank_transaction::Model, AppError> {
+    let request = request(item, claims);
+    let tx = BankReconciliationService::match_transaction(&state.db, id, &request, &claims.sub).await?;
+    let parts: Vec<_> = request.parts.iter().map(|p| format!("{} {}", p.kind, p.target_id)).collect();
+    log(state, claims, "manual_match", id, &format!("Matched to {}", parts.join(", "))).await;
+    Ok(tx)
 }
 
-/// Manually match a transaction to an invoice or expense.
+/// Match a transaction with what it pays and book the payment: an invoice (in part
+/// if less arrived), an expense, a salary, a payroll run, an account, or an
+/// entry that is in the journal already.
 #[utoipa::path(
     post, path = "/api/v1/bank-transactions/{id}/match",
     request_body = ManualMatchRequest,
@@ -160,20 +103,52 @@ pub async fn manual_match(
     Path(id): Path<String>,
     Json(body): Json<ManualMatchRequest>,
 ) -> Result<Json<BankTransactionResponse>, AppError> {
-    let tx = BankReconciliationService::manual_match(
-        &state.db, &id, &body.target_type, &body.target_id, &claims.sub,
-    ).await?;
-
-    let _ = AuditService::log(
-        &state.db, Some(&claims.sub), "manual_match", "bank_transaction",
-        Some(&id), None,
-        Some(&format!("Matched to {} {}", body.target_type, body.target_id)),
-    ).await;
-
-    Ok(Json(BankTransactionResponse::from(tx)))
+    let tx = match_one(&state, &claims, &id, &body).await?;
+    Ok(Json(answer(&state, tx).await?))
 }
 
-/// Create a journal entry from an unmatched transaction.
+/// Match many transactions. Each one is done completely or not at all.
+#[utoipa::path(
+    post, path = "/api/v1/bank-transactions/reconcile",
+    request_body = ReconcileRequest,
+    responses((status = 200, body = ReconcileResponse)),
+    security(("bearer" = [])),
+    tag = "bank-transactions"
+)]
+pub async fn reconcile(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(body): Json<ReconcileRequest>,
+) -> Result<Json<ReconcileResponse>, AppError> {
+    let mut results = Vec::new();
+    for item in body.items {
+        let id = item.transaction_id;
+        let done = if item.target_type.as_deref() == Some("ignore") {
+            ignore(&state, &claims, &id).await
+        } else {
+            let request = ManualMatchRequest {
+                target_type: item.target_type,
+                target_id: item.target_id,
+                parts: item.parts,
+                difference_account_id: item.difference_account_id,
+            };
+            match_one(&state, &claims, &id, &request).await
+        };
+        let reason = match done {
+            Ok(_) => None,
+            Err(AppError::Database(e) | AppError::Internal(e)) => {
+                tracing::error!("Bank transaction {id}: {e}");
+                Some("An internal error occurred".into())
+            }
+            Err(e) => Some(e.to_string().trim_start_matches("Validation error: ").to_string()),
+        };
+        results.push(ReconcileResult { transaction_id: id, done: reason.is_none(), reason });
+    }
+    let done_count = results.iter().filter(|r| r.done).count() as u64;
+    Ok(Json(ReconcileResponse { done_count, failed_count: results.len() as u64 - done_count, results }))
+}
+
+/// Book a transaction to an account. One of the two is the account of the bank.
 #[utoipa::path(
     post, path = "/api/v1/bank-transactions/{id}/journal",
     request_body = CreateJournalFromTxRequest,
@@ -187,16 +162,20 @@ pub async fn create_journal_from_tx(
     Path(id): Path<String>,
     Json(body): Json<CreateJournalFromTxRequest>,
 ) -> Result<Json<BankTransactionResponse>, AppError> {
-    let tx = BankReconciliationService::create_journal_entry(
-        &state.db, &id, &body.debit_account_id, &body.credit_account_id, &claims.sub,
+    let account = bank_reconciliation_service::other_account(
+        &state.db, &id, &body.debit_account_id, &body.credit_account_id,
     ).await?;
+    let request = ManualMatchRequest {
+        target_type: Some("account".into()), target_id: Some(account), ..ManualMatchRequest::default()
+    };
+    let tx = match_one(&state, &claims, &id, &request).await?;
+    Ok(Json(answer(&state, tx).await?))
+}
 
-    let _ = AuditService::log(
-        &state.db, Some(&claims.sub), "create_journal", "bank_transaction",
-        Some(&id), None, None,
-    ).await;
-
-    Ok(Json(BankTransactionResponse::from(tx)))
+async fn ignore(state: &AppState, claims: &Claims, id: &str) -> Result<bank_transaction::Model, AppError> {
+    let tx = BankReconciliationService::ignore(&state.db, id).await?;
+    log(state, claims, "ignore", id, "Ignored").await;
+    Ok(tx)
 }
 
 /// Ignore a transaction (mark as ignored).
@@ -211,12 +190,29 @@ pub async fn ignore_transaction(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<BankTransactionResponse>, AppError> {
-    let tx = BankReconciliationService::ignore(&state.db, &id).await?;
+    let tx = ignore(&state, &claims, &id).await?;
+    Ok(Json(answer(&state, tx).await?))
+}
 
-    let _ = AuditService::log(
-        &state.db, Some(&claims.sub), "ignore", "bank_transaction",
-        Some(&id), None, None,
-    ).await;
-
-    Ok(Json(BankTransactionResponse::from(tx)))
+/// Undo a match, a booking or an ignored transaction. Its journal entries are
+/// reversed, and what it had paid is open again.
+#[utoipa::path(
+    post, path = "/api/v1/bank-transactions/{id}/undo",
+    responses((status = 200, body = UndoResponse)),
+    security(("bearer" = [])),
+    tag = "bank-transactions"
+)]
+pub async fn undo_match(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+) -> Result<Json<UndoResponse>, AppError> {
+    let undone =
+        bank_reconciliation_service::undo(&state.db, &id, &claims.sub, may_change_payroll(&claims)).await?;
+    let what = format!("Reversed journal entries: {}", undone.reversed_entries.join(", "));
+    log(&state, &claims, "undo_match", &id, &what).await;
+    Ok(Json(UndoResponse {
+        transaction: answer(&state, undone.transaction).await?,
+        reversed_journal_entry_ids: undone.reversed_entries,
+    }))
 }

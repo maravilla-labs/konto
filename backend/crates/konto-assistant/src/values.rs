@@ -14,8 +14,10 @@ const NOT_NEGATIVE: [&str; 21] = [
     "default_rate", "rate", "flat_rate_total", "flat_rate_percentage", "flat_amount", "travel_distance", "travel_flat_rate",
     "total_net",
 ];
-/// May be negative: a line that takes something off the invoice.
-const ANY: [&str; 12] = [
+/// May be negative: a line that takes something off the invoice, money that went
+/// out of the bank.
+const ANY: [&str; 13] = [
+    "bank_amount",
     "quantity", "unit_price", "vat_owed", "total_consideration", "supplies_to_foreign", "supplies_abroad",
     "transfer_notification", "supplies_exempt", "reduction_of_consideration", "various_deduction", "subsidies", "donations",
 ];

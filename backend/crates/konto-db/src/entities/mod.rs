@@ -33,6 +33,8 @@ pub mod contact_tag;
 pub mod contact_tag_assignment;
 pub mod dunning_level;
 pub mod dunning_entry;
+pub mod bank_match;
+pub mod bank_statement;
 pub mod bank_transaction;
 pub mod invoice_payment;
 pub mod default_account;

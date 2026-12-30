@@ -7,7 +7,7 @@ use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use konto_db::repository::project_repo::ProjectRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
 use super::expense_workflow;
@@ -304,7 +304,7 @@ impl ExpenseService {
     }
 
     pub async fn get_expense_model(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<expense::Model, AppError> {
         ExpenseRepo::find_by_id(db, id)

@@ -30,29 +30,40 @@ pub fn all() -> &'static [Value] {
     &TOOLS
 }
 
-/// An assistant elsewhere cannot name files on the person's computer.
+/// An assistant elsewhere cannot name files on the person's computer. Some hand
+/// over a file the person added to the chat, as an address to fetch it from.
 static REMOTE: LazyLock<Vec<Value>> = LazyLock::new(|| {
     let mut list = TOOLS.clone();
     for tool in &mut list {
         if let Some(properties) = tool["inputSchema"]["properties"].as_object_mut()
             && properties.remove("path").is_some()
         {
-            tool["inputSchema"]["required"] = match tool["name"].as_str() {
-                Some("attach_file") => json!(["target", "target_id", "content_base64", "file_name"]),
-                Some("upload_picture") => json!(["target", "content_base64", "file_name"]),
-                _ => json!(["bank_account_id", "content_base64", "file_name"]),
+            let text = |about: &str| json!({ "type": "string", "description": about });
+            properties.insert(HANDED_OVER.into(), json!({
+                "type": "object",
+                "description": "A file the user added to the chat, if your app can pass it on. Never make this up",
+                "properties": { "download_url": text("https"), "file_id": text("Id in the chat"),
+                                "mime_type": { "type": "string" }, "file_name": { "type": "string" } },
+                "required": ["download_url", "file_id"],
+                "additionalProperties": false,
+            }));
+            tool["_meta"] = json!({ "openai/fileParams": [HANDED_OVER] });
+            let about = tool["description"].as_str().unwrap_or_default().split(" Give the full path").next().unwrap_or_default();
+            let ways = if tool["name"] == "import_bank_statement" {
+                "Ways to hand it over: file, for a file in the chat; xml, for a small one as plain text; else open_in_konto \
+                 with page banking gives the user a link to add the file there, and you go on with bank_status."
+            } else {
+                "Ways to hand it over: file, for a file in the chat; content_base64 with file_name up to 200 KB; else the \
+                 user adds it in Konto."
             };
-            properties_text(tool);
+            tool["description"] = json!(format!("{about} {ways}"));
         }
     }
     list
 });
 
-fn properties_text(tool: &mut Value) {
-    let text = tool["description"].as_str().unwrap_or_default();
-    let what = text.split(" Give the full path").next().unwrap_or_default();
-    tool["description"] = json!(format!("{what} Only small files, up to 200 KB; the user adds larger ones in Konto."));
-}
+/// The argument with a file from the chat.
+pub const HANDED_OVER: &str = "file";
 
 /// The tools for an assistant on this computer, or elsewhere.
 pub fn offered(local: bool) -> &'static [Value] {
@@ -186,7 +197,7 @@ mod tests {
 
     #[test]
     fn describes_what_tools_do() {
-        assert_eq!((OWN.len(), all().len()), (27, 69));
+        assert_eq!((OWN.len(), all().len()), (27, 71));
         let hint = |name: &str, hint: &str| find(name).unwrap()["annotations"][hint].as_bool().unwrap();
         for name in ["issue_invoice", "email_invoice", "record_invoice_payment", "post_journal_entry", "change_action", "final_action"] {
             assert!(hint(name, "destructiveHint") && !hint(name, "readOnlyHint"), "{name}");

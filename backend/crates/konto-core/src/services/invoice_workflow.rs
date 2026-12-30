@@ -1,21 +1,21 @@
 use chrono::Utc;
 use konto_common::enums::InvoiceStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, bank_account, invoice, invoice_line, invoice_payment};
+use konto_db::entities::{account, bank_account, invoice, invoice_line};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
-use konto_db::repository::invoice_payment_repo::InvoicePaymentRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
-use uuid::Uuid;
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 
 use super::default_account_service::DefaultAccountService;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::sales_booking::{self, Direction, SalesLine};
+
+pub use super::invoice_payments::{amount_paid, list_payments, record_payment};
 
 /// Reference prefix of entries behind imported open items (see `import::open_items_import`).
 pub const OPEN_ITEM_REFERENCE: &str = "OPENITEM-";
@@ -177,128 +177,10 @@ pub async fn cancel_invoice(
     Ok(result)
 }
 
-/// Record a partial (or full) payment on an invoice.
-#[allow(clippy::too_many_arguments)]
-pub async fn record_payment(
-    db: &DatabaseConnection,
-    invoice_id: &str,
-    amount: Decimal,
-    payment_date: chrono::NaiveDate,
-    bank_account_id: &str,
-    actual_base_amount: Option<Decimal>,
-    payment_method: Option<String>,
-    reference: Option<String>,
-    user_id: &str,
-) -> Result<invoice_payment::Model, AppError> {
-    let _settling = super::settling_lock::lock_settling().await;
-    let inv = InvoiceService::get_invoice_model(db, invoice_id).await?;
-    if inv.status != InvoiceStatus::Sent.as_str() && inv.status != InvoiceStatus::Overdue.as_str() && inv.status != InvoiceStatus::Partial.as_str() {
-        return Err(AppError::Validation(
-            "Only sent, overdue or partially-paid invoices can receive payments".to_string(),
-        ));
-    }
-
-    if amount <= Decimal::ZERO {
-        return Err(AppError::Validation("Payment amount must be positive".into()));
-    }
-    // Before the journal entry, which could not be taken back.
-    let open = inv.total - amount_paid(db, invoice_id).await?;
-    if amount > open.round_dp(2) {
-        return Err(AppError::Validation("Payment is more than the open amount of the invoice".into()));
-    }
-
-    let bank_account = resolve_bank_account(db, bank_account_id).await?;
-    // `amount` is denominated in the invoice's own currency (its face value) —
-    // for a base-currency invoice that's identical to the base amount, so
-    // existing single-currency behavior is unchanged.
-    let (journal_lines, entry_rate) =
-        build_payment_journal_lines(db, &inv, &bank_account, amount, actual_base_amount).await?;
-
-    // Create journal entry for this payment
-    let inv_num = inv.invoice_number.as_deref().unwrap_or(&inv.id);
-    let description = format!("Partial payment for {inv_num}");
-
-    let (entry, _) = JournalService::create(
-        db,
-        payment_date,
-        &description,
-        Some(format!("PAY-{inv_num}-{}", Uuid::new_v4().to_string().split('-').next().unwrap_or("x"))),
-        inv.currency_id.clone(),
-        entry_rate,
-        Some(user_id.to_string()),
-        journal_lines,
-    )
-    .await?;
-
-    JournalService::post_entry(db, &entry.id).await?;
-
-    // Create payment record
-    let now = Utc::now().naive_utc();
-    let payment = invoice_payment::ActiveModel {
-        id: Set(Uuid::new_v4().to_string()),
-        invoice_id: Set(invoice_id.to_string()),
-        amount: Set(amount),
-        payment_date: Set(payment_date),
-        payment_method: Set(payment_method),
-        reference: Set(reference),
-        bank_transaction_id: Set(None),
-        journal_entry_id: Set(Some(entry.id)),
-        created_at: Set(now),
-    };
-
-    let payment = InvoicePaymentRepo::create(db, payment)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-
-    // Check if fully paid
-    let total_paid = InvoicePaymentRepo::sum_by_invoice(db, invoice_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-
-    let new_status = if total_paid >= inv.total {
-        InvoiceStatus::Paid
-    } else {
-        InvoiceStatus::Partial
-    };
-
-    let mut model: invoice::ActiveModel = inv.into();
-    model.status = Set(new_status.to_string());
-    if new_status == InvoiceStatus::Paid {
-        model.payment_journal_entry_id = Set(Some(payment.journal_entry_id.clone().unwrap_or_default()));
-    }
-    model.updated_at = Set(now);
-
-    InvoiceRepo::update(db, model)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-
-    Ok(payment)
-}
-
-/// List payments for an invoice.
-pub async fn list_payments(
-    db: &DatabaseConnection,
-    invoice_id: &str,
-) -> Result<Vec<invoice_payment::Model>, AppError> {
-    InvoicePaymentRepo::find_by_invoice(db, invoice_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))
-}
-
-/// Get the total amount paid for an invoice.
-pub async fn amount_paid(
-    db: &DatabaseConnection,
-    invoice_id: &str,
-) -> Result<Decimal, AppError> {
-    InvoicePaymentRepo::sum_by_invoice(db, invoice_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))
-}
-
 // --- helpers ---
 
 async fn find_account_by_number(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     number: i32,
 ) -> Result<account::Model, AppError> {
     AccountRepo::find_by_number(db, number)
@@ -307,8 +189,8 @@ async fn find_account_by_number(
         .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
 }
 
-async fn resolve_bank_account(
-    db: &DatabaseConnection,
+pub(super) async fn resolve_bank_account(
+    db: &impl ConnectionTrait,
     bank_account_id: &str,
 ) -> Result<bank_account::Model, AppError> {
     let account = BankAccountRepo::find_by_id(db, bank_account_id)
@@ -328,7 +210,7 @@ async fn resolve_bank_account(
 /// at that same rate, not a freshly looked-up "latest" rate, or the receivable
 /// would never zero out exactly.
 pub(super) async fn original_invoice_exchange_rate(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     inv: &invoice::Model,
 ) -> Result<Option<Decimal>, AppError> {
     let Some(entry_id) = inv.journal_entry_id.as_deref() else {
@@ -340,6 +222,17 @@ pub(super) async fn original_invoice_exchange_rate(
     Ok(entry.and_then(|e| e.exchange_rate))
 }
 
+/// A bank account or invoice without a currency is in the ledger currency.
+pub(super) async fn currency_or_base(
+    db: &impl ConnectionTrait,
+    currency_id: &Option<String>,
+) -> Result<String, AppError> {
+    match currency_id {
+        Some(id) => Ok(id.clone()),
+        None => Ok(ExchangeRateService::base_currency(db).await?.id),
+    }
+}
+
 /// Build the journal lines that clear (all or part of) an invoice's receivable
 /// into a bank account, handling currency:
 /// - bank account currency matches the invoice's currency (or both are the base
@@ -349,8 +242,8 @@ pub(super) async fn original_invoice_exchange_rate(
 ///   EUR invoice paid directly into a CHF account): the caller must supply the
 ///   real base-currency amount received, and the difference against the
 ///   original booking rate is realized immediately as FX gain/loss.
-async fn build_payment_journal_lines(
-    db: &DatabaseConnection,
+pub(super) async fn build_payment_journal_lines(
+    db: &impl ConnectionTrait,
     inv: &invoice::Model,
     bank_account: &bank_account::Model,
     amount_in_invoice_currency: Decimal,
@@ -366,11 +259,8 @@ async fn build_payment_journal_lines(
     let rate = original_rate.unwrap_or(Decimal::ONE);
     let base_amount_cleared = (amount_in_invoice_currency * rate).round_dp(2);
 
-    let same_currency = match (&bank_account.currency_id, &inv.currency_id) {
-        (Some(bank_cur), Some(inv_cur)) => bank_cur == inv_cur,
-        (None, None) => true,
-        _ => false,
-    };
+    let same_currency =
+        currency_or_base(db, &bank_account.currency_id).await? == currency_or_base(db, &inv.currency_id).await?;
 
     if same_currency {
         let lines = vec![

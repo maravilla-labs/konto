@@ -24,6 +24,8 @@ pub struct Model {
     pub matched_journal_entry_id: Option<String>,
     pub import_batch_id: Option<String>,
     pub created_at: chrono::NaiveDateTime,
+    /// What the payer called the payment, such as the reference of a salary.
+    pub end_to_end_id: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

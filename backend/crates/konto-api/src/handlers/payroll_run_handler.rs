@@ -12,6 +12,7 @@ use konto_core::services::pdf_payslip::PdfPayslipService;
 use rust_decimal::prelude::FromPrimitive;
 use rust_decimal::Decimal;
 
+use crate::dto::payroll_correction::SetOffRequest;
 use crate::dto::payroll_run::*;
 use crate::state::AppState;
 
@@ -135,6 +136,36 @@ pub async fn set_thirteenth(
         Some(&id), None, Some(&new_vals),
     ).await;
 
+    Ok(Json(PayrollRunDetailResponse {
+        run: PayrollRunResponse::from(run),
+        lines: resolve_employee_names(&state, lines).await,
+    }))
+}
+
+/// Take what an employee owes off their pay in this run, and calculate again.
+#[utoipa::path(
+    put, path = "/api/v1/payroll-runs/{id}/set-off/{employee_id}",
+    request_body = SetOffRequest,
+    responses((status = 200, body = PayrollRunDetailResponse)),
+    security(("bearer" = [])),
+    tag = "payroll-runs"
+)]
+pub async fn set_off_payroll_debt(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path((id, employee_id)): Path<(String, String)>,
+    Json(body): Json<SetOffRequest>,
+) -> Result<Json<PayrollRunDetailResponse>, AppError> {
+    let amount = body
+        .amount
+        .map(|a| Decimal::from_f64(a).ok_or_else(|| AppError::BadRequest("Invalid amount".into())))
+        .transpose()?;
+    let (run, lines) = PayrollRunService::set_off(&state.db, &id, &employee_id, amount).await?;
+    let new_vals = serde_json::json!({ "employee_id": employee_id, "amount": body.amount }).to_string();
+    let _ = AuditService::log(
+        &state.db, Some(&claims.sub), "set_off", "payroll_run",
+        Some(&id), None, Some(&new_vals),
+    ).await;
     Ok(Json(PayrollRunDetailResponse {
         run: PayrollRunResponse::from(run),
         lines: resolve_employee_names(&state, lines).await,

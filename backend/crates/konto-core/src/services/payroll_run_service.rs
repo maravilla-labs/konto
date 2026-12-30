@@ -14,6 +14,7 @@ use super::employee_service::EmployeeService;
 use super::journal_service::JournalService;
 use super::payroll_accrual;
 use super::payroll_booking;
+use super::payroll_debt;
 use super::payroll_settlement;
 use super::payroll_run_calculate;
 use super::payroll_run_inputs::fixed_thirteenths;
@@ -139,7 +140,7 @@ impl PayrollRunService {
         run_id: &str,
     ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
         let fixed = fixed_thirteenths(db, run_id).await?;
-        payroll_run_calculate::calculate(db, run_id, &fixed).await
+        payroll_run_calculate::calculate(db, run_id, &fixed, None).await
     }
 
     /// Set the 13th salary of one employee in this run by hand, or go back to the
@@ -164,7 +165,23 @@ impl PayrollRunService {
         let mut fixed = fixed_thirteenths(db, run_id).await?;
         fixed.remove(employee_id);
         fixed.extend(by_hand.map(|f| (employee_id.to_string(), f)));
-        payroll_run_calculate::calculate(db, run_id, &fixed).await
+        payroll_run_calculate::calculate(db, run_id, &fixed, None).await
+    }
+
+    /// Set off what is owed, or part of it, and calculate again. `None`: nothing.
+    pub async fn set_off(
+        db: &DatabaseConnection,
+        run_id: &str,
+        employee_id: &str,
+        amount: Option<Decimal>,
+    ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
+        let amount = amount.unwrap_or_default().round_dp(2);
+        let lines = Self::get_lines(db, run_id).await?;
+        let line = lines.iter().find(|l| l.employee_id == employee_id)
+            .ok_or_else(|| AppError::NotFound("This employee is not in the calculated run".into()))?;
+        payroll_debt::check_amount(db, line, amount).await?;
+        let fixed = fixed_thirteenths(db, run_id).await?;
+        payroll_run_calculate::calculate(db, run_id, &fixed, Some((employee_id, amount))).await
     }
 
     pub async fn approve(
@@ -189,6 +206,7 @@ impl PayrollRunService {
 
         let split = payroll_settlement::split(&lines);
         payroll_settlement::check_open(db, &split.ids).await?;
+        payroll_debt::check(db, &lines).await?;
         let accrued = payroll_accrual::for_run(db, &run, &lines).await?;
         let mut journal_lines = payroll_booking::lines(db, &run, &split.salary).await?;
         journal_lines.extend(payroll_accrual::journal_lines(db, &accrued).await?);

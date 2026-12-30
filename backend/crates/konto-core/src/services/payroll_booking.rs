@@ -8,6 +8,7 @@ use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
 
 use super::journal_service::{JournalLineInput, JournalService};
+use super::payroll_details::PayrollLineDetails;
 use super::payroll_settlement::Split;
 use super::payroll_settings_service::PayrollSettingsService;
 
@@ -186,6 +187,13 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str, signed: bool) -> Vec
     if !sp.is_zero() { j.push(jl(pay_from, z, sp, "Lohnauszahlung")); }
 
     if !owed.is_zero() { j.push(jl(OWED, owed, z, "Forderung an Mitarbeitende")); }
+    if !signed {
+        let set_off: Decimal = lines.iter()
+            .filter_map(|l| PayrollLineDetails::read(l.details.as_deref()))
+            .map(|d| d.set_off)
+            .sum();
+        if !set_off.is_zero() { j.push(jl(OWED, z, set_off, "Verrechnung Forderung an Mitarbeitende")); }
+    }
 
     j
 }

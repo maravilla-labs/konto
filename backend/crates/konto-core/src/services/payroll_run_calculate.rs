@@ -13,7 +13,9 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
-use super::payroll_calculation::calculate_payroll_line;
+use super::payroll_back_pay;
+use super::payroll_debt;
+use super::payroll_details::PayrollLineDetails;
 use super::payroll_run_inputs::years_so_far;
 use super::payroll_run_service::{month_bounds, PayrollRunService};
 use super::payroll_settings_service::PayrollSettingsService;
@@ -24,6 +26,8 @@ pub(super) async fn calculate(
     db: &DatabaseConnection,
     run_id: &str,
     fixed: &HashMap<String, Fixed>,
+    // Replaces what one employee has set off.
+    change: Option<(&str, Decimal)>,
 ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
     let run = PayrollRunService::get(db, run_id).await?;
     if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
@@ -55,6 +59,14 @@ pub(super) async fn calculate(
 
     let mut years = years_so_far(db, run.period_year, run.period_month, &settings).await?;
 
+    let owed = payroll_debt::outstanding(db).await?;
+    let mut set_offs = HashMap::new();
+    for line in PayrollRunLineRepo::find_by_run(db, run_id).await.map_err(|e| AppError::Database(e.to_string()))? {
+        let details = PayrollLineDetails::read(line.details.as_deref()).unwrap_or_default();
+        set_offs.insert(line.employee_id, details.set_off);
+    }
+    set_offs.extend(change.map(|(id, amount)| (id.to_string(), amount)));
+
     PayrollRunLineRepo::delete_by_run(db, run_id)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
@@ -67,12 +79,18 @@ pub(super) async fn calculate(
     for emp in &employees {
         let so_far = years.remove(&emp.id).unwrap_or_default();
         let fixed = fixed.get(&emp.id).copied();
+        let mut mine = corrections.remove(&emp.id).unwrap_or_default();
+        // Who has left keeps the contributions of the year earned.
         let mut calc = if without_salary.contains(&emp.id) {
             payroll_settlement::without_salary()
         } else {
-            calculate_payroll_line(emp, &settings, run.run_date, &so_far, fixed)
+            payroll_back_pay::calculate(emp, &settings, run.run_date, &so_far, fixed, &mut mine)
         };
-        payroll_settlement::attach(&mut calc, corrections.remove(&emp.id).unwrap_or_default());
+        payroll_settlement::attach(&mut calc, mine);
+        if let Some(owed) = owed.get(&emp.id) {
+            let wanted = set_offs.get(&emp.id).copied().unwrap_or_default();
+            payroll_debt::set_off(&mut calc, wanted, *owed);
+        }
 
         let line = payroll_run_line::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),

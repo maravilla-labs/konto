@@ -668,3 +668,10 @@ Sources checked on 30 December 2026.
 - **Notices**: Refund time limit ([AHVG Art. 16 para. 3](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de)), reporting ([AHVV Art. 36](https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de)), the year in the AHV account (AHVG Art. 30ter para. 3), withholding tax until 31 March ([Kreisschreiben 45, 9.4](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf)).
 - **Not covered**: The monthly booking of the 13th salary does not take corrections into account until the 13th is paid, when the difference goes to the expense.
 - **Status**: Active
+
+### TD-113: What Employees Owe, and Salary of Earlier Years
+Sources checked on 30 December 2026.
+- **Owed**: When a salary does not cover the deductions (unpaid leave, a correction), the amount stays on account 1091. The employee list and the next run show it. The user can set it off there, in full or in part; nothing is taken without that. The hint names the limit of [OR Art. 323b para. 2](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de): only what could be seized.
+- **Salary of an earlier year**: [WBB no. 2036-2040](https://sozialversicherungen.admin.ch/de/d/6923/download) (status 1 January 2027): whether contributions are due follows the time the salary is for; rates and ceilings follow the year of payment while the employment goes on, and the year earned after it has ended. Konto works the contributions of a correction of an earlier year out with the settling salary, or keeps those of the year earned for somebody who has left. The preview shows the year earned and says so.
+- **Not covered**: The WBB names the ALV ceiling (the accident insurance maximum). For accident insurance premiums Konto does the same; no rule of its own was found. A person who counts as not employed in the year of payment (no. 2039.1) and the age rules on back pay earned before the reference age are not checked. A repayment in cash by the employee is booked by hand and does not clear the reminder.
+- **Status**: Active

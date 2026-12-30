@@ -42,3 +42,14 @@ export const payrollCorrectionsApi = {
     client.post<PayrollCorrection>('/payroll-corrections', data),
   delete: (id: string) => client.delete(`/payroll-corrections/${id}`),
 };
+
+export interface PayrollDebt {
+  employee_id: string;
+  amount: number;
+}
+
+export const payrollDebtsApi = {
+  list: () => client.get<PayrollDebt[]>('/payroll-debts'),
+  setOff: (runId: string, employeeId: string, amount: number | null) =>
+    client.put(`/payroll-runs/${runId}/set-off/${employeeId}`, { amount }),
+};

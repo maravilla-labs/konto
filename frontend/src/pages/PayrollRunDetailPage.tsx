@@ -18,6 +18,7 @@ import { payrollRunsApi } from '@/api/payroll-runs';
 import { EmployerContributions } from '@/components/payroll/EmployerContributions';
 import { LineDetailsDialog } from '@/components/payroll/LineDetailsDialog';
 import { PayrollNotices } from '@/components/payroll/PayrollNotices';
+import { SetOffCard } from '@/components/payroll/SetOffCard';
 import type { PayrollRunLine } from '@/types/payroll-run';
 import { ArrowLeft, Calculator, CheckCircle, Banknote, Info, Trash2, FileOutput, Download, FileDown } from 'lucide-react';
 
@@ -195,6 +196,7 @@ export function PayrollRunDetailPage() {
       </div>
 
       {open && <PayrollNotices lines={lines} />}
+      {open && <SetOffCard runId={run.id} lines={lines} />}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">

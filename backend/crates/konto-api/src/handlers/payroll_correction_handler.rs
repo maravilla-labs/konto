@@ -4,7 +4,8 @@ use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::payroll_correction::PayrollCorrectionService;
-use rust_decimal::prelude::FromPrimitive;
+use konto_core::services::payroll_debt;
+use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
 use rust_decimal::Decimal;
 
 use crate::dto::payroll_correction::*;
@@ -92,4 +93,20 @@ pub async fn delete_payroll_correction(
     )
     .await;
     Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+#[utoipa::path(
+    get, path = "/api/v1/payroll-debts",
+    responses((status = 200, body = Vec<PayrollDebtResponse>)),
+    security(("bearer" = [])),
+    tag = "payroll-runs"
+)]
+pub async fn list_payroll_debts(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<PayrollDebtResponse>>, AppError> {
+    let owed = payroll_debt::outstanding(&state.db).await?;
+    Ok(Json(owed
+        .into_iter()
+        .map(|(employee_id, amount)| PayrollDebtResponse { employee_id, amount: amount.to_f64().unwrap_or(0.0) })
+        .collect()))
 }

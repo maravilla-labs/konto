@@ -88,6 +88,8 @@ pub mod payroll_bvg;
 pub mod payroll_calculation;
 pub mod payroll_days;
 pub mod payroll_leave;
+mod payroll_back_pay;
+pub mod payroll_debt;
 mod payroll_run_calculate;
 pub mod payroll_amounts;
 pub mod payroll_correction;

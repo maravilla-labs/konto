@@ -63,6 +63,9 @@ pub struct YearSoFar {
     pub lines: BTreeMap<i32, EarlierLine>,
     /// All unpaid leave of the employee, of any year.
     pub leaves: Vec<employee_leave::Model>,
+    /// Salary of earlier years paid with this month, which counts for the
+    /// contributions of this year (BSV, WBB no. 2039).
+    pub back_pay: Decimal,
 }
 
 impl YearSoFar {

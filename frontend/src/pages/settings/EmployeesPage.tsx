@@ -23,6 +23,9 @@ import { EmployeeFormFields } from '@/components/employees/EmployeeFormFields';
 import { emptyForm } from '@/components/employees/employeeForm';
 import { AccessDialog } from '@/components/employees/AccessDialog';
 import { LeaveDialog } from '@/components/employees/LeaveDialog';
+import { usePayrollDebts } from '@/components/payroll/usePayrollDebts';
+import { fill } from '@/components/payroll/months';
+import { formatAmount } from '@/lib/format';
 import { InvitationDialog } from '@/components/users/InvitationDialog';
 import { RoleSelect } from '@/components/users/RoleSelect';
 import { hostedKonto } from '@/lib/cloud';
@@ -36,6 +39,7 @@ export function EmployeesPage() {
   const updateEmployee = useUpdateEmployee();
   const deleteEmployee = useDeleteEmployee();
 
+  const debts = usePayrollDebts();
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ ...emptyForm });
   const [createUser, setCreateUser] = useState(false);
@@ -244,7 +248,12 @@ export function EmployeesPage() {
                 {list.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="font-mono text-sm text-muted-foreground">{e.number || '—'}</TableCell>
-                    <TableCell className="font-medium">{e.first_name} {e.last_name}</TableCell>
+                    <TableCell className="font-medium">
+                      {e.first_name} {e.last_name}
+                      {debts.has(e.id) && (
+                        <Badge variant="outline" className="ml-2">{fill(t('debt.badge'), { amount: `CHF ${formatAmount(debts.get(e.id) ?? 0)}` })}</Badge>
+                      )}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">{e.position ?? '—'}</TableCell>
                     <TableCell className="hidden md:table-cell font-mono text-sm">{e.ahv_number}</TableCell>
                     <TableCell className="text-right font-mono">{e.employment_percentage}%</TableCell>

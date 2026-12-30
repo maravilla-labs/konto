@@ -9,7 +9,7 @@ use super::payroll_details::PayrollNotice;
 
 /// Codes of the notices: `correction_refund` (AHVG Art. 16 para. 3),
 /// `correction_report` (AHVV Art. 36), `correction_earlier_year` (AHVG Art.
-/// 30ter), `correction_withholding` (Kreisschreiben 45 of the ESTV, 9.4),
+/// 30ter and WBB no. 2036-2039), `correction_withholding` (Kreisschreiben 45 of the ESTV, 9.4),
 /// `correction_later_months`.
 pub fn notices(year: i32, difference: &Amounts, employee: &employee::Model, later: &[i32]) -> Vec<PayrollNotice> {
     let mut notices = vec![];

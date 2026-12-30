@@ -151,7 +151,13 @@ fn build_typst_source(data: &PayslipData) -> String {
             )
         })
         .collect();
-    let child_row = format!("{child_row}{corrected}");
+    let set_off = details.as_ref().map(|d| d.set_off).unwrap_or_default();
+    let set_off = if set_off.is_zero() {
+        String::new()
+    } else {
+        format!("  [{}], [#align(right)[\\- {}]],\n", t.set_off, fmt_money(set_off))
+    };
+    let child_row = format!("{child_row}{corrected}{set_off}");
 
     format!(
         r##"#set page(paper: "a4", margin: (top: 20mm, bottom: 20mm, left: 25mm, right: 25mm))

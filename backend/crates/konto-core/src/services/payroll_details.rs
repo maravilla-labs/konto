@@ -119,6 +119,10 @@ pub struct PayrollLineDetails {
     /// No salary this month: the line only settles corrections.
     #[serde(default)]
     pub correction_only: bool,
+    /// Taken off the pay for what the employee owed from earlier months.
+    #[serde(default, with = "number")]
+    #[schema(value_type = f64)]
+    pub set_off: Decimal,
     /// Salary of a whole month at the given percentage.
     #[serde(with = "number")]
     #[schema(value_type = f64)]

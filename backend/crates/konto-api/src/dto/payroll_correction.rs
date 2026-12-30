@@ -83,3 +83,16 @@ impl From<payroll_correction::Model> for CorrectionResponse {
         }
     }
 }
+
+/// What one employee still owes from earlier salaries.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PayrollDebtResponse {
+    pub employee_id: String,
+    pub amount: f64,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SetOffRequest {
+    /// Taken off the pay in this run. Empty takes nothing off.
+    pub amount: Option<f64>,
+}

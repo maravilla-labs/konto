@@ -59,6 +59,8 @@ export interface PayrollLineDetails {
   /** Zero without withholding tax. */
   withholding_basis: number;
   notices: PayrollNotice[];
+  /** Taken off the pay for what the employee owed. */
+  set_off?: number;
 }
 
 export interface PayrollRunLine {

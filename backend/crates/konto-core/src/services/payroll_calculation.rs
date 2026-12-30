@@ -86,6 +86,7 @@ pub fn calculate_payroll_line(
     let extra_amount = extra.as_ref().map(|t| t.amount).unwrap_or_default();
     let extra_before = extra.as_ref().map(|t| t.before_reference_age).unwrap_or_default();
     let gross_salary = base_salary + extra_amount;
+    let insured_salary = gross_salary + so_far.back_pay;
 
     let sex = employee.sex.as_deref();
     let past_age = past_reference_age(employee.date_of_birth, sex, run_date);
@@ -95,18 +96,21 @@ pub fn calculate_payroll_line(
     // AHV/IV/EO. What was earned before the reference age has no allowance, also
     // when it is paid later (AHV/IV leaflet 2.01, no. 15 and 21).
     let after_age = past_age.then(|| {
-        after_reference_age(employee, settings, gross_salary - extra_before, so_far, &mut notices)
+        after_reference_age(employee, settings, insured_salary - extra_before, so_far, &mut notices)
     });
     let ahv_basis = match &after_age {
         _ if minor => Decimal::ZERO,
-        Some(after) => gross_salary - after.allowance,
-        None => gross_salary,
+        Some(after) => insured_salary - after.allowance,
+        None => insured_salary,
     };
     let ahv_employee = contribution(ahv_basis, settings.ahv_iv_eo_rate_employee);
     let ahv_employer = contribution(ahv_basis, settings.ahv_iv_eo_rate_employer);
 
     // Ceilings are yearly. A month like all others takes a twelfth.
-    let for_year = !part.is_full() || !extra_amount.is_zero() || so_far.has_special_month();
+    let for_year = !part.is_full()
+        || !extra_amount.is_zero()
+        || !so_far.back_pay.is_zero()
+        || so_far.has_special_month();
 
     let whole_year = so_far.with_usual_months(employee, settings, run_date, monthly_salary);
 
@@ -114,7 +118,7 @@ pub fn calculate_payroll_line(
     let (alv_salary, alv_days) = match (minor, past_age) {
         (true, _) => (Decimal::ZERO, 0),
         (_, true) => (extra_before, 0),
-        _ => (gross_salary, part.insured),
+        _ => (insured_salary, part.insured),
     };
     let alv = whole_year.insure(alv_salary, alv_days, settings.alv_salary_cap, for_year, |d| &d.alv);
     let alv_employee = contribution(alv.basis, settings.alv_rate_employee);
@@ -139,7 +143,7 @@ pub fn calculate_payroll_line(
     // Accident insurance: NBU paid by the employee, BU by the employer. It has no
     // allowance after the reference age (Art. 22 para. 2 UVV).
     let (uvg_salary, uvg_days) =
-        if employee.uvg_insured { (gross_salary, part.insured) } else { (Decimal::ZERO, 0) };
+        if employee.uvg_insured { (insured_salary, part.insured) } else { (Decimal::ZERO, 0) };
     let uvg = whole_year.insure(uvg_salary, uvg_days, settings.uvg_max_salary, for_year, |d| &d.uvg);
     let nbu_employee = contribution(uvg.basis, settings.nbu_rate_employee);
     let bu_employer = contribution(uvg.basis, settings.bu_rate_employer);
@@ -222,6 +226,7 @@ pub fn calculate_payroll_line(
         details: PayrollLineDetails {
             corrections: vec![],
             correction_only: false,
+            set_off: Decimal::ZERO,
             monthly_salary,
             base_salary,
             paid_days: part.paid,

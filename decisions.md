@@ -619,6 +619,14 @@
 - **Type and class**: Accounts that come without a type get one from their number, by the rules of the chosen chart. German accounts have no parents, as the numbers do not form a tree.
 - **Leading zeros**: Numbers are stored as integers and shown with at least four digits in German books (0860).
 - **Result of the year**: 9999 is Konto's own account for the closing entry; it has no counterpart in common use.
-- **Hidden in German books**: Payroll, salary certificates, the Swiss annual report with shareholders, the Swiss VAT report, the net tax rate method, and the import of a bexio journal. Swiss VAT rates are switched off. German VAT rates are not part of this decision.
+- **Hidden in German books**: Payroll, salary certificates, the Swiss annual report with shareholders, the Swiss VAT report, the net tax rate method, and the import of a bexio journal. Swiss VAT rates are switched off.
 - **Scope**: GmbH and UG with VAT due when invoiced. The turnover of EUR 800,000 is only mentioned, never enforced.
+- **Status**: Active
+
+### TD-120: A VAT rate can name the accounts it books to
+- **Decision**: `vat_rates` has an optional revenue, tax and input tax account. Without them a booking uses the accounts of the roles, as before, so Swiss books do not change.
+- **German rates**: Installed with the German chart: 19 and 7 % on sales and purchases, the kinds of sales without VAT, purchases from the EU and services under § 13b UStG (§§ 1a, 4, 12, 13b and 19 UStG, gesetze-im-internet.de, read 30 December 2026). The Swiss rates are switched off.
+- **Revenue account**: The account of the rate replaces the default revenue account and the accounts of other rates. An account chosen by hand stays.
+- **Customers**: In German books a customer in Germany is charged 19 % by default, and so is an EU customer without a VAT ID. A small business (VAT exempt) gets the § 19 code and deducts no input tax. The rate of each line can be changed.
+- **Not covered**: The figures for the VAT return, several rates on one expense, and VAT due when paid.
 - **Status**: Active

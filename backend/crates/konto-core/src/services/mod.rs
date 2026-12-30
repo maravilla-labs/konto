@@ -3,6 +3,7 @@ pub mod auth_service;
 pub mod account_role;
 pub mod account_service;
 mod chart_german;
+mod chart_german_vat;
 pub mod chart_service;
 pub mod contact_service;
 pub mod dashboard_service;

@@ -103,7 +103,9 @@ export function InvoiceForm({
 
   const activeVatRates = vatRates.filter((v) => v.is_active && v.vat_category !== 'acquisition');
   const normalVatRate = activeVatRates.find((v) => v.vat_type === 'normal');
-  const defaultVatRateId = form.default_vat_rate_id || normalVatRate?.id || '';
+  // German books name a rate for customers at home; Swiss books do not.
+  const homeVatRateId = resolvedVatMode === 'normal' ? vatInfoData?.default_vat_rate_id : null;
+  const defaultVatRateId = form.default_vat_rate_id || homeVatRateId || normalVatRate?.id || '';
 
   const totals = computeLineTotals(form.lines, vatRates, defaultVatRateId);
 

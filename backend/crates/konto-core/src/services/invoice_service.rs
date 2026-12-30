@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use super::language::{normalize_language, normalize_or_default};
 use super::invoice_workflow;
-use super::sales_booking::{round, vat_on};
+use super::sales_booking::{self, round, vat_on};
 
 pub struct InvoiceDetail {
     pub invoice: invoice::Model,
@@ -507,25 +507,27 @@ async fn compute_lines(
         let line_total = round(line_total);
         let vat_amount = vat_on(db, line_total, input.vat_rate_id.as_deref()).await?;
 
-        // Resolve account_id: use provided, or fall back to revenue_default
-        let resolved_account_id = match &input.account_id {
-            Some(aid) if !aid.is_empty() => aid.clone(),
-            _ => {
-                if revenue_default.is_none() {
-                    revenue_default = default_account::Entity::find()
-                        .filter(default_account::Column::SettingKey.eq("revenue_default"))
-                        .one(db)
-                        .await
-                        .map_err(|e| AppError::Database(e.to_string()))?
-                        .and_then(|da| da.account_id);
-                }
-                revenue_default.clone().ok_or_else(|| {
-                    AppError::Validation(
-                        "No account selected and no default revenue account configured".to_string(),
-                    )
-                })?
-            }
-        };
+        // The given account, else the one of the VAT rate or the default.
+        if revenue_default.is_none() {
+            revenue_default = default_account::Entity::find()
+                .filter(default_account::Column::SettingKey.eq("revenue_default"))
+                .one(db)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?
+                .and_then(|da| da.account_id);
+        }
+        let resolved_account_id = sales_booking::revenue_account(
+            db,
+            input.account_id.as_deref(),
+            input.vat_rate_id.as_deref(),
+            revenue_default.as_deref(),
+        )
+        .await?
+        .ok_or_else(|| {
+            AppError::Validation(
+                "No account selected and no default revenue account configured".to_string(),
+            )
+        })?;
 
         // Verify account exists
         AccountRepo::find_by_id(db, &resolved_account_id)

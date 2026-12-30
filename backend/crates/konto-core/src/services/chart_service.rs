@@ -12,6 +12,7 @@ use sea_orm::*;
 use uuid::Uuid;
 
 use super::chart_german::{ACCOUNTS, CATEGORIES};
+use super::chart_german_vat;
 use super::currency_service::ensure_not_booked;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,8 +174,10 @@ async fn replace(db: &DatabaseTransaction, kind: ChartKind) -> Result<(), DbErr>
     account::Entity::delete_many().exec(db).await?;
 
     let now = Utc::now().naive_utc();
+    let mut ids = std::collections::HashMap::new();
     for (by_process, by_accounts, name, class, role) in ACCOUNTS {
         let id = Uuid::new_v4().to_string();
+        ids.insert(number(by_process, by_accounts), id.clone());
         let account_type = format!("{:?}", type_of(class)).to_lowercase();
         account::ActiveModel {
             id: Set(id.clone()),
@@ -213,6 +216,7 @@ async fn replace(db: &DatabaseTransaction, kind: ChartKind) -> Result<(), DbErr>
         .col_expr(vat_rate::Column::IsActive, Expr::value(false))
         .exec(db)
         .await?;
+    chart_german_vat::install(db, kind == ChartKind::GermanByProcess, &ids).await?;
     use company_setting::Column as S;
     company_setting::Entity::update_many()
         .col_expr(S::Chart, Expr::value(kind.as_str()))

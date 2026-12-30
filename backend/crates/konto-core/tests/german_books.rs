@@ -7,6 +7,10 @@ use konto_core::import::accounts_import::execute_accounts_import;
 use konto_core::import::opening_import::execute_opening_import;
 use konto_core::services::account_role::AccountRole;
 use konto_core::services::cash_flow_service::CashFlowService;
+use konto_core::services::chart_service::ChartKind;
+use konto_core::services::contact_service::ContactService;
+use konto_core::services::credit_note_service::{CreditNoteService, LineInput as CreditLine};
+use konto_core::services::vat_resolution_service::VatResolutionService;
 use konto_core::services::currency_service::CurrencyService;
 use konto_core::services::dashboard_charts_service::DashboardChartsService;
 use konto_core::services::exchange_rate_service::ExchangeRateService;
@@ -73,6 +77,11 @@ async fn books(chart: &str) -> DatabaseConnection {
     db
 }
 
+async fn account_id(db: &DatabaseConnection, number: i32) -> String {
+    let found = account::Entity::find().filter(account::Column::Number.eq(number)).one(db).await;
+    found.unwrap().unwrap().id
+}
+
 async fn balance(db: &DatabaseConnection, number: i32) -> Decimal {
     let rows = ReportService::trial_balance(db, Some(day(12, 31))).await.unwrap();
     rows.iter().find(|r| r.account_number == number).map_or(Decimal::ZERO, |r| r.balance)
@@ -97,8 +106,12 @@ async fn the_setup_installs_the_chart_and_the_currency() {
         }
         let open = expense_category::Entity::find().filter(expense_category::Column::AccountId.is_null());
         assert_eq!(open.count(&db).await.unwrap(), 0);
-        let swiss_rates = vat_rate::Entity::find().filter(vat_rate::Column::IsActive.eq(true));
-        assert_eq!(swiss_rates.count(&db).await.unwrap(), 0);
+        let active = vat_rate::Entity::find().filter(vat_rate::Column::IsActive.eq(true));
+        let active = active.all(&db).await.unwrap();
+        assert_eq!(active.len(), 13);
+        // Every German rate names its accounts; the Swiss ones are switched off.
+        assert!(active.iter().all(|r| r.id.starts_with("vat-de") || r.id == "vat-rc0" || r.id == "vat-ex0"));
+        assert!(active.iter().all(|r| r.revenue_account_id.is_some() || r.input_account_id.is_some()));
         let texts = dunning_level::Entity::find().all(&db).await.unwrap();
         assert!(texts.iter().all(|l| !l.body_template.contains("CHF")));
         assert!(texts.iter().any(|l| l.body_template.contains("EUR 10.00")));
@@ -182,6 +195,91 @@ async fn a_year_of_bookings() {
         assert_eq!(balance(&db, retained).await, -result);
         let sheet = ReportService::balance_sheet(&db, day(12, 31)).await.unwrap();
         assert_eq!(sheet.total_assets, sheet.total_liabilities_equity);
+    }
+}
+
+fn line(net: i64, vat_rate_id: &str) -> LineInput {
+    LineInput {
+        description: "Leistung".into(),
+        quantity: Decimal::ONE,
+        unit_price: Decimal::from(net),
+        vat_rate_id: Some(vat_rate_id.into()),
+        account_id: None,
+        discount_percent: None,
+    }
+}
+
+async fn invoice(db: &DatabaseConnection, contact: &str, lines: Vec<LineInput>) -> String {
+    let invoice = InvoiceService::create(
+        db, contact, None, day(1, 10), day(1, 20), None, Some("cur-eur".into()), None, None, lines,
+        None, None, None, None, None,
+    )
+    .await
+    .unwrap();
+    InvoiceService::send_invoice(db, &invoice.id, USER).await.unwrap();
+    invoice.id
+}
+
+async fn expense(db: &DatabaseConnection, net: i64, vat_rate_id: &str) {
+    let expense = ExpenseService::create(
+        db, None, None, "Einkauf", Decimal::from(net), "cur-eur", Some(vat_rate_id.into()),
+        day(3, 1), None, None, None,
+    )
+    .await
+    .unwrap();
+    ExpenseService::approve(db, &expense.id, None, USER).await.unwrap();
+}
+
+#[tokio::test]
+async fn each_vat_rate_books_to_its_accounts() {
+    // Receivables, revenue 19, 7 and EU, VAT owed 19, 7 and § 13b, input VAT 19
+    // and § 13b, general costs and payables.
+    let de03 = [1400, 8400, 8300, 8336, 1776, 1771, 1787, 1576, 1577, 4900, 1600];
+    let de04 = [1200, 4400, 4300, 4336, 3806, 3801, 3837, 1406, 1407, 6300, 3300];
+    for (chart, numbers) in [("de-03", de03), ("de-04", de04)] {
+        let db = books(chart).await;
+        db.execute_unprepared(
+            "INSERT INTO contacts (id, contact_type, name1, country, vat_number, language, vat_mode, \
+             is_active, created_at, updated_at) VALUES ('eu', 'company', 'Client SARL', 'FR', \
+             'FR00000000000', 'fr', 'auto', 1, '2027-01-01 00:00:00', '2027-01-01 00:00:00')",
+        )
+        .await
+        .unwrap();
+        for (contact, mode, rate) in [("customer", "normal", "vat-de19"), ("eu", "reverse_charge", "vat-rc0")] {
+            let found = ContactService::get_by_id(&db, contact).await.unwrap();
+            let resolved = VatResolutionService::resolve_vat_mode(&found, ChartKind::of(&db).await.unwrap());
+            assert_eq!(resolved, mode);
+            let default = VatResolutionService::default_vat_rate_for_mode(&db, &resolved).await.unwrap();
+            assert_eq!(default.as_deref(), Some(rate));
+        }
+
+        invoice(&db, "customer", vec![line(1000, "vat-de19"), line(200, "vat-de7")]).await;
+        invoice(&db, "eu", vec![line(500, "vat-rc0")]).await;
+        expense(&db, 100, "vat-de-v19").await;
+        expense(&db, 200, "vat-de-b19").await;
+        let wanted = [1904, -1000, -200, -500, -190, -14, -38, 19, 38, 300, -319];
+        for (number, amount) in numbers.iter().zip(wanted) {
+            assert_eq!(balance(&db, *number).await, Decimal::from(amount), "{chart} {number}");
+        }
+
+        // A credit note takes the 7 % revenue and its VAT back.
+        let note = CreditNoteService::create(
+            &db, "customer", None, day(4, 1), Some("cur-eur".into()), None,
+            vec![CreditLine {
+                description: "Gutschrift".into(),
+                quantity: Decimal::ONE,
+                unit_price: Decimal::from(200),
+                vat_rate_id: Some("vat-de7".into()),
+                account_id: account_id(&db, numbers[1]).await,
+            }],
+            None,
+        )
+        .await
+        .unwrap();
+        CreditNoteService::issue(&db, &note.id, USER).await.unwrap();
+        for (number, amount) in [(numbers[0], 1690), (numbers[2], 0), (numbers[5], 0)] {
+            assert_eq!(balance(&db, number).await, Decimal::from(amount), "{chart} {number}");
+        }
     }
 }
 

@@ -7,6 +7,7 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use sea_orm::{DatabaseConnection, DbErr};
 
+use super::chart_service::ChartKind;
 use super::language::normalize_or_default;
 use super::pdf_common::*;
 use super::pdf_invoice_labels::{invoice_labels, InvoiceLabels};
@@ -150,7 +151,7 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         intro = paragraph(inv.header_text.as_deref()),
         table = line_table(data, &labels),
         totals = totals(&labels.totals, &data.currency, &data.rates, &vat_lines, inv.total),
-        vat_notice = if inv.vat_amount.is_zero() { vat_notice(c, &language) } else { String::new() },
+        vat_notice = if inv.vat_amount.is_zero() { vat_notice(c, &language, s) } else { String::new() },
         closing = paragraph(inv.footer_text.as_deref()),
     );
     Ok((source, files))
@@ -200,8 +201,9 @@ fn line_table(data: &PdfData, labels: &InvoiceLabels) -> String {
 }
 
 /// Why no VAT is charged, for customers abroad.
-fn vat_notice(contact: &contact::Model, language: &str) -> String {
-    match VatResolutionService::resolve_vat_mode(contact).as_str() {
+fn vat_notice(contact: &contact::Model, language: &str, company: &company_setting::Model) -> String {
+    let chart = ChartKind::parse(&company.chart).unwrap_or(ChartKind::Swiss);
+    match VatResolutionService::resolve_vat_mode(contact, chart).as_str() {
         "reverse_charge" => {
             let notice = match language {
                 "de" => "Reverse Charge — Die Steuerschuld geht auf den Leistungsempfänger über.",

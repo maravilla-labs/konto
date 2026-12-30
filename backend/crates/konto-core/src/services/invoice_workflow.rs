@@ -449,8 +449,7 @@ async fn build_send_journal_lines(
             description: l.description.clone(),
             vat_rate_id: l.vat_rate_id.clone(),
         })
-        .collect();
-    Ok(sales_booking::journal_lines(
-        Direction::Invoice, &receivable.id, &vat_liability.id, lines, inv.vat_amount, exchange_rate,
-    ))
+        .collect::<Vec<_>>();
+    let vat = sales_booking::vat_by_account(db, &vat_liability.id, &lines, inv.vat_amount).await?;
+    Ok(sales_booking::journal_lines(Direction::Invoice, &receivable.id, vat, lines, exchange_rate))
 }

@@ -3,6 +3,7 @@ use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
 use konto_db::entities::{credit_note, credit_note_line};
 use konto_db::repository::account_repo::AccountRepo;
+use konto_db::repository::default_account_repo::DefaultAccountRepo;
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::credit_note_repo::CreditNoteRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
@@ -11,7 +12,8 @@ use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::credit_note_workflow;
-use super::sales_booking::{round, vat_on};
+use super::account_role::AccountRole;
+use super::sales_booking::{self, round, vat_on};
 
 pub struct CreditNoteDetail {
     pub credit_note: credit_note::Model,
@@ -126,7 +128,7 @@ impl CreditNoteService {
                 vat_rate_id: Set(input.vat_rate_id.clone()),
                 vat_amount: Set(cl.vat_amount),
                 line_total: Set(cl.line_total),
-                account_id: Set(input.account_id.clone()),
+                account_id: Set(cl.account_id.clone()),
                 created_at: Set(now),
             };
             CreditNoteRepo::create_line(db, line_model)
@@ -175,7 +177,7 @@ impl CreditNoteService {
                 vat_rate_id: Set(input.vat_rate_id.clone()),
                 vat_amount: Set(cl.vat_amount),
                 line_total: Set(cl.line_total),
-                account_id: Set(input.account_id.clone()),
+                account_id: Set(cl.account_id.clone()),
                 created_at: Set(now),
             };
             CreditNoteRepo::create_line(db, line_model)
@@ -255,6 +257,7 @@ pub struct LineInput {
 }
 
 struct ComputedLine {
+    account_id: String,
     line_total: Decimal,
     vat_amount: Decimal,
 }
@@ -273,21 +276,31 @@ async fn compute_lines(
     let mut lines = Vec::new();
     let mut subtotal = Decimal::ZERO;
     let mut total_vat = Decimal::ZERO;
+    let revenue_default = DefaultAccountRepo::find_by_key(db, AccountRole::Revenue.key())
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .and_then(|d| d.account_id);
 
     for input in inputs {
         let line_total = round(input.quantity * input.unit_price);
         let vat_amount = vat_on(db, line_total, input.vat_rate_id.as_deref()).await?;
 
-        AccountRepo::find_by_id(db, &input.account_id)
+        let account_id = sales_booking::revenue_account(
+            db,
+            Some(&input.account_id),
+            input.vat_rate_id.as_deref(),
+            revenue_default.as_deref(),
+        )
+        .await?
+        .unwrap_or_default();
+        AccountRepo::find_by_id(db, &account_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| {
-                AppError::NotFound(format!("Account {} not found", input.account_id))
-            })?;
+            .ok_or_else(|| AppError::NotFound(format!("Account {account_id} not found")))?;
 
         subtotal += line_total;
         total_vat += vat_amount;
-        lines.push(ComputedLine { line_total, vat_amount });
+        lines.push(ComputedLine { line_total, vat_amount, account_id });
     }
 
     Ok(ComputedTotals {

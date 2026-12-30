@@ -16,6 +16,11 @@ pub struct Model {
     pub is_active: bool,
     pub valid_from: Option<chrono::NaiveDate>,
     pub valid_to: Option<chrono::NaiveDate>,
+    /// Accounts of this rate. Without them the accounts of the roles are used.
+    pub revenue_account_id: Option<String>,
+    /// VAT owed, on sales and on purchases where the buyer owes the tax
+    pub tax_account_id: Option<String>,
+    pub input_account_id: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

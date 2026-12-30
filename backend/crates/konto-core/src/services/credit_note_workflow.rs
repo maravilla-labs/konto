@@ -49,10 +49,10 @@ pub async fn issue(
             description: l.description,
             vat_rate_id: l.vat_rate_id,
         })
-        .collect();
-    let journal_lines = sales_booking::journal_lines(
-        Direction::CreditNote, &receivable.id, &vat_liability.id, lines, cn.vat_amount, rate,
-    );
+        .collect::<Vec<_>>();
+    let vat = sales_booking::vat_by_account(db, &vat_liability.id, &lines, cn.vat_amount).await?;
+    let journal_lines =
+        sales_booking::journal_lines(Direction::CreditNote, &receivable.id, vat, lines, rate);
 
     let description = format!("Credit Note {cn_number}");
     let (entry, _) = JournalService::create(

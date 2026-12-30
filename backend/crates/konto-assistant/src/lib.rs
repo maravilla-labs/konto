@@ -9,6 +9,7 @@ mod arguments;
 mod attachments;
 pub mod catalogue;
 mod checks;
+mod with_file;
 pub mod file;
 pub mod protocol;
 pub mod run;

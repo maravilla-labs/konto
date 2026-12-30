@@ -606,3 +606,10 @@
 - **Import**: The IBAN in the file decides about the account. A file is imported as a whole or not at all, and is refused if opening balance and transactions do not give the closing balance. Payments booked as one sum are shown one by one. The balances are kept and compared with the ledger.
 - **Files from assistants**: By path in the desktop app, as text or Base64 if they are small, or as an address from the assistant's app. Such an address must be https and public; it is connected to as it was checked, without redirects, up to 10 MB and 30 seconds.
 - **Status**: Active
+
+### TD-099: Receipts, Vouchers and the Amount of an Expense
+- **Amounts**: An assistant gives the total of the receipt, VAT included, and it stays exactly as written; the VAT is taken out of it. The screens and the API take the amount without VAT unless `amount_includes_vat` is set.
+- **Files**: Assistants add the receipt while recording an expense or a journal entry. If the file fails, the record stays and the answer says so, so it is not recorded twice.
+- **One list**: Every receipt of an expense is in one list, whichever way it was added, including those that earlier versions kept apart.
+- **Back from the ledger**: A journal entry says what it was made from, so the receipt is found from the booking.
+- **Status**: Active

@@ -15,6 +15,7 @@ mod ownership;
 mod payments;
 mod invoices;
 mod mcp;
+mod receipts;
 mod routes;
 mod schemas;
 mod session;

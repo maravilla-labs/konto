@@ -364,7 +364,7 @@ use utoipa::{Modify, OpenApi};
             AccountResponse, CreateAccountRequest, UpdateAccountRequest,
             AccountTreeNode,
             ContactResponse, CreateContactRequest, UpdateContactRequest,
-            JournalEntryResponse, JournalLineResponse, JournalDetailResponse,
+            JournalEntryResponse, JournalLineResponse, JournalDetailResponse, JournalOriginResponse,
             CreateJournalEntryRequest, CreateJournalLineRequest,
             ProjectResponse, CreateProjectRequest, UpdateProjectRequest,
             TimeEntryResponse, CreateTimeEntryRequest, UpdateTimeEntryRequest,

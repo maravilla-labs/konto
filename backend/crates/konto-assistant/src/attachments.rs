@@ -14,7 +14,7 @@ use super::tools::FILES;
 use super::file::{self, File};
 
 const PICTURES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp"];
-const DOCUMENTS: &[&str] = &["pdf", "png", "jpg", "jpeg", "gif", "webp", "xlsx", "csv", "txt"];
+const DOCUMENTS: &[&str] = &["pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "xlsx", "csv", "txt"];
 /// Pages of a PDF to look at, as for the preview of an invoice.
 const PAGES: usize = 3;
 const LONGEST_TEXT: usize = 40_000;
@@ -25,13 +25,23 @@ pub struct Original {
     data: Vec<u8>,
 }
 
+/// The exact name if there is one, else the plain one.
+fn file_name(disposition: &str) -> String {
+    let exact = disposition.split_once("filename*=UTF-8''").map(|(_, name)| {
+        let name = name.split(';').next().unwrap_or_default();
+        percent_encoding::percent_decode_str(name).decode_utf8_lossy().into_owned()
+    });
+    let plain = || disposition.split_once("filename=").map_or("file", |(_, name)| name).split(';').next().unwrap_or_default();
+    exact.unwrap_or_else(|| plain().trim_matches('"').to_string())
+}
+
 impl Original {
     pub async fn read(answer: reqwest::Response) -> Result<Self, String> {
         let header = |name: &str| {
             answer.headers().get(name).map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned()).unwrap_or_default()
         };
         let (kind, disposition) = (header("content-type"), header("content-disposition"));
-        let name = disposition.split_once("filename=").map_or("file", |(_, name)| name).trim_matches('"').to_string();
+        let name = file_name(&disposition);
         let data = answer.bytes().await.map_err(|_| SILENT)?.to_vec();
         Ok(Self { name, kind, data })
     }
@@ -90,7 +100,7 @@ impl Books {
         Ok((name.unwrap_or(&id).to_string(), format!("{record}/{files}")))
     }
 
-    async fn send_file(&self, path: &str, file: &File, chosen: bool, statement: bool) -> Result<Value, String> {
+    pub async fn send_file(&self, path: &str, file: &File, chosen: bool, statement: bool) -> Result<Value, String> {
         let data = STANDARD.decode(&file.data).map_err(|_| "The file did not arrive.")?;
         let kind = kind(file, chosen, &data)?;
         if matches!(kind, "application/xml" | "application/zip") != statement {
@@ -160,7 +170,23 @@ impl Books {
 
     pub async fn files(&self, given: &Value) -> Result<Done, String> {
         let (name, path) = self.target(given).await?;
-        let data = json!({ "of": name, "files": self.get(&path, &[]).await? });
+        let mut data = json!({ "of": name, "files": self.get(&path, &[]).await? });
+        // The receipt of a booking is usually with its expense.
+        if given["target"] == "journal_entry" {
+            let entry = self.get(&format!("/journal/{}", text(&given["target_id"])), &[]).await?;
+            let mut elsewhere = vec![];
+            for from in entry["belongs_to"].as_array().into_iter().flatten() {
+                let mut from = from.clone();
+                if from["kind"] == "expense" {
+                    from["files"] = self.get(&format!("/expenses/{}/receipts", text(&from["id"])), &[]).await.unwrap_or_default();
+                    from["read_with"] = json!("read_file, target expense");
+                } else if from["kind"] == "invoice" {
+                    from["read_with"] = json!("read_file, target invoice, with this id as file_id");
+                }
+                elsewhere.push(from);
+            }
+            data["belongs_to"] = json!(elsewhere);
+        }
         Ok(Done { data, ..Done::default() })
     }
 

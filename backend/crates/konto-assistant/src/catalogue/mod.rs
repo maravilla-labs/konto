@@ -142,6 +142,13 @@ fn input(path: &str, entry: &Value, api: &Value) -> Value {
         properties.entry("page").or_insert(json!({ "type": "integer", "minimum": 1 }));
     }
     required.extend(entry["need"].as_array().into_iter().flatten().cloned());
+    // Where to look something up, if the address itself does not say.
+    for name in placeholders(entry["check"]["read"].as_str().unwrap_or_default()) {
+        if !properties.contains_key(name) {
+            properties.insert(name.into(), json!({ "type": "string" }));
+            required.push(json!(name));
+        }
+    }
     for name in entry["check"]["args"].as_object().into_iter().flatten().map(|(name, _)| name) {
         let about = "Must be what Konto has, so that the right record is meant: look it up and tell the user";
         properties.entry(name.as_str()).or_insert(json!({ "type": "string", "description": about }));

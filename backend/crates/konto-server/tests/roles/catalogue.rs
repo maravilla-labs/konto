@@ -165,6 +165,10 @@ fn records_have_what_actions_look_for() {
                 if record["properties"].get("template_data").is_some() && found.is_null() {
                     continue;
                 }
+                // Set by the action itself: the amount it sends includes VAT.
+                if entry["special"] == "gross" && name == "amount_includes_vat" {
+                    continue;
+                }
                 check(&mut wrong, !found.is_null(), format!("{}: {name} is not in {read} and would be lost", action.name));
                 for inner in wanted["items"]["properties"].as_object().into_iter().flat_map(|all| all.keys()) {
                     check(&mut wrong, !field(&found["items"], inner).is_null(), format!("{}: {name}/{inner} would be lost", action.name));

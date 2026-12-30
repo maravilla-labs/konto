@@ -38,7 +38,7 @@
    "description": "Ids of VAT rates, currencies, bank accounts and expense categories, needed for invoices, expenses and payments. Invoices take VAT rates with vat_type output, expenses those with vat_type input.",
    "properties": {}},
   {"name": "find_expenses", "calls": ["GET /expenses"], "title": "Find expenses", "kind": "read",
-   "description": "Expenses and supplier bills, optionally by status, supplier or date.",
+   "description": "Expenses and supplier bills, optionally by status, supplier or date. amount is without VAT, total includes it.",
    "properties": {"status": {"type": "string", "enum": ["pending", "approved", "paid", "cancelled"]}, "contact_id": {"type": "string"}, "date_from": {"type": "string", "description": "YYYY-MM-DD"},
      "date_to": {"type": "string", "description": "YYYY-MM-DD"}, "page": {"type": "integer", "minimum": 1}}}
 ]

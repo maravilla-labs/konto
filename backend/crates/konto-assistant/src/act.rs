@@ -71,6 +71,16 @@ impl Books {
                 given["content_json"] = self.document_text(&given).await?;
                 return self.go(action, &given).await;
             }
+            // The API takes the amount without VAT. People have the total, which
+            // stays the same if only something else changes.
+            Some("gross") => {
+                let mut given = given.clone();
+                if given["amount"].is_null() {
+                    given["amount"] = json!(text(&self.record(action, action.entry["merge"].as_str().unwrap_or_default(), &given).await?["total"]));
+                }
+                given["amount_includes_vat"] = json!(true);
+                return self.go(action, &given).await;
+            }
             _ => {}
         }
         self.go(action, given).await

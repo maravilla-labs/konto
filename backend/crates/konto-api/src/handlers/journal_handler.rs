@@ -7,11 +7,12 @@ use konto_common::pagination::PaginatedResponse;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
+use konto_core::services::journal_origin;
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use serde::Deserialize;
 
 use crate::dto::journal::{
-    BulkPostRequest, BulkPostResponse, CreateJournalEntryRequest, JournalDetailResponse,
+    BulkPostRequest, BulkPostResponse, CreateJournalEntryRequest, JournalDetailResponse, JournalOriginResponse,
     JournalEntryResponse, JournalLineResponse,
 };
 use crate::state::AppState;
@@ -92,12 +93,17 @@ pub async fn get_journal_entry(
 ) -> Result<Json<JournalDetailResponse>, AppError> {
     let (entry, lines) = JournalService::get_by_id(&state.db, &id).await?;
 
+    let belongs_to = journal_origin::find(&state.db, &id).await?.into_iter()
+        .map(|o| JournalOriginResponse { kind: o.kind.into(), id: o.id, label: o.label })
+        .collect();
+
     Ok(Json(JournalDetailResponse {
         entry: JournalEntryResponse::from(entry),
         lines: lines
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to,
     }))
 }
 
@@ -144,6 +150,7 @@ pub async fn create_journal_entry(
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to: vec![],
     };
 
     let new_vals = serde_json::to_string(&resp).ok();
@@ -215,6 +222,7 @@ pub async fn reverse_journal_entry(
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to: vec![],
     }))
 }
 

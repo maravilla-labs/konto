@@ -9,6 +9,7 @@ description = "What AI assistants can do in Konto, for the desktop app and the s
 konto-core = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
+percent-encoding = { workspace = true }
 reqwest = { workspace = true, features = ["multipart"] }
 rust_decimal = { workspace = true }
 serde = { workspace = true }

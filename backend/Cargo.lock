@@ -2350,6 +2350,7 @@ dependencies = [
  "base64",
  "chrono",
  "konto-core",
+ "percent-encoding",
  "reqwest",
  "rust_decimal",
  "serde",

@@ -112,6 +112,8 @@ impl Books {
             "attach_file" => self.attach(arguments, file).await,
             "import_bank_statement" => self.import_statement(arguments, file).await,
             "upload_picture" => self.picture(arguments, file).await,
+            "create_expense_draft" => self.create_expense(arguments, file).await,
+            "create_journal_draft" => self.create_entry(arguments, file).await,
             "list_files" => self.files(arguments).await,
             "read_file" => self.read_file(arguments).await,
             tool if runs_actions(tool) => match chosen(tool, arguments) {
@@ -211,11 +213,6 @@ impl Books {
                 let path = format!("/invoices/{}", id("invoice_id"));
                 self.request(Method::PUT, &path, &[], Some(self.invoice_body(given).await?)).await?
             }
-            "create_expense_draft" => {
-                self.check_vat(Some(&vec![given.clone()]), "input").await?;
-                self.post("/expenses", given.clone()).await?
-            }
-            "create_journal_draft" => self.post("/journal", given.clone()).await?,
             "issue_invoice" => {
                 let invoice = self.expect(given, "recipient", "contact_name").await?;
                 self.expect_total(given, &invoice["total"])?;

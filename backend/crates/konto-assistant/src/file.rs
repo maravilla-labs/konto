@@ -52,12 +52,14 @@ pub fn kind(name: &str, data: &[u8]) -> Result<&'static str, String> {
         "jpg" | "jpeg" => ("image/jpeg", data.starts_with(b"\xFF\xD8\xFF")),
         "gif" => ("image/gif", data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a")),
         "webp" => ("image/webp", data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP")),
+        // Photos of an iPhone. They can be kept, but not looked at here.
+        "heic" => ("image/heic", data.get(4..8) == Some(b"ftyp")),
         "xlsx" => (XLSX, data.starts_with(b"PK\x03\x04") && data.windows(12).any(|w| w == b"xl/workbook.")),
         // The bank statement format all Swiss and German banks offer.
         "xml" => ("application/xml", data[..data.len().min(4096)].windows(8).any(|w| w == b"camt.053")),
         // Several statements in one file; the server looks inside.
         "zip" => ("application/zip", data.starts_with(b"PK\x03\x04")),
-        _ => return Err("Only PDF, PNG, JPEG, GIF, WebP and XLSX files can be attached, and camt.053 files (XML or ZIP) imported. \
+        _ => return Err("Only PDF, PNG, JPEG, GIF, WebP, HEIC and XLSX files can be attached, and camt.053 files (XML or ZIP) imported. \
                          The user can attach text files in Konto itself.".into()),
     };
     if fits { Ok(kind) } else { Err(format!("The content of {name} is not what its name says.")) }
@@ -69,7 +71,7 @@ pub fn named(name: &str, data: &[u8]) -> Result<String, String> {
     if kind(&plain, data).is_ok() {
         return Ok(plain);
     }
-    ["pdf", "png", "jpg", "gif", "webp", "xlsx", "xml", "zip"].iter().map(|ending| format!("file.{ending}"))
+    ["pdf", "png", "jpg", "gif", "webp", "heic", "xlsx", "xml", "zip"].iter().map(|ending| format!("file.{ending}"))
         .find(|name| kind(name, data).is_ok())
         .ok_or_else(|| "This is not a file Konto takes: PDF, PNG, JPEG, GIF, WebP, XLSX, or a camt.053 statement.".into())
 }

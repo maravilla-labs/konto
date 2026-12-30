@@ -8,7 +8,7 @@ use konto_core::services::audit_service::AuditService;
 use konto_core::services::journal_attachment_service::JournalAttachmentService;
 
 use crate::dto::journal_attachment::JournalAttachmentResponse;
-use crate::middleware::upload::validate_document_upload;
+use crate::files::{disposition, uploaded};
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -40,34 +40,15 @@ pub async fn upload_attachment(
     Path(entry_id): Path<String>,
     mut multipart: Multipart,
 ) -> Result<Json<JournalAttachmentResponse>, AppError> {
-    let field = multipart
-        .next_field()
-        .await
-        .map_err(|e| AppError::Validation(format!("Invalid upload: {e}")))?
-        .ok_or_else(|| AppError::Validation("No file provided".to_string()))?;
-
-    let file_name = field
-        .file_name()
-        .unwrap_or("attachment")
-        .to_string();
-    let mime_type = field
-        .content_type()
-        .unwrap_or("application/octet-stream")
-        .to_string();
-    let data = field
-        .bytes()
-        .await
-        .map_err(|e| AppError::Validation(format!("Failed to read file: {e}")))?;
-
-    validate_document_upload(&file_name, &mime_type, &data)?;
+    let file = uploaded(&mut multipart).await?;
 
     let att = JournalAttachmentService::upload(
         &state.db,
         state.storage.as_ref(),
         &entry_id,
-        &file_name,
-        &data,
-        &mime_type,
+        &file.name,
+        &file.data,
+        file.mime,
         Some(&claims.sub),
     )
     .await?;
@@ -104,7 +85,7 @@ pub async fn download_attachment(
             (header::CONTENT_TYPE, att.mime_type),
             (
                 header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{}\"", att.file_name),
+                disposition("attachment", &att.file_name),
             ),
         ],
         data,
@@ -130,7 +111,7 @@ pub async fn preview_attachment(
             (header::CONTENT_TYPE, att.mime_type),
             (
                 header::CONTENT_DISPOSITION,
-                format!("inline; filename=\"{}\"", att.file_name),
+                disposition("inline", &att.file_name),
             ),
         ],
         data,

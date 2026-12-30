@@ -76,7 +76,7 @@ fn an_expense_from_receipt_to_payment() {
         let category = options["expense_categories"][0].clone();
         let draft = json!({ "description": "Train ticket", "amount": "42.00", "expense_date": "2031-01-10", "currency_id": "cur-chf", "category_id": id(&category) });
         let expense = id(&me.ok("create_expense_draft", draft).await);
-        me.ok("change_action", act("update_expense_draft", json!({ "expense_id": expense, "amount": 43.5 }))).await;
+        me.ok("update_expense_draft", json!({ "expense_id": expense, "amount": 43.5 })).await;
         let shown = me.ok("get_expense", json!({ "expense_id": expense })).await;
         assert_eq!((&shown["description"], &shown["category_id"]), (&json!("Train ticket"), &category["id"]));
         assert_eq!(shown["category_name"], category["name"]);

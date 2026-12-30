@@ -3,7 +3,7 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
-use konto_core::services::payroll_settings_service::PayrollSettingsService;
+use konto_core::services::payroll_settings_service::{PayrollRules, PayrollSettingsService};
 use rust_decimal::Decimal;
 use std::str::FromStr;
 
@@ -84,6 +84,14 @@ pub async fn update_payroll_settings(
         d(body.ktg_rate_employer)?,
         d(body.fak_rate_employer)?,
         d(body.uvg_max_salary)?,
+        PayrollRules {
+            ahv_allowance_year: body.ahv_allowance_year.map(d).transpose()?,
+            part_month_method: body.part_month_method,
+            bvg_part_month: body.bvg_part_month,
+            thirteenth_payment: body.thirteenth_payment,
+            thirteenth_month: body.thirteenth_month,
+            thirteenth_first_month: body.thirteenth_first_month,
+        },
         body.payment_bank_account_id,
         body.company_clearing_number,
     ).await?;

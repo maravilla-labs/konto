@@ -67,7 +67,8 @@
   "ahv_number": "Swiss social security number, 756.xxxx.xxxx.xx",
   "employment_percentage": "100 is full time",
   "gross_monthly_salary": "Per month at the given percentage, before deductions",
-  "annual_salary_13th": "Whether a 13th salary is paid",
+  "annual_salary_13th": "Whether a 13th salary is agreed. When it is paid is set in the payroll settings",
+  "sex": {"enum": ["female", "male"], "description": "Only from the user. Decides the reference age of women born before 1964"},
   "is_quellensteuer": "Whether tax is taken off the salary",
   "sort_order": "0 is first",
   "search": "Text to look for"

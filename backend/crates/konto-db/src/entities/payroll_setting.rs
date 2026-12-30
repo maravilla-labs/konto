@@ -50,6 +50,17 @@ pub struct Model {
     pub fak_rate_employer: rust_decimal::Decimal,
     #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
     pub uvg_max_salary: rust_decimal::Decimal,
+    /// Free of AHV per year and employer after the reference age.
+    #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
+    pub ahv_allowance_year: rust_decimal::Decimal,
+    /// `days_30`, `calendar_days` or `working_days`.
+    pub part_month_method: String,
+    /// `days` or `larger_part`.
+    pub bvg_part_month: String,
+    /// `once`, `halves`, `monthly` or `off`. Missing while nobody has decided.
+    pub thirteenth_payment: Option<String>,
+    pub thirteenth_month: i32,
+    pub thirteenth_first_month: i32,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
     pub created_at: chrono::NaiveDateTime,

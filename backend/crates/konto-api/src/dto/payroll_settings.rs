@@ -26,6 +26,19 @@ pub struct PayrollSettingsResponse {
     pub ktg_rate_employer: f64,
     pub fak_rate_employer: f64,
     pub uvg_max_salary: f64,
+    /// Free of AHV/IV/EO per year and employer after the reference age, in CHF.
+    pub ahv_allowance_year: f64,
+    /// How part of a month is paid: `days_30`, `calendar_days` or `working_days`.
+    pub part_month_method: String,
+    /// How the pension fund bills part of a month: `days` or `larger_part`.
+    pub bvg_part_month: String,
+    /// When the 13th salary is paid: `once`, `halves`, `monthly` or `off`. Missing
+    /// until the company has decided; nothing is paid until then.
+    pub thirteenth_payment: Option<String>,
+    /// Month of the 13th salary, or of its second half.
+    pub thirteenth_month: i32,
+    /// Month of the first half.
+    pub thirteenth_first_month: i32,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
 }
@@ -53,6 +66,18 @@ pub struct UpdatePayrollSettingsRequest {
     pub ktg_rate_employer: f64,
     pub fak_rate_employer: f64,
     pub uvg_max_salary: f64,
+    /// Free of AHV/IV/EO per year and employer after the reference age, in CHF.
+    pub ahv_allowance_year: Option<f64>,
+    /// How part of a month is paid: `days_30`, `calendar_days` or `working_days`.
+    pub part_month_method: Option<String>,
+    /// How the pension fund bills part of a month: `days` or `larger_part`.
+    pub bvg_part_month: Option<String>,
+    /// When the 13th salary is paid: `once`, `halves`, `monthly` or `off`.
+    pub thirteenth_payment: Option<String>,
+    /// Month of the 13th salary, or of its second half.
+    pub thirteenth_month: Option<i32>,
+    /// Month of the first half.
+    pub thirteenth_first_month: Option<i32>,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
 }
@@ -84,6 +109,12 @@ impl From<konto_db::entities::payroll_setting::Model> for PayrollSettingsRespons
             ktg_rate_employer: m.ktg_rate_employer.to_f64().unwrap_or(0.0),
             fak_rate_employer: m.fak_rate_employer.to_f64().unwrap_or(0.0),
             uvg_max_salary: m.uvg_max_salary.to_f64().unwrap_or(0.0),
+            ahv_allowance_year: m.ahv_allowance_year.to_f64().unwrap_or(0.0),
+            part_month_method: m.part_month_method,
+            bvg_part_month: m.bvg_part_month,
+            thirteenth_payment: m.thirteenth_payment,
+            thirteenth_month: m.thirteenth_month,
+            thirteenth_first_month: m.thirteenth_first_month,
             payment_bank_account_id: m.payment_bank_account_id,
             company_clearing_number: m.company_clearing_number,
         }

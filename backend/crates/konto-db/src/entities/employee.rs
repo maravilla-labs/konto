@@ -14,6 +14,8 @@ pub struct Model {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: chrono::NaiveDate,
+    /// `female` or `male`. Decides the reference age of women born 1961 to 1963.
+    pub sex: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -37,6 +39,8 @@ pub struct Model {
     pub child_allowance_amount: rust_decimal::Decimal,
     #[sea_orm(column_type = "Decimal(Some((10, 2)))")]
     pub education_allowance_amount: rust_decimal::Decimal,
+    /// Pays AHV on the whole salary after the reference age (Art. 6quater AHVV).
+    pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
     pub uvg_insured: bool,
     pub ktg_insured: bool,

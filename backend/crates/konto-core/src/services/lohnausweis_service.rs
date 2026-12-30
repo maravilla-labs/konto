@@ -9,6 +9,8 @@ use sea_orm::DatabaseConnection;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+use super::payroll_details::PayrollLineDetails;
+
 /// Aggregated annual data for one employee's Lohnausweis.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct LohnausweisData {
@@ -17,6 +19,10 @@ pub struct LohnausweisData {
     pub months_worked: i32,
     #[schema(value_type = f64)]
     pub total_gross: Decimal,
+    /// 13th salary. It is part of `total_gross`: the form has no line of its own
+    /// for it (field 1).
+    #[schema(value_type = f64)]
+    pub total_thirteenth: Decimal,
     #[schema(value_type = f64)]
     pub total_ahv_employee: Decimal,
     #[schema(value_type = f64)]
@@ -157,6 +163,7 @@ fn aggregate(
         year,
         months_worked: lines.len() as i32,
         total_gross: zero,
+        total_thirteenth: zero,
         total_ahv_employee: zero,
         total_alv_employee: zero,
         total_bvg_employee: zero,
@@ -171,6 +178,9 @@ fn aggregate(
 
     for line in lines {
         data.total_gross += line.gross_salary;
+        data.total_thirteenth += PayrollLineDetails::read(line.details.as_deref())
+            .map(|d| d.thirteenth_amount())
+            .unwrap_or_default();
         data.total_ahv_employee += line.ahv_employee;
         data.total_alv_employee += line.alv_employee;
         data.total_bvg_employee += line.bvg_employee;

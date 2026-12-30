@@ -62,6 +62,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/payroll-runs", post(payroll_run_handler::create_payroll_run))
         .route("/api/v1/payroll-runs/{id}", delete(payroll_run_handler::delete_payroll_run))
         .route("/api/v1/payroll-runs/{id}/calculate", post(payroll_run_handler::calculate_payroll_run))
+        .route("/api/v1/payroll-runs/{id}/thirteenth/{employee_id}", put(payroll_run_handler::set_thirteenth))
         .route("/api/v1/payroll-runs/{id}/approve", post(payroll_run_handler::approve_payroll_run))
         .route("/api/v1/payroll-runs/{id}/pay", post(payroll_run_handler::mark_payroll_run_paid))
         .route("/api/v1/payroll-runs/{id}/generate-payouts", post(payout_handler::generate_payouts))

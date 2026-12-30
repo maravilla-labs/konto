@@ -1,0 +1,54 @@
+//! What the calculation of a payroll run needs from the runs so far.
+
+use std::collections::HashMap;
+
+use konto_common::enums::PayrollRunStatus;
+use konto_common::error::AppError;
+use konto_db::entities::{payroll_run, payroll_setting};
+use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
+use konto_db::repository::payroll_run_repo::PayrollRunRepo;
+use rust_decimal::Decimal;
+use sea_orm::{DatabaseConnection, DbErr};
+
+use super::payroll_details::PayrollLineDetails;
+use super::payroll_year::{EarlierLine, YearSoFar};
+
+fn database(error: DbErr) -> AppError {
+    AppError::Database(error.to_string())
+}
+
+/// Amounts set by hand, by employee. They stay when a run is calculated again.
+pub async fn fixed_thirteenths(
+    db: &DatabaseConnection,
+    run_id: &str,
+) -> Result<HashMap<String, Decimal>, AppError> {
+    let lines = PayrollRunLineRepo::find_by_run(db, run_id).await.map_err(database)?;
+    Ok(lines
+        .into_iter()
+        .filter_map(|l| {
+            let set = PayrollLineDetails::read(l.details.as_deref())?.thirteenth?;
+            set.fixed.then_some((l.employee_id, set.amount))
+        })
+        .collect())
+}
+
+/// Approved earlier months of the same year, by employee.
+pub async fn years_so_far(
+    db: &DatabaseConnection,
+    run: &payroll_run::Model,
+    settings: &payroll_setting::Model,
+) -> Result<HashMap<String, YearSoFar>, AppError> {
+    let mut years: HashMap<String, YearSoFar> = HashMap::new();
+    for earlier in PayrollRunRepo::find_all(db).await.map_err(database)? {
+        let approved = earlier.status == PayrollRunStatus::Approved.as_str()
+            || earlier.status == PayrollRunStatus::Paid.as_str();
+        if !approved || earlier.period_year != run.period_year || earlier.period_month >= run.period_month {
+            continue;
+        }
+        for line in PayrollRunLineRepo::find_by_run(db, &earlier.id).await.map_err(database)? {
+            let entry = EarlierLine::new(&line, settings);
+            years.entry(line.employee_id).or_default().lines.insert(earlier.period_month, entry);
+        }
+    }
+    Ok(years)
+}

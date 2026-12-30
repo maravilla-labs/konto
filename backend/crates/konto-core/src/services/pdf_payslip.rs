@@ -7,8 +7,10 @@ use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
 use sea_orm::DatabaseConnection;
 
-use super::payroll_calculation::bvg_total_rate;
+use super::payroll_bvg::bvg_total_rate;
+use super::payroll_details::PayrollLineDetails;
 use super::payroll_settings_service::PayrollSettingsService;
+use super::payslip_details::PayslipNotes;
 
 pub struct PdfPayslipService;
 
@@ -142,7 +144,7 @@ fn render_typst_pdf(data: &PayslipData) -> Result<Vec<u8>, AppError> {
     Ok(pdf)
 }
 
-const MONTH_NAMES: [&str; 12] = [
+pub const MONTH_NAMES: [&str; 12] = [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember",
 ];
@@ -180,7 +182,12 @@ fn build_typst_source(data: &PayslipData) -> String {
 
     // Calculate BVG effective rate for display
     let bvg_ee_share = Decimal::from(100) - ps.bvg_employer_share_pct;
-    let bvg_ee_display_rate = bvg_total_rate(e.date_of_birth, r.run_date, ps) * bvg_ee_share / Decimal::from(100);
+    let details = PayrollLineDetails::read(l.details.as_deref());
+    let bvg_rate = details
+        .as_ref()
+        .map_or_else(|| bvg_total_rate(e.date_of_birth, None, r.run_date, ps), |d| d.bvg_rate);
+    let bvg_ee_display_rate = bvg_rate * bvg_ee_share / Decimal::from(100);
+    let notes = PayslipNotes::new(l, details.as_ref());
 
     let qs_row = if !l.quellensteuer.is_zero() {
         let qs_rate = e.quellensteuer_rate.unwrap_or(Decimal::ZERO);
@@ -242,7 +249,7 @@ fn build_typst_source(data: &PayslipData) -> String {
   stroke: none,
   inset: (x: 4pt, y: 5pt),
   table.hline(stroke: 0.6pt),
-  [*Bruttolohn*], [#align(right)[*{gross}*]],
+{gross_rows}  [*Bruttolohn*], [#align(right)[*{gross}*]],
   table.hline(stroke: 0.4pt),
 )
 
@@ -255,10 +262,10 @@ fn build_typst_source(data: &PayslipData) -> String {
   table.hline(stroke: 0.6pt),
   table.header([*Abzuege Arbeitnehmer*], []),
   table.hline(stroke: 0.4pt),
-  [AHV / IV / EO ({ahv_rate}%)], [#align(right)[- {ahv_ee}]],
-  [ALV ({alv_rate}%)], [#align(right)[- {alv_ee}]],
+  [AHV / IV / EO ({ahv_rate}%){ahv_note}], [#align(right)[{ahv_ee}]],
+  [ALV ({alv_rate}%){alv_note}], [#align(right)[- {alv_ee}]],
   [BVG ({bvg_rate}%)], [#align(right)[- {bvg_ee}]],
-  [NBU ({nbu_rate}%)], [#align(right)[- {nbu_ee}]],
+  [NBU ({nbu_rate}%){nbu_note}], [#align(right)[- {nbu_ee}]],
   [KTG ({ktg_rate}%)], [#align(right)[- {ktg_ee}]],
 {qs_row}  table.hline(stroke: 0.4pt),
   [*Total Abzuege*], [#align(right)[*- {total_ded}*]],
@@ -296,9 +303,13 @@ fn build_typst_source(data: &PayslipData) -> String {
         entry = e.employment_start.format("%d.%m.%Y"),
         pensum = e.employment_percentage,
         period = esc(&period),
+        gross_rows = notes.gross_rows,
+        ahv_note = notes.ahv,
+        alv_note = notes.alv,
+        nbu_note = notes.nbu,
         gross = fmt_money(l.gross_salary),
         ahv_rate = fmt_rate(ps.ahv_iv_eo_rate_employee),
-        ahv_ee = fmt_money(l.ahv_employee),
+        ahv_ee = deduction(l.ahv_employee),
         alv_rate = fmt_rate(ps.alv_rate_employee),
         alv_ee = fmt_money(l.alv_employee),
         bvg_rate = fmt_rate(bvg_ee_display_rate),
@@ -333,7 +344,13 @@ fn fmt_rate(d: Decimal) -> String {
     s
 }
 
-fn fmt_money(d: Decimal) -> String {
+/// A contribution can be paid back when the allowance is worked out for the year.
+fn deduction(amount: Decimal) -> String {
+    let sign = if amount < Decimal::ZERO { "+" } else { "-" };
+    format!("{sign} {}", fmt_money(amount.abs()))
+}
+
+pub fn fmt_money(d: Decimal) -> String {
     let s = format!("{:.2}", d);
     let parts: Vec<&str> = s.split('.').collect();
     let int_part = parts[0];

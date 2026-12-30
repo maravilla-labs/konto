@@ -12,6 +12,8 @@ pub struct EmployeeResponse {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: String,
+    /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
+    pub sex: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -31,6 +33,8 @@ pub struct EmployeeResponse {
     pub number_of_children: i32,
     pub child_allowance_amount: f64,
     pub education_allowance_amount: f64,
+    /// True when the employee wants to pay AHV on the whole salary after the reference age.
+    pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
@@ -53,6 +57,8 @@ pub struct CreateEmployeeRequest {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: String,
+    /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
+    pub sex: Option<String>,
     #[serde(default = "default_country")]
     pub nationality: String,
     pub street: String,
@@ -80,6 +86,9 @@ pub struct CreateEmployeeRequest {
     pub child_allowance_amount: f64,
     #[serde(default = "default_education_allowance")]
     pub education_allowance_amount: f64,
+    /// True when the employee wants to pay AHV on the whole salary after the reference age.
+    #[serde(default)]
+    pub ahv_allowance_waived: bool,
     #[serde(default = "default_true")]
     pub bvg_insured: bool,
     #[serde(default = "default_true")]
@@ -108,6 +117,8 @@ pub struct UpdateEmployeeRequest {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: String,
+    /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
+    pub sex: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -127,6 +138,8 @@ pub struct UpdateEmployeeRequest {
     pub number_of_children: i32,
     pub child_allowance_amount: f64,
     pub education_allowance_amount: f64,
+    /// True when the employee wants to pay AHV on the whole salary after the reference age.
+    pub ahv_allowance_waived: Option<bool>,
     pub bvg_insured: bool,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
@@ -174,6 +187,7 @@ impl From<konto_db::entities::employee::Model> for EmployeeResponse {
             phone: m.phone,
             ahv_number: m.ahv_number,
             date_of_birth: m.date_of_birth.to_string(),
+            sex: m.sex,
             nationality: m.nationality,
             street: m.street,
             postal_code: m.postal_code,
@@ -193,6 +207,7 @@ impl From<konto_db::entities::employee::Model> for EmployeeResponse {
             number_of_children: m.number_of_children,
             child_allowance_amount: m.child_allowance_amount.to_f64().unwrap_or(215.0),
             education_allowance_amount: m.education_allowance_amount.to_f64().unwrap_or(268.0),
+            ahv_allowance_waived: m.ahv_allowance_waived,
             bvg_insured: m.bvg_insured,
             uvg_insured: m.uvg_insured,
             ktg_insured: m.ktg_insured,

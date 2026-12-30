@@ -5,7 +5,60 @@ use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel, Set};
 
+use super::payroll_bvg::PART_MONTHS;
+use super::payroll_days::PART_MONTH_METHODS;
+use super::payroll_thirteenth::PAYMENTS;
+
 pub struct PayrollSettingsService;
+
+/// Rules for special cases. A missing value stays as it is.
+#[derive(Debug, Default)]
+pub struct PayrollRules {
+    pub ahv_allowance_year: Option<Decimal>,
+    pub part_month_method: Option<String>,
+    pub bvg_part_month: Option<String>,
+    pub thirteenth_payment: Option<String>,
+    pub thirteenth_month: Option<i32>,
+    pub thirteenth_first_month: Option<i32>,
+}
+
+impl PayrollRules {
+    fn apply(self, set: &mut payroll_setting::Model) -> Result<(), AppError> {
+        let known = |value: Option<String>, all: &[&str]| match value {
+            Some(v) if !all.contains(&v.as_str()) => {
+                Err(AppError::Validation(format!("Unknown value '{v}'. Possible are: {}", all.join(", "))))
+            }
+            value => Ok(value),
+        };
+        if let Some(amount) = self.ahv_allowance_year {
+            if amount < Decimal::ZERO {
+                return Err(AppError::Validation("The allowance cannot be negative".into()));
+            }
+            set.ahv_allowance_year = amount;
+        }
+        if let Some(method) = known(self.part_month_method, &PART_MONTH_METHODS)? {
+            set.part_month_method = method;
+        }
+        if let Some(method) = known(self.bvg_part_month, &PART_MONTHS)? {
+            set.bvg_part_month = method;
+        }
+        if let Some(payment) = known(self.thirteenth_payment, &PAYMENTS)? {
+            set.thirteenth_payment = Some(payment);
+        }
+        set.thirteenth_month = self.thirteenth_month.unwrap_or(set.thirteenth_month);
+        set.thirteenth_first_month = self.thirteenth_first_month.unwrap_or(set.thirteenth_first_month);
+        let (first, second) = (set.thirteenth_first_month, set.thirteenth_month);
+        if !(1..=12).contains(&first) || !(1..=12).contains(&second) {
+            return Err(AppError::Validation("Month must be 1-12".into()));
+        }
+        if set.thirteenth_payment.as_deref() == Some("halves") && first >= second {
+            return Err(AppError::Validation(
+                "The first half of the 13th salary must be paid before the second".into(),
+            ));
+        }
+        Ok(())
+    }
+}
 
 impl PayrollSettingsService {
     pub async fn list(db: &DatabaseConnection) -> Result<Vec<payroll_setting::Model>, AppError> {
@@ -86,13 +139,21 @@ impl PayrollSettingsService {
         ktg_rate_employer: Decimal,
         fak_rate_employer: Decimal,
         uvg_max_salary: Decimal,
+        rules: PayrollRules,
         payment_bank_account_id: Option<String>,
         company_clearing_number: Option<String>,
     ) -> Result<payroll_setting::Model, AppError> {
-        let existing = Self::for_year(db, year).await?;
+        let mut set = Self::for_year(db, year).await?;
+        rules.apply(&mut set)?;
         let now = Utc::now().naive_utc();
 
-        let mut model: payroll_setting::ActiveModel = existing.into();
+        let mut model: payroll_setting::ActiveModel = set.clone().into();
+        model.ahv_allowance_year = Set(set.ahv_allowance_year);
+        model.part_month_method = Set(set.part_month_method);
+        model.bvg_part_month = Set(set.bvg_part_month);
+        model.thirteenth_payment = Set(set.thirteenth_payment);
+        model.thirteenth_month = Set(set.thirteenth_month);
+        model.thirteenth_first_month = Set(set.thirteenth_first_month);
         model.ahv_iv_eo_rate_employee = Set(ahv_iv_eo_rate_employee);
         model.ahv_iv_eo_rate_employer = Set(ahv_iv_eo_rate_employer);
         model.alv_rate_employee = Set(alv_rate_employee);

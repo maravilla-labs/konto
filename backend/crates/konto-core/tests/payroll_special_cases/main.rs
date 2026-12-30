@@ -1,0 +1,7 @@
+//! Part months, the 13th salary and work after the reference age (TD-098).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod books;
+mod part_months;
+mod reference_age;
+mod thirteenth;

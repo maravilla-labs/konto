@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use chrono::{Months, NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::PayrollRunStatus;
@@ -9,8 +11,10 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::employee_service::EmployeeService;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::payroll_calculation::calculate_payroll_line;
+use super::payroll_run_inputs::{fixed_thirteenths, years_so_far};
 use super::payroll_settings_service::PayrollSettingsService;
 
 pub struct PayrollRunService;
@@ -131,6 +135,39 @@ impl PayrollRunService {
         db: &DatabaseConnection,
         run_id: &str,
     ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
+        let fixed = fixed_thirteenths(db, run_id).await?;
+        Self::calculate_with(db, run_id, &fixed).await
+    }
+
+    /// Set the 13th salary of one employee in this run by hand, or go back to the
+    /// calculated amount with `None`. Calculates the run again.
+    pub async fn set_thirteenth(
+        db: &DatabaseConnection,
+        run_id: &str,
+        employee_id: &str,
+        amount: Option<Decimal>,
+    ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
+        if amount.is_some_and(|a| a < Decimal::ZERO) {
+            return Err(AppError::Validation("The 13th salary cannot be negative".into()));
+        }
+        let lines = Self::get_lines(db, run_id).await?;
+        if !lines.iter().any(|l| l.employee_id == employee_id) {
+            return Err(AppError::NotFound("This employee is not in the calculated run".into()));
+        }
+        if amount.is_some() && !EmployeeService::get(db, employee_id).await?.annual_salary_13th {
+            return Err(AppError::Validation("This employee has no 13th salary".into()));
+        }
+        let mut fixed = fixed_thirteenths(db, run_id).await?;
+        fixed.remove(employee_id);
+        fixed.extend(amount.map(|a| (employee_id.to_string(), a)));
+        Self::calculate_with(db, run_id, &fixed).await
+    }
+
+    async fn calculate_with(
+        db: &DatabaseConnection,
+        run_id: &str,
+        fixed: &HashMap<String, Decimal>,
+    ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
         let run = Self::get(db, run_id).await?;
         if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
             return Err(AppError::Validation(format!(
@@ -149,6 +186,8 @@ impl PayrollRunService {
             return Err(AppError::Validation("No active employees found for this month".into()));
         }
 
+        let mut years = years_so_far(db, &run, &settings).await?;
+
         PayrollRunLineRepo::delete_by_run(db, run_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -159,7 +198,9 @@ impl PayrollRunService {
         let mut total_employer_cost = Decimal::ZERO;
 
         for emp in &employees {
-            let calc = calculate_payroll_line(emp, &settings, run.run_date);
+            let so_far = years.remove(&emp.id).unwrap_or_default();
+            let fixed = fixed.get(&emp.id).copied();
+            let calc = calculate_payroll_line(emp, &settings, run.run_date, &so_far, fixed);
 
             let line = payroll_run_line::ActiveModel {
                 id: Set(Uuid::new_v4().to_string()),
@@ -182,6 +223,7 @@ impl PayrollRunService {
                 net_salary: Set(calc.net_salary),
                 payout_amount: Set(calc.payout_amount),
                 total_employer_cost: Set(calc.total_employer_cost),
+                details: Set(Some(calc.details.write()?)),
                 created_at: Set(now),
             };
 
@@ -380,11 +422,14 @@ fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<Journal
     j
 }
 
+/// A negative amount goes to the other side: contributions can be paid back when
+/// the allowance after the reference age is worked out for the year.
 fn jl(account: &str, debit: Decimal, credit: Decimal, desc: &str) -> JournalLineInput {
+    let balance = debit - credit;
     JournalLineInput {
         account_id: account.to_string(),
-        debit_amount: debit,
-        credit_amount: credit,
+        debit_amount: balance.max(Decimal::ZERO),
+        credit_amount: (-balance).max(Decimal::ZERO),
         description: Some(desc.to_string()),
         vat_rate_id: None,
     }

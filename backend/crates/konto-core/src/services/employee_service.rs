@@ -17,6 +17,8 @@ pub struct CreateEmployeeInput {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: NaiveDate,
+    /// `female`, `male` or empty for not given.
+    pub sex: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -36,6 +38,7 @@ pub struct CreateEmployeeInput {
     pub number_of_children: i32,
     pub child_allowance_amount: Decimal,
     pub education_allowance_amount: Decimal,
+    pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
@@ -55,6 +58,8 @@ pub struct UpdateEmployeeInput {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: NaiveDate,
+    /// `female`, `male` or empty for not given. Missing means unchanged.
+    pub sex: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -74,6 +79,8 @@ pub struct UpdateEmployeeInput {
     pub number_of_children: i32,
     pub child_allowance_amount: Decimal,
     pub education_allowance_amount: Decimal,
+    /// Missing means unchanged.
+    pub ahv_allowance_waived: Option<bool>,
     pub bvg_insured: bool,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
@@ -124,6 +131,7 @@ impl EmployeeService {
             phone: Set(input.phone),
             ahv_number: Set(input.ahv_number),
             date_of_birth: Set(input.date_of_birth),
+            sex: Set(Self::known_sex(input.sex)?.flatten()),
             nationality: Set(input.nationality),
             street: Set(input.street),
             postal_code: Set(input.postal_code),
@@ -143,6 +151,7 @@ impl EmployeeService {
             number_of_children: Set(input.number_of_children),
             child_allowance_amount: Set(input.child_allowance_amount),
             education_allowance_amount: Set(input.education_allowance_amount),
+            ahv_allowance_waived: Set(input.ahv_allowance_waived),
             bvg_insured: Set(input.bvg_insured),
             uvg_insured: Set(input.uvg_insured),
             ktg_insured: Set(input.ktg_insured),
@@ -183,6 +192,12 @@ impl EmployeeService {
         model.phone = Set(input.phone);
         model.ahv_number = Set(input.ahv_number);
         model.date_of_birth = Set(input.date_of_birth);
+        if let Some(sex) = Self::known_sex(input.sex)? {
+            model.sex = Set(sex);
+        }
+        if let Some(waived) = input.ahv_allowance_waived {
+            model.ahv_allowance_waived = Set(waived);
+        }
         model.nationality = Set(input.nationality);
         model.street = Set(input.street);
         model.postal_code = Set(input.postal_code);
@@ -275,6 +290,16 @@ impl EmployeeService {
         let number_str = format!("{:0>width$}", next, width = min_len);
 
         Ok(Some(format!("{}{}", year_prefix, number_str)))
+    }
+
+    /// Nothing: not mentioned. An empty text: not given.
+    fn known_sex(sex: Option<String>) -> Result<Option<Option<String>>, AppError> {
+        match sex.as_deref() {
+            None => Ok(None),
+            Some("") => Ok(Some(None)),
+            Some("female" | "male") => Ok(Some(sex)),
+            Some(_) => Err(AppError::Validation("Sex must be female, male or empty".into())),
+        }
     }
 
     /// Validate Swiss AHV number format: 756.XXXX.XXXX.XX

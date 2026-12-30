@@ -422,7 +422,7 @@
   - AHV 8.7% + IV 1.4% + EO 0.5% = 10.6%, unchanged: [AHVG Art. 5 and 13](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de), [IVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1959/827_857_845/de), [EOV Art. 36](https://www.fedlex.admin.ch/eli/cc/2005/187/de).
   - ALV 2.2% up to the UVG maximum, unchanged: [AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d).
 - **Calculation fixes**: BVG age is calendar year minus year of birth; a salary equal to the threshold is not insured; nothing is deducted for BVG before the year of the 18th birthday or after the month of the 65th, for ALV after that month, or for AHV/ALV/FAK before the year of the 18th birthday; the BVG/UVG/KTG switches of an employee count; a run contains only people employed in its month.
-- **Added later**: part months, 13th salary and work after the reference age (TD-098).
+- **Added later**: part months, 13th salary and work after the reference age (TD-105).
 - **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
 - **Status**: Active
 
@@ -597,7 +597,7 @@
 - **Bank lines**: The API books the full invoice when a bank line is matched. The tool therefore refuses when amount or currency differ.
 - **Status**: Active
 
-### TD-098: Part Months, 13th Salary and Work After the Reference Age
+### TD-105: Part Months, 13th Salary and Work After the Reference Age
 Sources checked on 30 December 2026.
 - **Nothing changes by itself**: Approved runs are never calculated again. A whole month without a 13th salary and before the reference age gives the same amounts as before; `payroll_unchanged.rs` compares lines, bookings, payslips and certificates with results stored before the change.
 - **Explanations**: Each new payroll line stores how it came about (`payroll_run_lines.details`): paid and insured days, 13th salary, allowance, ceilings, and codes of notices for the user. Later months read the year so far from it. Lines from before have none and count as whole months.

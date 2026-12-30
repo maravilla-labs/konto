@@ -1,4 +1,4 @@
-//! Days of a month for payroll, and the reference age (TD-098).
+//! Days of a month for payroll, and the reference age (TD-105).
 
 use chrono::{Datelike, Months, NaiveDate, Weekday};
 

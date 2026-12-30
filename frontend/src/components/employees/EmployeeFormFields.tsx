@@ -4,6 +4,7 @@ import { Switch } from '@/components/ui/switch';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import type { EmployeeForm } from './employeeForm';
 
 export function EmployeeFormFields({ form, setForm, t, showStatus }: {
@@ -35,6 +36,18 @@ export function EmployeeFormFields({ form, setForm, t, showStatus }: {
               </SelectContent>
             </Select>
             <p className="mt-1 text-xs text-muted-foreground">{t('employees.sex_hint')}</p>
+          </div>
+          <div>
+            <Label>{t('employees.language')}</Label>
+            <Select value={form.language || 'company'} onValueChange={(v) => setForm({ ...form, language: v === 'company' ? '' : v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="company">{t('employees.language_company')}</SelectItem>
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <SelectItem key={lang.code} value={lang.code}>{lang.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div><Label>{t('employees.nationality')}</Label><Input value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} /></div>
           <div><Label>{t('employees.canton')}</Label><Input value={form.canton} onChange={(e) => setForm({ ...form, canton: e.target.value })} placeholder="e.g. BS" /></div>

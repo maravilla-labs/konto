@@ -5,6 +5,8 @@ export const PAYROLL_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   en: {
     'employees.employment_end': 'Leaving date',
     'employees.employment_end_hint': 'Last day of employment. The last salary is paid in proportion.',
+    'employees.language': 'Language of the payslips',
+    'employees.language_company': 'As the company',
     'employees.sex': 'Sex',
     'employees.sex_female': 'Female',
     'employees.sex_male': 'Male',
@@ -75,6 +77,8 @@ export const PAYROLL_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   de: {
     'employees.employment_end': 'Austrittsdatum',
     'employees.employment_end_hint': 'Letzter Tag der Anstellung. Der letzte Lohn wird anteilig bezahlt.',
+    'employees.language': 'Sprache der Lohnabrechnungen',
+    'employees.language_company': 'Wie die Firma',
     'employees.sex': 'Geschlecht',
     'employees.sex_female': 'Weiblich',
     'employees.sex_male': 'Männlich',
@@ -145,6 +149,8 @@ export const PAYROLL_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   fr: {
     'employees.employment_end': 'Date de départ',
     'employees.employment_end_hint': 'Dernier jour de l’emploi. Le dernier salaire est payé au prorata.',
+    'employees.language': 'Langue des décomptes de salaire',
+    'employees.language_company': 'Comme l’entreprise',
     'employees.sex': 'Sexe',
     'employees.sex_female': 'Féminin',
     'employees.sex_male': 'Masculin',
@@ -215,6 +221,8 @@ export const PAYROLL_MESSAGES: Record<SupportedLanguage, Record<string, string>>
   it: {
     'employees.employment_end': 'Data di uscita',
     'employees.employment_end_hint': 'Ultimo giorno di impiego. L’ultimo salario è pagato in proporzione.',
+    'employees.language': 'Lingua dei conteggi dello stipendio',
+    'employees.language_company': 'Come l’azienda',
     'employees.sex': 'Sesso',
     'employees.sex_female': 'Femminile',
     'employees.sex_male': 'Maschile',

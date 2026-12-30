@@ -107,6 +107,7 @@ async fn setup() -> DatabaseConnection {
     let mut company: konto_db::entities::company_setting::ActiveModel =
         SettingsService::get_or_create(&db).await.unwrap().into();
     company.legal_name = Set("Muster GmbH".into());
+    company.ui_language = Set("de".into());
     company.update(&db).await.unwrap();
     db
 }

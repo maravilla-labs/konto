@@ -1,6 +1,6 @@
 export const emptyForm = {
   first_name: '', last_name: '', email: '', phone: '',
-  ahv_number: '', date_of_birth: '', sex: '', nationality: 'CH',
+  ahv_number: '', date_of_birth: '', sex: '', language: '', nationality: 'CH',
   street: '', postal_code: '', city: '', country: 'CH',
   iban: '', bic: '', bank_name: '',
   employment_start: '', employment_end: '', position: '', department: '',

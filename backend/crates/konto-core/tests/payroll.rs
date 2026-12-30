@@ -41,6 +41,7 @@ fn person(id: &str, born: NaiveDate, monthly: i64) -> employee::Model {
         ahv_number: "756.1234.5678.97".into(),
         date_of_birth: born,
         sex: None,
+        language: None,
         nationality: "CH".into(),
         street: "Musterweg 1".into(),
         postal_code: "3000".into(),

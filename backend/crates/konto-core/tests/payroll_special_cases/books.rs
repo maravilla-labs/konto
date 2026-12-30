@@ -48,6 +48,7 @@ impl Books {
         Migrator::up(&self.db, None).await.unwrap();
         self.sql("DELETE FROM fiscal_years").await;
         SettingsService::get_or_create(&self.db).await.unwrap();
+        self.sql("UPDATE company_settings SET ui_language = 'de'").await;
         self.sql("INSERT INTO users (id, email, password_hash, full_name, role_id, is_active, language, created_at, updated_at) \
              VALUES ('user', 'user@example.com', '-', 'Erika Muster', 'role-admin', 1, 'de', '2026-01-01 00:00:00', \
              '2026-01-01 00:00:00')").await;

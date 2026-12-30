@@ -9,6 +9,8 @@ export interface Employee {
   ahv_number: string;
   date_of_birth: string;
   sex: string | null;
+  /** Of the payslips. Null means the language of the company. */
+  language: string | null;
   nationality: string;
   street: string;
   postal_code: string;
@@ -51,6 +53,7 @@ export interface CreateEmployee {
   ahv_number: string;
   date_of_birth: string;
   sex?: string;
+  language?: string;
   nationality?: string;
   street: string;
   postal_code: string;
@@ -104,6 +107,7 @@ export interface UpdateEmployee {
   ahv_number: string;
   date_of_birth: string;
   sex?: string;
+  language?: string;
   nationality: string;
   street: string;
   postal_code: string;

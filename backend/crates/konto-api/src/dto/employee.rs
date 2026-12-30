@@ -14,6 +14,8 @@ pub struct EmployeeResponse {
     pub date_of_birth: String,
     /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
     pub sex: Option<String>,
+    /// Language of the payslips: `de`, `en`, `fr` or `it`. Empty means the language of the company.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -59,6 +61,8 @@ pub struct CreateEmployeeRequest {
     pub date_of_birth: String,
     /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
     pub sex: Option<String>,
+    /// Language of the payslips: `de`, `en`, `fr` or `it`. Empty means the language of the company.
+    pub language: Option<String>,
     #[serde(default = "default_country")]
     pub nationality: String,
     pub street: String,
@@ -119,6 +123,8 @@ pub struct UpdateEmployeeRequest {
     pub date_of_birth: String,
     /// `female` or `male`, as registered with the AHV. Needed for the reference age of women born before 1964.
     pub sex: Option<String>,
+    /// Language of the payslips: `de`, `en`, `fr` or `it`. Empty means the language of the company.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -188,6 +194,7 @@ impl From<konto_db::entities::employee::Model> for EmployeeResponse {
             ahv_number: m.ahv_number,
             date_of_birth: m.date_of_birth.to_string(),
             sex: m.sex,
+            language: m.language,
             nationality: m.nationality,
             street: m.street,
             postal_code: m.postal_code,

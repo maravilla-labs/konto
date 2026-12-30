@@ -7,6 +7,8 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
+use super::employee_checks::{known_language, known_sex, validate_ahv};
+
 pub struct EmployeeService;
 
 pub struct CreateEmployeeInput {
@@ -19,6 +21,8 @@ pub struct CreateEmployeeInput {
     pub date_of_birth: NaiveDate,
     /// `female`, `male` or empty for not given.
     pub sex: Option<String>,
+    /// Language of the payslips: `de`, `en`, `fr`, `it` or empty for that of the company.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -60,6 +64,8 @@ pub struct UpdateEmployeeInput {
     pub date_of_birth: NaiveDate,
     /// `female`, `male` or empty for not given. Missing means unchanged.
     pub sex: Option<String>,
+    /// As above. Missing means unchanged.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -112,7 +118,7 @@ impl EmployeeService {
         db: &DatabaseConnection,
         input: CreateEmployeeInput,
     ) -> Result<employee::Model, AppError> {
-        Self::validate_ahv(&input.ahv_number)?;
+        validate_ahv(&input.ahv_number)?;
 
         let resolved_number = if input.number.is_some() {
             input.number
@@ -131,7 +137,8 @@ impl EmployeeService {
             phone: Set(input.phone),
             ahv_number: Set(input.ahv_number),
             date_of_birth: Set(input.date_of_birth),
-            sex: Set(Self::known_sex(input.sex)?.flatten()),
+            sex: Set(known_sex(input.sex)?.flatten()),
+            language: Set(known_language(input.language)?.flatten()),
             nationality: Set(input.nationality),
             street: Set(input.street),
             postal_code: Set(input.postal_code),
@@ -176,7 +183,7 @@ impl EmployeeService {
         id: &str,
         input: UpdateEmployeeInput,
     ) -> Result<employee::Model, AppError> {
-        Self::validate_ahv(&input.ahv_number)?;
+        validate_ahv(&input.ahv_number)?;
 
         let existing = EmployeeRepo::find_by_id(db, id)
             .await
@@ -192,8 +199,11 @@ impl EmployeeService {
         model.phone = Set(input.phone);
         model.ahv_number = Set(input.ahv_number);
         model.date_of_birth = Set(input.date_of_birth);
-        if let Some(sex) = Self::known_sex(input.sex)? {
+        if let Some(sex) = known_sex(input.sex)? {
             model.sex = Set(sex);
+        }
+        if let Some(language) = known_language(input.language)? {
+            model.language = Set(language);
         }
         if let Some(waived) = input.ahv_allowance_waived {
             model.ahv_allowance_waived = Set(waived);
@@ -290,26 +300,5 @@ impl EmployeeService {
         let number_str = format!("{:0>width$}", next, width = min_len);
 
         Ok(Some(format!("{}{}", year_prefix, number_str)))
-    }
-
-    /// Nothing: not mentioned. An empty text: not given.
-    fn known_sex(sex: Option<String>) -> Result<Option<Option<String>>, AppError> {
-        match sex.as_deref() {
-            None => Ok(None),
-            Some("") => Ok(Some(None)),
-            Some("female" | "male") => Ok(Some(sex)),
-            Some(_) => Err(AppError::Validation("Sex must be female, male or empty".into())),
-        }
-    }
-
-    /// Validate Swiss AHV number format: 756.XXXX.XXXX.XX
-    fn validate_ahv(ahv: &str) -> Result<(), AppError> {
-        let stripped: String = ahv.chars().filter(|c| c.is_ascii_digit()).collect();
-        if stripped.len() != 13 || !stripped.starts_with("756") {
-            return Err(AppError::BadRequest(
-                "Invalid AHV number. Expected format: 756.XXXX.XXXX.XX".into(),
-            ));
-        }
-        Ok(())
     }
 }

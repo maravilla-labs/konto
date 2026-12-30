@@ -16,6 +16,8 @@ pub struct Model {
     pub date_of_birth: chrono::NaiveDate,
     /// `female` or `male`. Decides the reference age of women born 1961 to 1963.
     pub sex: Option<String>,
+    /// Language of the payslips. Empty means the language of the company.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,

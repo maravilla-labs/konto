@@ -625,3 +625,9 @@
 - **Open amount**: Dashboard and aging reports count what is still to be paid, including partly paid invoices, not the invoice total.
 - **One currency**: Amounts in other currencies are counted in the company's currency at the rate they were booked with.
 - **Status**: Active
+
+### TD-102: Emptying a Field
+- **API**: In a change, a field left out stays as it is; `null` or an empty text empties it. This applies to every field that may be empty.
+- **Screens**: An emptied box is sent as `null`.
+- **Assistants**: An empty text empties a text field. A `null` counts as not given, because some assistants fill every argument.
+- **Status**: Active

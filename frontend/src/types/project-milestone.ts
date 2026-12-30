@@ -12,16 +12,16 @@ export interface ProjectMilestone {
 }
 
 export interface CreateProjectMilestoneRequest {
-  project_item_id?: string;
+  project_item_id?: string | null;
   name: string;
-  description?: string;
+  description?: string | null;
   target_date: string;
 }
 
 export interface UpdateProjectMilestoneRequest {
-  project_item_id?: string;
-  name?: string;
-  description?: string;
-  target_date?: string;
-  status?: string;
+  project_item_id?: string | null;
+  name?: string | null;
+  description?: string | null;
+  target_date?: string | null;
+  status?: string | null;
 }

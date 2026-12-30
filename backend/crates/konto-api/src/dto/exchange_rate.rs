@@ -28,6 +28,7 @@ pub struct UpdateExchangeRateRequest {
     #[schema(value_type = Option<String>)]
     pub rate: Option<Decimal>,
     pub valid_date: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub source: Option<Option<String>>,
 }
 

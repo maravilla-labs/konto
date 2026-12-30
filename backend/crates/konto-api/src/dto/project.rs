@@ -90,34 +90,53 @@ pub struct CreateProjectRequest {
 pub struct UpdateProjectRequest {
     pub name: Option<String>,
     pub status: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub contact_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub number: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub start_date: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub end_date: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub language: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub description: Option<Option<String>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_hours: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_amount: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub hourly_rate: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub soft_budget_hours: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub hard_budget_hours: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub soft_budget_amount: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub hard_budget_amount: Option<Option<rust_decimal::Decimal>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub contact_person_id: Option<Option<String>>,
     pub invoicing_method: Option<String>,
     pub currency_id: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub rounding_method: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub rounding_factor_minutes: Option<Option<i32>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub flat_rate_total: Option<Option<rust_decimal::Decimal>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub owner_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub sub_status_id: Option<Option<String>>,
 }
 

@@ -194,13 +194,13 @@ export function TimeEntriesPage() {
       {
         id: editId,
         data: {
-          project_id: editForm.project_id || undefined,
-          task_id: editForm.task_id || undefined,
-          activity_type_id: editForm.activity_type_id || undefined,
-          quantity: editForm.quantity ? parseFloat(editForm.quantity) : undefined,
+          project_id: editForm.project_id || null,
+          task_id: editForm.task_id || null,
+          activity_type_id: editForm.activity_type_id || null,
+          quantity: editForm.quantity ? parseFloat(editForm.quantity) : null,
           date: editForm.date,
           actual_minutes: minutes,
-          description: editForm.description || undefined,
+          description: editForm.description || null,
         },
       },
       {

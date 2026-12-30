@@ -24,9 +24,9 @@ export interface CreateTimesheetRequest {
 }
 
 export interface UpdateTimesheetRequest {
-  period_start?: string;
-  period_end?: string;
-  notes?: string;
+  period_start?: string | null;
+  period_end?: string | null;
+  notes?: string | null;
 }
 
 export interface TimesheetListParams {

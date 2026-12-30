@@ -63,21 +63,32 @@ fn default_true() -> bool { true }
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateTimeEntryRequest {
+    #[serde(default, deserialize_with = "super::nullable")]
     pub project_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub contact_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub activity_type_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub task_id: Option<Option<String>>,
     pub date: Option<String>,
     pub actual_minutes: Option<i32>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub estimated_minutes: Option<Option<i32>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub description: Option<Option<String>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub flat_amount: Option<Option<Decimal>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub travel_minutes: Option<Option<i32>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub quantity: Option<Option<Decimal>>,
     pub billable: Option<bool>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub start_time: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub end_time: Option<Option<String>>,
 }
 

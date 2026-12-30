@@ -107,14 +107,14 @@ export function ProjectItemDialog({
     const payload = {
       item_type: form.item_type,
       name: form.name,
-      description: form.description || undefined,
-      parent_id: form.parent_id || undefined,
-      assignee_id: form.assignee_id || undefined,
-      start_date: form.start_date || undefined,
-      due_date: form.due_date || undefined,
-      estimated_hours: form.estimated_hours ? Number(form.estimated_hours) : undefined,
-      budget_hours: form.budget_hours ? Number(form.budget_hours) : undefined,
-      budget_amount: form.budget_amount ? Number(form.budget_amount) : undefined,
+      description: form.description || null,
+      parent_id: form.parent_id || null,
+      assignee_id: form.assignee_id || null,
+      start_date: form.start_date || null,
+      due_date: form.due_date || null,
+      estimated_hours: form.estimated_hours ? Number(form.estimated_hours) : null,
+      budget_hours: form.budget_hours ? Number(form.budget_hours) : null,
+      budget_amount: form.budget_amount ? Number(form.budget_amount) : null,
       status: form.status,
     };
 

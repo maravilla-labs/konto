@@ -47,11 +47,11 @@ export function EditRelationshipDialog({ open, onOpenChange, relationship }: Pro
       {
         id: relationship.id,
         data: {
-          role: form.role || undefined,
-          position: form.position || undefined,
-          department: form.department || undefined,
+          role: form.role || null,
+          position: form.position || null,
+          department: form.department || null,
           is_primary: form.is_primary,
-          notes: form.notes || undefined,
+          notes: form.notes || null,
         },
       },
       {

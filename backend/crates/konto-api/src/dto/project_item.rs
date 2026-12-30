@@ -57,16 +57,23 @@ pub struct CreateProjectItemRequest {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateProjectItemRequest {
     pub name: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub description: Option<Option<String>>,
     pub status: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub assignee_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub start_date: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub due_date: Option<Option<String>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub estimated_hours: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_hours: Option<Option<rust_decimal::Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_amount: Option<Option<rust_decimal::Decimal>>,
     pub sort_order: Option<i32>,
 }

@@ -83,7 +83,7 @@ export function ProjectDetailPage() {
   function handleLanguageChange(next: string) {
     if (!id) return;
     updateProject.mutate(
-      { id, data: { language: next || undefined } },
+      { id, data: { language: next || null } },
       {
         onSuccess: () => toast.success(t('projects.language_updated', 'Project language updated')),
         onError: () => toast.error(t('projects.language_update_failed', 'Failed to update project language')),
@@ -115,7 +115,7 @@ export function ProjectDetailPage() {
               onValueChange={(v) => {
                 if (!id) return;
                 updateProject.mutate(
-                  { id, data: { sub_status_id: v === '__none__' ? undefined : v } as Record<string, unknown> },
+                  { id, data: { sub_status_id: v === '__none__' ? null : v } as Record<string, unknown> },
                   { onSuccess: () => toast.success(t('projects.project_updated', 'Project updated')) },
                 );
               }}

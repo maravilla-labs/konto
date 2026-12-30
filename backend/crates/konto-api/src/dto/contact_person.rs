@@ -25,11 +25,17 @@ pub struct CreateContactPersonRequest {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateContactPersonRequest {
+    #[serde(default, deserialize_with = "super::nullable")]
     pub first_name: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub last_name: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub email: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub phone: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub department: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub position: Option<Option<String>>,
 }
 

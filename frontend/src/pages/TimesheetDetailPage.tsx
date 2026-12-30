@@ -119,7 +119,7 @@ export function TimesheetDetailPage() {
   function handleSaveNotes() {
     if (!id) return;
     updateTimesheet.mutate(
-      { id, data: { notes: notesValue || undefined } },
+      { id, data: { notes: notesValue || null } },
       {
         onSuccess: () => {
           toast.success(t('timesheets.notes_updated', 'Notes updated'));

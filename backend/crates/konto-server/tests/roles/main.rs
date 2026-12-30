@@ -10,6 +10,7 @@ mod bank_older;
 mod bank_salary;
 mod camt;
 mod catalogue;
+mod clearing;
 mod harness;
 mod ownership;
 mod payments;

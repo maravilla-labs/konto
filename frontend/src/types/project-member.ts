@@ -23,8 +23,8 @@ export interface AddProjectMemberRequest {
 }
 
 export interface UpdateProjectMemberRequest {
-  rate_function_id?: string;
-  hourly_rate?: number;
-  role_label?: string;
-  left_at?: string;
+  rate_function_id?: string | null;
+  hourly_rate?: number | null;
+  role_label?: string | null;
+  left_at?: string | null;
 }

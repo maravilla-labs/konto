@@ -54,9 +54,13 @@ pub struct CreateContactRelationshipRequest {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateContactRelationshipRequest {
+    #[serde(default, deserialize_with = "super::nullable")]
     pub role: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub position: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub department: Option<Option<String>>,
     pub is_primary: Option<bool>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub notes: Option<Option<String>>,
 }

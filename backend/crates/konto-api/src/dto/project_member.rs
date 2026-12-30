@@ -33,10 +33,14 @@ pub struct CreateProjectMemberRequest {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateProjectMemberRequest {
+    #[serde(default, deserialize_with = "super::nullable")]
     pub rate_function_id: Option<Option<String>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub hourly_rate: Option<Option<rust_decimal::Decimal>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub role_label: Option<Option<String>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_hours: Option<Option<rust_decimal::Decimal>>,
 }

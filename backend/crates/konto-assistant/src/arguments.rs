@@ -23,7 +23,7 @@ fn object(schema: &Value, value: &Value, at: &str) -> Result<(), String> {
         return Err(format!("{at}unknown argument \"{name}\". Known are: {}", names.join(", ")));
     }
     for name in schema["required"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-        if given.get(name).is_none_or(Value::is_null) {
+        if given.get(name).is_none_or(|value| value.is_null() || value == "") {
             return Err(format!("{at}\"{name}\" is missing"));
         }
     }
@@ -46,7 +46,8 @@ fn one(schema: &Value, name: &str, value: &Value, at: &str) -> Result<(), String
     if !allowed {
         return Err(format!("{at}\"{name}\" has no valid value. Possible are: {}", schema["enum"]));
     }
-    if !fits || (id && !safe(value)) {
+    // An empty text empties a text field.
+    if value != "" && (!fits || (id && !safe(value))) {
         let kind = schema["type"].as_str().filter(|_| !id).map(|kind| format!(": {kind} expected")).unwrap_or_default();
         return Err(format!("{at}\"{name}\" has no valid value{kind}"));
     }

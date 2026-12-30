@@ -4,6 +4,6 @@
    "properties": {"search": {"type": "string", "description": "Such as: recurring invoice"}, "action": {"type": "string", "description": "Exact name, for its arguments"}}},
   {"name": "read_action", "title": "Look something up", "kind": "read", "calls": [], "description": "Runs an action from find_actions that only reads.", "properties": "run", "required": ["action"]},
   {"name": "add_action", "title": "Add something", "kind": "add", "calls": [], "description": "Runs an action from find_actions that adds something new and changes nothing else.", "properties": "run", "required": ["action"]},
-  {"name": "change_action", "title": "Change something", "kind": "change", "calls": [], "description": "Runs an action from find_actions that changes something existing.", "properties": "run", "required": ["action"]},
+  {"name": "change_action", "title": "Change something", "kind": "change", "calls": [], "description": "Runs an action from find_actions that changes something existing. What is not given stays; an empty text empties a text field.", "properties": "run", "required": ["action"]},
   {"name": "final_action", "title": "Delete or make final", "kind": "final", "calls": [], "description": "Runs an action from find_actions that deletes, books or cannot be undone. Tell the user exactly what will happen and get a yes first.", "properties": "run", "required": ["action"]}
 ]

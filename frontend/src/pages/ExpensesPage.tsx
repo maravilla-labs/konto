@@ -1,3 +1,4 @@
+import { EInvoiceImportButton } from '@/components/expense/EInvoiceImportButton';
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useExpenses, useExpenseCategories, useContacts } from '@/hooks/useApi';
@@ -105,6 +106,7 @@ export function ExpensesPage() {
   return (
     <div className="space-y-4">
       <StickyToolbar actions={actions} overflow={overflow}>
+        <EInvoiceImportButton />
         <Badge variant="secondary">
           {t('expenses.subtitle', 'Manage supplier bills and expenses')}
         </Badge>

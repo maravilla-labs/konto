@@ -699,3 +699,18 @@ Applies to companies with a German chart; Swiss books behave as before.
 - Not covered: fields 37, 39, 50, 62-65, 69, 73/74, 76/77/80, advance payments
   received before the service, switching the method with open invoices, and
   imported open items under VAT due when paid.
+
+## TD-126: Receiving e-invoices
+
+- XRechnung in UBL or CII and ZUGFeRD/Factur-X (CII inside the PDF) are read
+  with an own reader on quick-xml; lopdf takes the XML out of the PDF. Document
+  types are refused, files are limited to 10 MB.
+- The XML counts, not the picture. The file is kept as the expense's receipt.
+- The expense is created pending; approval books it. Each entry of the VAT
+  breakdown becomes a part (`expense_vat`) with its own code and stated tax.
+- Tax that cannot be deducted (another rate, a Swiss company) is part of the
+  cost. Credit notes are refused for now. The same number from the same supplier
+  is entered once.
+- Unknown suppliers become contacts. An IBAN that differs from the contact's is
+  warned about; approval still confirms the IBAN.
+- Not checked against the EN 16931 rules: a receiver has to book what arrived.

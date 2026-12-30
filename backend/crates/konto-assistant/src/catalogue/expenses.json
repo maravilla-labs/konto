@@ -1,4 +1,5 @@
 [
+  {"action": "get_einvoice", "kind": "read", "call": "GET /expenses/{expense_id}/e-invoice", "about": "The content of the e-invoice (XRechnung or ZUGFeRD) kept with an expense; empty if it has none."},
   {"action": "get_expense", "tool": true, "kind": "read", "call": "GET /expenses/{expense_id}", "about": "One expense or supplier bill with supplier, category, status, bookings and pay_to_iban, the account the money would go to."},
   {"action": "update_expense_draft", "kind": "change", "call": "PUT /expenses/{expense_id}", "merge": "/expenses/{expense_id}", "vat": "input",
    "about": "Changes an expense that is still pending. What is not given stays.", "fields": {"amount": "Including VAT, for example 108.10"}},

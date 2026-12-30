@@ -35,6 +35,7 @@ typst-render = { workspace = true }
 qrcode = { workspace = true }
 image = { workspace = true }
 quick-xml = { workspace = true }
+lopdf = { workspace = true }
 reqwest = { workspace = true }
 utoipa = { workspace = true }
 zip = { workspace = true }

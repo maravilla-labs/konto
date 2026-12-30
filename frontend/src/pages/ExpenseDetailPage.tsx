@@ -1,3 +1,4 @@
+import { EInvoiceCard } from '@/components/expense/EInvoiceCard';
 import { isAxiosError } from 'axios';
 import { useState, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -197,6 +198,8 @@ export function ExpenseDetailPage() {
         {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
         {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
       </div>
+
+      <EInvoiceCard expenseId={data.id} />
 
       <Card>
         <CardHeader>

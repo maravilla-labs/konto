@@ -104,6 +104,8 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/expenses/receipts/{id}",
         "/api/v1/expenses/receipts/{id}/download",
         "/api/v1/expenses/{id}",
+        "/api/v1/expenses/e-invoice",
+        "/api/v1/expenses/{id}/e-invoice",
         "/api/v1/expenses/{id}/approve",
         "/api/v1/expenses/{id}/cancel",
         "/api/v1/expenses/{id}/pay",

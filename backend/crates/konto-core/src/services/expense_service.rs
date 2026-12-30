@@ -1,13 +1,13 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::ExpenseStatus;
-use konto_db::entities::{expense, vat_rate};
+use konto_db::entities::{expense_vat, expense, vat_rate};
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use konto_db::repository::project_repo::ProjectRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ColumnTrait, QueryFilter, DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
 use super::expense_workflow;
@@ -166,6 +166,7 @@ impl ExpenseService {
             approved_at: Set(None),
             rejected_reason: Set(None),
             payee_iban: Set(None),
+            supplier_invoice_number: Set(None),
             payment_reference: Set(None),
         };
 
@@ -221,7 +222,17 @@ impl ExpenseService {
                 .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
         }
 
-        let vat_amount = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
+        // The parts of a bill with several rates stay while amount and rate do.
+        let vat_amount = if amount == existing.amount && vat_rate_id == existing.vat_rate_id {
+            existing.vat_amount
+        } else {
+            expense_vat::Entity::delete_many()
+                .filter(expense_vat::Column::ExpenseId.eq(id))
+                .exec(db)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+            compute_vat(db, amount, vat_rate_id.as_deref()).await?
+        };
         let total = amount + vat_amount;
         let now = Utc::now().naive_utc();
 

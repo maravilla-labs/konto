@@ -1,0 +1,190 @@
+//! Turns a received e-invoice into a pending expense and keeps the file.
+
+use konto_common::error::AppError;
+use konto_db::entities::{contact, currency, expense, expense_vat};
+use rust_decimal::Decimal;
+use sea_orm::*;
+use serde::Serialize;
+use uuid::Uuid;
+
+use super::{read, EInvoice, Tax};
+use crate::services::chart_service::ChartKind;
+use crate::services::contact_service::ContactService;
+use crate::services::expense_receipt_service::ExpenseReceiptService;
+use crate::services::expense_service::ExpenseService;
+use crate::services::iban::normalize_iban;
+use crate::services::settings_service::SettingsService;
+use crate::services::storage::StorageService;
+
+#[derive(Debug, Serialize)]
+pub struct Received {
+    pub expense_id: String,
+    /// Keys the screens translate: what somebody should look at
+    pub warnings: Vec<&'static str>,
+    pub invoice: EInvoice,
+}
+
+const EU: [&str; 26] = [
+    "AT", "BE", "BG", "CY", "CZ", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV",
+    "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+];
+
+fn database(e: DbErr) -> AppError {
+    AppError::Database(e.to_string())
+}
+
+/// The VAT code of a part of the bill, the net to book and the tax on it.
+fn part(tax: &Tax, seller_country: &str, german: bool, warnings: &mut Vec<&'static str>) -> (Option<&'static str>, Decimal, Decimal) {
+    let seven = tax.rate == Decimal::from(7);
+    let rate = match tax.category.as_str() {
+        "S" if tax.rate == Decimal::from(19) => Some("vat-de-v19"),
+        "S" if seven => Some("vat-de-v7"),
+        // The buyer owes the tax.
+        "AE" if EU.contains(&seller_country) => Some("vat-de-eub19"),
+        "AE" => Some("vat-de-b19"),
+        "K" => Some("vat-de-eu19"),
+        _ => None,
+    };
+    match rate.filter(|_| german) {
+        Some(id) => (Some(id), tax.basis, tax.amount),
+        None => {
+            // Tax that cannot be deducted here is part of the cost.
+            if !tax.amount.is_zero() {
+                warnings.push("tax_not_deductible");
+            }
+            (None, tax.basis + tax.amount, Decimal::ZERO)
+        }
+    }
+}
+
+fn plain(value: &str) -> String {
+    value.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()
+}
+
+/// The supplier among the contacts, or a new one.
+async fn supplier(db: &DatabaseConnection, invoice: &EInvoice) -> Result<contact::Model, AppError> {
+    let seller = &invoice.seller;
+    let contacts = contact::Entity::find().all(db).await.map_err(database)?;
+    let by_vat = seller.vat_id.as_deref().and_then(|id| {
+        contacts.iter().find(|c| c.vat_number.as_deref().is_some_and(|v| plain(v) == plain(id)))
+    });
+    if let Some(found) = by_vat.or_else(|| contacts.iter().find(|c| plain(&c.name1) == plain(&seller.name))) {
+        return Ok(found.clone());
+    }
+    ContactService::create(
+        db, "company", &seller.name, None, None, None, seller.street.clone(), seller.postal_code.clone(),
+        seller.city.clone(), seller.country.clone(), None, None, None, None, None, None, None, None, None, None,
+        None, None, None, None, seller.vat_id.clone(), None, None, None,
+    )
+    .await
+}
+
+pub async fn receive(
+    db: &DatabaseConnection,
+    storage: &dyn StorageService,
+    file_name: &str,
+    data: &[u8],
+    user_id: &str,
+) -> Result<Received, AppError> {
+    let invoice = read(data)?;
+    if matches!(invoice.type_code.as_str(), "381" | "396" | "532") || invoice.gross_total <= Decimal::ZERO {
+        return Err(AppError::Refused {
+            code: "einvoice_credit_note",
+            message: "This is a credit note. Book it by hand.".into(),
+        });
+    }
+    let currency = currency::Entity::find()
+        .filter(currency::Column::Code.eq(invoice.currency.as_str()))
+        .one(db)
+        .await
+        .map_err(database)?
+        .ok_or_else(|| AppError::Validation(format!("Add the currency {} first", invoice.currency)))?;
+    let german = ChartKind::of(db).await?.is_german();
+    let contact = supplier(db, &invoice).await?;
+
+    let known = expense::Entity::find()
+        .filter(expense::Column::ContactId.eq(contact.id.as_str()))
+        .filter(expense::Column::SupplierInvoiceNumber.eq(invoice.number.as_str()))
+        .filter(expense::Column::Status.ne("cancelled"))
+        .one(db)
+        .await
+        .map_err(database)?;
+    if known.is_some() {
+        return Err(AppError::Refused {
+            code: "einvoice_known",
+            message: format!("Invoice {} of this supplier is already entered.", invoice.number),
+        });
+    }
+
+    let mut warnings = Vec::new();
+    let country = invoice.seller.country.as_deref().unwrap_or_default();
+    let parts: Vec<_> = invoice.taxes.iter().map(|t| part(t, country, german, &mut warnings)).collect();
+    let net: Decimal = parts.iter().map(|p| p.1).sum();
+    let vat: Decimal = parts.iter().map(|p| p.2).sum();
+    if (net + vat - invoice.gross_total).abs() > Decimal::new(1, 2) {
+        warnings.push("totals_differ");
+    }
+    if invoice.payable != invoice.gross_total {
+        warnings.push("amount_due_differs");
+    }
+    let company = SettingsService::get_or_create(db).await?;
+    if !invoice.buyer.name.is_empty() && plain(&invoice.buyer.name) != plain(&company.legal_name) {
+        warnings.push("other_recipient");
+    }
+    let iban = invoice.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty());
+    if let (Some(new), Some(old)) = (&iban, contact.iban.as_deref()) {
+        if *new != normalize_iban(old) {
+            warnings.push("iban_differs");
+        }
+    }
+    warnings.sort_unstable();
+    warnings.dedup();
+
+    let first = invoice.lines.first().map(|l| l.name.as_str()).unwrap_or_default();
+    let description = format!("{} {}: {first}", invoice.seller.name, invoice.number);
+    let due = invoice.due_date.filter(|d| *d >= invoice.issue_date);
+    let created = ExpenseService::create(
+        db, Some(contact.id), None, description.trim_end_matches([':', ' ']), net, &currency.id, None,
+        invoice.issue_date, due, None, Some(user_id.to_string()),
+    )
+    .await?;
+    let single = (parts.len() == 1).then(|| parts[0].0.map(str::to_string)).flatten();
+    let mut model: expense::ActiveModel = created.clone().into();
+    model.supplier_invoice_number = Set(Some(invoice.number.clone()));
+    model.payee_iban = Set(iban);
+    model.payment_reference = Set(invoice.payment_reference.clone());
+    model.vat_rate_id = Set(single);
+    model.vat_amount = Set(vat);
+    model.total = Set(net + vat);
+    model.update(db).await.map_err(database)?;
+    for (position, (rate, net, vat)) in parts.into_iter().enumerate() {
+        let part = expense_vat::ActiveModel {
+            id: Set(Uuid::new_v4().to_string()),
+            expense_id: Set(created.id.clone()),
+            position: Set(position as i32),
+            vat_rate_id: Set(rate.map(str::to_string)),
+            net: Set(net),
+            vat_amount: Set(vat),
+        };
+        part.insert(db).await.map_err(database)?;
+    }
+
+    let mime = if data.starts_with(b"%PDF") { "application/pdf" } else { "application/xml" };
+    ExpenseReceiptService::upload(db, storage, &created.id, file_name, data, mime).await?;
+    Ok(Received { expense_id: created.id, warnings, invoice })
+}
+
+/// The e-invoice kept with an expense, read again from the file.
+pub async fn of_expense(
+    db: &DatabaseConnection,
+    storage: &dyn StorageService,
+    expense_id: &str,
+) -> Result<Option<EInvoice>, AppError> {
+    for receipt in ExpenseReceiptService::list_by_expense(db, expense_id).await? {
+        let (_, data) = ExpenseReceiptService::download(db, storage, &receipt.id).await?;
+        if let Ok(invoice) = read(&data) {
+            return Ok(Some(invoice));
+        }
+    }
+    Ok(None)
+}

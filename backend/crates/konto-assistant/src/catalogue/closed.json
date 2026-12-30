@@ -3,6 +3,7 @@
   {"why": "People, passwords, invitations and keys: a leaked key or a misled assistant could make its access permanent (NOT_FOR_KEYS)", "calls": ["GET /users", "POST /users", "GET /users/{}", "PUT /users/{}", "PUT /users/{}/password", "GET /users/{}/invitation", "POST /users/{}/invitation", "GET /roles", "POST /employees/{}/access", "GET /api-keys", "POST /api-keys", "DELETE /api-keys/{}"]},
   {"why": "Mail server with its password or provider key; whoever changes it receives or loses the company's emails", "calls": ["GET /settings/email", "PUT /settings/email", "GET /settings/email/provided", "POST /settings/email/test"]},
   {"why": "Imports whole books of another program over the ones that are there", "calls": ["POST /import/upload", "POST /import/{}/preview", "POST /import/{}/execute"]},
+  {"why": "Takes the file itself; a file from a chat is attached with attach_file", "calls": ["POST /expenses/e-invoice"]},
   {"why": "The assistants' own address", "calls": ["POST /mcp"]},
   {"why": "The same is done by update_my_profile", "calls": ["PUT /auth/me/language"]},
   {"why": "The same is done by record_invoice_payment, which also takes parts", "calls": ["POST /invoices/{}/pay"]},

@@ -40,6 +40,7 @@ pub mod issued_document;
 pub mod journal_attachment;
 pub mod expense_line;
 pub mod expense_receipt;
+pub mod expense_vat;
 pub mod shareholder;
 pub mod annual_report_note;
 pub mod annual_report;

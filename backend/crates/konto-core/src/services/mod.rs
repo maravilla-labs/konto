@@ -33,6 +33,7 @@ pub(crate) mod document_workflow;
 pub mod user_service;
 mod ustva_receipts;
 pub mod ustva_service;
+pub mod einvoice;
 pub mod email_service;
 pub mod qr_bill;
 mod country;

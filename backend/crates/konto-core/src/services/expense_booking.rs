@@ -1,6 +1,6 @@
 //! Journal lines for approving and paying an expense.
 use konto_common::error::AppError;
-use konto_db::entities::{bank_account, company_setting, expense, journal_line, vat_rate};
+use konto_db::entities::{bank_account, company_setting, expense, expense_vat, journal_line, vat_rate};
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
@@ -55,61 +55,65 @@ pub(super) async fn approval_lines(
     let exchange_rate =
         ExchangeRateService::rate_to_base(db, Some(&exp.currency_id), exp.expense_date).await?;
     let factor = exchange_rate.unwrap_or(Decimal::ONE);
-    let net = round_centimes(exp.amount * factor);
-    let vat = round_centimes(exp.vat_amount * factor);
-
-    let rate = match &exp.vat_rate_id {
-        Some(id) => vat_rate::Entity::find_by_id(id).one(db).await.map_err(db_err)?,
-        None => None,
-    };
-    let input_account = rate.as_ref().and_then(|r| r.input_account_id.clone());
     let settings = company_setting::Entity::find().one(db).await.map_err(db_err)?;
     let method = settings.as_ref().map_or("", |s| s.vat_method.as_str());
-    // A German small business deducts no input tax; for it the tax is a cost.
     let german = ChartKind::of(db).await?.is_german();
-    let no_input = german && method == "exempt";
-
     let expense_account = expense_account_id(db, exp).await?;
-    let mut lines = vec![JournalLineInput {
-        vat_rate_id: exp.vat_rate_id.clone(),
-        ..debit(&expense_account, net, &exp.description)
-    }];
-    let input_vat = match input_account {
-        _ if no_input => Some(expense_account.clone()),
-        Some(id) => Some(id),
-        None => None,
-    };
-    let input_or_default = |id: Option<String>| async move {
-        match id {
-            Some(id) => Ok::<_, AppError>(id),
-            None => Ok(AccountRole::InputVat.account(db).await?.id),
-        }
-    };
-    if vat > Decimal::ZERO {
-        lines.push(debit(&input_or_default(input_vat.clone()).await?, vat, "Input VAT"));
+
+    // A bill with several rates has a part for each, any other bill is one part.
+    let mut parts: Vec<(Option<String>, Decimal, Decimal)> = expense_vat::Entity::find()
+        .filter(expense_vat::Column::ExpenseId.eq(&exp.id))
+        .order_by_asc(expense_vat::Column::Position)
+        .all(db)
+        .await
+        .map_err(db_err)?
+        .into_iter()
+        .map(|p| (p.vat_rate_id, p.net, p.vat_amount))
+        .collect();
+    if parts.is_empty() {
+        parts.push((exp.vat_rate_id.clone(), exp.amount, exp.vat_amount));
     }
 
-    if let Some(rate) = rate.filter(|r| r.vat_category == ACQUISITION) {
-        // Service from abroad: the supplier charges no Swiss VAT, so we owe it.
+    let mut lines = Vec::new();
+    let mut payable = Decimal::ZERO;
+    for (rate_id, net, vat) in parts {
+        let (net, vat) = (round_centimes(net * factor), round_centimes(vat * factor));
+        payable += net + vat;
+        let rate = match &rate_id {
+            Some(id) => vat_rate::Entity::find_by_id(id).one(db).await.map_err(db_err)?,
+            None => None,
+        };
+        lines.push(JournalLineInput { vat_rate_id: rate_id, ..debit(&expense_account, net, &exp.description) });
+        // A German small business deducts no input tax; for it the tax is a cost.
+        let input = match rate.as_ref().and_then(|r| r.input_account_id.clone()) {
+            _ if german && method == "exempt" => Some(expense_account.clone()),
+            account => account,
+        };
+        let input = match input {
+            Some(id) => id,
+            None if vat.is_zero() && rate.as_ref().is_none_or(|r| r.vat_category != ACQUISITION) => String::new(),
+            None => AccountRole::InputVat.account(db).await?.id,
+        };
+        if vat > Decimal::ZERO {
+            lines.push(debit(&input, vat, "Input VAT"));
+        }
+        let Some(rate) = rate.filter(|r| r.vat_category == ACQUISITION) else { continue };
+        // Bought from abroad: the supplier charges no VAT, so we owe it.
         let tax = round_centimes(net * rate.rate / Decimal::ONE_HUNDRED);
         if tax > Decimal::ZERO {
             // The net tax rate method has no input tax, so the tax is a cost.
-            let debit_account = if method == "flat_rate" {
-                expense_account
-            } else {
-                input_or_default(input_vat).await?
-            };
+            let debit_account = if method == "flat_rate" { &expense_account } else { &input };
             let owed = match rate.tax_account_id {
                 Some(id) => id,
                 None => AccountRole::VatOwed.account(db).await?.id,
             };
-            lines.push(debit(&debit_account, tax, "Acquisition tax"));
+            lines.push(debit(debit_account, tax, "Acquisition tax"));
             lines.push(credit(&owed, tax, "Acquisition tax"));
         }
     }
 
     let payables = AccountRole::Payables.account(db).await?;
-    lines.push(credit(&payables.id, net + vat, "Accounts payable"));
+    lines.push(credit(&payables.id, payable, "Accounts payable"));
     Ok((lines, exchange_rate))
 }
 

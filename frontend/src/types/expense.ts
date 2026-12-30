@@ -23,6 +23,7 @@ export interface Expense {
   created_by: string | null;
   payee_iban: string | null;
   payment_reference: string | null;
+  supplier_invoice_number?: string | null;
   expense_type: ExpenseType;
   purpose: string | null;
   employee_id: string | null;

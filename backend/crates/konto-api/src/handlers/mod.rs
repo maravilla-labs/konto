@@ -17,6 +17,7 @@ pub mod bank_account_handler;
 pub mod template_handler;
 pub mod document_handler;
 pub mod user_handler;
+pub mod einvoice_handler;
 pub mod email_handler;
 pub mod audit_handler;
 pub mod recurring_invoice_handler;

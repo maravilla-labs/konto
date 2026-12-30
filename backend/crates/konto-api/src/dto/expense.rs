@@ -30,6 +30,8 @@ pub struct ExpenseResponse {
     pub created_by: Option<String>,
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
+    /// The number on the supplier's bill
+    pub supplier_invoice_number: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -145,6 +147,7 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
             created_by: m.created_by,
             payee_iban: m.payee_iban,
             payment_reference: m.payment_reference,
+            supplier_invoice_number: m.supplier_invoice_number,
         }
     }
 }

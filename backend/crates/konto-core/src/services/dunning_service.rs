@@ -1,3 +1,5 @@
+use super::chart_service::ChartKind;
+use super::pdf_common::company_money;
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::InvoiceStatus;
@@ -345,12 +347,18 @@ impl DunningService {
         let settings = SettingsService::get_or_create(db).await?;
         let company_name = settings.trade_name.as_deref().unwrap_or(&settings.legal_name);
 
+        let total = if ChartKind::parse(&settings.chart).is_some_and(ChartKind::is_german) {
+            company_money(&settings, invoice.total)
+        } else {
+            invoice.total.to_string()
+        };
+
         let subject = render_template(
             &level.subject_template,
             company_name,
             &contact.name1,
             invoice.invoice_number.as_deref().unwrap_or("—"),
-            &invoice.total.to_string(),
+            &total,
             &invoice.due_date.to_string(),
         );
 
@@ -359,7 +367,7 @@ impl DunningService {
             company_name,
             &contact.name1,
             invoice.invoice_number.as_deref().unwrap_or("—"),
-            &invoice.total.to_string(),
+            &total,
             &invoice.due_date.to_string(),
         );
 

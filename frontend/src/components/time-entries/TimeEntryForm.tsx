@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useEffect, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -136,7 +137,7 @@ export function TimeEntryForm({
               <SelectItem value="__none__">{t('common.none', 'None')}</SelectItem>
               {availableTypes.map((at: ActivityType) => (
                 <SelectItem key={at.id} value={at.id}>
-                  {at.name} ({at.unit_type}{at.default_rate != null ? ` — ${Number(at.default_rate).toFixed(2)}` : ''})
+                  {at.name} ({at.unit_type}{at.default_rate != null ? ` — ${showAmount(Number(at.default_rate))}` : ''})
                 </SelectItem>
               ))}
             </SelectContent>

@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -61,10 +62,10 @@ function BreakdownTable({ title, rows, t }: { title: string; rows: BreakdownRow[
                     )}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    {row.rate != null ? `${Number(row.rate).toFixed(2)}` : '—'}
+                    {row.rate != null ? `${showAmount(Number(row.rate))}` : '—'}
                   </TableCell>
                   <TableCell className="text-right font-mono">
-                    {Number(row.amount).toFixed(2)}
+                    {showAmount(Number(row.amount))}
                   </TableCell>
                 </TableRow>
               );

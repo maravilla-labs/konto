@@ -13,6 +13,9 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 use sea_orm_migration::MigratorTrait;
 
+const REGISTER: &str = "UPDATE company_settings SET register_court = 'Amtsgericht Musterstadt', \
+                        register_number = 'HRB 1', managing_directors = 'Erika Muster'";
+
 fn day(m: u32, d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2027, m, d).unwrap()
 }
@@ -88,9 +91,10 @@ async fn issue(db: &DatabaseConnection, id: &str) -> Vec<String> {
 async fn an_invoice_is_issued_only_when_it_is_complete() {
     let db = books().await;
     let id = draft(&db, "home", 1000, None).await;
-    assert_eq!(issue(&db, &id).await, ["tax_id", "customer_address", "delivery_date", "vat_rate"]);
+    assert_eq!(issue(&db, &id).await, ["company_register", "tax_id", "customer_address", "delivery_date", "vat_rate"]);
 
     let id = draft(&db, "home", 1000, Some("vat-de19")).await;
+    db.execute_unprepared(REGISTER).await.unwrap();
     db.execute_unprepared("UPDATE company_settings SET tax_number = '11/222/33333'").await.unwrap();
     db.execute_unprepared("UPDATE contacts SET address = 'Weg 2', postal_code = '20000', city = 'Ort'")
         .await
@@ -132,12 +136,13 @@ async fn the_paper_shows_the_tax_number_the_date_and_the_reason() {
     )
     .await
     .unwrap();
-    let id = draft(&db, "home", 1000, Some("vat-de-ku")).await;
+    db.execute_unprepared(REGISTER).await.unwrap();
+    let id = draft(&db, "home", 1234, Some("vat-de-ku")).await;
     german_invoice::set_service_period(&db, &id, Some(day(1, 1)), Some(day(1, 31))).await.unwrap();
     assert_eq!(issue(&db, &id).await, Vec::<String>::new());
     let pdf = PdfInvoiceService::generate(&db, &id).await.unwrap();
     let Some(text) = pdf_text(&pdf) else { return };
-    for part in ["Steuernummer", "11/222/33333", "Leistungsdatum", "01.01.2027 – 31.01.2027", "§ 19 UStG"] {
+    for part in ["Steuernummer", "11/222/33333", "Leistungsdatum", "01.01.2027 – 31.01.2027", "§ 19 UStG", "1.234,00", "Amtsgericht Musterstadt, HRB 1", "Geschäftsführung: Erika Muster"] {
         assert!(text.contains(part), "{part} is missing in:\n{text}");
     }
     assert!(!text.contains("MWST"), "{text}");

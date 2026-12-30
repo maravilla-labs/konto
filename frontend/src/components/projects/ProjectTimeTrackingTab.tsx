@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -320,10 +321,10 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
           {te.activity_type_id ? (atMap.get(te.activity_type_id) ?? '—') : '—'}
         </TableCell>
         <TableCell className="hidden sm:table-cell font-mono text-right">
-          {rate != null ? rate.toFixed(2) : '—'}
+          {rate != null ? showAmount(rate) : '—'}
         </TableCell>
         <TableCell className="hidden sm:table-cell font-mono text-right">
-          {rate != null ? (hours * rate).toFixed(2) : '—'}
+          {rate != null ? showAmount((hours * rate)) : '—'}
         </TableCell>
         <TableCell>
           {nextStatuses.length > 0 ? (
@@ -424,9 +425,9 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
                       <TableCell className="text-xs">{line.activity}</TableCell>
                       <TableCell className="text-right font-mono text-xs">{line.hours.toFixed(1)}h</TableCell>
                       <TableCell className="text-right font-mono text-xs">
-                        {line.rate != null ? line.rate.toFixed(2) : <span className="text-destructive">—</span>}
+                        {line.rate != null ? showAmount(line.rate) : <span className="text-destructive">—</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs">{line.amount.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-mono text-xs">{showAmount(line.amount)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -434,7 +435,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
             </div>
             <div className="flex justify-between text-sm font-semibold border-t pt-2">
               <span>{t('common.total', 'Total')}: {invoicePreview.totalHrs.toFixed(1)}h</span>
-              <span>{currency} {invoicePreview.totalAmount.toFixed(2)}</span>
+              <span>{currency} {showAmount(invoicePreview.totalAmount)}</span>
             </div>
             {invoicePreview.lines.some((l) => l.rate == null) && (
               <p className="text-xs text-destructive">
@@ -520,7 +521,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
                         <SelectItem value="__none__">{t('common.none', 'None')}</SelectItem>
                         {entryActivityTypes.map((at: ActivityType) => (
                           <SelectItem key={at.id} value={at.id}>
-                            {at.name} ({at.unit_type}{at.default_rate != null ? ` — ${Number(at.default_rate).toFixed(2)}` : ''})
+                            {at.name} ({at.unit_type}{at.default_rate != null ? ` — ${showAmount(Number(at.default_rate))}` : ''})
                           </SelectItem>
                         ))}
                       </SelectContent>

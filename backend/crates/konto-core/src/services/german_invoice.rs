@@ -1,6 +1,6 @@
 //! What an invoice of a German company has to say before it is issued and on
 //! paper: §§ 14 and 14a UStG, §§ 33 and 34a UStDV (gesetze-im-internet.de,
-//! read 30 December 2026). Books with the Swiss chart are not concerned.
+//! read 30 December 2026), and § 35a GmbHG. Books with the Swiss chart are not concerned.
 
 use chrono::NaiveDate;
 use konto_common::enums::InvoiceStatus;
@@ -110,6 +110,8 @@ fn gaps(
     let address = [&company.legal_name, &company.street, &company.postal_code, &company.city];
     need(address.iter().any(|v| v.trim().is_empty()), "company_address",
         "your company's name and address are incomplete");
+    need(has_register(company) && register_line(company).is_none(), "company_register",
+        "the register court, register number and managing directors are missing (company settings)");
     need(!small && blank(company.tax_number.as_deref()) && blank(company.vat_number.as_deref()),
         "tax_id", "your tax number or VAT ID is missing (company settings)");
     let customer_address = [&customer.address, &customer.postal_code, &customer.city];
@@ -130,6 +132,33 @@ fn gaps(
     need(cross_border && blank(customer.vat_number.as_deref()), "customer_vat_id",
         "the customer's VAT ID is needed for this invoice");
     gaps
+}
+
+/// GmbH and UG have to name their register entry and managing directors.
+fn has_register(company: &company_setting::Model) -> bool {
+    company.legal_entity_type.as_deref().is_none_or(|t| t.starts_with("GmbH") || t.starts_with("UG"))
+}
+
+/// The statements § 35a GmbHG asks for on business letters, in German as the
+/// register is. `None` in Swiss books or while something is missing.
+pub(super) fn register_line(company: &company_setting::Model) -> Option<String> {
+    let german = ChartKind::parse(&company.chart).is_some_and(ChartKind::is_german);
+    if !german || !has_register(company) {
+        return None;
+    }
+    let filled = |v: &Option<String>| v.as_deref().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+    let seat = filled(&company.registered_seat).unwrap_or_else(|| company.city.trim().to_string());
+    let form = company.legal_entity_type.as_deref().unwrap_or("GmbH");
+    let mut line = format!(
+        "{form} · Sitz: {seat} · Registergericht: {}, {} · Geschäftsführung: {}",
+        filled(&company.register_court)?,
+        filled(&company.register_number)?,
+        filled(&company.managing_directors)?,
+    );
+    if let Some(chair) = filled(&company.supervisory_chair) {
+        line.push_str(&format!(" · Vorsitz des Aufsichtsrats: {chair}"));
+    }
+    Some(line)
 }
 
 /// The sentences that say why no VAT is charged.

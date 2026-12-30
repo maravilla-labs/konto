@@ -8,8 +8,10 @@ use konto_db::entities::{company_setting, contact, currency, vat_rate};
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait};
 
+use super::chart_service::ChartKind;
 use super::country;
 use super::exchange_rate_service::ExchangeRateService;
+use super::german_invoice;
 
 /// Text as a Typst string, so that no character in it is taken as markup.
 pub(super) fn text(s: &str) -> String {
@@ -20,16 +22,43 @@ pub fn date(d: NaiveDate) -> String {
     d.format("%d.%m.%Y").to_string()
 }
 
-pub fn money(d: Decimal) -> String {
-    grouped(d, '\u{2019}')
+/// How a document writes its numbers. A German company writes 1.234,56.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Numbers {
+    Swiss,
+    German,
+}
+
+impl Numbers {
+    pub(super) fn of(company: &company_setting::Model) -> Self {
+        let german = ChartKind::parse(&company.chart).is_some_and(ChartKind::is_german);
+        if german { Self::German } else { Self::Swiss }
+    }
+
+    pub(super) fn money(self, d: Decimal) -> String {
+        match self {
+            Self::Swiss => grouped(d, '\u{2019}', '.'),
+            Self::German => grouped(d, '.', ','),
+        }
+    }
+
+    pub(super) fn number(self, d: Decimal) -> String {
+        let text = d.normalize().to_string();
+        if self == Self::German { text.replace('.', ",") } else { text }
+    }
+}
+
+/// An amount as this company writes it, for texts outside the PDFs.
+pub fn company_money(company: &company_setting::Model, d: Decimal) -> String {
+    Numbers::of(company).money(d)
 }
 
 /// QR bills use a space between thousands (IG QR-bill §3.5.3).
 pub(super) fn money_qr(d: Decimal) -> String {
-    grouped(d, ' ')
+    grouped(d, ' ', '.')
 }
 
-fn grouped(d: Decimal, separator: char) -> String {
+fn grouped(d: Decimal, separator: char, decimal: char) -> String {
     let s = format!("{:.2}", super::sales_booking::round(d).abs());
     let (whole, cents) = s.split_once('.').unwrap_or((&s, "00"));
     let mut out = String::from(if d.is_sign_negative() && !d.is_zero() { "-" } else { "" });
@@ -39,11 +68,7 @@ fn grouped(d: Decimal, separator: char) -> String {
         }
         out.push(c);
     }
-    format!("{out}.{cents}")
-}
-
-pub(super) fn number(d: Decimal) -> String {
-    d.normalize().to_string()
+    format!("{out}{decimal}{cents}")
 }
 
 pub(super) fn iban(iban: &str) -> String {
@@ -85,7 +110,11 @@ pub(super) fn footer(company: &company_setting::Model, rows: &[(&str, String)]) 
     for (label, value) in rows.iter().filter(|(_, value)| !value.trim().is_empty()) {
         parts.push(format!("*{label}:* {}", text(value)));
     }
-    parts.join(" #h(6pt) ")
+    let mut footer = parts.join(" #h(6pt) ");
+    if let Some(line) = german_invoice::register_line(company) {
+        footer.push_str(&format!(" \\ {}", text(&line)));
+    }
+    footer
 }
 
 pub(super) fn logo_block(company: &company_setting::Model, has_logo: bool) -> String {
@@ -122,9 +151,9 @@ pub(super) async fn vat_rates(db: &DatabaseConnection) -> Result<Rates, AppError
     Ok(all.into_iter().map(|v| (v.id, v.rate)).collect())
 }
 
-pub(super) fn percent(rates: &Rates, vat_rate_id: Option<&str>) -> String {
+pub(super) fn percent(numbers: Numbers, rates: &Rates, vat_rate_id: Option<&str>) -> String {
     let rate = vat_rate_id.and_then(|id| rates.get(id)).copied().unwrap_or_default();
-    format!("{}%", number(rate))
+    format!("{}%", numbers.number(rate))
 }
 
 /// Words around the totals of a document.
@@ -139,6 +168,7 @@ pub(super) struct TotalLabels {
 /// Net, VAT per rate (the law asks for each one) and the amount to pay.
 /// `lines` holds the VAT code, net amount and VAT of each line.
 pub(super) fn totals(
+    numbers: Numbers,
     labels: &TotalLabels,
     currency: &str,
     rates: &Rates,
@@ -156,12 +186,12 @@ pub(super) fn totals(
     let several = by_rate.len() > 1;
     let mut rows = String::new();
     for (rate, (base, vat)) in by_rate.iter().rev().filter(|(rate, _)| !rate.is_zero()) {
-        let on = if several { format!(" {} {}", labels.on, money(*base)) } else { String::new() };
-        let label = format!("{} {}% {}{on}", labels.plus, number(*rate), labels.vat);
-        rows.push_str(&format!("[{}], [{}],\n", text(&label), money(*vat)));
+        let on = if several { format!(" {} {}", labels.on, numbers.money(*base)) } else { String::new() };
+        let label = format!("{} {}% {}{on}", labels.plus, numbers.number(*rate), labels.vat);
+        rows.push_str(&format!("[{}], [{}],\n", text(&label), numbers.money(*vat)));
     }
     if !rows.is_empty() {
-        rows = format!("[*{}*], [*{}*],\n{rows}", labels.subtotal, money(net));
+        rows = format!("[*{}*], [*{}*],\n{rows}", labels.subtotal, numbers.money(net));
         rows = format!(
             "#grid(columns: (auto, 80pt), column-gutter: 10pt, row-gutter: 6pt, align: right, {rows})\n\
              #v(1mm)\n#line(length: 200pt, stroke: 0.6pt)\n#v(1mm)\n"
@@ -169,7 +199,7 @@ pub(super) fn totals(
     }
     format!(
         "#align(right)[\n{rows}#text(size: 11pt, weight: \"bold\")[{}: {} {}]\n]",
-        labels.total, text(currency), money(total)
+        labels.total, text(currency), numbers.money(total)
     )
 }
 

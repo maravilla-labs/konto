@@ -18,6 +18,11 @@ pub struct Model {
     pub vat_number: Option<String>,
     /// Tax number given by the tax office (Germany)
     pub tax_number: Option<String>,
+    /// What § 35a GmbHG asks for, besides the legal form and register number
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
     pub vat_method: String,
     pub flat_rate_percentage: Option<rust_decimal::Decimal>,
     pub register_number: Option<String>,

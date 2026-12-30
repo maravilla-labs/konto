@@ -1,4 +1,4 @@
-import { amountLocale } from '@/lib/books';
+import { amountLocale, isGermanCompany } from '@/lib/books';
 
 const chfFormatter = new Intl.NumberFormat('de-CH', {
   style: 'currency',
@@ -25,4 +25,9 @@ export function formatAmount(value: string | number): string {
 export function formatDate(value: string): string {
   if (!value) return '—';
   return value;
+}
+
+/** An amount in a table or a sum: 1234.50 as before, 1.234,50 for a German company. */
+export function showAmount(value: number): string {
+  return isGermanCompany() ? formatAmount(value) : value.toFixed(2);
 }

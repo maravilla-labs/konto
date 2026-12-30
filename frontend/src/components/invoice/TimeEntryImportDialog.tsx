@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -146,7 +147,7 @@ export function TimeEntryImportDialog({
                       {(entry.actual_minutes / 60).toFixed(1)}h
                     </td>
                     <td className="p-2 text-right font-mono">
-                      {resolveRate(entry.activity_type_id).toFixed(2)}
+                      {showAmount(resolveRate(entry.activity_type_id))}
                     </td>
                   </tr>
                 ))}

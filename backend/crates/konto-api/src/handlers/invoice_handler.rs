@@ -5,7 +5,7 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, TimeEntryStatus};
 use konto_core::services::german_invoice;
-use konto_core::services::pdf_common::{currency_of, date, money};
+use konto_core::services::pdf_common::{company_money, currency_of, date};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
@@ -316,7 +316,7 @@ pub async fn email_invoice(
 
     // Build template variables
     let settings = konto_core::services::settings_service::SettingsService::get_or_create(&state.db).await?;
-    let company_name = settings.trade_name.unwrap_or(settings.legal_name);
+    let company_name = settings.trade_name.clone().unwrap_or_else(|| settings.legal_name.clone());
 
     let template_language = konto_core::services::language::normalize_or_default(
         detail
@@ -332,7 +332,7 @@ pub async fn email_invoice(
     vars.insert("contact_name".into(), detail.contact_name.unwrap_or_default());
     vars.insert("contact_email".into(), contact_email.clone());
     vars.insert("invoice_number".into(), invoice_number.to_string());
-    vars.insert("amount".into(), money(detail.invoice.total));
+    vars.insert("amount".into(), company_money(&settings, detail.invoice.total));
     vars.insert("currency".into(), currency_of(&state.db, detail.invoice.currency_id.as_deref()).await?.code);
     vars.insert("due_date".into(), date(detail.invoice.due_date));
     vars.insert("today".into(), date(chrono::Local::now().date_naive()));

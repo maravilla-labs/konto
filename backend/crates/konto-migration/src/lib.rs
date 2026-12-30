@@ -107,6 +107,7 @@ mod m20240101_000109_chart_kind;
 mod m20240101_000120_vat_rate_accounts;
 mod m20240101_000121_eur_payment_code;
 mod m20240101_000122_german_invoice;
+mod m20240101_000123_company_register;
 
 pub struct Migrator;
 
@@ -221,6 +222,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000120_vat_rate_accounts::Migration),
             Box::new(m20240101_000121_eur_payment_code::Migration),
             Box::new(m20240101_000122_german_invoice::Migration),
+            Box::new(m20240101_000123_company_register::Migration),
         ]
     }
 }

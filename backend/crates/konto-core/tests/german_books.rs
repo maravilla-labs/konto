@@ -70,6 +70,7 @@ async fn books(chart: &str) -> DatabaseConnection {
     let db = empty().await;
     set_up(&db, company(chart)).await.unwrap();
     db.execute_unprepared("DELETE FROM fiscal_periods; DELETE FROM fiscal_years").await.unwrap();
+    db.execute_unprepared("UPDATE company_settings SET register_court = 'Amtsgericht Musterstadt', register_number = 'HRB 1', managing_directors = 'Erika Muster'").await.unwrap();
     db.execute_unprepared("UPDATE company_settings SET vat_number = 'DE000000000'").await.unwrap();
     FiscalYearService::create(&db, "2027", day(1, 1), day(12, 31)).await.unwrap();
     db.execute_unprepared(

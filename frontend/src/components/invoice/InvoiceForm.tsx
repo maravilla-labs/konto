@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { addDays } from '@/lib/date';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -533,7 +534,7 @@ export function InvoiceForm({
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium">
             {t('invoice_form.total_preview', 'Total')}:{' '}
-            <span className="font-mono text-lg font-bold">{totals.grandTotal.toFixed(2)}</span>
+            <span className="font-mono text-lg font-bold">{showAmount(totals.grandTotal)}</span>
           </div>
           <div className="flex gap-2">
             {secondaryAction && (

@@ -3,7 +3,7 @@ use konto_common::error::AppError;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, TransactionTrait, DatabaseConnection, Set};
+use sea_orm::{ActiveValue, ConnectionTrait, TransactionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::chart_service::ChartKind;
@@ -12,6 +12,31 @@ use super::exchange_rate_service::ExchangeRateService;
 use super::language::normalize_or_default;
 
 pub struct SettingsService;
+
+/// What only a company in Germany enters. `None` keeps a value, empty removes it.
+#[derive(Debug, Default)]
+pub struct GermanCompany {
+    pub tax_number: Option<String>,
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
+}
+
+impl GermanCompany {
+    fn apply(self, model: &mut company_setting::ActiveModel) {
+        let set = |field: &mut ActiveValue<Option<String>>, value: Option<String>| {
+            if let Some(value) = value {
+                *field = Set(Some(value.trim().to_string()).filter(|v| !v.is_empty()));
+            }
+        };
+        set(&mut model.tax_number, self.tax_number);
+        set(&mut model.registered_seat, self.registered_seat);
+        set(&mut model.register_court, self.register_court);
+        set(&mut model.managing_directors, self.managing_directors);
+        set(&mut model.supervisory_chair, self.supervisory_chair);
+    }
+}
 
 /// The net tax rate method exists only in Switzerland.
 pub(super) fn check_german_vat(chart: ChartKind, vat_method: &str) -> Result<(), AppError> {
@@ -47,6 +72,10 @@ impl SettingsService {
             website: Set(None),
             vat_number: Set(None),
             tax_number: Set(None),
+            registered_seat: Set(None),
+            register_court: Set(None),
+            managing_directors: Set(None),
+            supervisory_chair: Set(None),
             vat_method: Set("effective".to_string()),
             flat_rate_percentage: Set(None),
             register_number: Set(None),
@@ -126,7 +155,7 @@ impl SettingsService {
         employee_number_start: Option<i32>,
         employee_number_min_length: Option<i32>,
         eur_payment_code: Option<String>,
-        tax_number: Option<String>,
+        german: GermanCompany,
     ) -> Result<company_setting::Model, AppError> {
         check_vat_method(vat_method, flat_rate_percentage)?;
         // Everything is checked before anything is written.
@@ -196,9 +225,7 @@ impl SettingsService {
         if let Some(code) = eur_payment_code {
             model.eur_payment_code = Set(code);
         }
-        if let Some(number) = tax_number {
-            model.tax_number = Set(Some(number.trim().to_string()).filter(|n| !n.is_empty()));
-        }
+        german.apply(&mut model);
         model.updated_at = Set(now);
 
         SettingsRepo::update(db, model)

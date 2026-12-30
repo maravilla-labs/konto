@@ -67,6 +67,7 @@ async fn fetch_data(db: &DatabaseConnection, id: &str) -> Result<PdfData, AppErr
 
 fn source(data: &PdfData, has_logo: bool) -> String {
     let (s, cn) = (&data.company, &data.credit_note);
+    let numbers = Numbers::of(s);
     let mut labels = credit_note_labels(&data.language);
     let german = ChartKind::parse(&s.chart).is_some_and(ChartKind::is_german);
     if german && data.language == "de" {
@@ -91,10 +92,10 @@ fn source(data: &PdfData, has_logo: bool) -> String {
             "[{}], [{}], [{}], [{}], [{}], [{}],\n",
             l.sort_order,
             md_to_typst(&l.description),
-            number(l.quantity),
-            money(l.unit_price),
-            percent(&data.rates, l.vat_rate_id.as_deref()),
-            money(l.line_total),
+            numbers.number(l.quantity),
+            numbers.money(l.unit_price),
+            percent(numbers, &data.rates, l.vat_rate_id.as_deref()),
+            numbers.money(l.line_total),
         ));
     }
     let vat_lines: Vec<_> = data
@@ -123,7 +124,7 @@ fn source(data: &PdfData, has_logo: bool) -> String {
         vat = labels.vat_header,
         total = labels.total_header,
         currency = text(&data.currency),
-        totals = totals(&labels.totals, &data.currency, &data.rates, &vat_lines, cn.total),
+        totals = totals(numbers, &labels.totals, &data.currency, &data.rates, &vat_lines, cn.total),
         footer = footer(s, &[
             (labels.email, some(&s.email)),
             (labels.vat_number, some(&s.vat_number)),

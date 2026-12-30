@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -130,7 +131,7 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
                         {m.resolved_rate != null ? (
                           <span className="flex items-center justify-end gap-1">
                             <DollarSign className="h-3 w-3 text-muted-foreground" />
-                            {Number(m.resolved_rate).toFixed(2)}
+                            {showAmount(Number(m.resolved_rate))}
                           </span>
                         ) : '—'}
                       </TableCell>

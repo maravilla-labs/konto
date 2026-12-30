@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -104,7 +105,7 @@ export function DocumentLineItems({ lines, onChange }: DocumentLineItemsProps) {
                 step="0.1"
               />
               <div className="flex items-center gap-2">
-                <span className="font-mono text-sm">{lineSubtotals[i].toFixed(2)}</span>
+                <span className="font-mono text-sm">{showAmount(lineSubtotals[i])}</span>
                 {lines.length > 1 && (
                   <Button
                     type="button"
@@ -123,7 +124,7 @@ export function DocumentLineItems({ lines, onChange }: DocumentLineItemsProps) {
       </div>
       <div className="mt-3 text-right">
         <span className="text-sm text-muted-foreground">{t('invoice_form.subtotal', 'Subtotal')}: </span>
-        <span className="font-mono font-semibold">{subtotal.toFixed(2)}</span>
+        <span className="font-mono font-semibold">{showAmount(subtotal)}</span>
       </div>
     </div>
   );

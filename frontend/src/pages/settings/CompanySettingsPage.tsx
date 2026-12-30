@@ -1,3 +1,4 @@
+import { GermanCompanyFields } from './GermanCompanyFields';
 import { isGermanChart } from '@/lib/books';
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -86,6 +87,10 @@ export function CompanySettingsPage() {
         register_number: data.register_number ?? '',
         eur_payment_code: data.eur_payment_code,
         tax_number: data.tax_number ?? '',
+        registered_seat: data.registered_seat ?? '',
+        register_court: data.register_court ?? '',
+        managing_directors: data.managing_directors ?? '',
+        supervisory_chair: data.supervisory_chair ?? '',
         default_currency_id: data.default_currency_id ?? '',
         date_format: data.date_format ?? 'dd.MM.yyyy',
         number_format: data.number_format ?? 'ch',
@@ -312,13 +317,7 @@ export function CompanySettingsPage() {
                 placeholder="UID/MWST"
               />
             </div>
-            {data && isGermanChart(data.chart) && (
-              <div>
-                <Label>{t('germany.tax_number')}</Label>
-                <Input value={form.tax_number ?? ''} onChange={(e) => set('tax_number', e.target.value)} />
-                <p className="mt-1 text-xs text-muted-foreground">{t('germany.tax_number_hint')}</p>
-              </div>
-            )}
+            {data && isGermanChart(data.chart) && <GermanCompanyFields form={form} set={set} />}
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>

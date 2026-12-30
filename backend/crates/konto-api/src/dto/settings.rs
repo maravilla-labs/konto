@@ -29,6 +29,10 @@ pub struct CompanySettingsResponse {
     pub automatic_reminders: Option<bool>,
     pub eur_payment_code: String,
     pub tax_number: Option<String>,
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
     pub legal_entity_type: Option<String>,
     /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
     pub chart: String,
@@ -70,6 +74,11 @@ pub struct UpdateCompanySettingsRequest {
     pub eur_payment_code: Option<String>,
     /// Tax number of a German company; empty removes it
     pub tax_number: Option<String>,
+    /// Seat of a German company, if it is not the city of its address
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
     pub number_format: Option<String>,
@@ -160,6 +169,10 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             automatic_reminders: m.automatic_reminders,
             eur_payment_code: m.eur_payment_code,
             tax_number: m.tax_number,
+            registered_seat: m.registered_seat,
+            register_court: m.register_court,
+            managing_directors: m.managing_directors,
+            supervisory_chair: m.supervisory_chair,
             legal_entity_type: m.legal_entity_type,
             chart: m.chart,
             audit_optout: m.audit_optout,

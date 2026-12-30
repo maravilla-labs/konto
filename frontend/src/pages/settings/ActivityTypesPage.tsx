@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -134,7 +135,7 @@ export function ActivityTypesPage() {
                     <TableCell className="font-medium">{at.name}</TableCell>
                     <TableCell>{unitLabel(at.unit_type)}</TableCell>
                     <TableCell className="font-mono">
-                      {at.default_rate != null ? Number(at.default_rate).toFixed(2) : '—'}
+                      {at.default_rate != null ? showAmount(Number(at.default_rate)) : '—'}
                     </TableCell>
                     <TableCell>
                       <Badge variant={at.is_active ? 'default' : 'secondary'}>

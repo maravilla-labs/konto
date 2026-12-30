@@ -646,3 +646,17 @@
 - **Wording**: German invoices say "USt." instead of "MWST", and a credit note is a "Rechnungskorrektur".
 - **Not covered**: Company register details (§ 35a GmbHG), e-invoices, German number format on the PDF, and the same checks for credit notes.
 - **Status**: Active
+
+## TD-123: German numbers, wording and company statements
+
+- Documents of a company with a German chart write 1.234,50; screens do the same
+  (`Numbers`, `showAmount`). The Swiss QR bill keeps its own format.
+- German screen texts are written the Swiss way. For a German company "ss" words
+  become "ß" and "MWST" becomes "USt." when a text is looked up, so there is no
+  second German catalog (`lib/german-wording.ts`).
+- GmbH and UG: legal form, seat, register court and number, managing directors
+  and a supervisory board chair are printed below invoices and credit notes and
+  required before an invoice is issued (§ 35a (1) GmbHG, gesetze-im-internet.de,
+  read 30 December 2026). The seat defaults to the city of the address. Not
+  covered: statements about capital, companies in liquidation, and the text of
+  e-mails.

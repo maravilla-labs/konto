@@ -89,6 +89,7 @@ async fn fetch_data(db: &DatabaseConnection, id: &str) -> Result<PdfData, AppErr
 type Files = Vec<(&'static str, Vec<u8>)>;
 
 fn build(data: &PdfData) -> Result<(String, Files), AppError> {
+    let numbers = Numbers::of(&data.company);
     let (s, c, inv) = (&data.company, &data.contact, &data.invoice);
     let number = inv.invoice_number.as_deref().unwrap_or("DRAFT");
     let language =
@@ -175,7 +176,7 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
 {qr}"##,
         intro = paragraph(inv.header_text.as_deref()),
         table = line_table(data, &labels),
-        totals = totals(&labels.totals, &data.currency, &data.rates, &vat_lines, inv.total),
+        totals = totals(numbers, &labels.totals, &data.currency, &data.rates, &vat_lines, inv.total),
         vat_notice = if german {
             german_invoice::notices(s, &data.line_rates, &language).iter().map(|n| notice(n)).collect()
         } else if inv.vat_amount.is_zero() {
@@ -200,19 +201,20 @@ fn line_table(data: &PdfData, labels: &InvoiceLabels) -> String {
     let has_discount = data.lines.iter().any(|l| discount(l).is_some());
     let mut rows = String::new();
     for l in &data.lines {
+    let numbers = Numbers::of(&data.company);
         let reduced = match discount(l) {
             _ if !has_discount => String::new(),
-            Some(d) => format!("[{}%], ", number(d)),
+            Some(d) => format!("[{}%], ", numbers.number(d)),
             None => "[], ".to_string(),
         };
         rows.push_str(&format!(
             "[{}], [{}], [{}], [{}], {reduced}[{}], [{}],\n",
             l.position,
             md_to_typst(&l.description),
-            number(l.quantity),
-            money(l.unit_price),
-            percent(&data.rates, l.vat_rate_id.as_deref()),
-            money(l.line_total),
+            numbers.number(l.quantity),
+            numbers.money(l.unit_price),
+            percent(numbers, &data.rates, l.vat_rate_id.as_deref()),
+            numbers.money(l.line_total),
         ));
     }
     let (discount_column, discount_align, discount_header) = if has_discount {

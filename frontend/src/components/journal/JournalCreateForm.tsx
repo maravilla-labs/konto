@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -107,8 +108,8 @@ export function JournalCreateForm({
           ))}
         </div>
         <div className="mt-2 flex justify-end gap-4 text-sm">
-          <span>{t('journal.debit', 'Debit')}: {totalDebit.toFixed(2)}</span>
-          <span>{t('journal.credit', 'Credit')}: {totalCredit.toFixed(2)}</span>
+          <span>{t('journal.debit', 'Debit')}: {showAmount(totalDebit)}</span>
+          <span>{t('journal.credit', 'Credit')}: {showAmount(totalCredit)}</span>
           {totalDebit !== totalCredit && (
             <span className="text-destructive">{t('journal.unbalanced', 'Unbalanced!')}</span>
           )}

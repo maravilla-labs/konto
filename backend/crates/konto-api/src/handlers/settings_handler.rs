@@ -5,7 +5,7 @@ use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::public_files;
-use konto_core::services::settings_service::SettingsService;
+use konto_core::services::settings_service::{GermanCompany, SettingsService};
 
 use crate::middleware::upload::image_extension;
 use crate::dto::settings::{CompanySettingsResponse, UpdateCompanySettingsRequest};
@@ -76,7 +76,13 @@ pub async fn update_settings(
         body.employee_number_start,
         body.employee_number_min_length,
         body.eur_payment_code,
-        body.tax_number,
+        GermanCompany {
+            tax_number: body.tax_number,
+            registered_seat: body.registered_seat,
+            register_court: body.register_court,
+            managing_directors: body.managing_directors,
+            supervisory_chair: body.supervisory_chair,
+        },
     )
     .await?;
 

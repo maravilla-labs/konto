@@ -76,6 +76,7 @@ impl Books {
             403 if reason == "This API key may only read" => {
                 "Not allowed: this assistant was only given permission to read. The user can connect it again and allow changes.".into()
             }
+            403 if reason.contains("administrator") => format!("Not allowed: {reason}"),
             403 => format!("Not allowed: the role of {} in Konto does not permit this.", self.user),
             code => format!("Konto refused this ({code}): {reason}"),
         })

@@ -15,7 +15,9 @@ export function useUndo() {
       await undo.mutateAsync(tx.id);
       toast.success(t('bank.undone'));
     } catch (error) {
-      toast.error(bankError(error));
+      // Undoing is refused for one reason only: a salary, and not an administrator.
+      const refused = (error as { response?: { status?: number } }).response?.status === 403;
+      toast.error(refused ? t('bank.error_salary_admin') : bankError(error));
     }
   };
 }

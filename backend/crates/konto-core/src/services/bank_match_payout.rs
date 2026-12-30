@@ -32,7 +32,7 @@ pub(super) async fn is_matched(db: &impl ConnectionTrait, payout_id: &str) -> Re
 }
 
 pub(super) fn not_allowed() -> AppError {
-    AppError::Forbidden("Your role does not allow changing payouts of salaries".into())
+    AppError::Forbidden("Only an administrator can match or undo salary payments. Please ask an administrator to do it.".into())
 }
 
 async fn set_run(db: &impl ConnectionTrait, run: payroll_run::Model, paid_at: Option<chrono::NaiveDateTime>) -> Result<(), AppError> {

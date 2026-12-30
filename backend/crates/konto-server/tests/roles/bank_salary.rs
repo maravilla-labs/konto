@@ -96,14 +96,17 @@ fn a_whole_run_from_another_account() {
         bank.me.ok("import_bank_statement", json!({ "xml": statement("CH5604835012345678009", &[line("2031-02-25", &out, "", "", "Salaries")]) })).await;
         assert_eq!(bank.reconcile(&out, json!({ "target_type": "payroll_run", "target_id": run })).await, None);
         assert_eq!((bank.balance("1020").await, bank.balance("1000").await), (Decimal::ZERO, -total));
+        // An accountant reads payroll, but may not change it, also not from here.
+        let accountant = assistants(&bank.app).await(ACCOUNTANT);
+        let undo = json!({ "transaction_id": bank.transaction(&out).await, "bank_amount": out });
+        let refused = accountant.refused("undo_bank_match", undo).await;
+        assert!(refused.contains("ask an administrator"), "{refused}");
         bank.undo(&out).await;
         assert_eq!((bank.balance("1020").await, bank.balance("1000").await), (-total, Decimal::ZERO));
 
-        // An accountant reads payroll, but may not change it, also not from here.
-        let accountant = assistants(&bank.app).await(ACCOUNTANT);
         let item = json!({ "transaction_id": bank.transaction(&out).await, "target_type": "payroll_run", "target_id": run });
         let refused = accountant.ok("reconcile_bank", json!({ "items": [item] })).await;
-        assert!(refused["results"][0]["reason"].as_str().unwrap().contains("role"), "{refused}");
+        assert!(refused["results"][0]["reason"].as_str().unwrap().contains("ask an administrator"), "{refused}");
     });
 }
 

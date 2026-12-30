@@ -31,6 +31,7 @@ pub mod email_service;
 pub mod qr_bill;
 mod country;
 pub mod pdf_common;
+mod pdf_invoice_girocode;
 pub mod pdf_invoice;
 mod pdf_invoice_labels;
 mod pdf_invoice_qr;

@@ -83,6 +83,7 @@ export function CompanySettingsPage() {
         vat_method: data.vat_method,
         flat_rate_percentage: data.flat_rate_percentage ? parseFloat(data.flat_rate_percentage) : null,
         register_number: data.register_number ?? '',
+        eur_payment_code: data.eur_payment_code,
         default_currency_id: data.default_currency_id ?? '',
         date_format: data.date_format ?? 'dd.MM.yyyy',
         number_format: data.number_format ?? 'ch',
@@ -286,6 +287,20 @@ export function CompanySettingsPage() {
                 </SelectContent>
               </Select>
               <p className="mt-1 text-xs text-muted-foreground">{t('germany.currency_fixed')}</p>
+            </div>
+            <div>
+              <Label>{t('germany.eur_code')}</Label>
+              <Select
+                value={form.eur_payment_code ?? 'swiss_qr'}
+                onValueChange={(v) => setForm({ ...form, eur_payment_code: v })}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="swiss_qr">{t('germany.eur_code_swiss_qr')}</SelectItem>
+                  <SelectItem value="girocode">{t('germany.eur_code_girocode')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-muted-foreground">{t('germany.eur_code_hint')}</p>
             </div>
             <div>
               <Label>Tax ID Label</Label>

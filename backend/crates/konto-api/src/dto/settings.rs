@@ -27,6 +27,7 @@ pub struct CompanySettingsResponse {
     pub fiscal_year_start_month: i32,
     pub tax_id_label: String,
     pub automatic_reminders: Option<bool>,
+    pub eur_payment_code: String,
     pub legal_entity_type: Option<String>,
     /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
     pub chart: String,
@@ -64,6 +65,8 @@ pub struct UpdateCompanySettingsRequest {
     #[schema(value_type = Option<String>)]
     pub flat_rate_percentage: Option<Decimal>,
     pub register_number: Option<String>,
+    /// `swiss_qr` or `girocode`, see the settings of the company
+    pub eur_payment_code: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
     pub number_format: Option<String>,
@@ -152,6 +155,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             fiscal_year_start_month: m.fiscal_year_start_month,
             tax_id_label: m.tax_id_label,
             automatic_reminders: m.automatic_reminders,
+            eur_payment_code: m.eur_payment_code,
             legal_entity_type: m.legal_entity_type,
             chart: m.chart,
             audit_optout: m.audit_optout,

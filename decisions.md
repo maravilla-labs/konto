@@ -630,3 +630,10 @@
 - **Customers**: In German books a customer in Germany is charged 19 % by default, and so is an EU customer without a VAT ID. A small business (VAT exempt) gets the § 19 code and deducts no input tax. The rate of each line can be changed.
 - **Not covered**: The figures for the VAT return, several rates on one expense, and VAT due when paid.
 - **Status**: Active
+
+### TD-121: SEPA QR code (GiroCode) on EUR invoices
+- **Decision**: A EUR invoice carries the code of EPC069-12, version 002: UTF-8, error correction M, amount 0.01 to 999999999.99, beneficiary at most 70 characters and a structured ISO 11649 creditor reference, the same one the bank import matches.
+- **When**: The account is in the SEPA area (the country list of EPC409-09). Outside the EEA, including Switzerland, the BIC is needed as well.
+- **Swiss accounts**: Where the Swiss QR bill is possible too, `company_settings.eur_payment_code` decides. The default is the QR bill, so existing invoices look as before. EUR invoices to accounts in other SEPA countries now carry the code.
+- **Source**: European Payments Council, EPC069-12 version 2.1 (read 30 December 2026 from a copy; the council's site did not allow the download, and it lists a newer issue 3.x of the document that was not read).
+- **Status**: Active

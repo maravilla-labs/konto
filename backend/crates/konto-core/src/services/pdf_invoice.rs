@@ -10,6 +10,7 @@ use sea_orm::{DatabaseConnection, DbErr};
 use super::chart_service::ChartKind;
 use super::language::normalize_or_default;
 use super::pdf_common::*;
+use super::pdf_invoice_girocode::GiroCode;
 use super::pdf_invoice_labels::{invoice_labels, InvoiceLabels};
 use super::pdf_invoice_qr::QrBill;
 use super::vat_resolution_service::VatResolutionService;
@@ -128,21 +129,31 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         (labels.website, some(&s.website)),
     ]);
     let is_draft = inv.invoice_number.is_none();
-    let qr = match QrBill::new((number, is_draft), &data.currency, inv.total, s, c, bank) {
-        Some(bill) => {
+    let swiss = QrBill::new((number, is_draft), &data.currency, inv.total, s, c, bank);
+    let giro = GiroCode::new(number, &data.currency, inv.total, s, bank);
+    // Where both are possible, the company's choice decides.
+    let prefer_giro = s.eur_payment_code == "girocode";
+    let (mut girocode, mut qr) = (String::new(), String::new());
+    match (swiss, giro) {
+        (Some(bill), giro) if !(prefer_giro && giro.is_some()) => {
             let (section, images) = bill.build(&labels)?;
             files.extend(images);
-            section
+            qr = section;
         }
-        None => String::new(),
-    };
+        (_, Some(code)) => {
+            let (section, images) = code.build(&language)?;
+            files.extend(images);
+            girocode = section;
+        }
+        _ => {}
+    }
 
     let source = format!(
         r##"{head}
 {intro}{table}
 #v(4mm)
 {totals}
-{vat_notice}{closing}
+{vat_notice}{closing}{girocode}
 #v(1fr)
 #line(length: 100%, stroke: 0.3pt + gray)
 #v(2mm)

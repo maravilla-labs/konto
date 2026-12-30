@@ -73,6 +73,10 @@ pub async fn update_settings(
     )
     .await?;
 
+    let settings = match &body.eur_payment_code {
+        Some(code) => SettingsService::set_eur_payment_code(&state.db, code).await?,
+        None => settings,
+    };
     let resp = CompanySettingsResponse::from(settings.clone());
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(

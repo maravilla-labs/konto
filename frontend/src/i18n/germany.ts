@@ -10,6 +10,10 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.chart_de-04': '04: ordered as in the annual accounts',
     'germany.chart_de-03': '03: ordered by process',
     'germany.chart_hint': 'Both contain the same accounts. If a tax adviser helps you, ask which numbers they use. This can only be changed until the first journal entry.',
+    'germany.eur_code': 'QR code on EUR invoices',
+    'germany.eur_code_swiss_qr': 'Swiss QR bill',
+    'germany.eur_code_girocode': 'SEPA QR code (GiroCode)',
+    'germany.eur_code_hint': 'Used where both are possible, that is with a Swiss or Liechtenstein account. The SEPA code then needs the BIC of the bank account.',
   },
   de: {
     'germany.scope': 'Konto für Deutschland ist eine Technologievorschau. Diese Version ist für GmbH und UG mit bis zu 800.000 EUR Umsatz im Jahr und Umsatzsteuer nach vereinbarten Entgelten (Soll-Versteuerung) gemacht. Die Grenze ist nur ein Hinweis, darüber wird nichts gesperrt.',
@@ -19,6 +23,10 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.chart_de-04': '04: geordnet wie im Jahresabschluss',
     'germany.chart_de-03': '03: geordnet nach Abläufen',
     'germany.chart_hint': 'Beide enthalten dieselben Konten. Falls Sie eine Steuerberatung haben, fragen Sie dort nach den verwendeten Nummern. Ändern lässt sich das nur bis zur ersten Buchung.',
+    'germany.eur_code': 'QR-Code auf Rechnungen in EUR',
+    'germany.eur_code_swiss_qr': 'Schweizer QR-Rechnung',
+    'germany.eur_code_girocode': 'SEPA-QR-Code (GiroCode)',
+    'germany.eur_code_hint': 'Gilt, wo beides möglich ist, also bei einem Konto in der Schweiz oder in Liechtenstein. Der SEPA-Code braucht dann die BIC des Bankkontos.',
   },
   fr: {
     'germany.scope': 'Konto pour l’Allemagne est un aperçu technologique. Cette version s’adresse aux GmbH et UG dont le chiffre d’affaires ne dépasse pas 800 000 EUR par an et dont la TVA est due à la facturation. Cette limite est indicative, rien n’est bloqué au-delà.',
@@ -28,6 +36,10 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.chart_de-04': '04 : dans l’ordre des comptes annuels',
     'germany.chart_de-03': '03 : dans l’ordre des processus',
     'germany.chart_hint': 'Les deux contiennent les mêmes comptes. Si un conseiller fiscal vous aide, demandez-lui quels numéros il utilise. Modifiable seulement jusqu’à la première écriture.',
+    'germany.eur_code': 'Code QR sur les factures en EUR',
+    'germany.eur_code_swiss_qr': 'QR-facture suisse',
+    'germany.eur_code_girocode': 'Code QR SEPA (GiroCode)',
+    'germany.eur_code_hint': 'Utilisé lorsque les deux sont possibles, c’est-à-dire avec un compte en Suisse ou au Liechtenstein. Le code SEPA nécessite alors le BIC du compte bancaire.',
   },
   it: {
     'germany.scope': 'Konto per la Germania è un’anteprima tecnologica. Questa versione è pensata per GmbH e UG con un fatturato fino a 800’000 EUR all’anno e IVA dovuta alla fatturazione. Il limite è solo indicativo, oltre non viene bloccato nulla.',
@@ -37,5 +49,9 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.chart_de-04': '04: nell’ordine del bilancio annuale',
     'germany.chart_de-03': '03: nell’ordine dei processi',
     'germany.chart_hint': 'Entrambi contengono gli stessi conti. Se vi assiste un consulente fiscale, chiedete quali numeri usa. Modificabile solo fino alla prima registrazione.',
+    'germany.eur_code': 'Codice QR sulle fatture in EUR',
+    'germany.eur_code_swiss_qr': 'Polizza QR svizzera',
+    'germany.eur_code_girocode': 'Codice QR SEPA (GiroCode)',
+    'germany.eur_code_hint': 'Vale dove sono possibili entrambi, cioè con un conto in Svizzera o nel Liechtenstein. Il codice SEPA richiede allora il BIC del conto bancario.',
   },
 };

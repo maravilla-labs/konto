@@ -26,6 +26,7 @@ export interface CompanySettings {
   chart: string;
   /** null: nobody was asked yet. */
   automatic_reminders: boolean | null;
+  eur_payment_code: string;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;
@@ -61,6 +62,7 @@ export interface UpdateCompanySettings {
   flat_rate_percentage?: number | null;
   register_number?: string | null;
   default_currency_id?: string | null;
+  eur_payment_code?: string;
   date_format?: string;
   number_format?: string;
   ui_language?: string;

@@ -105,6 +105,7 @@ mod m20240101_000106_account_roles;
 mod m20240101_000107_ledger_currency;
 mod m20240101_000109_chart_kind;
 mod m20240101_000120_vat_rate_accounts;
+mod m20240101_000121_eur_payment_code;
 
 pub struct Migrator;
 
@@ -217,6 +218,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000107_ledger_currency::Migration),
             Box::new(m20240101_000109_chart_kind::Migration),
             Box::new(m20240101_000120_vat_rate_accounts::Migration),
+            Box::new(m20240101_000121_eur_payment_code::Migration),
         ]
     }
 }

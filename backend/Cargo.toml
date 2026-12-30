@@ -83,6 +83,7 @@ typst = "0.14"
 typst-as-lib = { version = "0.15", features = ["typst-kit-fonts", "typst-kit-embed-fonts"] }
 typst-pdf = "0.14"
 typst-render = "0.14"
+rqrr = "0.8"
 qrcode = { version = "0.14", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 

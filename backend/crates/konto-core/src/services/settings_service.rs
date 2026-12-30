@@ -61,6 +61,7 @@ impl SettingsService {
             legal_entity_type: Set(Some("GmbH".to_string())),
             audit_optout: Set(true),
             automatic_reminders: Set(None),
+            eur_payment_code: Set("swiss_qr".to_string()),
             project_number_auto: Set(false),
             project_number_prefix: Set("P-".to_string()),
             project_number_restart_yearly: Set(false),
@@ -185,6 +186,16 @@ impl SettingsService {
         SettingsRepo::update(db, model)
             .await
             .map_err(|e| AppError::Database(e.to_string()))
+    }
+
+    pub async fn set_eur_payment_code(db: &DatabaseConnection, code: &str) -> Result<company_setting::Model, AppError> {
+        if !matches!(code, "swiss_qr" | "girocode") {
+            return Err(AppError::Validation(format!("Unknown payment code '{code}'")));
+        }
+        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
+        model.eur_payment_code = Set(code.to_string());
+        model.updated_at = Set(Utc::now().naive_utc());
+        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
     }
 
     pub async fn set_automatic_reminders(db: &DatabaseConnection, automatic: bool) -> Result<(), AppError> {

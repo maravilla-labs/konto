@@ -42,6 +42,8 @@ zip = { workspace = true }
 [dev-dependencies]
 konto-migration = { workspace = true }
 sea-orm-migration = { workspace = true }
+# Reads the QR code back from a finished PDF
+rqrr = { workspace = true }
 
 [lints]
 workspace = true

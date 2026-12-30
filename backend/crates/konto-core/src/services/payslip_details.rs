@@ -1,6 +1,7 @@
 //! Lines of the payslip that say how a figure came about. Ordinary months have none.
 
 use konto_db::entities::payroll_run_line;
+pub(super) use konto_common::typst::text as esc;
 use rust_decimal::Decimal;
 
 use super::payroll_details::{InsuredSalary, PayrollLineDetails, Thirteenth};
@@ -83,17 +84,6 @@ fn ceiling(gross: Decimal, details: &PayrollLineDetails, insured: &InsuredSalary
         return String::new();
     }
     with_amount(t.on_amount, insured.basis)
-}
-
-pub(super) fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
 }
 
 pub(super) fn fmt_rate(d: Decimal) -> String {

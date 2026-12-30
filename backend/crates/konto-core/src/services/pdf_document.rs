@@ -1,4 +1,5 @@
 use konto_common::error::AppError;
+use konto_common::typst::text as esc;
 use konto_db::entities::{company_setting, contact, document};
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::document_repo::DocumentRepo;
@@ -475,17 +476,6 @@ fn extract_text(data: &serde_json::Value) -> String {
 
 fn load_logo(settings: &company_setting::Model) -> Option<Vec<u8>> {
     super::logo::load(settings.logo_url.as_deref())
-}
-
-fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
 }
 
 // --- Deserialization types for content_json ---

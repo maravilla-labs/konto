@@ -622,3 +622,9 @@ Sources checked on 30 December 2026.
 - **Payslips**: written in the language set for the employee, else in the language of the company (`payslip_labels.rs`), no longer always in German. The language of a linked user is not used, it belongs to the screens.
 - **Account 2279**: The standard chart had none, so runs with withholding tax could not be approved. Migration 000111 adds it to all books that have 2274 and do not use the number yet.
 - **Status**: Active
+
+### TD-107: User Text in PDFs Is a Typst String
+- **Decision**: Everything a person typed goes into Typst source as a string (`konto_common::typst::text`), not as escaped markup. Lists of characters to escape were incomplete: a single `]` broke a document, and `- `, `//`, quotes or `$` changed what it said.
+- **Markdown**: Bold, italic and lists in invoice texts stay; the words between them are strings too. A description that starts with `- ` or `1. ` is still a list.
+- **Line breaks** typed into a field or a document block are now kept.
+- **Status**: Active

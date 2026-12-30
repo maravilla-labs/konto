@@ -165,13 +165,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, auto),
   align(left)[
-    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #text(size: 16pt, weight: "bold")[#"Muster GmbH";]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\
- ]
+    #text(size: 8pt, fill: gray)[#"";\
+#""; #"";]
   ],
   align(right)[
-    #text(size: 8pt, fill: gray)[Muster GmbH]
+    #text(size: 8pt, fill: gray)[#"Muster GmbH";]
   ],
 )
 
@@ -180,13 +180,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, 1fr),
   [
-    #text(weight: "bold")[Erika Average]\
-    Musterweg 1\
-    3000 Bern
+    #text(weight: "bold")[#"Erika Average";]\
+    #"Musterweg 1";\
+    #"3000"; #"Bern";
   ],
   align(right)[
     #text(size: 8pt)[
-      AHV-Nr: 756.1234.5678.97\
+      AHV-Nr: #"756.1234.5678.97";\
       Eintritt: 01.01.2020\
       Pensum: 100%
     ]
@@ -241,7 +241,7 @@ Paid Young: 3932.52
 #v(10mm)
 #line(length: 100%, stroke: 0.3pt + gray)
 #text(size: 7pt, fill: gray)[
-  Auszahlung auf Konto: CH9300762011623852957\
+  Auszahlung auf Konto: #"CH9300762011623852957";\
   Erstellt am: 25.03.2027
 ]
 -- Payslip TaxedAtSource
@@ -251,13 +251,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, auto),
   align(left)[
-    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #text(size: 16pt, weight: "bold")[#"Muster GmbH";]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\
- ]
+    #text(size: 8pt, fill: gray)[#"";\
+#""; #"";]
   ],
   align(right)[
-    #text(size: 8pt, fill: gray)[Muster GmbH]
+    #text(size: 8pt, fill: gray)[#"Muster GmbH";]
   ],
 )
 
@@ -266,13 +266,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, 1fr),
   [
-    #text(weight: "bold")[Erika TaxedAtSource]\
-    Musterweg 1\
-    3000 Bern
+    #text(weight: "bold")[#"Erika TaxedAtSource";]\
+    #"Musterweg 1";\
+    #"3000"; #"Bern";
   ],
   align(right)[
     #text(size: 8pt)[
-      AHV-Nr: 756.1234.5678.97\
+      AHV-Nr: #"756.1234.5678.97";\
       Eintritt: 01.01.2020\
       Pensum: 100%
     ]
@@ -329,7 +329,7 @@ Paid Young: 3932.52
 #v(10mm)
 #line(length: 100%, stroke: 0.3pt + gray)
 #text(size: 7pt, fill: gray)[
-  Auszahlung auf Konto: CH9300762011623852957\
+  Auszahlung auf Konto: #"CH9300762011623852957";\
   Erstellt am: 25.03.2027
 ]
 -- Payslip Turns65
@@ -339,13 +339,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, auto),
   align(left)[
-    #text(size: 16pt, weight: "bold")[Muster GmbH]
+    #text(size: 16pt, weight: "bold")[#"Muster GmbH";]
     #v(2pt)
-    #text(size: 8pt, fill: gray)[\
- ]
+    #text(size: 8pt, fill: gray)[#"";\
+#""; #"";]
   ],
   align(right)[
-    #text(size: 8pt, fill: gray)[Muster GmbH]
+    #text(size: 8pt, fill: gray)[#"Muster GmbH";]
   ],
 )
 
@@ -354,13 +354,13 @@ Paid Young: 3932.52
 #grid(
   columns: (1fr, 1fr),
   [
-    #text(weight: "bold")[Erika Turns65]\
-    Musterweg 1\
-    3000 Bern
+    #text(weight: "bold")[#"Erika Turns65";]\
+    #"Musterweg 1";\
+    #"3000"; #"Bern";
   ],
   align(right)[
     #text(size: 8pt)[
-      AHV-Nr: 756.1234.5678.97\
+      AHV-Nr: #"756.1234.5678.97";\
       Eintritt: 01.01.2020\
       Pensum: 100%
     ]
@@ -415,7 +415,7 @@ Paid Young: 3932.52
 #v(10mm)
 #line(length: 100%, stroke: 0.3pt + gray)
 #text(size: 7pt, fill: gray)[
-  Auszahlung auf Konto: CH9300762011623852957\
+  Auszahlung auf Konto: #"CH9300762011623852957";\
   Erstellt am: 25.03.2027
 ]
 == 4/2027

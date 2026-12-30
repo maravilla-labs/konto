@@ -249,7 +249,7 @@ fn build_typst_source(data: &PayslipData) -> String {
         ahv = esc(&e.ahv_number),
         entry = e.employment_start.format("%d.%m.%Y"),
         pensum = e.employment_percentage,
-        period = esc(&period),
+        period = period,
         gross_rows = notes.gross_rows,
         ahv_note = notes.ahv,
         alv_note = notes.alv,

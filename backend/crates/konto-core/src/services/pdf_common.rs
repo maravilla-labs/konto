@@ -4,17 +4,13 @@ use std::collections::{BTreeMap, HashMap};
 
 use chrono::NaiveDate;
 use konto_common::error::AppError;
+pub(super) use konto_common::typst::text;
 use konto_db::entities::{company_setting, contact, currency, vat_rate};
 use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait};
 
 use super::country;
 use super::exchange_rate_service::ExchangeRateService;
-
-/// Text as a Typst string, so that no character in it is taken as markup.
-pub(super) fn text(s: &str) -> String {
-    format!("#\"{}\";", s.replace('\\', "\\\\").replace('"', "\\\""))
-}
 
 pub fn date(d: NaiveDate) -> String {
     d.format("%d.%m.%Y").to_string()

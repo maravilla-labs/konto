@@ -1,4 +1,5 @@
 use konto_common::error::AppError;
+use konto_common::typst::text as esc;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
@@ -256,17 +257,6 @@ fn marital_status(status: &str) -> &str {
         "widowed" => "verwitwet / veuf, veuve",
         other => other,
     }
-}
-
-fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
 }
 
 fn fmt_money(d: Decimal) -> String {

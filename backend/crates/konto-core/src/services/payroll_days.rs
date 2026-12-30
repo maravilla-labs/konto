@@ -27,7 +27,7 @@ pub fn month_start(year: i32, month: i32) -> Option<NaiveDate> {
     NaiveDate::from_ymd_opt(year, u32::try_from(month).ok()?, 1)
 }
 
-fn month_end(first: NaiveDate) -> NaiveDate {
+pub(super) fn month_end(first: NaiveDate) -> NaiveDate {
     first.checked_add_months(Months::new(1)).and_then(|d| d.pred_opt()).unwrap_or(first)
 }
 
@@ -47,18 +47,25 @@ pub fn month_part(
     if from == first && to == last {
         return Some(MonthPart::FULL);
     }
-    let insured = insurance_day(to) - (if from == first { 1 } else { insurance_day(from) }) + 1;
-    let count = |a: NaiveDate, b: NaiveDate| {
-        a.iter_days().take_while(|d| *d <= b).filter(|d| method != "working_days" || is_working_day(*d)).count()
-    };
+    let insured = insurance_days(first, from, to);
     let (paid, of) = match method {
-        "calendar_days" | "working_days" => (as_days(count(from, to)), as_days(count(first, last))),
+        "calendar_days" | "working_days" => {
+            (days_between(from, to, method), days_between(first, last, method))
+        }
         _ => (insured, 30),
     };
     Some(MonthPart { paid, of, insured })
 }
 
-fn as_days(count: usize) -> i32 {
+/// Days of insurance from `from` to `to`, both in the month that starts on `first`.
+pub(super) fn insurance_days(first: NaiveDate, from: NaiveDate, to: NaiveDate) -> i32 {
+    insurance_day(to) - (if from == first { 1 } else { insurance_day(from) }) + 1
+}
+
+/// Calendar or working days from `from` to `to`.
+pub(super) fn days_between(from: NaiveDate, to: NaiveDate, method: &str) -> i32 {
+    let days = from.iter_days().take_while(|d| *d <= to);
+    let count = days.filter(|d| method != "working_days" || is_working_day(*d)).count();
     i32::try_from(count).unwrap_or(0)
 }
 

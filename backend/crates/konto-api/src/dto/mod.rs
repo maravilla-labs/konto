@@ -43,6 +43,7 @@ pub mod timesheet;
 pub mod project_activity_type;
 pub mod fixed_asset;
 pub mod employee;
+pub mod employee_leave;
 pub mod payroll_settings;
 pub mod thirteenth_accrual;
 pub mod payroll_run;

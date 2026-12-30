@@ -106,6 +106,7 @@ mod m20240101_000111_withholding_tax_account;
 mod m20240101_000112_employee_language;
 mod m20240101_000113_thirteenth_accrual;
 mod m20240101_000114_bvg_after_reference;
+mod m20240101_000115_employee_leaves;
 
 pub struct Migrator;
 
@@ -219,6 +220,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000112_employee_language::Migration),
             Box::new(m20240101_000113_thirteenth_accrual::Migration),
             Box::new(m20240101_000114_bvg_after_reference::Migration),
+            Box::new(m20240101_000115_employee_leaves::Migration),
         ]
     }
 }

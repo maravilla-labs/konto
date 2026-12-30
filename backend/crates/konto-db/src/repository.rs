@@ -44,6 +44,7 @@ pub mod timesheet_repo;
 pub mod project_activity_type_repo;
 pub mod fixed_asset_repo;
 pub mod depreciation_entry_repo;
+pub mod employee_leave_repo;
 pub mod employee_repo;
 pub mod payroll_setting_repo;
 pub mod payroll_run_repo;

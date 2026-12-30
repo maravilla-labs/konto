@@ -6,7 +6,7 @@ use chrono::{Datelike, NaiveDate};
 use konto_db::entities::{employee, payroll_setting};
 use rust_decimal::Decimal;
 
-use super::payroll_days::{month_index, month_part, month_start, past_reference_age, reference_month};
+use super::payroll_days::{month_index, month_start, past_reference_age, reference_month};
 use super::payroll_details::{PayrollNotice, Thirteenth};
 use super::payroll_year::YearSoFar;
 
@@ -180,10 +180,8 @@ fn employment_in<'a>(
             return line.details.base_salary;
         }
         month_start(on.year(), m)
-            .and_then(|start| {
-                month_part(start, employee.employment_start, employee.employment_end, &settings.part_month_method)
-            })
-            .map_or(Decimal::ZERO, |part| in_proportion(monthly_salary, part.paid, part.of))
+            .and_then(|start| so_far.part(employee, settings, start))
+            .map_or(Decimal::ZERO, |(part, _)| in_proportion(monthly_salary, part.paid, part.of))
     };
     let salaries = (first..=last).map(|m| (m, salary_of(m))).collect();
     Year { settings, so_far, month, first, last, salaries }

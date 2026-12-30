@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use konto_common::enums::PayrollRunStatus;
 use konto_common::error::AppError;
 use konto_db::entities::{payroll_run, payroll_setting};
+use konto_db::repository::employee_leave_repo::EmployeeLeaveRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use sea_orm::{DatabaseConnection, DbErr};
@@ -49,6 +50,9 @@ pub async fn years_so_far(
             let entry = EarlierLine::new(&line, settings);
             years.entry(line.employee_id).or_default().lines.insert(earlier.period_month, entry);
         }
+    }
+    for leave in EmployeeLeaveRepo::find_all(db).await.map_err(database)? {
+        years.entry(leave.employee_id.clone()).or_default().leaves.push(leave);
     }
     Ok(years)
 }

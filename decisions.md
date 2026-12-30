@@ -648,3 +648,13 @@ Source checked on 30 December 2026.
 - **Decision**: An employee can stay insured, by entering the total rate the pension fund charges ([BVG Art. 33b](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de): if the fund's rules provide it and the person asks, to the end of work, at most to the completed 70th year). Without a rate the insurance ends with the month of the reference age, as before (Art. 10 para. 2). Konto stops after the month of the 70th birthday.
 - **How**: The rate applies to the insured salary as before the reference age, split by the employer share of the payroll settings. A fund with another insured salary or split is not covered.
 - **Status**: Active
+
+### TD-111: Unpaid Leave
+Sources checked on 30 December 2026.
+- **Decision**: Unpaid leave is entered per employee with its first and last day. The salary of the months concerned is paid in proportion, with the same method as part months. Approved runs stay as they are.
+- **Ceilings and days of insurance**: Unchanged, because the employment goes on: ALV and UVG ceilings follow the days of employment ([AVIV Art. 2](https://www.fedlex.admin.ch/eli/cc/1983/1205_1205_1205/de), [KALV no. 2016](https://sozialversicherungen.admin.ch/de/d/6376/download), counted from entry to leaving date; [UVV Art. 115](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de)). The sources say nothing about unpaid leave in particular.
+- **Pension fund**: Contributions go on by default; a leave can stop them for its days, if the fund's rules and the person agree. [BVG Art. 8 para. 3](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de) keeps the coordinated salary for other absences; unpaid leave is for the fund's rules.
+- **Negative pay**: When the salary does not cover the deductions, nothing is paid out and what the employee owes is booked on account 1091. Konto does not collect it from a later salary.
+- **13th salary**: Follows the salaries paid. **Child allowances**: For the month the leave starts and three more, then none until the month work resumes ([FamZV Art. 10](https://www.fedlex.admin.ch/eli/cc/2008/52/de)). **Salary certificate**: No change; it shows what was paid.
+- **Notices, without calculation**: Minimum AHV contribution ([leaflet 2.03](https://www.ahv-iv.ch/p/2.03.d)) and the end of accident insurance outside work ([UVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/1676_1676_1676/de)).
+- **Status**: Active

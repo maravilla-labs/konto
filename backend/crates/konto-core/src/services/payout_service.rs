@@ -54,7 +54,8 @@ impl PayoutService {
         let now = Utc::now().naive_utc();
         let mut entries = Vec::new();
 
-        for line in &lines {
+        // Nothing is paid out to somebody who owes money or gets nothing.
+        for line in lines.iter().filter(|l| l.payout_amount > rust_decimal::Decimal::ZERO) {
             let employee = EmployeeRepo::find_by_id(db, &line.employee_id)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?

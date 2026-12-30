@@ -4,6 +4,7 @@ import { ASSISTANT_MESSAGES } from './assistants';
 import { CLOUD_MESSAGES } from './cloud';
 import { EMAIL_MESSAGES } from './email';
 import { PAYROLL_MESSAGES } from './payroll';
+import { LEAVE_MESSAGES } from './leave';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
@@ -15,6 +16,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
     ...PAYROLL_MESSAGES.en,
+    ...LEAVE_MESSAGES.en,
     'backup.skipped': 'The backup is complete except for these files, whose type is not supported. Copy them yourself:',
     'backup.error_forbidden': 'Only a signed-in administrator can do this.',
     'backup.title': 'Backup',
@@ -1389,6 +1391,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
     ...PAYROLL_MESSAGES.de,
+    ...LEAVE_MESSAGES.de,
     'backup.skipped': 'Die Sicherung ist vollständig bis auf diese Dateien, deren Typ nicht unterstützt wird. Kopieren Sie sie selbst:',
     'backup.error_forbidden': 'Nur angemeldete Administratoren können dies tun.',
     'backup.title': 'Datensicherung',
@@ -2762,6 +2765,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
     ...PAYROLL_MESSAGES.fr,
+    ...LEAVE_MESSAGES.fr,
     'backup.skipped': 'La sauvegarde est complète, sauf ces fichiers dont le type n’est pas pris en charge. Copiez-les vous-même :',
     'backup.error_forbidden': 'Seul un administrateur connecté peut effectuer cette opération.',
     'backup.title': 'Sauvegarde',
@@ -4135,6 +4139,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,
     ...PAYROLL_MESSAGES.it,
+    ...LEAVE_MESSAGES.it,
     'backup.skipped': 'Il backup è completo tranne questi file, il cui tipo non è supportato. Copiali manualmente:',
     'backup.error_forbidden': 'Solo un amministratore connesso può eseguire questa operazione.',
     'backup.title': 'Backup',

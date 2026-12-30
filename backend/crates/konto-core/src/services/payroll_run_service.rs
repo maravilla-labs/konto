@@ -283,18 +283,23 @@ impl PayrollRunService {
             "Payroll {}/{}", run.period_month, run.period_year
         );
 
-        let (entry, _) = JournalService::create(
-            db,
-            run.run_date,
-            &description,
-            Some(format!("PAYROLL-{:02}/{}", run.period_month, run.period_year)),
-            None, None,
-            Some(user_id.to_string()),
-            journal_lines,
-        ).await?;
-
-        JournalService::post_entry(db, &entry.id).await?;
-        payroll_accrual::record(db, &accrued, Some(run_id), &entry.id).await?;
+        // Everybody on unpaid leave: the run has nothing to book.
+        let entry_id = if journal_lines.is_empty() {
+            None
+        } else {
+            let (entry, _) = JournalService::create(
+                db,
+                run.run_date,
+                &description,
+                Some(format!("PAYROLL-{:02}/{}", run.period_month, run.period_year)),
+                None, None,
+                Some(user_id.to_string()),
+                journal_lines,
+            ).await?;
+            JournalService::post_entry(db, &entry.id).await?;
+            payroll_accrual::record(db, &accrued, Some(run_id), &entry.id).await?;
+            Some(entry.id)
+        };
 
         let now = Utc::now().naive_utc();
         let mut run_model: payroll_run::ActiveModel = run.into();
@@ -302,7 +307,7 @@ impl PayrollRunService {
         tracing::info!(payroll_run_id = %run_id, action = "approved", "Payroll run approved");
         run_model.approved_by = Set(Some(user_id.to_string()));
         run_model.approved_at = Set(Some(now));
-        run_model.journal_entry_id = Set(Some(entry.id));
+        run_model.journal_entry_id = Set(entry_id);
         run_model.updated_at = Set(now);
 
         PayrollRunRepo::update(db, run_model)

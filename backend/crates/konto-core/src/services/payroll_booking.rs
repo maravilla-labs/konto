@@ -13,6 +13,9 @@ use super::payroll_settings_service::PayrollSettingsService;
 /// The bank account of books without a payment account for salaries.
 const DEFAULT_BANK: &str = "acct-1020";
 const WITHHOLDING_TAX: &str = "acct-2279";
+/// Payroll clearing account, for what employees owe.
+const CLEARING: i32 = 1091;
+const OWED: &str = "acct-1091";
 
 pub(super) async fn lines(
     db: &DatabaseConnection,
@@ -28,6 +31,17 @@ pub(super) async fn lines(
             tax.account_id = account.id;
         }
     }
+    if let Some(owed) = entry.iter_mut().find(|l| l.account_id == OWED) {
+        let account = AccountRepo::find_by_number(db, CLEARING)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .ok_or_else(|| {
+                AppError::Validation("An employee owes the company money. Add account 1091 (payroll clearing) first.".into())
+            })?;
+        owed.account_id = account.id;
+    }
+    // A month without pay has no salary to book.
+    entry.retain(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero());
     Ok(entry)
 }
 
@@ -65,6 +79,7 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineIn
     let mut sfr = Decimal::ZERO; // sum fak employer
     let mut sc = Decimal::ZERO;  // sum child allowance
     let mut sp = Decimal::ZERO;  // sum payout
+    let mut owed = Decimal::ZERO; // sum owed by employees
 
     for l in lines {
         sg += l.gross_salary;
@@ -74,7 +89,8 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineIn
         sne += l.nbu_employee; sub += l.bu_employer;
         ske += l.ktg_employee; skr += l.ktg_employer;
         sfr += l.fak_employer; sc += l.child_allowance;
-        sp += l.payout_amount;
+        sp += l.payout_amount.max(Decimal::ZERO);
+        owed -= l.payout_amount.min(Decimal::ZERO);
     }
 
     let mut sq = Decimal::ZERO; // sum quellensteuer
@@ -117,6 +133,8 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineIn
     if !sq.is_zero() { j.push(jl(WITHHOLDING_TAX, z, sq, "Quellensteuer")); }
 
     if !sp.is_zero() { j.push(jl(pay_from, z, sp, "Lohnauszahlung")); }
+
+    if !owed.is_zero() { j.push(jl(OWED, owed, z, "Forderung an Mitarbeitende")); }
 
     j
 }

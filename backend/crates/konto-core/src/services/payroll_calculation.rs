@@ -3,8 +3,9 @@ use konto_db::entities::{employee, payroll_setting};
 use rust_decimal::Decimal;
 
 use super::payroll_bvg::{bvg_salary, bvg_total_rate, calculate_bvg, calendar_age};
-use super::payroll_days::{month_part, month_start, past_bvg_age, past_reference_age, MonthPart};
+use super::payroll_days::{month_start, past_bvg_age, past_reference_age, MonthPart};
 use super::payroll_details::{AfterReferenceAge, PayrollLineDetails, PayrollNotice};
+use super::payroll_leave::LeaveMonth;
 use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth, Fixed};
 use super::payroll_year::YearSoFar;
 
@@ -75,11 +76,9 @@ pub fn calculate_payroll_line(
     fixed_thirteenth: Option<Fixed>,
 ) -> PayrollLineCalc {
     let monthly_salary = round2(employee.gross_monthly_salary * (employee.employment_percentage / HUNDRED));
-    let part = month_start(run_date.year(), run_date.month() as i32)
-        .and_then(|first| {
-            month_part(first, employee.employment_start, employee.employment_end, &settings.part_month_method)
-        })
-        .unwrap_or(MonthPart::FULL);
+    let (part, leave) = month_start(run_date.year(), run_date.month() as i32)
+        .and_then(|first| so_far.part(employee, settings, first))
+        .unwrap_or((MonthPart::FULL, LeaveMonth::default()));
     let base_salary = in_proportion(monthly_salary, part.paid, part.of);
     let (extra, mut notices) = thirteenth(
         employee, settings, run_date, monthly_salary, base_salary, so_far, fixed_thirteenth,
@@ -135,7 +134,7 @@ pub fn calculate_payroll_line(
     } else {
         Decimal::ZERO
     };
-    let (bvg_employee, bvg_employer) = calculate_bvg(bvg_salary, bvg_rate, part.insured, settings);
+    let (bvg_employee, bvg_employer) = calculate_bvg(bvg_salary, bvg_rate, part.insured - leave.without_bvg, settings);
 
     // Accident insurance: NBU paid by the employee, BU by the employer. It has no
     // allowance after the reference age (Art. 22 para. 2 UVV).
@@ -154,7 +153,7 @@ pub fn calculate_payroll_line(
     let fak_employer = contribution(ahv_basis, settings.fak_rate_employer);
 
     // Child allowance, for the days employed (FamZWL no. 511)
-    let child_allowance = if employee.has_children {
+    let child_allowance = if employee.has_children && !leave.allowances_stop {
         let month = round2(employee.child_allowance_amount * Decimal::from(employee.number_of_children));
         in_proportion(month, part.insured, 30)
     } else {
@@ -185,9 +184,25 @@ pub fn calculate_payroll_line(
         }
     }
 
+    if leave.any {
+        if !minor {
+            notices.push(PayrollNotice::new("leave_ahv_minimum"));
+        }
+        if employee.uvg_insured {
+            notices.push(PayrollNotice::new("leave_accident"));
+        }
+        if employee.has_children && leave.allowances_stop {
+            notices.push(PayrollNotice::new("leave_allowance_stops"));
+        }
+    }
+
     let employee_deductions = ahv_employee + alv_employee + bvg_employee + nbu_employee + ktg_employee;
     let net_salary = gross_salary - employee_deductions - quellensteuer;
     let payout_amount = net_salary + child_allowance;
+    if payout_amount < Decimal::ZERO {
+        let amount = Some(-payout_amount);
+        notices.push(PayrollNotice { amount, ..PayrollNotice::new("employee_owes") });
+    }
     let employer_contributions =
         ahv_employer + alv_employer + bvg_employer + bu_employer + ktg_employer + fak_employer;
 

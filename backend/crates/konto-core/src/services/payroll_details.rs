@@ -78,7 +78,8 @@ pub struct AfterReferenceAge {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct PayrollNotice {
     /// `thirteenth_undecided`, `thirteenth_overpaid`, `earlier_months_missing`,
-    /// `withholding_rate`, `withholding_allowance`, `allowance_from_now`, `waiver_next_year` or `sex_missing`.
+    /// `withholding_rate`, `withholding_allowance`, `allowance_from_now`, `waiver_next_year`, `sex_missing`,
+    /// `leave_ahv_minimum`, `leave_accident`, `leave_allowance_stops` or `employee_owes`.
     pub code: String,
     /// Months the notice is about.
     #[serde(default)]

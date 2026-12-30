@@ -28,6 +28,7 @@ use konto_api::dto::employee::*;
 use konto_api::dto::payroll_settings::*;
 use konto_api::dto::payroll_run::*;
 use konto_api::dto::thirteenth_accrual::*;
+use konto_api::dto::employee_leave::*;
 use konto_api::dto::payout_entry::*;
 use konto_api::dto::project_budget::*;
 use konto_api::dto::project_sub_status::*;
@@ -219,6 +220,9 @@ use utoipa::{Modify, OpenApi};
         fixed_asset_handler::get_depreciation_schedule,
         fixed_asset_handler::run_depreciation,
         employee_handler::list_employees,
+        employee_leave_handler::list_employee_leaves,
+        employee_leave_handler::create_employee_leave,
+        employee_leave_handler::delete_employee_leave,
         employee_handler::get_employee,
         employee_handler::create_employee,
         employee_handler::grant_access,
@@ -412,6 +416,7 @@ use utoipa::{Modify, OpenApi};
             FixedAssetResponse, CreateFixedAssetRequest, UpdateFixedAssetRequest,
             DepreciationEntryResponse, RunDepreciationRequest,
             EmployeeResponse, CreateEmployeeRequest, UpdateEmployeeRequest,
+            EmployeeLeaveResponse, CreateEmployeeLeaveRequest,
             PayrollSettingsResponse, UpdatePayrollSettingsRequest,
             PayrollRunResponse, PayrollRunLineResponse, AccrualStatusResponse, AccrualRowResponse, CatchUpRequest,
             PayrollRunDetailResponse, MyPayslipResponse,

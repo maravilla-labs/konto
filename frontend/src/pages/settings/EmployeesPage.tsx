@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/table';
 import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from '@/hooks/useApi';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, UserCheck, UserPlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, UserCheck, UserPlus, CalendarOff } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAccess } from '@/hooks/useAccess';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
@@ -22,6 +22,7 @@ import { TempPasswordDialog } from '@/components/employees/TempPasswordDialog';
 import { EmployeeFormFields } from '@/components/employees/EmployeeFormFields';
 import { emptyForm } from '@/components/employees/employeeForm';
 import { AccessDialog } from '@/components/employees/AccessDialog';
+import { LeaveDialog } from '@/components/employees/LeaveDialog';
 import { InvitationDialog } from '@/components/users/InvitationDialog';
 import { RoleSelect } from '@/components/users/RoleSelect';
 import { hostedKonto } from '@/lib/cloud';
@@ -43,6 +44,7 @@ export function EmployeesPage() {
   const [accessFor, setAccessFor] = useState<Employee | null>(null);
   const [invited, setInvited] = useState<{ id: string; full_name: string; email: string } | null>(null);
 
+  const [leaveFor, setLeaveFor] = useState<Employee | null>(null);
   const [editEmp, setEditEmp] = useState<Employee | null>(null);
   const [editForm, setEditForm] = useState({ ...emptyForm });
 
@@ -235,7 +237,7 @@ export function EmployeesPage() {
                   <TableHead className="text-right">{t('employees.employment_percentage', 'Employment %')}</TableHead>
                   <TableHead className="text-right hidden sm:table-cell">{t('employees.salary')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
-                  <TableHead className="w-32">{t('common.actions')}</TableHead>
+                  <TableHead className="w-40">{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -258,6 +260,9 @@ export function EmployeesPage() {
                       <div className="flex gap-1">
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(e)} title={t('common.edit')}>
                           <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setLeaveFor(e)} title={t('leave.open')}>
+                          <CalendarOff className="h-3.5 w-3.5" />
                         </Button>
                         {isAdmin && (
                           <Button
@@ -282,6 +287,8 @@ export function EmployeesPage() {
           )}
         </CardContent>
       </Card>
+
+      {leaveFor && <LeaveDialog employee={leaveFor} onClose={() => setLeaveFor(null)} />}
 
       {/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

@@ -4,12 +4,13 @@
 use std::collections::BTreeMap;
 
 use chrono::{Datelike, NaiveDate};
-use konto_db::entities::{employee, payroll_run_line, payroll_setting};
+use konto_db::entities::{employee, employee_leave, payroll_run_line, payroll_setting};
 use rust_decimal::Decimal;
 
 use super::payroll_bvg::calendar_age;
-use super::payroll_days::{month_part, month_start, past_reference_age};
+use super::payroll_days::{month_start, past_reference_age, MonthPart};
 use super::payroll_details::{InsuredSalary, PayrollLineDetails};
+use super::payroll_leave::{month_with_leave, LeaveMonth};
 use super::payroll_thirteenth::in_proportion;
 
 const TWELVE: Decimal = Decimal::from_parts(12, 0, 0, false, 0);
@@ -60,9 +61,21 @@ impl EarlierLine {
 #[derive(Debug, Clone, Default)]
 pub struct YearSoFar {
     pub lines: BTreeMap<i32, EarlierLine>,
+    /// All unpaid leave of the employee, of any year.
+    pub leaves: Vec<employee_leave::Model>,
 }
 
 impl YearSoFar {
+    /// The paid part of a month without an approved run, and its unpaid leave.
+    pub fn part(
+        &self,
+        employee: &employee::Model,
+        settings: &payroll_setting::Model,
+        first: NaiveDate,
+    ) -> Option<(MonthPart, LeaveMonth)> {
+        month_with_leave(first, employee, settings, &self.leaves)
+    }
+
     /// Part months and 13th salaries make the ceilings count for the year.
     pub fn has_special_month(&self) -> bool {
         self.lines.values().any(|l| !l.details.is_ordinary())
@@ -87,8 +100,7 @@ impl YearSoFar {
         let mut year = self.clone();
         for month in self.missing_months(employee, on) {
             let part = month_start(on.year(), month).and_then(|first| {
-                let method = &settings.part_month_method;
-                Some((first, month_part(first, employee.employment_start, employee.employment_end, method)?))
+                Some((first, self.part(employee, settings, first)?.0))
             });
             let Some((first, part)) = part else { continue };
             let salary = in_proportion(monthly_salary, part.paid, part.of);

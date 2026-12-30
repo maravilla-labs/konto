@@ -3,7 +3,8 @@ import type { SupportedLanguage } from '@/lib/language';
 /** What a company chooses at setup: currency, and account numbers in Germany. */
 export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
-    'germany.scope': 'Konto for Germany is a technology preview. This version is made for GmbH and UG with a turnover of up to EUR 800,000 a year and VAT due when invoiced. The limit is only information; nothing is locked above it.',
+    'germany.country': 'Germany (in development)',
+    'germany.scope': 'Germany is in development: the VAT return and e-invoices are still to come, so do not rely on it for real filings yet. It is made for GmbH and UG with a turnover of up to EUR 800,000 a year and VAT due when invoiced.',
     'germany.currency': 'Currency of the books',
     'germany.currency_fixed': 'The currency of the books can only be changed until the first journal entry.',
     'germany.chart': 'Account numbers',
@@ -30,7 +31,8 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_vat_id': 'the customer VAT ID is missing',
   },
   de: {
-    'germany.scope': 'Konto für Deutschland ist eine Technologievorschau. Diese Version ist für GmbH und UG mit bis zu 800.000 EUR Umsatz im Jahr und Umsatzsteuer nach vereinbarten Entgelten (Soll-Versteuerung) gemacht. Die Grenze ist nur ein Hinweis, darüber wird nichts gesperrt.',
+    'germany.country': 'Deutschland (in Entwicklung)',
+    'germany.scope': 'Deutschland ist in Entwicklung: Umsatzsteuer-Voranmeldung und E-Rechnungen fehlen noch, verlassen Sie sich also noch nicht für echte Meldungen darauf. Gemacht für GmbH und UG mit bis zu 800.000 EUR Umsatz im Jahr und Soll-Versteuerung.',
     'germany.currency': 'Währung der Buchhaltung',
     'germany.currency_fixed': 'Die Währung der Buchhaltung lässt sich nur bis zur ersten Buchung ändern.',
     'germany.chart': 'Kontonummern',
@@ -57,7 +59,8 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_vat_id': 'die USt-IdNr. des Kunden fehlt',
   },
   fr: {
-    'germany.scope': 'Konto pour l’Allemagne est un aperçu technologique. Cette version s’adresse aux GmbH et UG dont le chiffre d’affaires ne dépasse pas 800 000 EUR par an et dont la TVA est due à la facturation. Cette limite est indicative, rien n’est bloqué au-delà.',
+    'germany.country': 'Allemagne (en développement)',
+    'germany.scope': 'L’Allemagne est en développement : la déclaration de TVA et les factures électroniques manquent encore, ne vous y fiez donc pas encore pour de vraies déclarations. Prévu pour les GmbH et UG jusqu’à 800 000 EUR de chiffre d’affaires par an, TVA due à la facturation.',
     'germany.currency': 'Monnaie de la comptabilité',
     'germany.currency_fixed': 'La monnaie de la comptabilité ne peut être modifiée que jusqu’à la première écriture.',
     'germany.chart': 'Numéros de compte',
@@ -84,7 +87,8 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_vat_id': 'le numéro de TVA du client manque',
   },
   it: {
-    'germany.scope': 'Konto per la Germania è un’anteprima tecnologica. Questa versione è pensata per GmbH e UG con un fatturato fino a 800’000 EUR all’anno e IVA dovuta alla fatturazione. Il limite è solo indicativo, oltre non viene bloccato nulla.',
+    'germany.country': 'Germania (in sviluppo)',
+    'germany.scope': 'La Germania è in sviluppo: la dichiarazione IVA e le fatture elettroniche mancano ancora, quindi non fateci ancora affidamento per dichiarazioni reali. Pensata per GmbH e UG fino a 800’000 EUR di fatturato annuo, con IVA dovuta alla fatturazione.',
     'germany.currency': 'Valuta della contabilità',
     'germany.currency_fixed': 'La valuta della contabilità può essere modificata solo fino alla prima registrazione.',
     'germany.chart': 'Numeri di conto',

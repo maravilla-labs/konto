@@ -161,7 +161,9 @@ export function CompanyInfoStep({ value, onChange, errors }: CompanyInfoStepProp
               </SelectTrigger>
               <SelectContent>
                 {['CH', 'DE', 'AT', 'LI'].map((code) => (
-                  <SelectItem key={code} value={code}>{countries.of(code)}</SelectItem>
+                  <SelectItem key={code} value={code}>
+                    {code === 'DE' ? t('germany.country') : countries.of(code)}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

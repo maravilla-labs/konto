@@ -7,6 +7,7 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::employee_service::EmployeeService;
 use konto_core::services::payroll_run_service::PayrollRunService;
+use konto_core::services::payroll_thirteenth::Fixed;
 use konto_core::services::pdf_payslip::PdfPayslipService;
 use rust_decimal::prelude::FromPrimitive;
 use rust_decimal::Decimal;
@@ -121,10 +122,14 @@ pub async fn set_thirteenth(
         .amount
         .map(|a| Decimal::from_f64(a).ok_or_else(|| AppError::BadRequest("Invalid amount".into())))
         .transpose()?;
+    let by_hand = amount.map(|amount| Fixed { amount, previous_year: body.previous_year });
     let (run, lines) =
-        PayrollRunService::set_thirteenth(&state.db, &id, &employee_id, amount).await?;
+        PayrollRunService::set_thirteenth(&state.db, &id, &employee_id, by_hand).await?;
 
-    let new_vals = serde_json::json!({ "employee_id": employee_id, "amount": body.amount }).to_string();
+    let new_vals = serde_json::json!({
+        "employee_id": employee_id, "amount": body.amount, "previous_year": body.previous_year,
+    })
+    .to_string();
     let _ = AuditService::log(
         &state.db, Some(&claims.sub), "set_thirteenth", "payroll_run",
         Some(&id), None, Some(&new_vals),

@@ -36,6 +36,14 @@ impl PayrollSettingRepo {
             .await
     }
 
+    /// Like the paying account, this belongs to the company.
+    pub async fn set_thirteenth_accrual(db: &DatabaseConnection, on: bool) -> Result<UpdateResult, DbErr> {
+        PayrollSettingEntity::update_many()
+            .col_expr(payroll_setting::Column::ThirteenthAccrual, on.into())
+            .exec(db)
+            .await
+    }
+
     pub async fn create(
         db: &DatabaseConnection,
         model: payroll_setting::ActiveModel,

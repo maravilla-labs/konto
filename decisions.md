@@ -633,3 +633,12 @@ Sources checked on 30 December 2026.
 - **Decision**: Approving a run credits the ledger account of the payment account chosen in the payroll settings, the same account the payment file uses. 1020 only when none is chosen. An account without a ledger account stops the approval with a message, instead of booking on another one.
 - **Earlier runs**: Approved runs keep their entries.
 - **Status**: Active
+
+### TD-109: The 13th Salary Can Be Booked Month by Month
+Sources checked on 30 December 2026.
+- **Why**: Expense belongs to the time it is for ([OR Art. 958b](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de), para. 1; para. 2 lets small businesses book on payment, so it is off by default). Contributions, payslips and certificates follow the payment and are not touched.
+- **Liability**: per person and year, what was earned (a twelfth of each month's salary) less what was paid, with the employer's contributions at that month's rates, without the pension fund, whose monthly contributions already count the 13th. Booked to 5000 and 5700 against 2300 with the run's entry. A payment releases it; the difference is in the expense of that month.
+- **Switched on during a year**: a run books its own month only. One catch-up entry, confirmed by the user, books the rest.
+- **Paid next year**: an amount set by hand can be marked as last year's. It releases that liability and does not count against the new year's 13th salary. Ceilings and contributions treat it like any amount paid in that month.
+- **Switched off again**: nothing new is booked, payments still release what was.
+- **Status**: Active

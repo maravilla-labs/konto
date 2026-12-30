@@ -65,6 +65,9 @@ fn with_amount(text: &str, amount: Decimal) -> String {
 }
 
 fn origin(extra: &Thirteenth, t: &PayslipLabels) -> String {
+    if extra.previous_year {
+        return t.previous_year.to_string();
+    }
     if extra.fixed {
         return String::new();
     }

@@ -1,5 +1,6 @@
 use konto_core::services::lohnausweis_service::LohnausweisService;
 use konto_core::services::payroll_run_service::PayrollRunService;
+use konto_core::services::payroll_thirteenth::Fixed;
 use konto_core::services::payroll_settings_service::PayrollSettingsService;
 use konto_core::services::pdf_payslip::PdfPayslipService;
 use konto_migration::Migrator;
@@ -107,7 +108,10 @@ async fn nothing_is_paid_until_the_company_has_decided() {
     assert_eq!((lines[0].thirteenth(), lines[0].notices()), (Decimal::ZERO, vec!["thirteenth_undecided"]));
 
     // By hand it can be paid all the same, and stays when calculated again.
-    let set = |amount| PayrollRunService::set_thirteenth(&books.db, &run, "A", amount);
+    let set = |amount: Option<rust_decimal::Decimal>| {
+        let by_hand = amount.map(|amount| Fixed { amount, previous_year: false });
+        PayrollRunService::set_thirteenth(&books.db, &run, "A", by_hand)
+    };
     set(Some(chf("1500"))).await.unwrap();
     let (_, lines) = PayrollRunService::calculate(&books.db, &run).await.unwrap();
     assert_eq!(lines[0].gross_salary, chf("7500"));

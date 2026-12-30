@@ -13,10 +13,12 @@ use uuid::Uuid;
 
 use super::employee_service::EmployeeService;
 use super::journal_service::JournalService;
+use super::payroll_accrual;
 use super::payroll_booking;
 use super::payroll_calculation::calculate_payroll_line;
 use super::payroll_run_inputs::{fixed_thirteenths, years_so_far};
 use super::payroll_settings_service::PayrollSettingsService;
+use super::payroll_thirteenth::Fixed;
 
 pub struct PayrollRunService;
 
@@ -146,8 +148,9 @@ impl PayrollRunService {
         db: &DatabaseConnection,
         run_id: &str,
         employee_id: &str,
-        amount: Option<Decimal>,
+        by_hand: Option<Fixed>,
     ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
+        let amount = by_hand.map(|f| f.amount);
         if amount.is_some_and(|a| a < Decimal::ZERO) {
             return Err(AppError::Validation("The 13th salary cannot be negative".into()));
         }
@@ -160,14 +163,14 @@ impl PayrollRunService {
         }
         let mut fixed = fixed_thirteenths(db, run_id).await?;
         fixed.remove(employee_id);
-        fixed.extend(amount.map(|a| (employee_id.to_string(), a)));
+        fixed.extend(by_hand.map(|f| (employee_id.to_string(), f)));
         Self::calculate_with(db, run_id, &fixed).await
     }
 
     async fn calculate_with(
         db: &DatabaseConnection,
         run_id: &str,
-        fixed: &HashMap<String, Decimal>,
+        fixed: &HashMap<String, Fixed>,
     ) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
         let run = Self::get(db, run_id).await?;
         if run.status != PayrollRunStatus::Draft.as_str() && run.status != PayrollRunStatus::Calculated.as_str() {
@@ -273,7 +276,9 @@ impl PayrollRunService {
             return Err(AppError::Validation("No payroll lines to approve".into()));
         }
 
-        let journal_lines = payroll_booking::lines(db, &run, &lines).await?;
+        let accrued = payroll_accrual::for_run(db, &run, &lines).await?;
+        let mut journal_lines = payroll_booking::lines(db, &run, &lines).await?;
+        journal_lines.extend(payroll_accrual::journal_lines(db, &accrued).await?);
         let description = format!(
             "Payroll {}/{}", run.period_month, run.period_year
         );
@@ -289,6 +294,7 @@ impl PayrollRunService {
         ).await?;
 
         JournalService::post_entry(db, &entry.id).await?;
+        payroll_accrual::record(db, &accrued, Some(run_id), &entry.id).await?;
 
         let now = Utc::now().naive_utc();
         let mut run_model: payroll_run::ActiveModel = run.into();

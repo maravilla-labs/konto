@@ -220,6 +220,8 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/payroll-settings/{year}",
         "/api/v1/settings",
         "/api/v1/settings/logo",
+        "/api/v1/thirteenth-accrual",
+        "/api/v1/thirteenth-accrual/catch-up",
     ]),
     (Area::Restricted, &[
         "/api/v1/audit-log",

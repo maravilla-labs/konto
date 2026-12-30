@@ -104,6 +104,7 @@ mod m20240101_000105_api_keys;
 mod m20240101_000110_payroll_special_cases;
 mod m20240101_000111_withholding_tax_account;
 mod m20240101_000112_employee_language;
+mod m20240101_000113_thirteenth_accrual;
 
 pub struct Migrator;
 
@@ -215,6 +216,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000110_payroll_special_cases::Migration),
             Box::new(m20240101_000111_withholding_tax_account::Migration),
             Box::new(m20240101_000112_employee_language::Migration),
+            Box::new(m20240101_000113_thirteenth_accrual::Migration),
         ]
     }
 }

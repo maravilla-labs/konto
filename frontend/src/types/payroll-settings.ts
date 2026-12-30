@@ -29,6 +29,8 @@ export interface PayrollSettings {
   thirteenth_payment: string | null;
   thirteenth_month: number;
   thirteenth_first_month: number;
+  /** A twelfth of the 13th salary is booked every month. */
+  thirteenth_accrual: boolean;
   payment_bank_account_id: string | null;
   company_clearing_number: string | null;
 }
@@ -62,6 +64,7 @@ export interface UpdatePayrollSettings {
   thirteenth_payment?: string | null;
   thirteenth_month?: number;
   thirteenth_first_month?: number;
+  thirteenth_accrual?: boolean;
   payment_bank_account_id?: string | null;
   company_clearing_number?: string | null;
 }

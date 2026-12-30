@@ -51,6 +51,7 @@ pub mod employee_handler;
 pub mod payroll_settings_handler;
 pub mod my_payslip_handler;
 pub mod payroll_run_handler;
+pub mod thirteenth_accrual_handler;
 pub mod salary_certificate_handler;
 pub mod payout_handler;
 pub mod project_sub_status_handler;

@@ -54,6 +54,9 @@ pub struct PayrollRunLineResponse {
 pub struct SetThirteenthRequest {
     /// Amount in CHF, 0 to pay nothing. Without it Konto works the amount out.
     pub amount: Option<f64>,
+    /// The amount set by hand is the 13th salary of the year before.
+    #[serde(default)]
+    pub previous_year: bool,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]

@@ -44,6 +44,7 @@ pub mod project_activity_type;
 pub mod fixed_asset;
 pub mod employee;
 pub mod payroll_settings;
+pub mod thirteenth_accrual;
 pub mod payroll_run;
 pub mod payout_entry;
 pub mod project_budget;

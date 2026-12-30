@@ -53,6 +53,9 @@ pub struct Thirteenth {
     pub before_reference_age: Decimal,
     /// The amount was set by hand.
     pub fixed: bool,
+    /// Set by hand as the 13th salary of the year before.
+    #[serde(default)]
+    pub previous_year: bool,
 }
 
 /// Contributions to AHV/IV/EO after the reference age.
@@ -143,6 +146,11 @@ impl PayrollLineDetails {
 
     pub fn thirteenth_amount(&self) -> Decimal {
         self.thirteenth.as_ref().map(|t| t.amount).unwrap_or_default()
+    }
+
+    /// The 13th salary of this line without one paid for the year before.
+    pub fn thirteenth_of_the_year(&self) -> Decimal {
+        self.thirteenth.as_ref().filter(|t| !t.previous_year).map(|t| t.amount).unwrap_or_default()
     }
 
     /// An ordinary month needs no explanation on the payslip.

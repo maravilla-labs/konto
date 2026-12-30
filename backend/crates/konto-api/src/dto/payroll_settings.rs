@@ -39,6 +39,8 @@ pub struct PayrollSettingsResponse {
     pub thirteenth_month: i32,
     /// Month of the first half.
     pub thirteenth_first_month: i32,
+    /// A twelfth of the 13th salary is booked as expense every month.
+    pub thirteenth_accrual: bool,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
 }
@@ -78,6 +80,8 @@ pub struct UpdatePayrollSettingsRequest {
     pub thirteenth_month: Option<i32>,
     /// Month of the first half.
     pub thirteenth_first_month: Option<i32>,
+    /// Book a twelfth of the 13th salary with its contributions every month.
+    pub thirteenth_accrual: Option<bool>,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
 }
@@ -115,6 +119,7 @@ impl From<konto_db::entities::payroll_setting::Model> for PayrollSettingsRespons
             thirteenth_payment: m.thirteenth_payment,
             thirteenth_month: m.thirteenth_month,
             thirteenth_first_month: m.thirteenth_first_month,
+            thirteenth_accrual: m.thirteenth_accrual,
             payment_bank_account_id: m.payment_bank_account_id,
             company_clearing_number: m.company_clearing_number,
         }

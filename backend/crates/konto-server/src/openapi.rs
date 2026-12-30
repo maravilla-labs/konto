@@ -27,6 +27,7 @@ use konto_api::dto::fixed_asset::*;
 use konto_api::dto::employee::*;
 use konto_api::dto::payroll_settings::*;
 use konto_api::dto::payroll_run::*;
+use konto_api::dto::thirteenth_accrual::*;
 use konto_api::dto::payout_entry::*;
 use konto_api::dto::project_budget::*;
 use konto_api::dto::project_sub_status::*;
@@ -226,6 +227,8 @@ use utoipa::{Modify, OpenApi};
         payroll_settings_handler::list_payroll_settings,
         payroll_settings_handler::create_payroll_settings_year,
         payroll_settings_handler::update_payroll_settings,
+        thirteenth_accrual_handler::get_thirteenth_accrual,
+        thirteenth_accrual_handler::catch_up_thirteenth_accrual,
         payroll_run_handler::list_payroll_runs,
         payroll_run_handler::get_payroll_run,
         payroll_run_handler::create_payroll_run,
@@ -410,7 +413,8 @@ use utoipa::{Modify, OpenApi};
             DepreciationEntryResponse, RunDepreciationRequest,
             EmployeeResponse, CreateEmployeeRequest, UpdateEmployeeRequest,
             PayrollSettingsResponse, UpdatePayrollSettingsRequest,
-            PayrollRunResponse, PayrollRunLineResponse, PayrollRunDetailResponse, MyPayslipResponse,
+            PayrollRunResponse, PayrollRunLineResponse, AccrualStatusResponse, AccrualRowResponse, CatchUpRequest,
+            PayrollRunDetailResponse, MyPayslipResponse,
             OpenPaymentResponse, PaymentDetailsRequest, ExportPaymentsRequest,
             CreatePayrollRunRequest, SetThirteenthRequest,
             PayoutEntryResponse, GeneratePayoutsRequest,

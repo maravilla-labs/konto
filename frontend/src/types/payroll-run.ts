@@ -46,6 +46,8 @@ export interface PayrollLineDetails {
     amount: number;
     before_reference_age: number;
     fixed: boolean;
+    /** Paid as the 13th salary of the year before. */
+    previous_year: boolean;
   } | null;
   after_reference_age: { waived: boolean; salary: number; allowance: number } | null;
   ahv_basis: number;
@@ -93,4 +95,13 @@ export interface PayrollRunDetail {
 export interface CreatePayrollRun {
   month: number;
   year: number;
+}
+
+/** The 13th salary booked month by month, per employee and year. */
+export interface ThirteenthAccrual {
+  enabled: boolean;
+  year: number | null;
+  rows: { employee_id: string; employee_name: string; year: number; booked: number; expected: number }[];
+  /** What the catch-up entry would book. Negative releases, zero means nothing. */
+  catch_up: number;
 }

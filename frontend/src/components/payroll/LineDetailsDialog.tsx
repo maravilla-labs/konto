@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,7 +32,8 @@ export function LineDetailsDialog({ line, details: d, canChange, onClose }: Prop
     });
 
   const origin = thirteenth && [
-    thirteenth.fixed && text('how_thirteenth_fixed', { amount: formatAmount(thirteenth.calculated) }),
+    thirteenth.previous_year && t('payroll.how_thirteenth_previous'),
+    thirteenth.fixed && !thirteenth.previous_year && text('how_thirteenth_fixed', { amount: formatAmount(thirteenth.calculated) }),
     !thirteenth.fixed && text(
       thirteenth.from_month === thirteenth.to_month ? 'how_thirteenth_month' : 'how_thirteenth_months',
       {
@@ -100,10 +102,11 @@ function ThirteenthByHand({ line, details, onDone }: {
   const { t } = useI18n();
   const change = useSetThirteenth();
   const [amount, setAmount] = useState(String(details.thirteenth?.amount ?? 0));
+  const [previousYear, setPreviousYear] = useState(details.thirteenth?.previous_year ?? false);
   const value = parseFloat(amount);
 
   function save(next: number | null) {
-    change.mutate({ runId: line.payroll_run_id, employeeId: line.employee_id, amount: next }, {
+    change.mutate({ runId: line.payroll_run_id, employeeId: line.employee_id, amount: next, previousYear }, {
       onSuccess: () => { toast.success(t('payroll.thirteenth_saved')); onDone(); },
       onError: () => toast.error(t('payroll.thirteenth_failed')),
     });
@@ -116,6 +119,10 @@ function ThirteenthByHand({ line, details, onDone }: {
         id="thirteenth-amount" type="number" step="0.01" min={0} value={amount}
         onChange={(e) => setAmount(e.target.value)}
       />
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox checked={previousYear} onCheckedChange={(on) => setPreviousYear(on === true)} />
+        {t('payroll.thirteenth_previous_year')}
+      </label>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => save(value)} disabled={change.isPending || !(value >= 0)}>
           {t('payroll.thirteenth_set')}

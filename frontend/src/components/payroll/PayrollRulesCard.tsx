@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useI18n } from '@/i18n';
 import type { UpdatePayrollSettings } from '@/types/payroll-settings';
@@ -76,6 +77,18 @@ export function PayrollRulesCard({ form, onChange }: Props) {
           <p className="text-xs text-muted-foreground">
             {t(payment ? 'payroll_settings.thirteenth_hint' : 'payroll_settings.thirteenth_undecided')}
           </p>
+          {(payment === 'once' || payment === 'halves' || form.thirteenth_accrual) && (
+            <div className="flex items-start gap-3 border-t pt-3">
+              <Switch
+                id="thirteenth-accrual" checked={form.thirteenth_accrual ?? false}
+                onCheckedChange={(on) => onChange({ ...form, thirteenth_accrual: on })}
+              />
+              <div>
+                <Label htmlFor="thirteenth-accrual">{t('payroll_settings.thirteenth_accrual')}</Label>
+                <p className="text-xs text-muted-foreground">{t('payroll_settings.thirteenth_accrual_hint')}</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

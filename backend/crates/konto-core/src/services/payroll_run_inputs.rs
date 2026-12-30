@@ -7,10 +7,10 @@ use konto_common::error::AppError;
 use konto_db::entities::{payroll_run, payroll_setting};
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
-use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, DbErr};
 
 use super::payroll_details::PayrollLineDetails;
+use super::payroll_thirteenth::Fixed;
 use super::payroll_year::{EarlierLine, YearSoFar};
 
 fn database(error: DbErr) -> AppError {
@@ -21,13 +21,13 @@ fn database(error: DbErr) -> AppError {
 pub async fn fixed_thirteenths(
     db: &DatabaseConnection,
     run_id: &str,
-) -> Result<HashMap<String, Decimal>, AppError> {
+) -> Result<HashMap<String, Fixed>, AppError> {
     let lines = PayrollRunLineRepo::find_by_run(db, run_id).await.map_err(database)?;
     Ok(lines
         .into_iter()
         .filter_map(|l| {
             let set = PayrollLineDetails::read(l.details.as_deref())?.thirteenth?;
-            set.fixed.then_some((l.employee_id, set.amount))
+            set.fixed.then_some((l.employee_id, Fixed { amount: set.amount, previous_year: set.previous_year }))
         })
         .collect())
 }

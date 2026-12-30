@@ -10,6 +10,7 @@ import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { AllowanceField, PayrollRulesCard } from '@/components/payroll/PayrollRulesCard';
+import { ThirteenthAccrualCard } from '@/components/payroll/ThirteenthAccrualCard';
 import type { UpdatePayrollSettings } from '@/types/payroll-settings';
 
 const defaultForm: UpdatePayrollSettings = {
@@ -177,6 +178,8 @@ export function PayrollSettingsPage() {
       </Card>
 
       <PayrollRulesCard form={form} onChange={setForm} />
+
+      <ThirteenthAccrualCard />
 
       {/* Payment */}
       <Card>

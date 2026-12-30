@@ -123,7 +123,7 @@ fn build(lines: &[payroll_run_line::Model], pay_from: &str) -> Vec<JournalLineIn
 
 /// A negative amount goes to the other side: contributions can be paid back when
 /// the allowance after the reference age is worked out for the year.
-fn jl(account: &str, debit: Decimal, credit: Decimal, desc: &str) -> JournalLineInput {
+pub(super) fn jl(account: &str, debit: Decimal, credit: Decimal, desc: &str) -> JournalLineInput {
     let balance = debit - credit;
     JournalLineInput {
         account_id: account.to_string(),

@@ -61,6 +61,8 @@ pub struct Model {
     pub thirteenth_payment: Option<String>,
     pub thirteenth_month: i32,
     pub thirteenth_first_month: i32,
+    /// Book a twelfth of the 13th salary every month.
+    pub thirteenth_accrual: bool,
     pub payment_bank_account_id: Option<String>,
     pub company_clearing_number: Option<String>,
     pub created_at: chrono::NaiveDateTime,

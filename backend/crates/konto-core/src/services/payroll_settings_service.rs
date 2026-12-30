@@ -5,6 +5,7 @@ use konto_db::repository::payroll_setting_repo::PayrollSettingRepo;
 use rust_decimal::Decimal;
 use sea_orm::{ActiveModelTrait, DatabaseConnection, IntoActiveModel, Set};
 
+use super::payroll_accrual;
 use super::payroll_bvg::PART_MONTHS;
 use super::payroll_days::PART_MONTH_METHODS;
 use super::payroll_thirteenth::PAYMENTS;
@@ -20,6 +21,8 @@ pub struct PayrollRules {
     pub thirteenth_payment: Option<String>,
     pub thirteenth_month: Option<i32>,
     pub thirteenth_first_month: Option<i32>,
+    /// Book the 13th salary month by month. Belongs to all years.
+    pub thirteenth_accrual: Option<bool>,
 }
 
 impl PayrollRules {
@@ -144,6 +147,10 @@ impl PayrollSettingsService {
         company_clearing_number: Option<String>,
     ) -> Result<payroll_setting::Model, AppError> {
         let mut set = Self::for_year(db, year).await?;
+        let accrual = rules.thirteenth_accrual;
+        if accrual == Some(true) {
+            payroll_accrual::liability_account(db).await?;
+        }
         rules.apply(&mut set)?;
         let now = Utc::now().naive_utc();
 
@@ -183,6 +190,11 @@ impl PayrollSettingsService {
         PayrollSettingRepo::set_payment_account(db, payment_bank_account_id, company_clearing_number)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
+        if let Some(on) = accrual {
+            PayrollSettingRepo::set_thirteenth_accrual(db, on)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+        }
         Self::for_year(db, year).await
     }
 }

@@ -5,7 +5,7 @@ use rust_decimal::Decimal;
 use super::payroll_bvg::{bvg_salary, bvg_total_rate, calculate_bvg, calendar_age};
 use super::payroll_days::{month_part, month_start, past_reference_age, MonthPart};
 use super::payroll_details::{AfterReferenceAge, PayrollLineDetails, PayrollNotice};
-use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth};
+use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth, Fixed};
 use super::payroll_year::YearSoFar;
 
 const HUNDRED: Decimal = Decimal::from_parts(100, 0, 0, false, 0);
@@ -72,7 +72,7 @@ pub fn calculate_payroll_line(
     settings: &payroll_setting::Model,
     run_date: NaiveDate,
     so_far: &YearSoFar,
-    fixed_thirteenth: Option<Decimal>,
+    fixed_thirteenth: Option<Fixed>,
 ) -> PayrollLineCalc {
     let monthly_salary = round2(employee.gross_monthly_salary * (employee.employment_percentage / HUNDRED));
     let part = month_start(run_date.year(), run_date.month() as i32)

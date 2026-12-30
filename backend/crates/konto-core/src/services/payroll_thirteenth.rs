@@ -21,6 +21,14 @@ pub fn is_paid(employee: &employee::Model, settings: &payroll_setting::Model) ->
         && settings.thirteenth_payment.as_deref().is_some_and(|payment| payment != "off")
 }
 
+/// An amount set by hand for one month.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fixed {
+    pub amount: Decimal,
+    /// It is the 13th salary of the year before.
+    pub previous_year: bool,
+}
+
 /// The employment within one calendar year.
 struct Year<'a> {
     settings: &'a payroll_setting::Model,
@@ -59,7 +67,7 @@ impl Year<'_> {
         for month in self.first..self.month {
             let before: Decimal = paid.values().sum();
             let amount = match self.so_far.lines.get(&month) {
-                Some(line) => line.details.thirteenth_amount(),
+                Some(line) => line.details.thirteenth_of_the_year(),
                 None if payment == "monthly" => self.salaries[&month] / TWELVE,
                 None if payment != "off" && month == self.settings.thirteenth_month => {
                     self.sum(self.last) / TWELVE - before
@@ -83,8 +91,10 @@ pub fn thirteenth(
     monthly_salary: Decimal,
     base_salary: Decimal,
     so_far: &YearSoFar,
-    fixed: Option<Decimal>,
+    by_hand: Option<Fixed>,
 ) -> (Option<Thirteenth>, Vec<PayrollNotice>) {
+    let fixed = by_hand.map(|f| f.amount);
+    let previous_year = by_hand.is_some_and(|f| f.previous_year);
     let mut notices = vec![];
     if !employee.annual_salary_13th {
         return (None, notices);
@@ -125,7 +135,12 @@ pub fn thirteenth(
 
     let calculated = if pays { due.max(Decimal::ZERO) } else { Decimal::ZERO };
     let amount = fixed.map_or(calculated, round2);
-    let before_reference_age = if past_reference_age(employee.date_of_birth, employee.sex.as_deref(), on) {
+    let past = |on| past_reference_age(employee.date_of_birth, employee.sex.as_deref(), on);
+    let before_reference_age = if previous_year {
+        // Earned by the end of the year before.
+        let earned_before = NaiveDate::from_ymd_opt(on.year() - 1, 12, 1).is_some_and(|end| !past(end));
+        if past(on) && earned_before { amount } else { Decimal::ZERO }
+    } else if past(on) {
         let reached = reference_month(employee.date_of_birth, employee.sex.as_deref()) - on.year() * 12 + 1;
         let earned = if from > reached { Decimal::ZERO } else { round2(year.sum(reached.min(to)) / TWELVE) };
         let paid_before: Decimal = year.so_far.lines.values()
@@ -139,7 +154,7 @@ pub fn thirteenth(
     };
     let result = Thirteenth {
         salaries, from_month: from, to_month: to, already_paid, calculated, amount,
-        before_reference_age, fixed: fixed.is_some(),
+        before_reference_age, fixed: fixed.is_some(), previous_year,
     };
     (Some(result), notices)
 }

@@ -16,6 +16,7 @@ import { usePayrollRuns, useCreatePayrollRun, useDeletePayrollRun, usePayrollSet
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
+import { ThirteenthAccrualCard } from '@/components/payroll/ThirteenthAccrualCard';
 import { Plus, Trash2 } from 'lucide-react';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 
@@ -93,6 +94,8 @@ export function PayrollRunsPage() {
       >
         <Badge variant="secondary">{(runs ?? []).length} {t('payroll.runs')}</Badge>
       </StickyToolbar>
+
+      <ThirteenthAccrualCard onlyOpen />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

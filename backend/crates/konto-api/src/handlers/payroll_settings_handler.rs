@@ -91,6 +91,7 @@ pub async fn update_payroll_settings(
             thirteenth_payment: body.thirteenth_payment,
             thirteenth_month: body.thirteenth_month,
             thirteenth_first_month: body.thirteenth_first_month,
+            thirteenth_accrual: body.thirteenth_accrual,
         },
         body.payment_bank_account_id,
         body.company_clearing_number,

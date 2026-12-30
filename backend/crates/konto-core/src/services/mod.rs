@@ -44,6 +44,7 @@ mod expense_booking;
 pub mod expense_service;
 pub(crate) mod expense_workflow;
 pub mod expense_category_service;
+mod dunning_notice;
 pub mod dunning_service;
 pub mod bank_import_service;
 mod bank_match_payout;

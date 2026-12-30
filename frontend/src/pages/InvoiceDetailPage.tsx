@@ -132,7 +132,7 @@ export function InvoiceDetailPage() {
       { invoiceId: id!, data: { dunning_level_id: reminderLevelId, send_email: true } },
       {
         onSuccess: () => { toast.success(t('invoice_dialogs.reminder.sent', 'Reminder sent')); setReminderOpen(false); },
-        onError: () => toast.error(t('invoice_dialogs.reminder.failed', 'Failed to send reminder')),
+        onError: (e) => toast.error(mailError(e, t('invoice_dialogs.reminder.failed', 'Failed to send reminder'))),
       },
     );
   }
@@ -273,7 +273,7 @@ export function InvoiceDetailPage() {
     },
   ];
 
-  if (status === 'sent' || status === 'overdue') {
+  if (status === 'sent' || status === 'overdue' || status === 'partial') {
     overflow.push({
       icon: <Bell className="h-4 w-4" />,
       label: t('invoice_dialogs.reminder.send', 'Send Reminder'),

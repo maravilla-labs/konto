@@ -16,6 +16,7 @@ mod payments;
 mod invoices;
 mod mcp;
 mod receipts;
+mod reminders;
 mod routes;
 mod schemas;
 mod session;

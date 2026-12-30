@@ -613,3 +613,10 @@
 - **One list**: Every receipt of an expense is in one list, whichever way it was added, including those that earlier versions kept apart.
 - **Back from the ledger**: A journal entry says what it was made from, so the receipt is found from the booking.
 - **Status**: Active
+
+### TD-100: Payment Reminders
+- **Which invoices**: Every issued invoice that is not paid in full: sent, overdue and partly paid. The email names what is still open.
+- **One level after the other**: The automatic run starts with the first level, however long an invoice is overdue, and waits the time between two levels before the next one.
+- **Sent first**: If an email cannot be sent, nothing is noted and no fee is booked, so it is tried again.
+- **Fee account**: 8590 or 8000 where the chart has them, else 3680 of the standard chart.
+- **Status**: Active

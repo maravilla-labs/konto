@@ -32,6 +32,7 @@ export interface CompanySettings {
   register_court: string | null;
   managing_directors: string | null;
   supervisory_chair: string | null;
+  books_locked_until: string | null;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;

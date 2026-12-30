@@ -33,6 +33,8 @@ pub struct CompanySettingsResponse {
     pub register_court: Option<String>,
     pub managing_directors: Option<String>,
     pub supervisory_chair: Option<String>,
+    /// German books up to this day are locked
+    pub books_locked_until: Option<String>,
     pub legal_entity_type: Option<String>,
     /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
     pub chart: String,
@@ -173,6 +175,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             register_court: m.register_court,
             managing_directors: m.managing_directors,
             supervisory_chair: m.supervisory_chair,
+            books_locked_until: m.books_locked_until.map(|d| d.to_string()),
             legal_entity_type: m.legal_entity_type,
             chart: m.chart,
             audit_optout: m.audit_optout,
@@ -209,4 +212,11 @@ impl From<konto_db::entities::bank_account::Model> for BankAccountResponse {
             is_default: m.is_default,
         }
     }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct LockBooksRequest {
+    /// Everything up to and including this day is locked
+    #[schema(value_type = String, format = Date)]
+    pub until: chrono::NaiveDate,
 }

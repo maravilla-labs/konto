@@ -1,3 +1,4 @@
+import { isGermanCompany } from '@/lib/books';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useJournalEntries,
@@ -264,7 +265,14 @@ export function JournalPage() {
                     className="cursor-pointer"
                     onClick={() => navigate(`/journal/${entry.id}`)}
                   >
-                    <TableCell className="font-mono text-sm">{entry.date}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                        {entry.date}
+                        {isGermanCompany() && entry.posting_number != null && (
+                          <span className="block text-xs text-muted-foreground">
+                            {t('germany.posting_number')} {entry.posting_number}
+                          </span>
+                        )}
+                      </TableCell>
                     <TableCell>{entry.reference}</TableCell>
                     <TableCell>{entry.description}</TableCell>
                     <TableCell className="hidden sm:table-cell">

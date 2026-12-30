@@ -5,6 +5,7 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, TimeEntryStatus};
 use konto_core::services::german_invoice;
+use konto_core::services::issued_document_service::{self, Document};
 use konto_core::services::pdf_common::{company_money, currency_of, date};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
@@ -374,8 +375,8 @@ pub async fn email_invoice(
         }
     };
 
-    let pdf_bytes =
-        konto_core::services::pdf_invoice::PdfInvoiceService::generate(&state.db, &id).await?;
+    let draft = detail.invoice.status == InvoiceStatus::Draft.as_str();
+    let pdf_bytes = issued_document_service::pdf(&state.db, Document::Invoice, &id, draft).await?;
     let filename = format!("{invoice_number}.pdf");
 
     konto_core::services::email_service::EmailService::send_email(
@@ -410,9 +411,9 @@ pub async fn download_invoice_pdf(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
-    let pdf_bytes =
-        konto_core::services::pdf_invoice::PdfInvoiceService::generate(&state.db, &id).await?;
     let inv = InvoiceService::get_by_id(&state.db, &id).await?;
+    let draft = inv.invoice.status == InvoiceStatus::Draft.as_str();
+    let pdf_bytes = issued_document_service::pdf(&state.db, Document::Invoice, &id, draft).await?;
     let number = inv.invoice.invoice_number.as_deref().unwrap_or("draft");
     let filename = format!("invoice-{number}.pdf");
     Ok((

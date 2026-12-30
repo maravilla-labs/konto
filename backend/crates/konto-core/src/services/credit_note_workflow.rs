@@ -1,3 +1,4 @@
+use super::issued_document_service::{self, Document};
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
@@ -77,9 +78,11 @@ pub async fn issue(
     model.journal_entry_id = Set(Some(entry.id));
     model.updated_at = Set(now);
 
-    CreditNoteRepo::update(db, model)
+    let issued = CreditNoteRepo::update(db, model)
         .await
-        .map_err(|e| AppError::Database(e.to_string()))
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    issued_document_service::keep_issued(db, Document::CreditNote, id).await;
+    Ok(issued)
 }
 
 /// Transition issued → applied.

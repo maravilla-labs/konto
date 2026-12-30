@@ -1,4 +1,6 @@
 pub use sea_orm_migration::prelude::*;
+mod change_log;
+pub use change_log::watch_master_data;
 
 mod m20240101_000001_create_tables;
 mod m20240101_000002_create_accounting;
@@ -108,6 +110,7 @@ mod m20240101_000120_vat_rate_accounts;
 mod m20240101_000121_eur_payment_code;
 mod m20240101_000122_german_invoice;
 mod m20240101_000123_company_register;
+mod m20240101_000124_proper_books;
 
 pub struct Migrator;
 
@@ -223,6 +226,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000121_eur_payment_code::Migration),
             Box::new(m20240101_000122_german_invoice::Migration),
             Box::new(m20240101_000123_company_register::Migration),
+            Box::new(m20240101_000124_proper_books::Migration),
         ]
     }
 }

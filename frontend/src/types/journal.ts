@@ -2,6 +2,8 @@ export interface JournalEntry {
   id: string;
   date: string;
   reference: string | null;
+  /** Running number in the order of posting */
+  posting_number?: number | null;
   description: string;
   status: string;
   currency_id: string | null;

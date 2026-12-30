@@ -3,6 +3,8 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
+use konto_common::enums::CreditNoteStatus;
+use konto_core::services::issued_document_service::{self, Document};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::credit_note_service::{CreditNoteService, LineInput};
@@ -240,9 +242,9 @@ pub async fn download_credit_note_pdf(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
-    let pdf_bytes =
-        konto_core::services::pdf_credit_note::PdfCreditNoteService::generate(&state.db, &id).await?;
     let detail = CreditNoteService::get_by_id(&state.db, &id).await?;
+    let draft = detail.credit_note.status == CreditNoteStatus::Draft.as_str();
+    let pdf_bytes = issued_document_service::pdf(&state.db, Document::CreditNote, &id, draft).await?;
     let number = detail.credit_note.credit_note_number.as_deref().unwrap_or("draft");
     let filename = format!("credit-note-{number}.pdf");
     Ok((

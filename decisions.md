@@ -660,3 +660,24 @@
   read 30 December 2026). The seat defaults to the city of the address. Not
   covered: statements about capital, companies in liquidation, and the text of
   e-mails.
+
+## TD-124: Proper books for German companies (GoBD, 28.11.2019)
+
+Rz. 58-59, 64, 85, 94 and 107-112, and § 146 (4) AO, read 30 December 2026.
+Applies to companies with a German chart; Swiss books behave as before.
+
+- Posting gives an entry a running number, a time and a person (also in Swiss
+  books, as information only).
+- Database triggers refuse to change or delete posted entries, their lines, the
+  change log and kept documents.
+- A reversal keeps both entries posted and linked (`reverses_id`).
+- The books can be locked up to a day, and a lock is never taken back. Expenses
+  arriving late and reversals of locked entries are booked on an open day; all
+  other bookings in a locked period are refused. The year's closing entry is exempt.
+- Receipts and attachments of booked documents are not deleted.
+- Old and new values of company settings, contacts, accounts, VAT rates and bank
+  accounts are written to the change log by triggers, set up again at each start.
+- The PDF of an invoice or credit note is kept when issued (Swiss books too) and
+  German books hand out that file.
+- Not covered: data access export (Z3), process documentation, retention periods,
+  and someone who can open the database file and drop the triggers.

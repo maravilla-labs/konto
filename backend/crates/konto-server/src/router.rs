@@ -38,6 +38,7 @@ pub fn build_router(state: AppState) -> Router {
         // Settings (write)
         .route("/api/v1/settings", put(settings_handler::update_settings))
         .route("/api/v1/settings/logo", post(settings_handler::upload_logo))
+        .route("/api/v1/settings/books-lock", post(settings_handler::lock_books))
         // Default Accounts (write)
         .route("/api/v1/settings/default-accounts", put(default_account_handler::update_default_accounts))
         // Email Settings (write + test)

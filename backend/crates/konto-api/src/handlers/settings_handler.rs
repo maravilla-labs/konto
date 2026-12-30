@@ -4,11 +4,12 @@ use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::books_service;
 use konto_core::services::public_files;
 use konto_core::services::settings_service::{GermanCompany, SettingsService};
 
 use crate::middleware::upload::image_extension;
-use crate::dto::settings::{CompanySettingsResponse, UpdateCompanySettingsRequest};
+use crate::dto::settings::{CompanySettingsResponse, LockBooksRequest, UpdateCompanySettingsRequest};
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -141,4 +142,25 @@ pub async fn upload_logo(
     .await?;
 
     Ok(Json(resp))
+}
+
+/// Locks German books up to a day, usually after the VAT return for it.
+#[utoipa::path(
+    post, path = "/api/v1/settings/books-lock",
+    request_body = LockBooksRequest,
+    responses((status = 200, body = CompanySettingsResponse)),
+    security(("bearer" = []))
+)]
+pub async fn lock_books(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(body): Json<LockBooksRequest>,
+) -> Result<Json<CompanySettingsResponse>, AppError> {
+    let settings = books_service::lock(&state.db, body.until).await?;
+    AuditService::log(
+        &state.db, Some(&claims.sub), "lock_books", "company_settings",
+        Some(&settings.id), None, Some(&format!("{{\"until\":\"{}\"}}", body.until)),
+    )
+    .await?;
+    Ok(Json(CompanySettingsResponse::from(settings)))
 }

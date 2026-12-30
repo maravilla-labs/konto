@@ -116,6 +116,7 @@ use utoipa::{Modify, OpenApi};
         import_handler::execute_import,
         settings_handler::get_settings,
         settings_handler::update_settings,
+        settings_handler::lock_books,
         settings_handler::upload_logo,
         bank_account_handler::list_bank_accounts,
         bank_account_handler::create_bank_account,

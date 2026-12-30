@@ -36,6 +36,7 @@ pub mod dunning_entry;
 pub mod bank_transaction;
 pub mod invoice_payment;
 pub mod default_account;
+pub mod issued_document;
 pub mod journal_attachment;
 pub mod expense_line;
 pub mod expense_receipt;

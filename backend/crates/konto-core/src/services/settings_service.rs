@@ -76,6 +76,7 @@ impl SettingsService {
             register_court: Set(None),
             managing_directors: Set(None),
             supervisory_chair: Set(None),
+            books_locked_until: Set(None),
             vat_method: Set("effective".to_string()),
             flat_rate_percentage: Set(None),
             register_number: Set(None),

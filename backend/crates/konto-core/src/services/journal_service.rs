@@ -7,8 +7,10 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, Set};
 use uuid::Uuid;
+
+use super::books_service;
 
 pub struct JournalService;
 
@@ -58,6 +60,40 @@ impl JournalService {
 
     #[allow(clippy::too_many_arguments)]
     pub async fn create(
+        db: &DatabaseConnection,
+        date: chrono::NaiveDate,
+        description: &str,
+        reference: Option<String>,
+        currency_id: Option<String>,
+        exchange_rate: Option<Decimal>,
+        created_by: Option<String>,
+        lines: Vec<JournalLineInput>,
+    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
+        books_service::ensure_unlocked(db, date).await?;
+        Self::write(db, date, description, reference, currency_id, exchange_rate, created_by, lines).await
+    }
+
+    /// The year's closing entry is dated its last day, locked or not.
+    pub(super) async fn book_closing(
+        db: &DatabaseConnection,
+        date: chrono::NaiveDate,
+        description: &str,
+        reference: String,
+        user_id: &str,
+        lines: Vec<JournalLineInput>,
+    ) -> Result<(), AppError> {
+        let user = Some(user_id.to_string());
+        let (entry, _) = Self::write(db, date, description, Some(reference), None, None, user, lines).await?;
+        let mut model: journal_entry::ActiveModel = entry.into();
+        model.status = Set(JournalStatus::Posted.to_string());
+        JournalRepo::update_entry(db, model)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn write(
         db: &DatabaseConnection,
         date: chrono::NaiveDate,
         description: &str,
@@ -124,6 +160,10 @@ impl JournalService {
             bexio_id: Set(None),
             created_at: Set(now),
             updated_at: Set(now),
+            posting_number: Set(None),
+            posted_at: Set(None),
+            posted_by: Set(None),
+            reverses_id: Set(None),
         };
 
         let entry = JournalRepo::create_entry(db, entry_model)
@@ -173,6 +213,15 @@ impl JournalService {
         db: &DatabaseConnection,
         id: &str,
     ) -> Result<journal_entry::Model, AppError> {
+        Self::post_entry_as(db, id, None).await
+    }
+
+    /// Posts and notes who did; without a user it is whoever wrote the entry.
+    pub async fn post_entry_as(
+        db: &DatabaseConnection,
+        id: &str,
+        user_id: Option<&str>,
+    ) -> Result<journal_entry::Model, AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -187,8 +236,10 @@ impl JournalService {
 
         // Validate posting date is in an open fiscal year
         validate_fiscal_year(db, entry.date).await?;
+        books_service::ensure_unlocked(db, entry.date).await?;
 
         let mut model: journal_entry::ActiveModel = entry.into();
+        model.posted_by = Set(user_id.map(str::to_string));
         model.status = Set(JournalStatus::Posted.to_string());
         tracing::info!(journal_id = %id, action = "posted", "Journal entry posted");
         model.updated_at = Set(Utc::now().naive_utc());
@@ -202,6 +253,7 @@ impl JournalService {
         db: &DatabaseConnection,
         entry_ids: Option<Vec<String>>,
         all_drafts: bool,
+        user_id: Option<&str>,
     ) -> Result<u32, AppError> {
         let entries = if all_drafts {
             JournalRepo::find_all_by_status(db, JournalStatus::Draft.as_str())
@@ -225,7 +277,9 @@ impl JournalService {
         let mut posted = 0u32;
         for entry in entries {
             validate_fiscal_year(db, entry.date).await?;
+            books_service::ensure_unlocked(db, entry.date).await?;
             let mut model: journal_entry::ActiveModel = entry.into();
+            model.posted_by = Set(user_id.map(str::to_string));
             model.status = Set(JournalStatus::Posted.to_string());
             model.updated_at = Set(Utc::now().naive_utc());
             JournalRepo::update_entry(db, model)
@@ -254,6 +308,15 @@ impl JournalService {
             )));
         }
 
+        // German books keep both entries in the reports, so nothing reported
+        // changes; the reversal of a locked entry goes into an open day.
+        let german = books_service::german_company(db).await?.is_some();
+        if german {
+            ensure_reversible(db, &entry).await?;
+        }
+        let date = books_service::open_date(db, entry.date).await?;
+        let date = if date == entry.date { date } else { date.max(chrono::Local::now().date_naive()) };
+
         let original_lines = JournalRepo::find_lines_by_entry(db, id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -278,7 +341,7 @@ impl JournalService {
 
         let reversal = Self::create(
             db,
-            entry.date,
+            date,
             &rev_desc,
             Some(rev_ref),
             rev_currency,
@@ -288,21 +351,28 @@ impl JournalService {
         )
         .await?;
 
-        // Mark original as reversed
-        let mut original_model: journal_entry::ActiveModel = entry.into();
-        original_model.status = Set(JournalStatus::Reversed.to_string());
+        let (reversal_entry, reversal_lines) = reversal;
+        let mut reversal_model: journal_entry::ActiveModel = reversal_entry.into();
+        reversal_model.reverses_id = Set(Some(entry.id.clone()));
         tracing::info!(journal_id = %id, action = "reversed", "Journal entry reversed");
-        original_model.updated_at = Set(Utc::now().naive_utc());
-
-        JournalRepo::update_entry(db, original_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
+        if german {
+            let reversal_entry = JournalRepo::update_entry(db, reversal_model)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+            let reversal_entry = Self::post_entry_as(db, &reversal_entry.id, Some(user_id)).await?;
+            return Ok((reversal_entry, reversal_lines));
+        }
 
         // The pair cancels out on the same date, so both carry `reversed` and
         // reports (which read `posted`) skip both. Left as a draft, posting the
         // reversal later would subtract the amount a second time.
-        let (reversal_entry, reversal_lines) = reversal;
-        let mut reversal_model: journal_entry::ActiveModel = reversal_entry.into();
+        let mut original_model: journal_entry::ActiveModel = entry.into();
+        original_model.status = Set(JournalStatus::Reversed.to_string());
+        original_model.updated_at = Set(Utc::now().naive_utc());
+        JournalRepo::update_entry(db, original_model)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+
         reversal_model.status = Set(JournalStatus::Reversed.to_string());
         let reversal_entry = JournalRepo::update_entry(db, reversal_model)
             .await
@@ -310,6 +380,22 @@ impl JournalService {
 
         Ok((reversal_entry, reversal_lines))
     }
+}
+
+/// An entry is reversed once, and a reversal not at all.
+async fn ensure_reversible(db: &DatabaseConnection, entry: &journal_entry::Model) -> Result<(), AppError> {
+    let reversals = journal_entry::Entity::find()
+        .filter(journal_entry::Column::ReversesId.eq(entry.id.as_str()))
+        .count(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    if reversals > 0 || entry.reverses_id.is_some() {
+        return Err(AppError::Refused {
+            code: "books_reversed",
+            message: "This entry has been reversed already or is a reversal. Book a new entry.".into(),
+        });
+    }
+    Ok(())
 }
 
 /// Validate that the given date falls within an open fiscal year.

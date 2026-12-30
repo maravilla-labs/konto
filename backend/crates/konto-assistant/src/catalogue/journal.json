@@ -16,6 +16,7 @@
   {"action": "get_fiscal_year", "kind": "read", "call": "GET /fiscal-years/{fiscal_year_id}", "about": "One fiscal year with its months."},
   {"action": "create_fiscal_year", "kind": "add", "call": "POST /fiscal-years", "about": "Adds a fiscal year with its months. Nothing can be booked on a date without an open fiscal year.", "fields": {"name": "Such as 2027"}},
   {"action": "update_fiscal_year", "kind": "change", "call": "PUT /fiscal-years/{fiscal_year_id}", "about": "Changes name or dates of an open fiscal year."},
+  {"action": "lock_books", "kind": "final", "call": "POST /settings/books-lock", "about": "German books only: locks all bookings up to a day, usually after the VAT return for it. Cannot be undone. Ask the user first.", "fields": {"until": "Last locked day, such as 2027-01-31"}},
   {"action": "close_fiscal_year", "kind": "final", "call": "POST /fiscal-years/{fiscal_year_id}/close", "check": {"read": "/fiscal-years/{fiscal_year_id}", "args": {"name": "fiscal_year/name"}},
    "about": "Closes a fiscal year for good: books the result to retained earnings; nothing can be booked in that year any more and it cannot be opened again. Before that: match the bank, post or remove drafts, run depreciation, check VAT and the reports. Ask the user first."},
   {"action": "find_exchange_rates", "kind": "read", "call": "GET /exchange-rates", "omit": ["search"], "about": "Stored exchange rates."},

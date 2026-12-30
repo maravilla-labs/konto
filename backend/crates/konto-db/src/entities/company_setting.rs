@@ -23,6 +23,8 @@ pub struct Model {
     pub register_court: Option<String>,
     pub managing_directors: Option<String>,
     pub supervisory_chair: Option<String>,
+    /// German books up to this day are locked
+    pub books_locked_until: Option<chrono::NaiveDate>,
     pub vat_method: String,
     pub flat_rate_percentage: Option<rust_decimal::Decimal>,
     pub register_number: Option<String>,

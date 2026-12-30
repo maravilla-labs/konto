@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import axios from 'axios';
 import { reportSignIn } from '@/lib/desktopSignIn';
 import { getApiBaseUrl } from '@/lib/platform';
@@ -128,6 +129,9 @@ export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
     if (data && typeof data === 'object') {
+      if ('error' in data && typeof data.error === 'string' && data.error.startsWith('books_')) {
+        return translate(`germany.error_${data.error}`);
+      }
       if ('message' in data && typeof data.message === 'string') return data.message;
       if ('error' in data && typeof data.error === 'string') return data.error;
     }

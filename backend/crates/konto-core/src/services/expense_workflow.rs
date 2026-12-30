@@ -1,3 +1,4 @@
+use super::books_service;
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::ExpenseStatus;
@@ -43,9 +44,11 @@ pub async fn approve_expense(
     let exp_num = exp.expense_number.as_deref().unwrap_or(&exp.id);
     let description = format!("Expense {exp_num}");
 
+    // A receipt that arrives after its period was locked is booked in the next open one.
+    let booking_date = books_service::open_date(db, exp.expense_date).await?;
     let (entry, _) = JournalService::create(
         db,
-        exp.expense_date,
+        booking_date,
         &description,
         Some(exp_num.to_string()),
         Some(exp.currency_id.clone()),

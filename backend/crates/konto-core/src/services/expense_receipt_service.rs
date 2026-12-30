@@ -1,10 +1,13 @@
 use chrono::Utc;
+use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_db::entities::expense_receipt;
 use konto_db::repository::expense_receipt_repo::ExpenseReceiptRepo;
+use konto_db::repository::expense_repo::ExpenseRepo;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::books_service;
 use super::storage::StorageService;
 
 pub struct ExpenseReceiptService;
@@ -72,6 +75,13 @@ impl ExpenseReceiptService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Receipt not found".to_string()))?;
+
+        let status = ExpenseRepo::find_by_id(db, &receipt.expense_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .map(|e| e.status);
+        let booked = status.is_some_and(|s| s != ExpenseStatus::Pending.as_str());
+        books_service::ensure_removable(db, booked).await?;
 
         storage.delete(&receipt.storage_key).await?;
 

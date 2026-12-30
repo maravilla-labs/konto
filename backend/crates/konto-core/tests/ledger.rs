@@ -140,7 +140,7 @@ async fn a_reversed_entry_disappears_once_and_only_once() {
     let (reversal, _) = JournalService::reverse_entry(&db, &id, "user").await.unwrap();
 
     assert_eq!(reversal.status, "reversed");
-    assert_eq!(JournalService::bulk_post(&db, None, true).await.unwrap(), 0);
+    assert_eq!(JournalService::bulk_post(&db, None, true, None).await.unwrap(), 0);
     let r = ReportService::vat_report(&db, day(1), day(31)).await.unwrap();
     assert_eq!(r.total_output_taxable, Decimal::from(1000));
 }

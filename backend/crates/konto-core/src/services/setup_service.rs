@@ -238,6 +238,7 @@ impl SetupService {
             register_court: Set(None),
             managing_directors: Set(None),
             supervisory_chair: Set(None),
+            books_locked_until: Set(None),
                 vat_method: Set(vat_method),
                 flat_rate_percentage: Set(flat_rate),
                 register_number: Set(None),

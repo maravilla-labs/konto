@@ -24,6 +24,8 @@ pub mod invoice_service;
 pub(crate) mod invoice_workflow;
 pub mod settings_service;
 pub mod bank_account_service;
+pub mod books_service;
+pub mod issued_document_service;
 pub mod template_service;
 pub mod document_service;
 pub(crate) mod document_workflow;

@@ -19,6 +19,12 @@ pub struct Model {
     pub bexio_id: Option<i32>,
     pub created_at: chrono::NaiveDateTime,
     pub updated_at: chrono::NaiveDateTime,
+    /// Running number, time and person of posting; set when the entry is posted
+    pub posting_number: Option<i64>,
+    pub posted_at: Option<chrono::NaiveDateTime>,
+    pub posted_by: Option<String>,
+    /// The entry this one reverses
+    pub reverses_id: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

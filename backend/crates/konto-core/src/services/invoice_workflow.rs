@@ -1,3 +1,4 @@
+use super::issued_document_service::{self, Document};
 use chrono::Utc;
 use konto_common::enums::InvoiceStatus;
 use konto_common::error::AppError;
@@ -80,6 +81,7 @@ pub async fn send_invoice(
     let result = InvoiceRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
+    issued_document_service::keep_issued(db, Document::Invoice, id).await;
     tracing::info!(invoice_id = %id, action = "sent", "Invoice sent");
     Ok(result)
 }

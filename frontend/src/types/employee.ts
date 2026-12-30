@@ -8,6 +8,7 @@ export interface Employee {
   phone: string | null;
   ahv_number: string;
   date_of_birth: string;
+  sex: string | null;
   nationality: string;
   street: string;
   postal_code: string;
@@ -27,6 +28,7 @@ export interface Employee {
   number_of_children: number;
   child_allowance_amount: number;
   education_allowance_amount: number;
+  ahv_allowance_waived: boolean;
   bvg_insured: boolean;
   uvg_insured: boolean;
   ktg_insured: boolean;
@@ -48,6 +50,7 @@ export interface CreateEmployee {
   phone?: string;
   ahv_number: string;
   date_of_birth: string;
+  sex?: string;
   nationality?: string;
   street: string;
   postal_code: string;
@@ -67,6 +70,7 @@ export interface CreateEmployee {
   number_of_children?: number;
   child_allowance_amount?: number;
   education_allowance_amount?: number;
+  ahv_allowance_waived?: boolean;
   bvg_insured?: boolean;
   uvg_insured?: boolean;
   ktg_insured?: boolean;
@@ -99,6 +103,7 @@ export interface UpdateEmployee {
   phone?: string | null;
   ahv_number: string;
   date_of_birth: string;
+  sex?: string;
   nationality: string;
   street: string;
   postal_code: string;
@@ -118,6 +123,7 @@ export interface UpdateEmployee {
   number_of_children: number;
   child_allowance_amount: number;
   education_allowance_amount: number;
+  ahv_allowance_waived?: boolean;
   bvg_insured: boolean;
   uvg_insured: boolean;
   ktg_insured: boolean;

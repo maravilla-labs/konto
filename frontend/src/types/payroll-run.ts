@@ -16,6 +16,47 @@ export interface PayrollRun {
   updated_at: string;
 }
 
+/** Salary that one insurance counts. */
+export interface InsuredSalary {
+  salary: number;
+  days: number;
+  limit: number;
+  basis: number;
+}
+
+export interface PayrollNotice {
+  code: string;
+  months: number[];
+  amount: number | null;
+}
+
+/** How the figures of a line came about. */
+export interface PayrollLineDetails {
+  monthly_salary: number;
+  base_salary: number;
+  paid_days: number;
+  month_days: number;
+  insured_days: number;
+  thirteenth: {
+    salaries: number;
+    from_month: number;
+    to_month: number;
+    already_paid: number;
+    calculated: number;
+    amount: number;
+    before_reference_age: number;
+    fixed: boolean;
+  } | null;
+  after_reference_age: { waived: boolean; salary: number; allowance: number } | null;
+  ahv_basis: number;
+  alv: InsuredSalary;
+  uvg: InsuredSalary;
+  ceilings_for_year: boolean;
+  bvg_salary: number;
+  bvg_rate: number;
+  notices: PayrollNotice[];
+}
+
 export interface PayrollRunLine {
   id: string;
   payroll_run_id: string;
@@ -38,6 +79,8 @@ export interface PayrollRunLine {
   net_salary: number;
   payout_amount: number;
   total_employer_cost: number;
+  /** Missing for older runs. */
+  details: PayrollLineDetails | null;
 }
 
 export interface PayrollRunDetail {

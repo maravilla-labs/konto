@@ -22,6 +22,13 @@ export interface PayrollSettings {
   ktg_rate_employer: number;
   fak_rate_employer: number;
   uvg_max_salary: number;
+  ahv_allowance_year: number;
+  part_month_method: string;
+  bvg_part_month: string;
+  /** Missing until the company has decided. */
+  thirteenth_payment: string | null;
+  thirteenth_month: number;
+  thirteenth_first_month: number;
   payment_bank_account_id: string | null;
   company_clearing_number: string | null;
 }
@@ -48,6 +55,13 @@ export interface UpdatePayrollSettings {
   ktg_rate_employer: number;
   fak_rate_employer: number;
   uvg_max_salary: number;
+  ahv_allowance_year?: number;
+  part_month_method?: string;
+  bvg_part_month?: string;
+  /** Missing until the company has decided. */
+  thirteenth_payment?: string | null;
+  thirteenth_month?: number;
+  thirteenth_first_month?: number;
   payment_bank_account_id?: string | null;
   company_clearing_number?: string | null;
 }

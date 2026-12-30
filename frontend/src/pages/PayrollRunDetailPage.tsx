@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,13 +9,17 @@ import {
 } from '@/components/ui/table';
 import {
   usePayrollRun, useCalculatePayrollRun, useApprovePayrollRun,
-  useMarkPayrollRunPaid, useDeletePayrollRun, usePayrollSettings,
+  useMarkPayrollRunPaid, useDeletePayrollRun, usePayrollSettings, useEmployees,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { payrollRunsApi } from '@/api/payroll-runs';
-import { ArrowLeft, Calculator, CheckCircle, Banknote, Trash2, FileOutput, Download, FileDown } from 'lucide-react';
+import { EmployerContributions } from '@/components/payroll/EmployerContributions';
+import { LineDetailsDialog } from '@/components/payroll/LineDetailsDialog';
+import { PayrollNotices } from '@/components/payroll/PayrollNotices';
+import type { PayrollRunLine } from '@/types/payroll-run';
+import { ArrowLeft, Calculator, CheckCircle, Banknote, Info, Trash2, FileOutput, Download, FileDown } from 'lucide-react';
 
 const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
@@ -41,6 +46,8 @@ export function PayrollRunDetailPage() {
   const navigate = useNavigate();
   const { data, isLoading } = usePayrollRun(id!);
   const { data: rates } = usePayrollSettings();
+  const { data: employees } = useEmployees();
+  const [explained, setExplained] = useState<PayrollRunLine | null>(null);
   const calculate = useCalculatePayrollRun();
   const approve = useApprovePayrollRun();
   const markPaid = useMarkPayrollRunPaid();
@@ -57,6 +64,7 @@ export function PayrollRunDetailPage() {
   }
 
   const { run, lines } = data;
+  const open = run.status === 'draft' || run.status === 'calculated';
   const period = `${MONTH_NAMES_DE[run.period_month - 1]} ${run.period_year}`;
 
   function handleCalculate() {
@@ -139,9 +147,13 @@ export function PayrollRunDetailPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          {isAdmin && run.status === 'draft' && (
-            <Button size="sm" onClick={handleCalculate} disabled={calculate.isPending}>
-              <Calculator className="mr-1 h-4 w-4" /> {t('payroll.calculate')}
+          {isAdmin && open && (
+            <Button
+              size="sm" variant={run.status === 'draft' ? 'default' : 'outline'}
+              onClick={handleCalculate} disabled={calculate.isPending}
+            >
+              <Calculator className="mr-1 h-4 w-4" />
+              {t(run.status === 'draft' ? 'payroll.calculate' : 'payroll.calculate_again')}
             </Button>
           )}
           {isAdmin && run.status === 'calculated' && (
@@ -159,7 +171,7 @@ export function PayrollRunDetailPage() {
               <Banknote className="mr-1 h-4 w-4" /> {t('payroll.mark_paid')}
             </Button>
           )}
-          {isAdmin && (run.status === 'draft' || run.status === 'calculated') && (
+          {isAdmin && open && (
             <Button size="sm" variant="destructive" onClick={handleDelete} disabled={deleteRun.isPending}>
               <Trash2 className="mr-1 h-4 w-4" /> {t('common.delete')}
             </Button>
@@ -181,6 +193,8 @@ export function PayrollRunDetailPage() {
           <CardContent><p className="text-2xl font-bold">{fmt(run.total_employer_cost)}</p></CardContent>
         </Card>
       </div>
+
+      {open && <PayrollNotices lines={lines} />}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
@@ -214,7 +228,17 @@ export function PayrollRunDetailPage() {
                 <TableBody>
                   {lines.map((line) => (
                     <TableRow key={line.id}>
-                      <TableCell className="font-medium">{line.employee_name || line.employee_id}</TableCell>
+                      <TableCell className="font-medium">
+                        {line.employee_name || line.employee_id}
+                        {line.details && (
+                          <Button
+                            variant="ghost" size="icon" className="ml-1 h-6 w-6" onClick={() => setExplained(line)}
+                            title={t('payroll.how_open')} aria-label={t('payroll.how_open')}
+                          >
+                            <Info className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">{fmt(line.gross_salary)}</TableCell>
                       <TableCell className="text-right">{fmt(line.ahv_employee)}</TableCell>
                       <TableCell className="text-right">{fmt(line.alv_employee)}</TableCell>
@@ -239,44 +263,14 @@ export function PayrollRunDetailPage() {
         </CardContent>
       </Card>
 
-      {lines.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t('payroll.employer_contributions')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('payroll.employee')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.ahv_er')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.alv_er')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.bvg_er')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.bu')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.ktg_er')}</TableHead>
-                    <TableHead className="text-right">{t('payroll.fak')}</TableHead>
-                    <TableHead className="text-right font-bold">{t('payroll.total_er')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lines.map((line) => (
-                    <TableRow key={line.id}>
-                      <TableCell className="font-medium">{line.employee_name || line.employee_id}</TableCell>
-                      <TableCell className="text-right">{fmt(line.ahv_employer)}</TableCell>
-                      <TableCell className="text-right">{fmt(line.alv_employer)}</TableCell>
-                      <TableCell className="text-right">{fmt(line.bvg_employer)}</TableCell>
-                      <TableCell className="text-right">{fmt(line.bu_employer)}</TableCell>
-                      <TableCell className="text-right">{fmt(line.ktg_employer)}</TableCell>
-                      <TableCell className="text-right">{fmt(line.fak_employer)}</TableCell>
-                      <TableCell className="text-right font-bold">{fmt(line.total_employer_cost)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+      {lines.length > 0 && <EmployerContributions lines={lines} />}
+      {explained?.details && (
+        <LineDetailsDialog
+          line={explained}
+          details={explained.details}
+          canChange={isAdmin && open && !!employees?.find((e) => e.id === explained.employee_id)?.annual_salary_13th}
+          onClose={() => setExplained(null)}
+        />
       )}
     </div>
   );

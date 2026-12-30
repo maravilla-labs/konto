@@ -1602,6 +1602,15 @@ export function useCalculatePayrollRun() {
   });
 }
 
+export function useSetThirteenth() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ runId, employeeId, amount }: { runId: string; employeeId: string; amount: number | null }) =>
+      payrollRunsApi.setThirteenth(runId, employeeId, amount),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
+  });
+}
+
 export function useApprovePayrollRun() {
   const qc = useQueryClient();
   return useMutation({

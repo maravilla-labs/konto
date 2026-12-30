@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
@@ -12,9 +11,6 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, UserCheck, UserPlus } from 'lucide-react';
@@ -23,25 +19,13 @@ import { useAccess } from '@/hooks/useAccess';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { Employee, CreateEmployeeResponse, ProvisionedUser } from '@/types/employee';
 import { TempPasswordDialog } from '@/components/employees/TempPasswordDialog';
+import { EmployeeFormFields } from '@/components/employees/EmployeeFormFields';
+import { emptyForm } from '@/components/employees/employeeForm';
 import { AccessDialog } from '@/components/employees/AccessDialog';
 import { InvitationDialog } from '@/components/users/InvitationDialog';
 import { RoleSelect } from '@/components/users/RoleSelect';
 import { hostedKonto } from '@/lib/cloud';
 import { confirmDelete } from '@/lib/confirm';
-
-const emptyForm = {
-  first_name: '', last_name: '', email: '', phone: '',
-  ahv_number: '', date_of_birth: '', nationality: 'CH',
-  street: '', postal_code: '', city: '', country: 'CH',
-  iban: '', bic: '', bank_name: '',
-  employment_start: '', position: '', department: '',
-  employment_percentage: 100, gross_monthly_salary: 0, annual_salary_13th: false,
-  has_children: false, number_of_children: 0,
-  child_allowance_amount: 215, education_allowance_amount: 268,
-  bvg_insured: true, uvg_insured: true, ktg_insured: true,
-  is_quellensteuer: false, quellensteuer_tariff: '', quellensteuer_rate: 0,
-  marital_status: 'single', canton: 'BS', status: 'active', notes: '',
-};
 
 export function EmployeesPage() {
   const { t } = useI18n();
@@ -78,10 +62,10 @@ export function EmployeesPage() {
       first_name: e.first_name, last_name: e.last_name,
       email: e.email ?? '', phone: e.phone ?? '',
       ahv_number: e.ahv_number, date_of_birth: e.date_of_birth,
-      nationality: e.nationality,
+      sex: e.sex ?? '', nationality: e.nationality,
       street: e.street, postal_code: e.postal_code, city: e.city, country: e.country,
       iban: e.iban, bic: e.bic ?? '', bank_name: e.bank_name ?? '',
-      employment_start: e.employment_start,
+      employment_start: e.employment_start, employment_end: e.employment_end ?? '',
       position: e.position ?? '', department: e.department ?? '',
       employment_percentage: e.employment_percentage,
       gross_monthly_salary: e.gross_monthly_salary,
@@ -89,6 +73,7 @@ export function EmployeesPage() {
       has_children: e.has_children, number_of_children: e.number_of_children,
       child_allowance_amount: e.child_allowance_amount,
       education_allowance_amount: e.education_allowance_amount,
+      ahv_allowance_waived: e.ahv_allowance_waived,
       bvg_insured: e.bvg_insured, uvg_insured: e.uvg_insured, ktg_insured: e.ktg_insured,
       is_quellensteuer: e.is_quellensteuer,
       quellensteuer_tariff: e.quellensteuer_tariff ?? '',
@@ -107,6 +92,7 @@ export function EmployeesPage() {
         phone: createForm.phone || undefined,
         ahv_number: createForm.ahv_number,
         date_of_birth: createForm.date_of_birth,
+        sex: createForm.sex || undefined,
         nationality: createForm.nationality,
         street: createForm.street,
         postal_code: createForm.postal_code,
@@ -116,6 +102,7 @@ export function EmployeesPage() {
         bic: createForm.bic || undefined,
         bank_name: createForm.bank_name || undefined,
         employment_start: createForm.employment_start,
+        employment_end: createForm.employment_end || undefined,
         position: createForm.position || undefined,
         department: createForm.department || undefined,
         employment_percentage: createForm.employment_percentage,
@@ -125,6 +112,7 @@ export function EmployeesPage() {
         number_of_children: createForm.number_of_children,
         child_allowance_amount: createForm.child_allowance_amount,
         education_allowance_amount: createForm.education_allowance_amount,
+        ahv_allowance_waived: createForm.ahv_allowance_waived,
         bvg_insured: createForm.bvg_insured,
         uvg_insured: createForm.uvg_insured,
         ktg_insured: createForm.ktg_insured,
@@ -164,6 +152,7 @@ export function EmployeesPage() {
           phone: editForm.phone || null,
           ahv_number: editForm.ahv_number,
           date_of_birth: editForm.date_of_birth,
+          sex: editForm.sex,
           nationality: editForm.nationality,
           street: editForm.street,
           postal_code: editForm.postal_code,
@@ -173,7 +162,7 @@ export function EmployeesPage() {
           bic: editForm.bic || null,
           bank_name: editForm.bank_name || null,
           employment_start: editForm.employment_start,
-          employment_end: null,
+          employment_end: editForm.employment_end || null,
           position: editForm.position || null,
           department: editForm.department || null,
           employment_percentage: editForm.employment_percentage,
@@ -183,6 +172,7 @@ export function EmployeesPage() {
           number_of_children: editForm.number_of_children,
           child_allowance_amount: editForm.child_allowance_amount,
           education_allowance_amount: editForm.education_allowance_amount,
+          ahv_allowance_waived: editForm.ahv_allowance_waived,
           bvg_insured: editForm.bvg_insured,
           uvg_insured: editForm.uvg_insured,
           ktg_insured: editForm.ktg_insured,
@@ -192,6 +182,7 @@ export function EmployeesPage() {
           marital_status: editForm.marital_status,
           canton: editForm.canton,
           status: editForm.status,
+          user_id: editEmp.user_id,
           notes: editForm.notes || null,
         },
       },
@@ -337,155 +328,6 @@ export function EmployeesPage() {
           sendNow
           onClose={() => setInvited(null)}
         />
-      )}
-    </div>
-  );
-}
-
-function EmployeeFormFields({ form, setForm, t, showStatus }: {
-  form: typeof emptyForm;
-  setForm: (f: typeof emptyForm) => void;
-  t: (k: string, fallback?: string) => string;
-  showStatus?: boolean;
-}) {
-  return (
-    <div className="space-y-6">
-      {/* Personal */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_personal')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div><Label>{t('employees.first_name')}</Label><Input value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></div>
-          <div><Label>{t('employees.last_name')}</Label><Input value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></div>
-          <div><Label>{t('employees.email')}</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-          <div><Label>{t('employees.phone')}</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-          <div><Label>{t('employees.date_of_birth')}</Label><Input type="date" value={form.date_of_birth} onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })} /></div>
-          <div><Label>{t('employees.ahv_number')}</Label><Input value={form.ahv_number} onChange={(e) => setForm({ ...form, ahv_number: e.target.value })} placeholder="756.XXXX.XXXX.XX" /></div>
-          <div><Label>{t('employees.nationality')}</Label><Input value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} /></div>
-          <div><Label>{t('employees.canton')}</Label><Input value={form.canton} onChange={(e) => setForm({ ...form, canton: e.target.value })} placeholder="e.g. BS" /></div>
-          <div>
-            <Label>{t('employees.marital_status')}</Label>
-            <Select value={form.marital_status} onValueChange={(v) => setForm({ ...form, marital_status: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="single">{t('employees.ms_single')}</SelectItem>
-                <SelectItem value="married">{t('employees.ms_married')}</SelectItem>
-                <SelectItem value="divorced">{t('employees.ms_divorced')}</SelectItem>
-                <SelectItem value="widowed">{t('employees.ms_widowed')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
-
-      {/* Address */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_address', 'Address')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2"><Label>{t('employees.street', 'Street')}</Label><Input value={form.street} onChange={(e) => setForm({ ...form, street: e.target.value })} /></div>
-          <div><Label>{t('employees.postal_code', 'Postal Code')}</Label><Input value={form.postal_code} onChange={(e) => setForm({ ...form, postal_code: e.target.value })} /></div>
-          <div><Label>{t('employees.city', 'City')}</Label><Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /></div>
-          <div><Label>{t('employees.country', 'Country')}</Label><Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} /></div>
-        </div>
-      </div>
-
-      {/* Employment */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_employment')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div><Label>{t('employees.employment_start')}</Label><Input type="date" value={form.employment_start} onChange={(e) => setForm({ ...form, employment_start: e.target.value })} /></div>
-          <div><Label>{t('employees.position')}</Label><Input value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} /></div>
-          <div><Label>{t('employees.department')}</Label><Input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} /></div>
-          <div><Label>{t('employees.employment_percentage', 'Employment %')}</Label><Input type="number" min={0} max={100} value={form.employment_percentage} onChange={(e) => setForm({ ...form, employment_percentage: parseInt(e.target.value) || 0 })} /></div>
-        </div>
-      </div>
-
-      {/* Salary & Banking */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_salary')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div><Label>{t('employees.gross_monthly_salary')}</Label><Input type="number" step="0.01" value={form.gross_monthly_salary} onChange={(e) => setForm({ ...form, gross_monthly_salary: parseFloat(e.target.value) || 0 })} /></div>
-          <div className="flex items-center gap-2 pt-6">
-            <Switch checked={form.annual_salary_13th} onCheckedChange={(v) => setForm({ ...form, annual_salary_13th: v })} />
-            <Label>{t('employees.annual_salary_13th')}</Label>
-          </div>
-          <div><Label>{t('employees.iban')}</Label><Input value={form.iban} onChange={(e) => setForm({ ...form, iban: e.target.value })} placeholder="CH..." /></div>
-          <div><Label>{t('employees.bank_name')}</Label><Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} /></div>
-          <div><Label>{t('employees.bic', 'BIC')}</Label><Input value={form.bic} onChange={(e) => setForm({ ...form, bic: e.target.value })} /></div>
-        </div>
-      </div>
-
-      {/* Children & Allowances */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_children', 'Children & Allowances')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-center gap-2">
-            <Switch checked={form.has_children} onCheckedChange={(v) => setForm({ ...form, has_children: v })} />
-            <Label>{t('employees.has_children', 'Has Children')}</Label>
-          </div>
-          {form.has_children && (
-            <>
-              <div><Label>{t('employees.number_of_children', 'Number of Children')}</Label><Input type="number" min={0} value={form.number_of_children} onChange={(e) => setForm({ ...form, number_of_children: parseInt(e.target.value) || 0 })} /></div>
-              <div><Label>{t('employees.child_allowance', 'Child Allowance (CHF)')}</Label><Input type="number" step="0.01" value={form.child_allowance_amount} onChange={(e) => setForm({ ...form, child_allowance_amount: parseFloat(e.target.value) || 0 })} /></div>
-              <div><Label>{t('employees.education_allowance', 'Education Allowance (CHF)')}</Label><Input type="number" step="0.01" value={form.education_allowance_amount} onChange={(e) => setForm({ ...form, education_allowance_amount: parseFloat(e.target.value) || 0 })} /></div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Insurance */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_insurance')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-center gap-2">
-            <Switch checked={form.bvg_insured} onCheckedChange={(v) => setForm({ ...form, bvg_insured: v })} />
-            <Label>{t('employees.bvg_insured')}</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch checked={form.uvg_insured} onCheckedChange={(v) => setForm({ ...form, uvg_insured: v })} />
-            <Label>{t('employees.uvg_insured')}</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch checked={form.ktg_insured} onCheckedChange={(v) => setForm({ ...form, ktg_insured: v })} />
-            <Label>{t('employees.ktg_insured')}</Label>
-          </div>
-        </div>
-      </div>
-
-      {/* Withholding Tax */}
-      <div>
-        <h3 className="text-sm font-medium mb-3">{t('employees.section_tax', 'Withholding Tax')}</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-center gap-2">
-            <Switch checked={form.is_quellensteuer} onCheckedChange={(v) => setForm({ ...form, is_quellensteuer: v })} />
-            <Label>{t('employees.quellensteuer')}</Label>
-          </div>
-          {form.is_quellensteuer && (
-            <>
-              <div><Label>{t('employees.quellensteuer_tariff', 'Tariff Code')}</Label><Input value={form.quellensteuer_tariff} onChange={(e) => setForm({ ...form, quellensteuer_tariff: e.target.value })} /></div>
-              <div><Label>{t('employees.quellensteuer_rate', 'Rate %')}</Label><Input type="number" step="0.01" value={form.quellensteuer_rate} onChange={(e) => setForm({ ...form, quellensteuer_rate: parseFloat(e.target.value) || 0 })} /></div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Notes */}
-      <div>
-        <Label>{t('employees.notes')}</Label>
-        <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-      </div>
-
-      {/* Status */}
-      {showStatus && (
-        <div>
-          <Label>{t('common.status')}</Label>
-          <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">{t('employees.status_active')}</SelectItem>
-              <SelectItem value="terminated">{t('employees.status_terminated', 'Terminated')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
       )}
     </div>
   );

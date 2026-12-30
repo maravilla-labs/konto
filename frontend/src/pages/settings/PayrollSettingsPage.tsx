@@ -9,6 +9,7 @@ import { usePayrollSettings, useUpdatePayrollSettings, useCreatePayrollYear } fr
 import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
+import { AllowanceField, PayrollRulesCard } from '@/components/payroll/PayrollRulesCard';
 import type { UpdatePayrollSettings } from '@/types/payroll-settings';
 
 const defaultForm: UpdatePayrollSettings = {
@@ -20,7 +21,7 @@ const defaultForm: UpdatePayrollSettings = {
   bvg_risk_rate: 2.5, bvg_employer_share_pct: 50,
   nbu_rate_employee: 1.5, bu_rate_employer: 0.1,
   ktg_rate_employee: 0.5, ktg_rate_employer: 0.5,
-  fak_rate_employer: 1.6, uvg_max_salary: 148200,
+  fak_rate_employer: 1.6, uvg_max_salary: 148200, ahv_allowance_year: 16800,
 };
 
 export function PayrollSettingsPage() {
@@ -110,6 +111,7 @@ export function PayrollSettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div><Label>{t('payroll_settings.ahv_iv_eo_employee', 'AHV/IV/EO Employee')} (%)</Label><Input type="number" step="0.01" value={form.ahv_iv_eo_rate_employee} onChange={(e) => setNum('ahv_iv_eo_rate_employee', e.target.value)} /></div>
             <div><Label>{t('payroll_settings.ahv_iv_eo_employer', 'AHV/IV/EO Employer')} (%)</Label><Input type="number" step="0.01" value={form.ahv_iv_eo_rate_employer} onChange={(e) => setNum('ahv_iv_eo_rate_employer', e.target.value)} /></div>
+            <AllowanceField form={form} onChange={setForm} />
           </div>
         </CardContent>
       </Card>
@@ -173,6 +175,8 @@ export function PayrollSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <PayrollRulesCard form={form} onChange={setForm} />
 
       {/* Payment */}
       <Card>

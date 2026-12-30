@@ -6,6 +6,8 @@ export const payrollRunsApi = {
   get: (id: string) => client.get<PayrollRunDetail>(`/payroll-runs/${id}`),
   create: (data: CreatePayrollRun) => client.post<PayrollRun>('/payroll-runs', data),
   calculate: (id: string) => client.post<PayrollRunDetail>(`/payroll-runs/${id}/calculate`),
+  setThirteenth: (id: string, employeeId: string, amount: number | null) =>
+    client.put<PayrollRunDetail>(`/payroll-runs/${id}/thirteenth/${employeeId}`, { amount }),
   approve: (id: string) => client.post<PayrollRun>(`/payroll-runs/${id}/approve`),
   markPaid: (id: string) => client.post<PayrollRun>(`/payroll-runs/${id}/pay`),
   delete: (id: string) => client.delete(`/payroll-runs/${id}`),

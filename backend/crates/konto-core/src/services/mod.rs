@@ -80,6 +80,7 @@ mod employee_checks;
 pub mod employee_service;
 pub mod employee_user_link_service;
 pub mod payroll_settings_service;
+pub mod payroll_booking;
 pub mod payroll_bvg;
 pub mod payroll_calculation;
 pub mod payroll_days;

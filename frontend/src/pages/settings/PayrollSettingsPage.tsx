@@ -200,6 +200,7 @@ export function PayrollSettingsPage() {
                   ))}
                 </SelectContent>
               </Select>
+              <p className="mt-1 text-xs text-muted-foreground">{t('payroll_settings.payment_account_hint')}</p>
             </div>
             <div>
               <Label>{t('payroll_settings.clearing_number', 'Company Clearing Number (IID)')}</Label>

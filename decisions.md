@@ -628,3 +628,8 @@ Sources checked on 30 December 2026.
 - **Markdown**: Bold, italic and lists in invoice texts stay; the words between them are strings too. A description that starts with `- ` or `1. ` is still a list.
 - **Line breaks** typed into a field or a document block are now kept.
 - **Status**: Active
+
+### TD-108: Salaries Are Booked From the Payment Account
+- **Decision**: Approving a run credits the ledger account of the payment account chosen in the payroll settings, the same account the payment file uses. 1020 only when none is chosen. An account without a ledger account stops the approval with a message, instead of booking on another one.
+- **Earlier runs**: Approved runs keep their entries.
+- **Status**: Active

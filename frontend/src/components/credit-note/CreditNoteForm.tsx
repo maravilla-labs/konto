@@ -64,7 +64,12 @@ export function CreditNoteForm({
   const { t } = useI18n();
   const { data: contactsData } = useContacts({ per_page: 200 });
   const { data: accountsData } = useAccounts({ per_page: 500 });
-  const { data: invoicesData } = useInvoices({ per_page: 200, status: 'sent' });
+  const { data: recentInvoices } = useInvoices({ per_page: 200 });
+  // A credit note can correct every invoice that is not settled yet, and the one chosen already.
+  const invoicesData = recentInvoices && {
+    ...recentInvoices,
+    data: recentInvoices.data.filter((i) => ['sent', 'overdue', 'partial'].includes(i.status) || i.id === form.invoice_id),
+  };
   const contacts = contactsData?.data ?? [];
   const accounts = (accountsData?.data ?? []).filter(
     (a) => a.account_type === 'revenue',

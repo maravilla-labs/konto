@@ -22,6 +22,7 @@ import type { Contact } from '@/types/contacts';
 import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate, formatNumber } from '@/lib/locale';
+import { InvoiceReviewPanels } from '@/components/InvoiceReviewPanels';
 
 function getDunningBadge(status: string, dueDate: string) {
   if (status !== 'sent' && status !== 'overdue' && status !== 'partial') return null;
@@ -41,6 +42,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
   overdue: 'destructive',
   partial: 'default',
   cancelled: 'destructive',
+  credited: 'outline',
 };
 
 export function InvoicesPage() {
@@ -103,6 +105,8 @@ export function InvoicesPage() {
           {t('invoices.subtitle', 'Manage customer invoices')}
         </Badge>
       </StickyToolbar>
+
+      <InvoiceReviewPanels />
 
       <div className="flex flex-wrap gap-1 border-b pb-2">
         {statusTabs.map((tab) => (

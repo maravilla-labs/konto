@@ -5,6 +5,7 @@ import { BANK_MESSAGES } from './banking';
 import { CLOUD_MESSAGES } from './cloud';
 import { CORRECTION_MESSAGES } from './corrections';
 import { EMAIL_MESSAGES } from './email';
+import { OPEN_ITEM_MESSAGES } from './openItems';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
@@ -15,6 +16,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...EMAIL_MESSAGES.en,
     ...BANK_MESSAGES.en,
     ...CORRECTION_MESSAGES.en,
+    ...OPEN_ITEM_MESSAGES.en,
     'journal.reverse_failed': 'The entry could not be reversed.',
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
@@ -1391,6 +1393,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...EMAIL_MESSAGES.de,
     ...BANK_MESSAGES.de,
     ...CORRECTION_MESSAGES.de,
+    ...OPEN_ITEM_MESSAGES.de,
     'journal.reverse_failed': 'Die Buchung konnte nicht storniert werden.',
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
@@ -2766,6 +2769,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...EMAIL_MESSAGES.fr,
     ...BANK_MESSAGES.fr,
     ...CORRECTION_MESSAGES.fr,
+    ...OPEN_ITEM_MESSAGES.fr,
     'journal.reverse_failed': 'L’écriture n’a pas pu être extournée.',
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
@@ -4141,6 +4145,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...EMAIL_MESSAGES.it,
     ...BANK_MESSAGES.it,
     ...CORRECTION_MESSAGES.it,
+    ...OPEN_ITEM_MESSAGES.it,
     'journal.reverse_failed': 'Impossibile stornare la registrazione.',
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,

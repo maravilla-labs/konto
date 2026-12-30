@@ -643,3 +643,14 @@
   never goes into a payment file.
 - Open items taken over without a booking and expense reports are not corrected here.
 
+
+## TD-104: Credit notes, reminder fees and the first automatic reminders
+
+- Issued credit notes linked to an invoice lower what is open, never below zero; the rest is shown as the customer's
+  credit. A fully covered invoice has the status `credited`, not `paid`. For credit notes from before, the status changes
+  only after somebody has looked at the list of affected invoices.
+- A reminder fee is open beside the invoice. A payment covers the invoice alone or both (same ledger currency). Waiving
+  books it back. The fee is consideration for the supply (ESTV, MWST-Info Steuerobjekt, Mahnspesen; search result read
+  30.12.2026), so it is booked with the invoice's VAT rates, to 3680 and 2200.
+- Automatic reminders start after somebody has confirmed the list of overdue invoices once. No reminder goes out while an
+  unmatched incoming bank transaction may be for the invoice (amount, reference or number).

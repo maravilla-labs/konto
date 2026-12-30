@@ -7,7 +7,7 @@ use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
+use sea_orm::{TransactionTrait, ConnectionTrait, DatabaseConnection, Set};
 
 use super::default_account_service::DefaultAccountService;
 use super::exchange_rate_service::ExchangeRateService;
@@ -99,6 +99,19 @@ pub async fn mark_paid(
         return Err(AppError::Validation(
             "Only sent or overdue invoices can be marked as paid".to_string(),
         ));
+    }
+
+    // A credit note leaves less than the total to pay: book what is open.
+    let open = super::invoice_payments::open_amount(db, &inv).await?;
+    if open != inv.total {
+        let payment = super::invoice_payments::Payment {
+            amount: open, date: payment_date, bank_account_id, actual_base_amount,
+            method: None, reference: None, bank_transaction_id: None,
+        };
+        let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+        super::invoice_payments::book_payment(&txn, id, payment, user_id).await?;
+        txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
+        return InvoiceService::get_invoice_model(db, id).await;
     }
 
     let bank_account = resolve_bank_account(db, bank_account_id).await?;

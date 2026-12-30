@@ -162,3 +162,16 @@ fn old_credit_notes_are_shown_before_a_status_changes() {
         assert_eq!(bank.status(&format!("/invoices/{invoice}")).await, "credited");
     });
 }
+
+#[test]
+fn marking_as_paid_books_only_what_is_open() {
+    run(|| async {
+        let bank = Bank::open().await;
+        let (invoice, _) = bank.invoice(&bank.customer, "100").await;
+        credit_note(&bank, &invoice, "30").await;
+        let body = json!({ "payment_date": "2031-02-11", "bank_account_id": bank.account });
+        post(&bank, &format!("/invoices/{invoice}/pay"), body).await;
+        bank.expect(&[("1020", 70), ("1100", 0)]).await;
+        assert_eq!(bank.status(&format!("/invoices/{invoice}")).await, "credited");
+    });
+}

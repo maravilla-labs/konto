@@ -32,10 +32,12 @@ import {
   Pencil, Send, CreditCard, XCircle, Trash2, Download, Mail,
   ReceiptText, Bell, Plus, Copy, Eye,
 } from 'lucide-react';
+import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
+import { useInvoiceBalance } from '@/hooks/useOpenItems';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary', sent: 'default', partial: 'default',
-  paid: 'outline', overdue: 'destructive', cancelled: 'destructive',
+  paid: 'outline', credited: 'outline', overdue: 'destructive', cancelled: 'destructive',
 };
 
 export function InvoiceDetailPage() {
@@ -54,6 +56,7 @@ export function InvoiceDetailPage() {
   const sendReminder = useSendReminder();
   const { data: payments } = useInvoicePayments(id);
   const recordPayment = useRecordPayment();
+  const { data: balance } = useInvoiceBalance(id);
 
   const [reminderOpen, setReminderOpen] = useState(false);
   const [reminderLevelId, setReminderLevelId] = useState('');
@@ -74,7 +77,8 @@ export function InvoiceDetailPage() {
 
   const totalPaid = (payments ?? []).reduce((sum, p) => sum + parseFloat(p.amount), 0);
   const invoiceTotal = data ? parseFloat(data.total) : 0;
-  const remaining = Math.max(0, invoiceTotal - totalPaid);
+  const remaining = Number(balance?.open ?? Math.max(0, invoiceTotal - totalPaid));
+  const feeOpen = Number(balance?.fee_open ?? 0);
   const paidPercent = invoiceTotal > 0 ? Math.min(100, (totalPaid / invoiceTotal) * 100) : 0;
   const dateFormat = settings?.date_format ?? 'dd.MM.yyyy';
 
@@ -254,6 +258,16 @@ export function InvoiceDetailPage() {
       },
       writes: true,
     });
+  } else if (feeOpen > 0) {
+    actions.push({
+      icon: <Plus className="h-4 w-4" />,
+      label: t('invoice_dialogs.record.action', 'Record Payment'),
+      onClick: () => {
+        setRecordForm({ ...recordForm, amount: feeOpen.toFixed(2) });
+        setRecordOpen(true);
+      },
+      writes: true,
+    });
   }
 
   // --- Build overflow items ---
@@ -282,7 +296,7 @@ export function InvoiceDetailPage() {
     });
   }
 
-  if (status === 'sent' || status === 'paid' || status === 'overdue') {
+  if (status === 'sent' || status === 'paid' || status === 'overdue' || status === 'partial') {
     overflow.push({
       icon: <ReceiptText className="h-4 w-4" />,
       label: t('nav.credit-notes', 'Credit Note'),
@@ -342,6 +356,8 @@ export function InvoiceDetailPage() {
           <span className="font-mono font-bold">{formatAmount(data.total)}</span>
         </InfoCard>
       </div>
+
+      {balance && <InvoiceBalanceCard invoiceId={id!} balance={balance} />}
 
       {/* Payment progress */}
       {status !== 'draft' && (payments ?? []).length > 0 && (

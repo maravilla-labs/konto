@@ -11,6 +11,7 @@ import { formatAmount } from '@/lib/format';
 import type { DunningLevel } from '@/types/dunning';
 import type { BankAccount } from '@/types/settings';
 import { useI18n } from '@/i18n';
+import { useCurrencies } from '@/hooks/useApi';
 
 interface ReminderDialogProps {
   open: boolean;
@@ -71,8 +72,10 @@ export function MarkPaidDialog({
   invoiceCurrencyId, actualBaseAmount, onActualBaseAmountChange, onConfirm, isPending,
 }: MarkPaidDialogProps) {
   const { t } = useI18n();
+  const base = useCurrencies().data?.find((c) => c.is_primary)?.id;
   const selectedAccount = bankAccounts.find((a) => a.id === bankAccountId);
-  const needsConversion = !!selectedAccount && selectedAccount.currency_id !== invoiceCurrencyId;
+  // No currency means the company's currency, for the account and the invoice.
+  const needsConversion = !!selectedAccount && (selectedAccount.currency_id ?? base) !== (invoiceCurrencyId ?? base);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -143,8 +146,10 @@ export function RecordPaymentDialog({
   invoiceTotal, remaining, onRecord, isPending,
 }: RecordPaymentDialogProps) {
   const { t } = useI18n();
+  const base = useCurrencies().data?.find((c) => c.is_primary)?.id;
   const selectedAccount = bankAccounts.find((a) => a.id === form.bank_account_id);
-  const needsConversion = !!selectedAccount && selectedAccount.currency_id !== invoiceCurrencyId;
+  // No currency means the company's currency, for the account and the invoice.
+  const needsConversion = !!selectedAccount && (selectedAccount.currency_id ?? base) !== (invoiceCurrencyId ?? base);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

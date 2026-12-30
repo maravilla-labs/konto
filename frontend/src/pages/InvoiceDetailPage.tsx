@@ -458,7 +458,7 @@ export function InvoiceDetailPage() {
               <TableBody>
                 {(dunningHistory ?? []).map((d) => (
                   <TableRow key={d.id}>
-                    <TableCell><Badge variant="outline">{d.level_name}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{t('invoice_dialogs.reminder.level', 'Level')} {d.level_number}</Badge></TableCell>
                     <TableCell className="text-sm">{formatDate(d.sent_at.split(' ')[0], dateFormat)}</TableCell>
                     <TableCell className="font-mono text-sm">
                       {parseFloat(d.fee_amount) > 0 ? `CHF ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}

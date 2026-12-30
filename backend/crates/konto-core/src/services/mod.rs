@@ -104,7 +104,7 @@ pub mod pdf_lohnausweis;
 pub mod payout_service;
 pub mod pain_001_service;
 pub mod pain_001_xml;
-mod open_sums;
+pub mod open_sums;
 pub mod pain_001_payment;
 mod pain_001_text;
 pub mod iban;

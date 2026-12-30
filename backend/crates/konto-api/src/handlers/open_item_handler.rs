@@ -7,7 +7,7 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::invoice_balance::{balance, Balance};
 use konto_core::services::invoice_service::InvoiceService;
-use konto_core::services::{credit_note_workflow, dunning_pending, reminder_fee};
+use konto_core::services::{credit_note_workflow, dunning_pending, open_sums, reminder_fee};
 use serde_json::{json, Value};
 
 use crate::state::AppState;
@@ -65,4 +65,9 @@ pub async fn affected_invoices(State(state): State<AppState>) -> Result<Json<Val
 pub async fn settle_affected(State(state): State<AppState>, Path(id): Path<String>) -> Result<Json<Value>, AppError> {
     credit_note_workflow::settle_invoice(&state.db, Some(&id)).await?;
     Ok(Json(json!({ "settled": true })))
+}
+
+#[utoipa::path(get, path = "/api/v1/open-items/by-currency", responses((status = 200)), security(("bearer" = [])))]
+pub async fn open_by_currency(State(state): State<AppState>) -> Result<Json<Vec<open_sums::CurrencySum>>, AppError> {
+    Ok(Json(open_sums::by_currency(&state.db).await?))
 }

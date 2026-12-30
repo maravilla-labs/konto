@@ -198,6 +198,7 @@ use utoipa::{Modify, OpenApi};
         open_item_handler::pending_reminders,
         open_item_handler::confirm_reminders,
         open_item_handler::affected_invoices,
+        open_item_handler::open_by_currency,
         open_item_handler::settle_affected,
         invoice_handler::create_invoice_from_time_entries,
         invoice_preview_handler::preview_invoice,

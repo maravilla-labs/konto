@@ -1,3 +1,4 @@
+import { CurrencyTotals } from '@/components/CurrencyTotals';
 import { useMemo } from 'react';
 import { useArAging } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +42,7 @@ export function ArAgingPage() {
         <Skeleton className="h-64 w-full" />
       ) : data ? (
         <div className="space-y-4">
+          <CurrencyTotals kind="receivable" />
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Distribution</CardTitle>

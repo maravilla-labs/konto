@@ -114,6 +114,7 @@
 "GET /journal/attachments/{}/preview": {},
 "GET /journal/{}": {},
 "GET /journal/{}/attachments": {"answer":"list"},
+"GET /open-items/by-currency": {},
 "GET /payroll-runs": {"answer":"list"},
 "GET /payroll-runs/{}": {},
 "GET /payroll-runs/{}/payout-entries": {"answer":"list"},

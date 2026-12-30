@@ -4,7 +4,7 @@
 use chrono::NaiveDate;
 use konto_common::enums::{ExpenseStatus, InvoiceStatus};
 use konto_common::error::AppError;
-use konto_db::entities::{expense, invoice, journal_entry};
+use konto_db::entities::{currency, expense, invoice, journal_entry};
 use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 
@@ -65,6 +65,39 @@ async fn in_base(
         None => ExchangeRateService::rate_to_base(db, currency_id, date).await?,
     };
     Ok((amount * rate.unwrap_or(Decimal::ONE)).round_dp(2))
+}
+
+/// Open amounts in one currency, not converted.
+#[derive(Debug, Default, serde::Serialize)]
+pub struct CurrencySum {
+    pub currency: String,
+    pub receivable: Decimal,
+    pub payable: Decimal,
+}
+
+/// The same open amounts as above, each in its own currency.
+pub async fn by_currency(db: &DatabaseConnection) -> Result<Vec<CurrencySum>, AppError> {
+    let base = ExchangeRateService::base_currency(db).await?;
+    let codes: std::collections::HashMap<String, String> =
+        currency::Entity::find().all(db).await.map_err(db_err)?.into_iter().map(|c| (c.id, c.code)).collect();
+    let code = |id: Option<&str>| id.and_then(|id| codes.get(id)).cloned().unwrap_or_else(|| base.code.clone());
+    let mut sums = std::collections::BTreeMap::<String, CurrencySum>::new();
+    for (inv, _) in invoices(db).await? {
+        let open = open_amount(db, &inv).await?;
+        sums.entry(code(inv.currency_id.as_deref())).or_default().receivable += open;
+    }
+    let approved = expense::Entity::find()
+        .filter(expense::Column::Status.eq(ExpenseStatus::Approved.as_str()))
+        .all(db)
+        .await
+        .map_err(db_err)?;
+    let differences = expense_difference::all_open(db).await?;
+    let payable = approved.into_iter().map(|e| (e.currency_id, e.total))
+        .chain(differences.into_iter().filter(|d| d.1 > Decimal::ZERO).map(|d| (d.0.currency_id, d.1)));
+    for (currency, amount) in payable {
+        sums.entry(code(Some(&currency))).or_default().payable += amount;
+    }
+    Ok(sums.into_iter().map(|(currency, sum)| CurrencySum { currency, ..sum }).collect())
 }
 
 /// Sorted by how long they are overdue.

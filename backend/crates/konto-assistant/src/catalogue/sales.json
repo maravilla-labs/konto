@@ -45,5 +45,6 @@
   {"action": "list_pending_reminders", "kind": "read", "call": "GET /dunning/pending", "about": "Overdue invoices with what is open, the reminder that would go out and why one is held back. Automatic reminders wait until the user has looked at this once (confirmed)."},
   {"action": "confirm_automatic_reminders", "kind": "final", "call": "POST /dunning/confirm", "about": "Lets automatic reminders start. Only after the user has seen list_pending_reminders and agreed: they are emails to customers."},
   {"action": "list_invoices_covered_by_credit_notes", "kind": "read", "call": "GET /credit-notes/affected-invoices", "about": "Unpaid invoices that credit notes cover in part or in full but whose status does not say so yet."},
-  {"action": "settle_invoice_by_credit_note", "kind": "change", "call": "POST /credit-notes/affected-invoices/{invoice_id}/settle", "about": "Sets the status of such an invoice, after the user looked at it. Books nothing."}
+  {"action": "settle_invoice_by_credit_note", "kind": "change", "call": "POST /credit-notes/affected-invoices/{invoice_id}/settle", "about": "Sets the status of such an invoice, after the user looked at it. Books nothing."},
+  {"action": "open_amounts_by_currency", "kind": "read", "call": "GET /open-items/by-currency", "about": "What customers owe and what is still to be paid, separately per currency. The aging reports give the totals in the own currency."}
 ]

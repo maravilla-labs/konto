@@ -55,5 +55,11 @@ fn sums_count_what_is_open_in_the_company_currency() {
         assert_eq!(sum(&get(&app, "/reports/ap-aging").await, "total"), Decimal::ZERO);
         app.status(ADMIN, Method::POST, &format!("/expenses/{id}/approve")).await;
         assert_eq!(sum(&get(&app, "/reports/ap-aging").await, "total"), Decimal::from(42));
+        let each = get(&app, "/open-items/by-currency").await;
+        let found: Vec<_> = each.as_array().unwrap().iter()
+            .map(|r| (r["currency"].as_str().unwrap(), number(&r["receivable"]), number(&r["payable"])))
+            .collect();
+        let money = |n: i64| Decimal::from(n);
+        assert_eq!(found, [("CHF", money(60), money(42)), ("EUR", money(100), money(0))], "{each}");
     });
 }

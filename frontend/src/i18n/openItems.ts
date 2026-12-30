@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/lib/language';
 /** What invoices still have open, and what to look at first. */
 export const OPEN_ITEM_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'open.by_currency': 'Open per currency (the totals are in the company currency)',
     'status.credited': 'Settled by credit note',
     'open.credited': 'Credit notes',
     'open.invoice_open': 'Open on the invoice',
@@ -24,6 +25,7 @@ export const OPEN_ITEM_MESSAGES: Record<SupportedLanguage, Record<string, string
     'mail.error_reminder_nothing_open': 'Nothing of this invoice is open.',
   },
   de: {
+    'open.by_currency': 'Offen je Währung (die Totale sind in der Firmenwährung)',
     'status.credited': 'Durch Gutschrift erledigt',
     'open.credited': 'Gutschriften',
     'open.invoice_open': 'Offen auf der Rechnung',
@@ -45,6 +47,7 @@ export const OPEN_ITEM_MESSAGES: Record<SupportedLanguage, Record<string, string
     'mail.error_reminder_nothing_open': 'Von dieser Rechnung ist nichts offen.',
   },
   fr: {
+    'open.by_currency': 'Ouvert par monnaie (les totaux sont en monnaie de l’entreprise)',
     'status.credited': 'Soldée par note de crédit',
     'open.credited': 'Notes de crédit',
     'open.invoice_open': 'Solde de la facture',
@@ -66,6 +69,7 @@ export const OPEN_ITEM_MESSAGES: Record<SupportedLanguage, Record<string, string
     'mail.error_reminder_nothing_open': 'Rien n’est ouvert sur cette facture.',
   },
   it: {
+    'open.by_currency': 'Aperto per valuta (i totali sono nella valuta aziendale)',
     'status.credited': 'Saldata con nota di credito',
     'open.credited': 'Note di credito',
     'open.invoice_open': 'Aperto sulla fattura',

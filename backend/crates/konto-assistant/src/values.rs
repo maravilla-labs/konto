@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 /// Must be more than zero.
 const POSITIVE: [&str; 5] = ["amount", "actual_base_amount", "from_amount", "to_amount", "exchange_rate"];
 /// May be zero, such as the empty side of a journal line.
-const NOT_NEGATIVE: [&str; 21] = [
-    "total", "debit_amount", "credit_amount", "discount_percent", "discount_pct", "budget_amount", "soft_budget_amount",
+const NOT_NEGATIVE: [&str; 22] = [
+    "total", "new_total", "debit_amount", "credit_amount", "discount_percent", "discount_pct", "budget_amount", "soft_budget_amount",
     "hard_budget_amount", "budget_hours", "soft_budget_hours", "hard_budget_hours", "estimated_hours", "hourly_rate",
     "default_rate", "rate", "flat_rate_total", "flat_rate_percentage", "flat_amount", "travel_distance", "travel_flat_rate",
     "total_net",

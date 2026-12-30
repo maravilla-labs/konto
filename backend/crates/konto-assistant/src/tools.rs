@@ -197,7 +197,7 @@ mod tests {
 
     #[test]
     fn describes_what_tools_do() {
-        assert_eq!((OWN.len(), all().len()), (27, 78));
+        assert_eq!((OWN.len(), all().len()), (27, 80));
         let hint = |name: &str, hint: &str| find(name).unwrap()["annotations"][hint].as_bool().unwrap();
         for name in ["issue_invoice", "email_invoice", "record_invoice_payment", "post_journal_entry", "change_action", "final_action"] {
             assert!(hint(name, "destructiveHint") && !hint(name, "readOnlyHint"), "{name}");

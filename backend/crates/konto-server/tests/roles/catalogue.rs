@@ -117,7 +117,7 @@ fn kinds_say_what_an_action_does() {
     // Take away a mark that is easily put back.
     let harmless = ["untag_contact", "retire_vat_rate"];
     // Make something out of what is given and keep nothing.
-    let only_read = ["vat_xml", "preview_email_template"];
+    let only_read = ["vat_xml", "preview_email_template", "preview_expense_correction"];
     for action in all() {
         let name = action.name.as_str();
         let method = action.method.as_str();

@@ -10,6 +10,7 @@ use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter};
 
 use super::cash_flow_service::AgingBucket;
 use super::exchange_rate_service::ExchangeRateService;
+use super::expense_difference;
 use super::invoice_payments::open_amount;
 
 fn db_err(e: sea_orm::DbErr) -> AppError {
@@ -41,6 +42,9 @@ pub async fn expenses(db: &DatabaseConnection) -> Result<Vec<(expense::Model, De
         let open = in_base(db, exp.total, exp.journal_entry_id.as_deref(), Some(&exp.currency_id), exp.expense_date).await?;
         all.push((exp, open));
     }
+    // A correction can leave something to pay on a paid expense.
+    let differences = expense_difference::all_open(db).await?;
+    all.extend(differences.into_iter().filter(|d| d.2 > Decimal::ZERO).map(|d| (d.0, d.2)));
     Ok(all)
 }
 

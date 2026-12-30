@@ -21,7 +21,7 @@ impl Books {
     /// Rates for sales and purchases look alike; the wrong one spoils the VAT report.
     pub async fn check_vat(&self, lines: Option<&Vec<Value>>, wanted: &str) -> Result<(), String> {
         let rates = self.rows("/vat-rates", &[]).await?;
-        for id in lines.into_iter().flatten().map(|line| &line["vat_rate_id"]).filter(|id| !id.is_null()) {
+        for id in lines.into_iter().flatten().map(|line| &line["vat_rate_id"]).filter(|id| !id.is_null() && *id != "") {
             if !rates.iter().any(|rate| rate["id"] == *id && rate["vat_type"] == wanted) {
                 return Err(format!("Nothing was done: {} is no VAT rate with vat_type {wanted}. See booking_options.", text(id)));
             }

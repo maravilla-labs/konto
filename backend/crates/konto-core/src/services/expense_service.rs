@@ -29,7 +29,7 @@ pub enum ExpenseAmount {
 }
 
 impl ExpenseAmount {
-    fn given(self) -> Decimal {
+    pub(super) fn given(self) -> Decimal {
         match self {
             Self::Net(amount) | Self::Gross(amount) => amount,
         }
@@ -324,8 +324,8 @@ impl ExpenseService {
 }
 
 /// Amount and VAT of an expense.
-async fn compute_vat(
-    db: &DatabaseConnection,
+pub(super) async fn compute_vat(
+    db: &impl ConnectionTrait,
     amount: ExpenseAmount,
     vat_rate_id: Option<&str>,
 ) -> Result<(Decimal, Decimal), AppError> {

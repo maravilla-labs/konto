@@ -81,6 +81,13 @@ impl Books {
                 given["amount_includes_vat"] = json!(true);
                 return self.go(action, &given).await;
             }
+            Some("correction") => {
+                let address = format!("{}/preview", fill(&action.path, given)?);
+                let preview = self.post(&address, Value::Object(part(&action.api["body"], given))).await?;
+                if number(&given["new_total"]).is_none() || number(&given["new_total"]) != number(&preview["new"]["total"]) {
+                    return Err("Nothing was done: new_total is not what preview_expense_correction shows for these values.".into());
+                }
+            }
             _ => {}
         }
         self.go(action, given).await

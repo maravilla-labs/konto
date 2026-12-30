@@ -9,6 +9,7 @@ use konto_db::repository::expense_repo::ExpenseRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
+use super::expense_difference;
 use super::bank_match_payout;
 use super::bank_reconciliation_service::{claim, db_err};
 use super::expense_service::ExpenseService;
@@ -57,7 +58,9 @@ pub async fn undo(
             if found.kind != "entry" && let Some(entry) = &found.journal_entry_id {
                 reversed_entries.extend(reverse(&txn, entry, user_id).await?);
             }
-            reopen(&txn, found).await?;
+            for entry in reopen(&txn, found).await? {
+                reversed_entries.extend(reverse(&txn, &entry, user_id).await?);
+            }
         }
         bank_match::Entity::update_many()
             .col_expr(bank_match::Column::UndoneAt, sea_query::Expr::value(Utc::now().naive_utc()))
@@ -99,7 +102,7 @@ async fn reverse(db: &impl ConnectionTrait, entry_id: &str, user_id: &str) -> Re
 }
 
 /// Opens again what the match had paid.
-async fn reopen(db: &impl ConnectionTrait, found: &bank_match::Model) -> Result<(), AppError> {
+async fn reopen(db: &impl ConnectionTrait, found: &bank_match::Model) -> Result<Vec<String>, AppError> {
     let target = found.target_id.as_deref().unwrap_or_default();
     match found.kind.as_str() {
         "invoice" => {
@@ -107,20 +110,26 @@ async fn reopen(db: &impl ConnectionTrait, found: &bank_match::Model) -> Result<
                 invoice_payment::Entity::delete_by_id(payment).exec(db).await.map_err(db_err)?;
             }
             let inv = InvoiceService::get_invoice_model(db, target).await?;
-            invoice_payments::settle(db, inv, None).await
+            invoice_payments::settle(db, inv, None).await?;
+        }
+        // The payment of a difference: the expense stays paid.
+        "expense" if found.payment_id.is_some() => {
+            expense_difference::forget(db, found.payment_id.as_deref().unwrap_or_default()).await?;
         }
         "expense" => {
+            let added = expense_difference::take_back_payment(db, target).await?;
             let mut model: expense::ActiveModel = ExpenseService::get_expense_model(db, target).await?.into();
             model.status = Set(ExpenseStatus::Approved.to_string());
             model.payment_account_id = Set(None);
             model.payment_journal_entry_id = Set(None);
             model.updated_at = Set(Utc::now().naive_utc());
             ExpenseRepo::update(db, model).await.map_err(db_err)?;
-            Ok(())
+            return Ok(added);
         }
-        "payout" => bank_match_payout::undo(db, target, found.status_before.as_deref().unwrap_or("pending")).await,
-        _ => Ok(()),
+        "payout" => bank_match_payout::undo(db, target, found.status_before.as_deref().unwrap_or("pending")).await?,
+        _ => {}
     }
+    Ok(Vec::new())
 }
 
 /// What a transaction was matched with before matches were remembered. Only if

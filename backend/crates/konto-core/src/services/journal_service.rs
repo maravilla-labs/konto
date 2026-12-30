@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 pub struct JournalService;
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Deserialize)]
 pub struct JournalLineInput {
     pub account_id: String,
     pub debit_amount: Decimal,
@@ -335,7 +335,7 @@ impl JournalService {
 }
 
 /// Validate that the given date falls within an open fiscal year.
-async fn validate_fiscal_year(
+pub(super) async fn validate_fiscal_year(
     db: &impl ConnectionTrait,
     date: chrono::NaiveDate,
 ) -> Result<(), AppError> {

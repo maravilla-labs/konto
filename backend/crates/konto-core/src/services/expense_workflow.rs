@@ -39,7 +39,7 @@ pub async fn approve_expense(
     }
 
     // Build journal lines
-    let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp).await?;
+    let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp, None).await?;
     let exp_num = exp.expense_number.as_deref().unwrap_or(&exp.id);
     let description = format!("Expense {exp_num}");
 
@@ -97,6 +97,11 @@ pub(super) async fn book_payment(
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
     let exp = ExpenseService::get_expense_model(db, id).await?;
+    if exp.status == ExpenseStatus::Paid.as_str() {
+        // Only the difference a correction left open.
+        super::expense_difference::settle(db, &exp, payment_account_id, payment_date, actual_base_amount, user_id).await?;
+        return Ok(exp);
+    }
     if exp.status != ExpenseStatus::Approved.as_str() {
         return Err(AppError::Validation(
             "Only approved expenses can be paid".into(),

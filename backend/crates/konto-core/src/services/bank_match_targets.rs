@@ -6,6 +6,7 @@ use konto_db::repository::bank_match_repo::BankMatchRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
+use super::expense_difference;
 use super::bank_reconciliation_service::{db_err, Context, Part};
 use super::expense_service::ExpenseService;
 use super::expense_workflow;
@@ -122,27 +123,45 @@ impl Context<'_> {
     }
 
     async fn pay_expense(&self, part: &Part, rest: Decimal) -> Result<Booked, AppError> {
-        if self.incoming() {
-            return Err(wrong_direction("money that came in cannot pay an expense"));
-        }
         let exp: expense::Model = ExpenseService::get_expense_model(self.db, &part.target_id).await?;
+        // A correction can leave something to pay, or to get back from the supplier.
+        let difference = match exp.status == "paid" {
+            true => expense_difference::open(self.db, &exp.id).await?.0,
+            false => Decimal::ZERO,
+        };
+        if self.incoming() != (difference < Decimal::ZERO) {
+            return Err(wrong_direction(if self.incoming() {
+                "money that came in cannot pay an expense"
+            } else {
+                "the supplier owes this difference, so money has to come in"
+            }));
+        }
+        let total = if difference.is_zero() { exp.total } else { difference.abs() };
         let own = currency_or_base(self.db, &self.bank.currency_id).await?;
         let (taken, actual) = if own == exp.currency_id {
-            if part.amount.is_some_and(|a| a != exp.total) {
+            if part.amount.is_some_and(|a| a != total) {
                 return Err(AppError::Validation(format!(
-                    "Nothing was booked: an expense can only be paid in full, which is {:.2}.", exp.total
+                    "Nothing was booked: an expense can only be paid in full, which is {total:.2}."
                 )));
             }
-            (exp.total, None)
+            (total, None)
         } else {
             let taken = part.amount.unwrap_or(rest);
             let rate = ExchangeRateService::rate_to_base(self.db, Some(&exp.currency_id), exp.expense_date).await?;
-            let (paid, expected) = (self.in_base(taken), (exp.total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
+            let (paid, expected) = (self.in_base(taken), (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
             (taken, Some(paid))
         };
+        if !difference.is_zero() {
+            let (row, entry) = expense_difference::settle(
+                self.db, &exp, &self.ledger, self.tx.transaction_date, actual, self.user,
+            )
+            .await?;
+            let booked = self.booked("expense", part, taken, Some(entry));
+            return Ok(Booked { payment_id: Some(row), ..booked });
+        }
         let paid = expense_workflow::book_payment(
             self.db, &exp.id, &self.ledger, self.tx.transaction_date, actual, self.user,
         )

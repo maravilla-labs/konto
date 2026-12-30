@@ -10,6 +10,7 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
+use super::expense_difference;
 use super::bank_match_targets::moved;
 use super::bank_reconciliation_service::db_err;
 use super::exchange_rate_service::ExchangeRateService;
@@ -128,11 +129,16 @@ async fn invoices(db: &DatabaseConnection, base: &str) -> Result<Vec<Item>, AppE
     }).collect())
 }
 
+/// Approved expenses, and differences still to pay. What a supplier owes us is
+/// chosen by hand: it is money coming in.
 async fn expenses(db: &DatabaseConnection) -> Result<Vec<Item>, AppError> {
     let all = expense::Entity::find().filter(expense::Column::Status.eq(ExpenseStatus::Approved.as_str()))
         .order_by_asc(expense::Column::ExpenseDate).all(db).await.map_err(db_err)?;
+    let mut all: Vec<(expense::Model, Decimal)> = all.into_iter().map(|e| (e.clone(), e.total)).collect();
+    let differences = expense_difference::all_open(db).await?;
+    all.extend(differences.into_iter().filter(|d| d.1 > Decimal::ZERO).map(|d| (d.0, d.1)));
     let mut items = Vec::new();
-    for exp in all {
+    for (exp, open) in all {
         let payee = find_payee(db, &exp).await?;
         let name = payee.as_ref().map(|p| p.party.name.clone()).unwrap_or_default();
         items.push(Item {
@@ -144,7 +150,7 @@ async fn expenses(db: &DatabaseConnection) -> Result<Vec<Item>, AppError> {
             number: exp.expense_number,
             id: exp.id,
             name,
-            open: exp.total,
+            open,
             currency_id: exp.currency_id,
             date: exp.expense_date,
         });

@@ -49,7 +49,7 @@ fn credit(account_id: &str, amount: Decimal, text: &str) -> JournalLineInput {
 
 /// The category's account, or 4400 when the category has none.
 async fn expense_account_id(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     exp: &expense::Model,
 ) -> Result<String, AppError> {
     if let Some(cat_id) = &exp.category_id {
@@ -63,11 +63,15 @@ async fn expense_account_id(
 
 /// Lines for approving, in the ledger currency, and the exchange rate used.
 pub(super) async fn approval_lines(
-    db: &DatabaseConnection,
+    db: &impl ConnectionTrait,
     exp: &expense::Model,
+    // The rate of an earlier booking, to keep it.
+    booked_rate: Option<Option<Decimal>>,
 ) -> Result<(Vec<JournalLineInput>, Option<Decimal>), AppError> {
-    let exchange_rate =
-        ExchangeRateService::rate_to_base(db, Some(&exp.currency_id), exp.expense_date).await?;
+    let exchange_rate = match booked_rate {
+        Some(rate) => rate,
+        None => ExchangeRateService::rate_to_base(db, Some(&exp.currency_id), exp.expense_date).await?,
+    };
     let factor = exchange_rate.unwrap_or(Decimal::ONE);
     let net = round_centimes(exp.amount * factor);
     let vat = round_centimes(exp.vat_amount * factor);
@@ -109,9 +113,67 @@ pub(super) async fn approval_lines(
     Ok((lines, exchange_rate))
 }
 
+/// Paying (or getting back, if negative) `base` of what stands on the payables account.
+pub(super) async fn difference_lines(
+    db: &impl ConnectionTrait,
+    exp: &expense::Model,
+    account_id: &str,
+    base: Decimal,
+    actual_base_amount: Option<Decimal>,
+) -> Result<Vec<JournalLineInput>, AppError> {
+    let own = ExchangeRateService::base_currency(db).await?.id;
+    let converted = account_currency(db, account_id, &own).await? != exp.currency_id && exp.currency_id != own;
+    let paid = match actual_base_amount {
+        Some(actual) if converted && actual > Decimal::ZERO => round_centimes(actual) * if base < Decimal::ZERO { -Decimal::ONE } else { Decimal::ONE },
+        _ if converted => {
+            return Err(AppError::Validation("This payment converts currency: enter the amount that left the account".into()))
+        }
+        _ => base,
+    };
+    adjustment_lines(db, account_id, base, paid, "Supplier payment").await
+}
+
+/// Lowers payables by `cleared` and the account by `paid`, both signed; the rest
+/// is an exchange result.
+pub(super) async fn adjustment_lines(
+    db: &impl ConnectionTrait,
+    account_id: &str,
+    cleared: Decimal,
+    paid: Decimal,
+    text: &str,
+) -> Result<Vec<JournalLineInput>, AppError> {
+    let payables = find_account_by_number(db, PAYABLES).await?;
+    let signed = |id: &str, amount: Decimal| {
+        if amount > Decimal::ZERO { debit(id, amount, text) } else { credit(id, -amount, text) }
+    };
+    let mut lines = Vec::new();
+    if !cleared.is_zero() {
+        lines.push(signed(&payables.id, cleared));
+    }
+    if !paid.is_zero() {
+        lines.push(signed(account_id, -paid));
+    }
+    let rest = cleared - paid;
+    if !rest.is_zero() {
+        let key = if rest < Decimal::ZERO { "fx_loss_account" } else { "fx_gain_account" };
+        let fx = DefaultAccountService::get_by_key(db, key)
+            .await?
+            .and_then(|d| d.account_id)
+            .ok_or_else(|| AppError::Validation(format!("{key} not configured")))?;
+        lines.push(signed(&fx, -rest));
+    }
+    Ok(lines)
+}
+
+/// What an entry puts on the payables account.
+pub(super) async fn payable_of(db: &impl ConnectionTrait, lines: &[JournalLineInput]) -> Result<Decimal, AppError> {
+    let payables = find_account_by_number(db, PAYABLES).await?;
+    Ok(lines.iter().filter(|l| l.account_id == payables.id).map(|l| l.credit_amount - l.debit_amount).sum())
+}
+
 /// Currency of the bank account behind a ledger account; cash and unlinked
 /// accounts are kept in the ledger currency.
-async fn account_currency(
+pub(super) async fn account_currency(
     db: &impl ConnectionTrait,
     account_id: &str,
     base: &str,

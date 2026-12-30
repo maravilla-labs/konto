@@ -102,6 +102,7 @@ mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
 mod m20240101_000108_bank_matches;
+mod m20240101_000131_expense_corrections;
 
 pub struct Migrator;
 
@@ -211,6 +212,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
             Box::new(m20240101_000108_bank_matches::Migration),
+            Box::new(m20240101_000131_expense_corrections::Migration),
         ]
     }
 }

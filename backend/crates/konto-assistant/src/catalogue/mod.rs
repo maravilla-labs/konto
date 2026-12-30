@@ -154,6 +154,11 @@ fn input(path: &str, entry: &Value, api: &Value) -> Value {
         properties.entry(name.as_str()).or_insert(json!({ "type": "string", "description": about }));
         required.push(json!(name));
     }
+    if entry["special"] == "correction" {
+        let about = "The total after the correction, as the preview shows it";
+        properties.insert("new_total".into(), json!({ "type": "string", "description": about }));
+        required.push(json!("new_total"));
+    }
     if entry["special"] == "document" {
         required.retain(|name| name != "content_json");
     }

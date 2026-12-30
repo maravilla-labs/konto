@@ -631,3 +631,15 @@
 - **Screens**: An emptied box is sent as `null`.
 - **Assistants**: An empty text empties a text field. A `null` counts as not given, because some assistants fill every argument.
 - **Status**: Active
+
+## TD-103: Correcting approved and paid expenses
+
+- The journal is never changed. The approval entry is countered by a new posted entry and booked again. Both stay
+  posted (not "reversed"), so a period that was already declared keeps what it showed.
+- Entries keep their dates. A closed fiscal year moves them to today. Konto does not record that a VAT return was
+  handed in, so it asks when the VAT of an earlier quarter changes; "yes" dates the correction today.
+- Paid expenses: a matched bank line decides what left the account. Without one the person says whether the bank paid
+  the corrected amount. What is left over stays on 2000 as a difference of the expense, is paid or matched later, and
+  never goes into a payment file.
+- Open items taken over without a booking and expense reports are not corrected here.
+

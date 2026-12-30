@@ -33,6 +33,7 @@ export interface CompanySettings {
   managing_directors: string | null;
   supervisory_chair: string | null;
   books_locked_until: string | null;
+  vat_on_payment: boolean;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;
@@ -74,6 +75,7 @@ export interface UpdateCompanySettings {
   register_court?: string;
   managing_directors?: string;
   supervisory_chair?: string;
+  vat_on_payment?: boolean;
   date_format?: string;
   number_format?: string;
   ui_language?: string;

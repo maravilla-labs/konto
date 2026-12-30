@@ -35,6 +35,7 @@ pub struct CompanySettingsResponse {
     pub supervisory_chair: Option<String>,
     /// German books up to this day are locked
     pub books_locked_until: Option<String>,
+    pub vat_on_payment: bool,
     pub legal_entity_type: Option<String>,
     /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
     pub chart: String,
@@ -81,6 +82,8 @@ pub struct UpdateCompanySettingsRequest {
     pub register_court: Option<String>,
     pub managing_directors: Option<String>,
     pub supervisory_chair: Option<String>,
+    /// German VAT on sales is due when paid instead of when invoiced
+    pub vat_on_payment: Option<bool>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
     pub number_format: Option<String>,
@@ -176,6 +179,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             managing_directors: m.managing_directors,
             supervisory_chair: m.supervisory_chair,
             books_locked_until: m.books_locked_until.map(|d| d.to_string()),
+            vat_on_payment: m.vat_on_payment,
             legal_entity_type: m.legal_entity_type,
             chart: m.chart,
             audit_optout: m.audit_optout,

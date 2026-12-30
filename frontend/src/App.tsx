@@ -23,7 +23,7 @@ import { TrialBalancePage } from '@/pages/TrialBalancePage';
 import { BalanceSheetPage } from '@/pages/BalanceSheetPage';
 import { ProfitLossPage } from '@/pages/ProfitLossPage';
 import { AccountLedgerPage } from '@/pages/AccountLedgerPage';
-import { VatReportPage } from '@/pages/VatReportPage';
+import { VatPage } from '@/pages/VatPage';
 import { FiscalYearsPage } from '@/pages/FiscalYearsPage';
 import { ExchangeRatesPage } from '@/pages/ExchangeRatesPage';
 import { CurrencyExchangesPage } from '@/pages/CurrencyExchangesPage';
@@ -195,7 +195,7 @@ function AppRoutes() {
           <Route path="/reports/balance-sheet" element={<BalanceSheetPage />} />
           <Route path="/reports/profit-loss" element={<ProfitLossPage />} />
           <Route path="/reports/account-ledger" element={<AccountLedgerPage />} />
-          <Route path="/reports/vat-report" element={<VatReportPage />} />
+          <Route path="/reports/vat-report" element={<VatPage />} />
           <Route path="/reports/cash-flow" element={<CashFlowPage />} />
           <Route path="/reports/ar-aging" element={<ArAgingPage />} />
           <Route path="/reports/ap-aging" element={<ApAgingPage />} />

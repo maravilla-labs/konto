@@ -49,12 +49,13 @@ const fn purchase(
 }
 
 #[rustfmt::skip]
-const RATES: [Rate; 13] = [
+const RATES: [Rate; 15] = [
     sale("vat-de19", "DE19", "Umsatzsteuer 19 %", 19, "standard", (8400, 4400), Some((1776, 3806))),
     sale("vat-de7", "DE7", "Umsatzsteuer 7 %", 7, "standard", (8300, 4300), Some((1771, 3801))),
     // The two ids customers abroad get by themselves, see VatResolutionService.
     sale("vat-rc0", "RC0", "Leistung an Unternehmen in der EU (Reverse Charge)", 0, "zero_reverse_charge", (8336, 4336), None),
     sale("vat-ex0", "EX0", "Ausfuhr in Länder außerhalb der EU", 0, "zero_export", (8120, 4120), None),
+    sale("vat-de-drittland", "AUSL0", "Leistung im Ausland (hier nicht steuerbar)", 0, "zero_outside", (8120, 4120), None),
     sale("vat-de-eul", "EUL0", "Innergemeinschaftliche Lieferung", 0, "zero_eu_supply", (8125, 4125), None),
     sale("vat-de-13b", "13B0", "Der Kunde schuldet die Steuer (§ 13b UStG)", 0, "zero_reverse_charge_domestic", (8337, 4337), None),
     sale("vat-de-frei", "FREI0", "Steuerfreier Umsatz im Inland", 0, "exempt", (8100, 4100), None),
@@ -63,7 +64,8 @@ const RATES: [Rate; 13] = [
     purchase("vat-de-v7", "VST7", "Vorsteuer 7 %", 7, "standard", (1571, 1401), None),
     purchase("vat-de-eu19", "IGE19", "Innergemeinschaftlicher Erwerb 19 %", 19, "acquisition", (1574, 1404), Some((1774, 3804))),
     purchase("vat-de-eu7", "IGE7", "Innergemeinschaftlicher Erwerb 7 %", 7, "acquisition", (1574, 1404), Some((1774, 3804))),
-    purchase("vat-de-b19", "13BE19", "Leistung aus dem Ausland, § 13b UStG 19 %", 19, "acquisition", (1577, 1407), Some((1787, 3837))),
+    purchase("vat-de-eub19", "13BEU19", "Leistung eines Unternehmers aus der EU, § 13b UStG 19 %", 19, "acquisition", (1577, 1407), Some((1787, 3837))),
+    purchase("vat-de-b19", "13BE19", "Leistung aus dem Drittland u. a., § 13b UStG 19 %", 19, "acquisition", (1577, 1407), Some((1787, 3837))),
 ];
 
 /// Creates the rates, or points them to the accounts of the chart just installed.

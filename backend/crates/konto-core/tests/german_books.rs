@@ -114,7 +114,7 @@ async fn the_setup_installs_the_chart_and_the_currency() {
         assert_eq!(open.count(&db).await.unwrap(), 0);
         let active = vat_rate::Entity::find().filter(vat_rate::Column::IsActive.eq(true));
         let active = active.all(&db).await.unwrap();
-        assert_eq!(active.len(), 13);
+        assert_eq!(active.len(), 15);
         // Every German rate names its accounts; the Swiss ones are switched off.
         assert!(active.iter().all(|r| r.id.starts_with("vat-de") || r.id == "vat-rc0" || r.id == "vat-ex0"));
         assert!(active.iter().all(|r| r.revenue_account_id.is_some() || r.input_account_id.is_some()));

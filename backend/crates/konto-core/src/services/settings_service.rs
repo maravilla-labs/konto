@@ -21,6 +21,7 @@ pub struct GermanCompany {
     pub register_court: Option<String>,
     pub managing_directors: Option<String>,
     pub supervisory_chair: Option<String>,
+    pub vat_on_payment: Option<bool>,
 }
 
 impl GermanCompany {
@@ -30,6 +31,9 @@ impl GermanCompany {
                 *field = Set(Some(value.trim().to_string()).filter(|v| !v.is_empty()));
             }
         };
+        if let Some(on_payment) = self.vat_on_payment {
+            model.vat_on_payment = Set(on_payment);
+        }
         set(&mut model.tax_number, self.tax_number);
         set(&mut model.registered_seat, self.registered_seat);
         set(&mut model.register_court, self.register_court);
@@ -77,6 +81,7 @@ impl SettingsService {
             managing_directors: Set(None),
             supervisory_chair: Set(None),
             books_locked_until: Set(None),
+            vat_on_payment: Set(false),
             vat_method: Set("effective".to_string()),
             flat_rate_percentage: Set(None),
             register_number: Set(None),

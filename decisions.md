@@ -681,3 +681,21 @@ Applies to companies with a German chart; Swiss books behave as before.
   German books hand out that file.
 - Not covered: data access export (Z3), process documentation, retention periods,
   and someone who can open the database file and drop the triggers.
+
+## TD-125: German VAT return figures
+
+- Field numbers from the form USt 1 A 2027 (BMF, 22 December 2026) and its
+  instructions, read 30 December 2026; the letter says it differs from 2026 only
+  editorially, so 2026 and 2027 are offered and later years refused.
+- Bases are cut to whole euros. Tax for 81, 86, 89 and 93 is computed from the
+  cut base, as the form does; tax of § 13b and other rates is entered with cents.
+- Input tax is what was booked to the input tax accounts by entries with a
+  purchase code. Revenue without a VAT code is listed, not guessed into a field.
+- § 13b has two codes: a supplier from the EU (46/47) or other cases (84/85).
+  0 % abroad has two: export (43) or service not taxable in Germany (45).
+- VAT due when paid (§ 20 UStG, up to EUR 800,000, on permission) is a setting.
+  Taxed sales count with each payment; exempt and 0 % sales stay on their
+  invoice date; a credit note counts only if the invoice had been paid.
+- Not covered: fields 37, 39, 50, 62-65, 69, 73/74, 76/77/80, advance payments
+  received before the service, switching the method with open invoices, and
+  imported open items under VAT due when paid.

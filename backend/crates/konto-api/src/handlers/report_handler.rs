@@ -1,3 +1,4 @@
+use konto_core::services::ustva_service::{self, VatReturn};
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
@@ -513,4 +514,27 @@ impl From<konto_core::services::report_service::TrialBalanceRow>
             balance: r.balance,
         }
     }
+}
+
+#[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
+pub struct VatReturnQuery {
+    pub year: i32,
+    /// 1 to 12, or leave out and give a quarter
+    pub month: Option<u32>,
+    /// 1 to 4
+    pub quarter: Option<u32>,
+}
+
+/// The figures of the German advance VAT return, with their bookings.
+#[utoipa::path(
+    get, path = "/api/v1/reports/ustva",
+    params(VatReturnQuery),
+    responses((status = 200)),
+    security(("bearer" = []))
+)]
+pub async fn german_vat_return(
+    State(state): State<AppState>,
+    Query(q): Query<VatReturnQuery>,
+) -> Result<Json<VatReturn>, AppError> {
+    Ok(Json(ustva_service::vat_return(&state.db, q.year, q.month, q.quarter).await?))
 }

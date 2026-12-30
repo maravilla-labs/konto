@@ -31,6 +31,8 @@ pub mod template_service;
 pub mod document_service;
 pub(crate) mod document_workflow;
 pub mod user_service;
+mod ustva_receipts;
+pub mod ustva_service;
 pub mod email_service;
 pub mod qr_bill;
 mod country;

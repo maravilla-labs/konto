@@ -25,6 +25,8 @@ pub struct Model {
     pub supervisory_chair: Option<String>,
     /// German books up to this day are locked
     pub books_locked_until: Option<chrono::NaiveDate>,
+    /// German VAT is due when the money arrives (§ 20 UStG)
+    pub vat_on_payment: bool,
     pub vat_method: String,
     pub flat_rate_percentage: Option<rust_decimal::Decimal>,
     pub register_number: Option<String>,

@@ -98,6 +98,7 @@ export function CompanySettingsPage() {
         fiscal_year_start_month: data.fiscal_year_start_month ?? 1,
         tax_id_label: data.tax_id_label ?? 'UID/MWST',
         audit_optout: data.audit_optout ?? true,
+        vat_on_payment: data.vat_on_payment ?? false,
         project_number_auto: data.project_number_auto ?? false,
         project_number_prefix: data.project_number_prefix ?? 'P-',
         project_number_start: data.project_number_start ?? 1,
@@ -317,7 +318,8 @@ export function CompanySettingsPage() {
                 placeholder="UID/MWST"
               />
             </div>
-            {data && isGermanChart(data.chart) && <GermanCompanyFields form={form} set={set} />}
+            {data && isGermanChart(data.chart) && <GermanCompanyFields form={form} set={set}
+              setOnPayment={(vat_on_payment) => setForm({ ...form, vat_on_payment })} />}
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>

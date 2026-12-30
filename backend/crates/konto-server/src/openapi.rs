@@ -105,6 +105,7 @@ use utoipa::{Modify, OpenApi};
         exchange_rate_handler::delete_exchange_rate,
         currency_exchange_handler::list_currency_exchanges,
         currency_exchange_handler::record_transfer,
+        report_handler::german_vat_return,
         report_handler::trial_balance,
         report_handler::balance_sheet,
         report_handler::profit_loss,

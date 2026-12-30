@@ -5,7 +5,6 @@ const SWISS_ONLY = [
   '/payroll',
   '/reports/annual-report',
   '/reports/salary-certificates',
-  '/reports/vat-report',
   '/settings/payroll-settings',
   '/settings/shareholders',
 ];

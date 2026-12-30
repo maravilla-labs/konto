@@ -83,6 +83,7 @@ pub async fn update_settings(
             register_court: body.register_court,
             managing_directors: body.managing_directors,
             supervisory_chair: body.supervisory_chair,
+            vat_on_payment: body.vat_on_payment,
         },
     )
     .await?;

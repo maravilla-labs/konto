@@ -299,6 +299,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/reports/balance-sheet", get(report_handler::balance_sheet))
         .route("/api/v1/reports/profit-loss", get(report_handler::profit_loss))
         .route("/api/v1/reports/ledger/{account_id}", get(report_handler::account_ledger))
+        .route("/api/v1/reports/ustva", get(report_handler::german_vat_return))
         .route("/api/v1/reports/vat", get(report_handler::vat_report))
         .route("/api/v1/reports/vat/payment", post(report_handler::create_vat_payment))
         .route("/api/v1/reports/vat/xml", post(report_handler::export_vat_xml))

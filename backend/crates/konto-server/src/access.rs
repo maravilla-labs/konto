@@ -181,6 +181,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/reports/swiss-balance-sheet",
         "/api/v1/reports/swiss-income-statement",
         "/api/v1/reports/trial-balance",
+        "/api/v1/reports/ustva",
         "/api/v1/reports/vat",
         "/api/v1/reports/vat/payment",
         "/api/v1/reports/vat/xml",

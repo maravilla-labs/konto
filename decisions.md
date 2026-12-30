@@ -613,3 +613,10 @@ Sources checked on 30 December 2026.
 - **Withholding tax**: The rate stays as entered. A notice says that the 13th salary counts for the rate in the month it is paid (Kreisschreiben 45, 6.3).
 - **Not covered yet**: monthly accrual of the 13th salary in the books, because payroll books what is paid; pension fund beyond the reference age (BVG Art. 33b); unpaid leave; correcting contributions of earlier months in which the allowance was missing.
 - **Status**: Active
+
+### TD-106: Salary Certificate and Withholding Tax as the Tax Administration Asks
+Sources checked on 30 December 2026.
+- **Certificate** ([ESTV guide 2026](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)): child allowances are part of field 1 (no. 15) and mentioned in field 15 (no. 63). Contributions to daily sickness benefits insurance are not deducted in field 9 (no. 42), only mentioned. Field 11 is field 8 less 9 and 10 (no. 47), so withholding tax no longer lowers it.
+- **Earlier certificates**: Konto stores none. Each is worked out from the approved runs when somebody downloads it, so a new download has the corrected fields; files already handed out stay as they are.
+- **Account 2279**: The standard chart had none, so runs with withholding tax could not be approved. Migration 000111 adds it to all books that have 2274 and do not use the number yet.
+- **Status**: Active

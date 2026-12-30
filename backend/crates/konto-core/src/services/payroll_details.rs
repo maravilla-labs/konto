@@ -150,7 +150,7 @@ impl PayrollLineDetails {
 }
 
 /// Amounts as plain numbers with at most four decimals.
-mod number {
+pub(super) mod number {
     use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
     use rust_decimal::Decimal;
     use serde::{Deserialize, Deserializer, Serializer};

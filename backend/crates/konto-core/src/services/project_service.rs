@@ -85,7 +85,8 @@ impl ProjectService {
                 Condition::any()
                     .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
                     .add(invoice::Column::Status.eq(InvoiceStatus::Paid.as_str()))
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str())),
+                    .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str()))
+                    .add(invoice::Column::Status.eq(InvoiceStatus::Partial.as_str())),
             )
             .all(db)
             .await

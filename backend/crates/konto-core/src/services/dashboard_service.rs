@@ -1,7 +1,8 @@
+use super::open_sums;
 use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
-use konto_common::enums::{InvoiceStatus, JournalStatus, ProjectStatus as ProjectStatusEnum};
-use konto_db::entities::{account, contact, invoice, journal_entry, journal_line, project};
+use konto_common::enums::{JournalStatus, ProjectStatus as ProjectStatusEnum};
+use konto_db::entities::{account, contact, journal_entry, journal_line, project};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -84,30 +85,9 @@ impl DashboardService {
         // Cash balance: balance of accounts 1000-1099
         let cash_balance = Self::cash_balance(db).await?;
 
-        // Open invoices (sent + overdue)
-        let open_invoices_count = invoice::Entity::find()
-            .filter(
-                Condition::any()
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str())),
-            )
-            .count(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let open_invoices: Vec<invoice::Model> = invoice::Entity::find()
-            .filter(
-                Condition::any()
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str())),
-            )
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let total_outstanding = open_invoices
-            .iter()
-            .fold(Decimal::ZERO, |acc, inv| acc + inv.total);
+        let open_invoices = open_sums::invoices(db).await?;
+        let open_invoices_count = open_invoices.len() as u64;
+        let total_outstanding: Decimal = open_invoices.iter().map(|(_, open)| *open).sum();
 
         // Last 10 journal entries
         let recent: Vec<journal_entry::Model> = journal_entry::Entity::find()

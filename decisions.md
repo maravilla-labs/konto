@@ -620,3 +620,8 @@
 - **Sent first**: If an email cannot be sent, nothing is noted and no fee is booked, so it is tried again.
 - **Fee account**: 8590 or 8000 where the chart has them, else 3680 of the standard chart.
 - **Status**: Active
+
+### TD-101: Sums of Open Invoices and Bills
+- **Open amount**: Dashboard and aging reports count what is still to be paid, including partly paid invoices, not the invoice total.
+- **One currency**: Amounts in other currencies are counted in the company's currency at the rate they were booked with.
+- **Status**: Active

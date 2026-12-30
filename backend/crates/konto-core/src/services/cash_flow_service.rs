@@ -1,7 +1,8 @@
+use super::open_sums;
 use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
-use konto_common::enums::{InvoiceStatus, JournalStatus};
-use konto_db::entities::{account, invoice, journal_entry, journal_line};
+use konto_common::enums::JournalStatus;
+use konto_db::entities::{account, journal_entry, journal_line};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -409,57 +410,13 @@ impl CashFlowService {
     pub async fn ar_aging_report(
         db: &DatabaseConnection,
     ) -> Result<Vec<AgingBucket>, AppError> {
-        let today = chrono::Local::now().date_naive();
-
-        let invoices: Vec<invoice::Model> = invoice::Entity::find()
-            .filter(
-                Condition::any()
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str())),
-            )
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut buckets: [AgingBucket; 5] = [
-            AgingBucket { bucket: "Current".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "1-30 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "31-60 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "61-90 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "90+ days".to_string(), count: 0, total: Decimal::ZERO },
-        ];
-
-        for inv in invoices {
-            let days_overdue = (today - inv.due_date).num_days();
-            let idx = if days_overdue <= 0 {
-                0
-            } else if days_overdue <= 30 {
-                1
-            } else if days_overdue <= 60 {
-                2
-            } else if days_overdue <= 90 {
-                3
-            } else {
-                4
-            };
-            buckets[idx].count += 1;
-            buckets[idx].total += inv.total;
-        }
-
-        Ok(buckets.to_vec())
+        let open = open_sums::invoices(db).await?;
+        Ok(open_sums::aging(open.into_iter().map(|(inv, amount)| (inv.due_date, amount))))
     }
 
-    pub async fn ap_aging_report(
-        db: &DatabaseConnection,
-    ) -> Result<Vec<AgingBucket>, AppError> {
-        let _ = db;
-        Ok(vec![
-            AgingBucket { bucket: "Current".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "1-30 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "31-60 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "61-90 days".to_string(), count: 0, total: Decimal::ZERO },
-            AgingBucket { bucket: "90+ days".to_string(), count: 0, total: Decimal::ZERO },
-        ])
+    pub async fn ap_aging_report(db: &DatabaseConnection) -> Result<Vec<AgingBucket>, AppError> {
+        let open = open_sums::expenses(db).await?;
+        Ok(open_sums::aging(open.into_iter().map(|(exp, amount)| (exp.due_date.unwrap_or(exp.expense_date), amount))))
     }
 }
 

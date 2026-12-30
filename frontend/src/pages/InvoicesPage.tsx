@@ -24,7 +24,7 @@ import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate, formatNumber } from '@/lib/locale';
 
 function getDunningBadge(status: string, dueDate: string) {
-  if (status !== 'sent' && status !== 'overdue') return null;
+  if (status !== 'sent' && status !== 'overdue' && status !== 'partial') return null;
   const due = new Date(dueDate);
   const now = new Date();
   const days = Math.floor((now.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
@@ -39,6 +39,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
   sent: 'default',
   paid: 'outline',
   overdue: 'destructive',
+  partial: 'default',
   cancelled: 'destructive',
 };
 

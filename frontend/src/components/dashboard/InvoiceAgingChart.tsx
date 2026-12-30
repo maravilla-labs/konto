@@ -10,6 +10,7 @@ const STATUS_COLORS: Record<string, string> = {
   draft: '#94a3b8',
   sent: '#3b82f6',
   overdue: '#ef4444',
+  partial: '#f59e0b',
   paid: '#22c55e',
   cancelled: '#64748b',
 };

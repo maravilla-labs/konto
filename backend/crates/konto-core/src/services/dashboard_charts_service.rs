@@ -1,3 +1,5 @@
+use super::open_sums;
+use super::exchange_rate_service::ExchangeRateService;
 use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus};
@@ -242,10 +244,11 @@ impl DashboardChartsService {
         for inv in invoices {
             let entry = buckets.entry(inv.status.clone()).or_insert((0, Decimal::ZERO));
             entry.0 += 1;
-            entry.1 += inv.total;
+            let rate = ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
+            entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2);
         }
 
-        let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Cancelled.as_str()];
+        let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Partial.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Cancelled.as_str()];
         let mut result: Vec<InvoiceAgingBucket> = order
             .iter()
             .filter_map(|s| {
@@ -275,29 +278,24 @@ impl DashboardChartsService {
         db: &DatabaseConnection,
         limit: u32,
     ) -> Result<Vec<OutstandingContact>, AppError> {
-        let invoices: Vec<(invoice::Model, Option<contact::Model>)> =
-            invoice::Entity::find()
-                .filter(
-                    Condition::any()
-                        .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
-                        .add(invoice::Column::Status.eq(InvoiceStatus::Overdue.as_str())),
-                )
-                .find_also_related(contact::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
+        let invoices = open_sums::invoices(db).await?;
+        let names: std::collections::HashMap<String, String> = contact::Entity::find()
+            .all(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .into_iter()
+            .map(|c| (c.id, c.name1))
+            .collect();
 
         use std::collections::HashMap;
         let mut map: HashMap<String, (String, Decimal, i64)> = HashMap::new();
 
-        for (inv, contact_opt) in invoices {
-            let name = contact_opt
-                .map(|c| c.name1.clone())
-                .unwrap_or_else(|| "Unknown".to_string());
+        for (inv, open) in invoices {
+            let name = names.get(&inv.contact_id).cloned().unwrap_or_else(|| "Unknown".to_string());
             let entry = map
                 .entry(inv.contact_id.clone())
                 .or_insert((name, Decimal::ZERO, 0));
-            entry.1 += inv.total;
+            entry.1 += open;
             entry.2 += 1;
         }
 

@@ -15,6 +15,7 @@ mod ownership;
 mod payments;
 mod invoices;
 mod mcp;
+mod open_sums;
 mod receipts;
 mod reminders;
 mod routes;

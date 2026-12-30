@@ -3540,6 +3540,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "konto-core",
+ "percent-encoding",
  "reqwest 0.12.28",
  "rust_decimal",
  "serde",
@@ -3675,6 +3676,7 @@ name = "konto-server"
 version = "0.1.0-beta.11"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "dotenvy",
  "konto-api",
  "konto-assistant",

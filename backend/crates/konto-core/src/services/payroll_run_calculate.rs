@@ -1,4 +1,5 @@
-//! Calculating the lines of a run that is not approved yet.
+//! Calculating the lines of a run that is not approved yet, and checking at
+//! approval that they still hold.
 
 use std::collections::HashMap;
 
@@ -10,49 +11,51 @@ use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set, TransactionTrait};
+use sea_orm::{DatabaseConnection, DatabaseTransaction, Set, TransactionTrait};
 use uuid::Uuid;
 
+use super::payroll_amounts::Amounts;
 use super::payroll_back_pay;
+use super::payroll_calculation::PayrollLineCalc;
 use super::payroll_basis::{LineBasis, Person};
 use super::payroll_debt;
 use super::payroll_details::{PayrollLineDetails, PayrollNotice};
-use super::payroll_run_inputs::years_so_far;
+use super::payroll_run_inputs::{fixed_thirteenths, years_so_far};
 use super::payroll_run_service::{month_bounds, PayrollRunService};
 use super::payroll_settings_service::PayrollSettingsService;
 use super::payroll_settlement;
 use super::payroll_thirteenth::Fixed;
 
-pub(super) async fn calculate(
-    db: &DatabaseConnection,
-    run_id: &str,
-    fixed: &HashMap<String, Fixed>,
-    // Replaces what one employee has set off.
-    change: Option<(&str, Decimal)>,
-) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
-    let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
-    let open = [PayrollRunStatus::Draft.as_str(), PayrollRunStatus::Calculated.as_str()];
-    let claimed = PayrollRunRepo::claim(&txn, run_id, &open).await.map_err(|e| AppError::Database(e.to_string()))?;
-    let run = PayrollRunService::get(&txn, run_id).await?;
-    if !claimed {
-        return Err(AppError::Validation(format!(
-            "Cannot calculate run with status '{}'", run.status
-        )));
-    }
+/// The screens look for these words.
+pub const STALE: &str = "This run no longer matches the figures it was calculated from. Calculate it again before approving.";
 
-    let settings = PayrollSettingsService::for_year(&txn, run.period_year).await?;
+struct Computed {
+    employee_id: String,
+    calc: PayrollLineCalc,
+    basis: LineBasis,
+}
+
+/// The lines of a run as they come out now, without storing them.
+async fn compute(
+    txn: &DatabaseTransaction,
+    run: &payroll_run::Model,
+    fixed: &HashMap<String, Fixed>,
+    change: Option<(&str, Decimal)>,
+) -> Result<Vec<Computed>, AppError> {
+    let run_id = run.id.as_str();
+    let settings = PayrollSettingsService::for_year(txn, run.period_year).await?;
 
     let (first, last) = month_bounds(run.period_year, run.period_month)?;
-    let employees = EmployeeRepo::find_employed(&txn, first, last)
+    let employees = EmployeeRepo::find_employed(txn, first, last)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-    let mut corrections = payroll_settlement::open(&txn, &run).await?;
+    let mut corrections = payroll_settlement::open(txn, &run).await?;
     // Somebody who has left still gets, or owes, a correction.
     let mut employees = employees;
     let mut gone = vec![];
     for id in corrections.keys().filter(|id| !employees.iter().any(|e| &e.id == *id)) {
-        gone.extend(EmployeeRepo::find_by_id(&txn, id).await.map_err(|e| AppError::Database(e.to_string()))?);
+        gone.extend(EmployeeRepo::find_by_id(txn, id).await.map_err(|e| AppError::Database(e.to_string()))?);
     }
     let without_salary: Vec<String> = gone.iter().map(|e| e.id.clone()).collect();
     employees.extend(gone);
@@ -61,27 +64,20 @@ pub(super) async fn calculate(
         return Err(AppError::Validation("No active employees found for this month".into()));
     }
 
-    let mut years = years_so_far(&txn, run.period_year, run.period_month, &settings).await?;
+    let mut years = years_so_far(txn, run.period_year, run.period_month, &settings).await?;
 
-    let owed = payroll_debt::outstanding(&txn).await?;
+    let owed = payroll_debt::outstanding(txn).await?;
     let mut set_offs = HashMap::new();
-    for line in PayrollRunLineRepo::find_by_run(&txn, run_id).await.map_err(|e| AppError::Database(e.to_string()))? {
+    for line in PayrollRunLineRepo::find_by_run(txn, run_id).await.map_err(|e| AppError::Database(e.to_string()))? {
         let details = PayrollLineDetails::read(line.details.as_deref()).unwrap_or_default();
         set_offs.insert(line.employee_id, details.set_off);
     }
     set_offs.extend(change.map(|(id, amount)| (id.to_string(), amount)));
 
-    PayrollRunLineRepo::delete_by_run(&txn, run_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-
-    let now = Utc::now().naive_utc();
-    let mut total_gross = Decimal::ZERO;
-    let mut total_net = Decimal::ZERO;
-    let mut total_employer_cost = Decimal::ZERO;
-
+    let mut computed = vec![];
     for emp in &employees {
-        let so_far = years.remove(&emp.id).unwrap_or_default();
+        let mut so_far = years.remove(&emp.id).unwrap_or_default();
+        so_far.later.clear();
         let fixed = fixed.get(&emp.id).copied();
         let mut mine = corrections.remove(&emp.id).unwrap_or_default();
         // Who has left keeps the contributions of the year earned.
@@ -100,10 +96,71 @@ pub(super) async fn calculate(
             payroll_debt::set_off(&mut calc, wanted, *owed);
         }
 
+        let basis = LineBasis { person: Person::of(emp), rates: settings.clone() };
+        computed.push(Computed { employee_id: emp.id.clone(), calc, basis });
+    }
+    Ok(computed)
+}
+
+/// Refuse to approve what would come out differently today: an earlier month was
+/// approved or corrected since, or data or rates have changed.
+pub(super) async fn check_current(
+    txn: &DatabaseTransaction,
+    run: &payroll_run::Model,
+    lines: &[payroll_run_line::Model],
+) -> Result<(), AppError> {
+    let stale = || AppError::Conflict(STALE.into());
+    let fixed = fixed_thirteenths(txn, &run.id).await?;
+    let now = compute(txn, run, &fixed, None).await?;
+    if now.len() != lines.len() {
+        return Err(stale());
+    }
+    for mine in now {
+        let line = lines.iter().find(|l| l.employee_id == mine.employee_id).ok_or_else(stale)?;
+        let cents = Amounts::of_line(line).minus(Amounts::of_calc(&mine.calc)).is_zero();
+        // Notices are advice and may change without the figures changing.
+        let figures = |details: Option<PayrollLineDetails>| details.map(|d| PayrollLineDetails { notices: vec![], ..d });
+        let then = figures(PayrollLineDetails::read(line.details.as_deref()));
+        if !cents || then != figures(PayrollLineDetails::read(Some(&mine.calc.details.write()?))) {
+            return Err(stale());
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn calculate(
+    db: &DatabaseConnection,
+    run_id: &str,
+    fixed: &HashMap<String, Fixed>,
+    // Replaces what one employee has set off.
+    change: Option<(&str, Decimal)>,
+) -> Result<(payroll_run::Model, Vec<payroll_run_line::Model>), AppError> {
+    let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
+    let open = [PayrollRunStatus::Draft.as_str(), PayrollRunStatus::Calculated.as_str()];
+    let claimed = PayrollRunRepo::claim(&txn, run_id, &open).await.map_err(|e| AppError::Database(e.to_string()))?;
+    let run = PayrollRunService::get(&txn, run_id).await?;
+    if !claimed {
+        return Err(AppError::Validation(format!(
+            "Cannot calculate run with status '{}'", run.status
+        )));
+    }
+
+    let computed = compute(&txn, &run, fixed, change).await?;
+
+    PayrollRunLineRepo::delete_by_run(&txn, run_id)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+
+    let now = Utc::now().naive_utc();
+    let mut total_gross = Decimal::ZERO;
+    let mut total_net = Decimal::ZERO;
+    let mut total_employer_cost = Decimal::ZERO;
+
+    for Computed { employee_id, calc, basis } in computed {
         let line = payroll_run_line::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),
             payroll_run_id: Set(run_id.to_string()),
-            employee_id: Set(emp.id.clone()),
+            employee_id: Set(employee_id),
             gross_salary: Set(calc.gross_salary),
             ahv_employee: Set(calc.ahv_employee),
             ahv_employer: Set(calc.ahv_employer),
@@ -122,10 +179,7 @@ pub(super) async fn calculate(
             payout_amount: Set(calc.payout_amount),
             total_employer_cost: Set(calc.total_employer_cost),
             details: Set(Some(calc.details.write()?)),
-            basis: Set(Some(
-                serde_json::to_string(&LineBasis { person: Person::of(emp), rates: settings.clone() })
-                    .map_err(|e| AppError::Internal(e.to_string()))?,
-            )),
+            basis: Set(Some(serde_json::to_string(&basis).map_err(|e| AppError::Internal(e.to_string()))?)),
             created_at: Set(now),
         };
 

@@ -79,7 +79,12 @@ export function PayrollRunDetailPage() {
   function handleApprove() {
     approve.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.approved')),
-      onError: () => toast.error(t('payroll.approve_failed')),
+      onError: (error: unknown) => {
+        // The server's words for a run that has to be calculated again.
+        const data = (error as { response?: { data?: unknown } }).response?.data;
+        const stale = JSON.stringify(data ?? '').includes('no longer matches the figures');
+        toast.error(t(stale ? 'payroll.approve_stale' : 'payroll.approve_failed'));
+      },
     });
   }
 

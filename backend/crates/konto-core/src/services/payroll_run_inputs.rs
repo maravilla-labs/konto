@@ -35,7 +35,8 @@ pub async fn fixed_thirteenths(
         .collect())
 }
 
-/// Approved earlier months of the same year, by employee.
+/// Approved other months of the same year, by employee. A run looks at the
+/// earlier ones; a correction also at the later ones.
 pub async fn years_so_far(
     db: &impl ConnectionTrait,
     year: i32,
@@ -46,22 +47,28 @@ pub async fn years_so_far(
     for earlier in PayrollRunRepo::find_all(db).await.map_err(database)? {
         let approved = earlier.status == PayrollRunStatus::Approved.as_str()
             || earlier.status == PayrollRunStatus::Paid.as_str();
-        if !approved || earlier.period_year != year || earlier.period_month >= month {
+        if !approved || earlier.period_year != year || earlier.period_month == month {
             continue;
         }
         for line in PayrollRunLineRepo::find_by_run(db, &earlier.id).await.map_err(database)? {
             let entry = EarlierLine::new(&line, settings);
-            years.entry(line.employee_id).or_default().lines.insert(earlier.period_month, entry);
+            let mine = years.entry(line.employee_id).or_default();
+            mine.months(earlier.period_month, month).insert(earlier.period_month, entry);
         }
     }
     // A corrected month counts as it is now; the latest correction is last.
     for c in PayrollCorrectionRepo::find_all(db).await.map_err(database)? {
-        if c.year != year || c.month >= month {
+        if c.year != year || c.month == month {
             continue;
         }
         if let Some(details) = PayrollLineDetails::read(Some(&c.details)) {
             let entry = EarlierLine { details, without_details: false };
-            years.entry(c.employee_id).or_default().lines.insert(c.month, entry);
+            let mine = years.entry(c.employee_id).or_default();
+            let months = mine.months(c.month, month);
+            // A later month counts only when it was run.
+            if c.month < month || months.contains_key(&c.month) {
+                months.insert(c.month, entry);
+            }
         }
     }
     for leave in EmployeeLeaveRepo::find_all(db).await.map_err(database)? {

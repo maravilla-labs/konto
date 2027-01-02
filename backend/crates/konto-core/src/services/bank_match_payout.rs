@@ -11,8 +11,6 @@ use sea_orm::*;
 
 use super::bank_match_targets::Booked;
 use super::bank_reconciliation_service::{db_err, Context, Part};
-use super::journal_service::JournalService;
-use super::payroll_run_service::PAYOUT_LINE;
 
 /// Added to the remembered status of a payout whose run was marked as paid by hand.
 const RUN_WAS_PAID: &str = "+run_paid";
@@ -116,17 +114,11 @@ impl Context<'_> {
         let missing = || AppError::Validation(
             "The wages of this payroll run are not in the journal. Approve the run first, or correct its reversed entry.".into(),
         );
-        let entry_id = run.journal_entry_id.as_deref().ok_or_else(missing)?;
-        let (entry, lines) = JournalService::get_by_id(self.db, entry_id).await?;
-        if !super::journal_reversal::in_effect(self.db, &entry).await? {
-            return Err(missing());
-        }
-        let line = lines.iter().find(|l| l.credit_amount > Decimal::ZERO && l.description.as_deref() == Some(PAYOUT_LINE));
-        let from = &line.ok_or_else(missing)?.account_id;
-        if *from == self.ledger {
+        let from = super::payroll_payout_account::find(self.db, run).await?.ok_or_else(missing)?;
+        if from == self.ledger {
             return Ok(None);
         }
-        Ok(Some(self.book(-payout.amount, from, &payout.payment_reference).await?))
+        Ok(Some(self.book(-payout.amount, &from, &payout.payment_reference).await?))
     }
 }
 

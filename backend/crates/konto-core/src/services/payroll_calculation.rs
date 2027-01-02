@@ -4,7 +4,7 @@ use rust_decimal::Decimal;
 
 use super::payroll_bvg::{bvg_salary, bvg_total_rate, calculate_bvg, calendar_age};
 use super::payroll_days::{month_start, past_bvg_age, past_reference_age, MonthPart};
-use super::payroll_details::{AfterReferenceAge, PayrollLineDetails, PayrollNotice};
+use super::payroll_details::{AfterReferenceAge, InsuredSalary, PayrollLineDetails, PayrollNotice};
 use super::payroll_leave::LeaveMonth;
 use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth, Fixed};
 use super::payroll_year::YearSoFar;
@@ -106,11 +106,13 @@ pub fn calculate_payroll_line(
     let ahv_employee = contribution(ahv_basis, settings.ahv_iv_eo_rate_employee);
     let ahv_employer = contribution(ahv_basis, settings.ahv_iv_eo_rate_employer);
 
-    // Ceilings are yearly. A month like all others takes a twelfth.
-    let for_year = !part.is_full()
+    // Ceilings are yearly. A month takes a twelfth only as long as that gives
+    // the same as counting the year so far.
+    let special_month = !part.is_full()
         || !extra_amount.is_zero()
         || !so_far.back_pay.is_zero()
         || so_far.has_special_month();
+    let mut for_year = special_month;
 
     let whole_year = so_far.with_usual_months(employee, settings, run_date, monthly_salary);
 
@@ -120,7 +122,14 @@ pub fn calculate_payroll_line(
         (_, true) => (extra_before, 0),
         _ => (insured_salary, part.insured),
     };
-    let alv = whole_year.insure(alv_salary, alv_days, settings.alv_salary_cap, for_year, |d| &d.alv);
+    let mut insure = |salary, days, ceiling, of: fn(&PayrollLineDetails) -> &InsuredSalary| {
+        let month = whole_year.insure(salary, days, ceiling, false, of);
+        let year = whole_year.insure(salary, days, ceiling, true, of);
+        let differs = year.basis != month.basis;
+        for_year |= differs;
+        if special_month || differs { year } else { month }
+    };
+    let alv = insure(alv_salary, alv_days, settings.alv_salary_cap, |d| &d.alv);
     let alv_employee = contribution(alv.basis, settings.alv_rate_employee);
     let alv_employer = contribution(alv.basis, settings.alv_rate_employer);
 
@@ -144,7 +153,7 @@ pub fn calculate_payroll_line(
     // allowance after the reference age (Art. 22 para. 2 UVV).
     let (uvg_salary, uvg_days) =
         if employee.uvg_insured { (insured_salary, part.insured) } else { (Decimal::ZERO, 0) };
-    let uvg = whole_year.insure(uvg_salary, uvg_days, settings.uvg_max_salary, for_year, |d| &d.uvg);
+    let uvg = insure(uvg_salary, uvg_days, settings.uvg_max_salary, |d| &d.uvg);
     let nbu_employee = contribution(uvg.basis, settings.nbu_rate_employee);
     let bu_employer = contribution(uvg.basis, settings.bu_rate_employer);
 

@@ -14,6 +14,7 @@ use super::journal_service::JournalService;
 use super::payroll_accrual;
 use super::payroll_booking::{self, Entry};
 use super::payroll_debt;
+use super::payroll_run_calculate;
 use super::payroll_run_service::PayrollRunService;
 use super::payroll_settlement;
 
@@ -46,6 +47,7 @@ pub(super) async fn approve(
     let split = payroll_settlement::split(&lines);
     payroll_settlement::check_open(&txn, &split.ids).await?;
     payroll_debt::check(&txn, &lines).await?;
+    payroll_run_calculate::check_current(&txn, &run, &lines).await?;
     let accrued = payroll_accrual::for_run(&txn, &run, &lines).await?;
     let mut salary = payroll_booking::lines(&txn, &run, &split.salary).await?;
     salary.extend(payroll_accrual::journal_lines(&txn, &accrued).await?);

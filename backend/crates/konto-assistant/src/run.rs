@@ -241,7 +241,7 @@ impl Books {
                         "total": invoice["total"], "attached": invoice["files_sent_by_email"] })
             }
             "send_test_email" => {
-                let body = without(given, &["invoice_id"]);
+                let body = values::test_mail_body(given);
                 let sent = self.post(&format!("/invoices/{}/test-email", id("invoice_id")), body).await;
                 sent.map_err(|e| if e.contains("(500)") { NOT_EMAILED.to_string() } else { e })?
             }

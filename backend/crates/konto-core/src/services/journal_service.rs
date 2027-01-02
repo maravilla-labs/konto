@@ -309,16 +309,16 @@ pub(super) async fn validate_fiscal_year(
         return Ok(());
     }
 
-    for fy in &years {
-        if date >= fy.start_date && date <= fy.end_date {
-            if fy.status == FiscalYearStatus::Closed.as_str() {
-                return Err(AppError::Validation(format!(
-                    "Posting period is closed: {} ({} to {})",
-                    fy.name, fy.start_date, fy.end_date
-                )));
-            }
-            return Ok(());
-        }
+    // Years may overlap in older books: one closed year holding the date locks it.
+    let holding: Vec<_> = years.iter().filter(|fy| date >= fy.start_date && date <= fy.end_date).collect();
+    if let Some(fy) = holding.iter().find(|fy| fy.status == FiscalYearStatus::Closed.as_str()) {
+        return Err(AppError::Validation(format!(
+            "Posting period is closed: {} ({} to {})",
+            fy.name, fy.start_date, fy.end_date
+        )));
+    }
+    if !holding.is_empty() {
+        return Ok(());
     }
 
     Err(AppError::Validation(format!(

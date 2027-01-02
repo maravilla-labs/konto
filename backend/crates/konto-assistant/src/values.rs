@@ -105,6 +105,14 @@ pub fn payable(given: &Value, open: &Value) -> Result<(), String> {
     }
 }
 
+/// Only the reminder level: a test email always goes to the signed-in user.
+pub fn test_mail_body(given: &Value) -> Value {
+    match given["dunning_level_id"].as_str() {
+        Some(level) => serde_json::json!({ "dunning_level_id": level }),
+        None => serde_json::json!({}),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +174,14 @@ mod tests {
         }
         crate::tools::all().iter().for_each(|tool| look(&tool["inputSchema"]));
         crate::catalogue::all().iter().for_each(|action| look(&action.input));
+    }
+}
+
+#[cfg(test)]
+mod test_mail_tests {
+    #[test]
+    fn a_recipient_from_the_model_is_dropped() {
+        let given = serde_json::json!({ "invoice_id": "i", "to": "x@example.com", "dunning_level_id": "l" });
+        assert_eq!(super::test_mail_body(&given), serde_json::json!({ "dunning_level_id": "l" }));
     }
 }

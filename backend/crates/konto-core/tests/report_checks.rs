@@ -4,6 +4,7 @@
 mod report_years_books;
 
 use konto_core::services::fiscal_year_service::FiscalYearService;
+use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use konto_core::services::report_service::ReportService;
 use konto_core::services::{fiscal_year_overlap, open_reconciliation};
 use konto_db::entities::*;
@@ -79,4 +80,28 @@ async fn the_difference_to_the_ledger_has_causes() {
     assert_eq!((r.without_document.total, r.without_document.count), (n(900), 2));
     let p = open_reconciliation::reconcile(&db, false).await.unwrap().unwrap();
     assert_eq!((p.ledger, p.difference, p.without_document.total), (n(250), n(250), n(250)));
+}
+
+#[tokio::test]
+async fn a_closed_year_stays_locked_when_an_open_year_overlaps_it() {
+    let db = empty().await;
+    year(&db, 2019).await.unwrap();
+    year(&db, 2020).await.unwrap();
+    let entry = book(&db, day(2019, 6, 1), 1020, 3400, 100).await;
+    // The open first year was saved a year too long; the second is closed.
+    db.execute_unprepared("UPDATE fiscal_years SET end_date = '2020-12-31' WHERE name = 'FY 2019'").await.unwrap();
+    db.execute_unprepared("UPDATE fiscal_years SET status = 'closed' WHERE name = 'FY 2020'").await.unwrap();
+    let lines = JournalService::get_by_id(&db, &entry).await.unwrap().1;
+    let copy = lines
+        .into_iter()
+        .map(|l| JournalLineInput {
+            account_id: l.account_id,
+            debit_amount: l.debit_amount,
+            credit_amount: l.credit_amount,
+            description: None,
+            vat_rate_id: None,
+        })
+        .collect();
+    let refused = JournalService::create(&db, day(2020, 3, 1), "Late", None, None, None, None, copy).await;
+    assert!(refused.unwrap_err().to_string().contains("closed"));
 }

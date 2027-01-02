@@ -25,7 +25,7 @@ fn sums_count_what_is_open_in_the_company_currency() {
     run(|| async {
         let app = app().await;
         app.status(ADMIN, Method::GET, "/settings").await;
-        app.create(ADMIN, "/exchange-rates", json!({ "from_currency_id": "cur-eur", "to_currency_id": "cur-chf", "rate": "0.95", "valid_date": "2026-01-01" })).await;
+        app.create(ADMIN, "/exchange-rates", json!({ "from_currency_id": "cur-eur", "to_currency_id": "cur-chf", "rate": "0.95", "valid_date": "2026-01-05" })).await;
         let contact = app.create(ADMIN, "/contacts", json!({ "contact_type": "company", "name1": "Example Ltd" })).await;
         let bank = json!({ "name": "Main", "bank_name": "Example Bank", "iban": "CH9300762011623852957",
                            "currency_id": "cur-chf", "account_id": "acct-1020", "is_default": true });

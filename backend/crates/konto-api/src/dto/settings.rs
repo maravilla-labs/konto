@@ -66,7 +66,7 @@ pub struct UpdateCompanySettingsRequest {
     pub register_number: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
-    /// `daily` or `monthly`; kept when left out.
+    /// A text: `daily` or `monthly`; kept when left out.
     pub exchange_rate_method: Option<String>,
     pub number_format: Option<String>,
     pub ui_language: Option<String>,

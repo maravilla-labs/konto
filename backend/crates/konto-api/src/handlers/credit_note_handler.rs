@@ -170,7 +170,8 @@ pub async fn delete_credit_note(
 
 #[utoipa::path(
     post, path = "/api/v1/credit-notes/{id}/issue",
-    responses((status = 200, body = CreditNoteResponse)),
+    request_body = RateRequest,
+    responses((status = 200, body = WithRate<CreditNoteResponse>)),
     security(("bearer" = []))
 )]
 pub async fn issue_credit_note(

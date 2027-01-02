@@ -205,7 +205,7 @@ pub async fn delete_invoice(
 
 #[utoipa::path(
     post, path = "/api/v1/invoices/{id}/send",
-    request_body = Option<RateRequest>,
+    request_body = RateRequest,
     responses((status = 200, body = WithRate<InvoiceResponse>)),
     security(("bearer" = []))
 )]

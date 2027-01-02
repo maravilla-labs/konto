@@ -95,8 +95,6 @@ pub async fn build_state(
     db: DatabaseConnection,
 ) -> Result<AppState, sea_orm::DbErr> {
     Migrator::up(&single_connection(&db).await?, None).await?;
-    // Rates of other currencies may be asked from the official source.
-    konto_core::services::official_rates::enable();
 
     tracing::info!("Migrations completed successfully");
 
@@ -268,6 +266,8 @@ pub async fn serve(app: Router, host: &str, port: u16) -> u16 {
 /// Run the server in standalone mode (blocks until shutdown).
 #[allow(clippy::expect_used)]
 pub async fn run_standalone() {
+    // Rates of other currencies may be asked from the official source.
+    konto_core::services::official_rates::enable();
     let _ = dotenvy::dotenv();
 
     tracing_subscriber::fmt()

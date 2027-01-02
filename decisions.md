@@ -1058,6 +1058,11 @@ Sources checked on 2 January 2027.
 - **Every file**: The writer numbers an `EndToEndId` it has written already (`-2`). This covers payouts generated before.
 - **Status**: Active
 
+## TD-148: The Salary Certificate Is to Be Signed
+- **Source**: ESTV/SSK guide to the salary certificate, valid from 1 January 2026, no. 12 ([PDF](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf), read 2 January 2027): certificates are to be signed; only on fully automatically produced ones may the signature be left out. Field I holds place and date, the employer with address, the person in charge and their phone number.
+- **Decision**: The PDF leaves room for place and date, the person in charge and the signature, and no longer says it is valid without one.
+- **Status**: Active
+
 ## Screen texts and refusals
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
 - A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.

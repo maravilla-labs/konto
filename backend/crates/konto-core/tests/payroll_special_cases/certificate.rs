@@ -28,3 +28,19 @@ async fn the_certificate_follows_the_guide() {
     assert!(!text.contains("[13.]"), "{text}");
     PdfLohnausweisService::generate(&books.db, YEAR, "A").await.unwrap();
 }
+
+/// Guide of the ESTV to the salary certificate 2026, no. 12: to be signed.
+#[tokio::test]
+async fn one_month_is_named_so_and_the_certificate_is_to_be_signed() {
+    let books = Books::new().await;
+    books.person("A", "1980-01-01", "6000", "").await;
+    books.month(1).await;
+    let text = PdfLohnausweisService::source(&books.db, YEAR, "A").await.unwrap();
+    assert!(text.contains("(1 Monat)"), "{text}");
+    assert!(text.contains("Unterschrift / Signature"), "{text}");
+    assert!(!text.contains("ohne Unterschrift"), "{text}");
+    let pdf = PdfLohnausweisService::generate(&books.db, YEAR, "A").await.unwrap();
+    if let Some(path) = std::env::var_os("KONTO_KEEP_PDF") {
+        std::fs::write(path, pdf).unwrap();
+    }
+}

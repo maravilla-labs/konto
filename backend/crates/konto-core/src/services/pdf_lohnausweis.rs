@@ -115,7 +115,6 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
 
 #v(4mm)
 
-// Arbeitnehmer
 #rect(width: 100%, stroke: 0.5pt, inset: 8pt)[
   #grid(
     columns: (1fr, 1fr),
@@ -140,7 +139,6 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
 
 #v(4mm)
 
-// Beschäftigungszeitraum
 #rect(width: 100%, stroke: 0.5pt, inset: 8pt)[
   #grid(
     columns: (1fr, 1fr),
@@ -166,7 +164,7 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
   [*Ziff.*], [*Bezeichnung*], [*#align(right)[CHF]*],
   table.hline(stroke: 0.5pt),
 
-  [1.], [Lohn mit allen Zulagen ({months} Monate)], [#align(right)[{gross}]],
+  [1.], [Lohn mit allen Zulagen ({months})], [#align(right)[{gross}]],
   table.hline(stroke: 0.3pt),
 
   [8.], [*Bruttolohn total*], [*#align(right)[{gross}]*],
@@ -188,29 +186,41 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
 // Bemerkungen
 #rect(width: 100%, stroke: 0.5pt, inset: 8pt)[
   #text(size: 8pt, fill: gray)[15. Bemerkungen / Remarques]\
-{remarks}  #text(size: 8pt)[Dieses Dokument wurde maschinell erstellt und ist ohne Unterschrift gültig.]
-]
+{remarks}]
 
 #v(12mm)
 
-// Unterschrift
+// I: to be signed; guide no. 12 waives that only for fully automatic ones.
 #grid(
   columns: (1fr, 1fr),
+  column-gutter: 12pt,
   [
     #text(size: 8pt, fill: gray)[Ort, Datum / Lieu, date]\
     #v(8mm)
-    #line(length: 80%, stroke: 0.5pt)
+    #line(length: 90%, stroke: 0.5pt)
+    #v(4mm)
+    #text(size: 8pt, fill: gray)[Zuständige Person, Telefon / Personne responsable, téléphone]\
+    #v(8mm)
+    #line(length: 90%, stroke: 0.5pt)
   ],
   [
-    #text(size: 8pt, fill: gray)[Stempel und Unterschrift / Timbre et signature]\
+    #text(size: 8pt, fill: gray)[Arbeitgeber / Employeur]\
+    {employer}\
+    {employer_addr}{employer_phone}
+    #v(4mm)
+    #text(size: 8pt, fill: gray)[Unterschrift / Signature]\
     #v(8mm)
-    #line(length: 80%, stroke: 0.5pt)
+    #line(length: 90%, stroke: 0.5pt)
   ],
 )
 "##,
         year = data.year,
         employer = esc(employer_name),
         employer_addr = esc(&employer_addr),
+        employer_phone = match settings.phone.as_deref().map(str::trim) {
+            Some(phone) if !phone.is_empty() => format!("\\\n    {}", esc(phone)),
+            _ => String::new(),
+        },
         emp_name = esc(&format!("{} {}", e.first_name, e.last_name)),
         emp_addr = esc(&e.street),
         emp_postal = esc(&e.postal_code),
@@ -220,7 +230,10 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
         marital = esc(marital_status(&e.marital_status)),
         emp_start = esc(&e.employment_start),
         emp_end = esc(emp_end),
-        months = data.months_worked,
+        months = match data.months_worked {
+            1 => "1 Monat".to_string(),
+            n => format!("{n} Monate"),
+        },
         gross = fmt_money(data.total_gross),
         social = fmt_money(data.total_social_deductions),
         bvg = fmt_money(data.total_bvg_employee),

@@ -128,7 +128,7 @@ export function CreditNoteForm({
             <SelectContent>
               {invoices.map((inv) => (
                 <SelectItem key={inv.id} value={inv.id}>
-                  {inv.invoice_number ?? t('x.draft_2')} — {showAmount(inv.total)}
+                  {inv.invoice_number ?? t('x.draft_2')} — {showAmount(parseFloat(inv.total))}
                 </SelectItem>
               ))}
             </SelectContent>

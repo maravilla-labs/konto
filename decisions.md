@@ -636,8 +636,15 @@
 
 - The journal is never changed. The approval entry is countered by a new posted entry and booked again. Both stay
   posted (not "reversed"), so a period that was already declared keeps what it showed.
-- Entries keep their dates. A closed fiscal year moves them to today. Konto does not record that a VAT return was
-  handed in, so it asks when the VAT of an earlier quarter changes; "yes" dates the correction today.
+- Entries keep their dates. A closed fiscal year or a handed-in VAT return moves them to today. A person marks returns
+  as handed in; for an earlier quarter without a mark Konto asks.
+- VAT of a handed-in period is kept out of every figure of the return it is booked in and listed as "corrections for
+  earlier periods" (period, taxable amount, VAT), so nothing counts twice; a second correction or a cancellation only
+  adds the further difference. Source: ESTV, "MWST-Korrekturabrechnung" (read 2 Jan 2027): single returns are corrected
+  with the Korrekturabrechnung, online in the ESTV portal; ESTV, "MWST-Jahresabstimmung" (read 30 Dec 2026):
+  Berichtigungsabrechnung under Art. 72 MWSTG within 240 days after the business year. Konto names both and hands in
+  neither. The net tax rate method deducts no input tax, so only acquisition tax is affected there.
+- The audit log marks what came through an assistant ("(assistant)" after the action).
 - Paid expenses: a matched bank line decides what left the account. Without one the person says whether the bank paid
   the corrected amount. What is left over stays on 2000 as a difference of the expense, is paid or matched later, and
   never goes into a payment file.
@@ -650,7 +657,9 @@
   credit. A fully covered invoice has the status `credited`, not `paid`. For credit notes from before, the status changes
   only after somebody has looked at the list of affected invoices.
 - A reminder fee is open beside the invoice. A payment covers the invoice alone or both (same ledger currency). Waiving
-  books it back. The fee is consideration for the supply (ESTV, MWST-Info Steuerobjekt, Mahnspesen; search result read
-  30.12.2026), so it is booked with the invoice's VAT rates, to 3680 and 2200.
+  books it back. The fee is consideration for the supply,
+  default interest (OR 104) and debt collection costs are not (ESTV, MWST-Info 04 "Steuerobjekt", section 3.8.2.3,
+  page dated 15 July 2013, read 30 Dec 2026). The text names no rate: following the invoice's rates, split in
+  proportion, is our reading.
 - Automatic reminders start after somebody has confirmed the list of overdue invoices once. No reminder goes out while an
   unmatched incoming bank transaction may be for the invoice (amount, reference or number).

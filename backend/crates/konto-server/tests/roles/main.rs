@@ -16,6 +16,7 @@ mod ownership;
 mod payments;
 mod invoices;
 mod correction;
+mod correction_returns;
 mod journal_vat;
 mod mcp;
 mod open_items;

@@ -71,6 +71,7 @@ export interface VatReportResponse {
   flat_rate_vat_owed?: string | null;
   collected_vat?: string | null;
   saldo_ertrag?: string | null;
+  prior_corrections: import('@/components/vat/FiledReturns').PriorCorrection[];
 }
 
 export interface VatPaymentResponse {

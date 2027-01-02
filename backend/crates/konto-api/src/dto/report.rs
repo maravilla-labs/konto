@@ -122,6 +122,9 @@ pub struct VatReportResponse {
     pub collected_vat: Option<Decimal>,
     #[schema(value_type = Option<String>)]
     pub saldo_ertrag: Option<Decimal>,
+    /// Corrections of returns already handed in; in none of the figures above.
+    #[schema(value_type = Vec<Object>)]
+    pub prior_corrections: Vec<konto_core::services::report_types::PriorCorrection>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

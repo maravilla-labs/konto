@@ -30,6 +30,8 @@ pub mod expense;
 pub mod expense_category;
 pub mod expense_correction;
 pub mod reminder_confirmation;
+pub mod vat_return_filed;
+pub mod vat_prior_correction;
 pub mod email_template;
 pub mod contact_tag;
 pub mod contact_tag_assignment;

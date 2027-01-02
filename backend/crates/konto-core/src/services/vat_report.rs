@@ -1,13 +1,13 @@
 use chrono::NaiveDate;
 use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_rate};
+use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_prior_correction, vat_rate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use sea_orm::*;
 use std::collections::HashMap;
 
 use super::report_service::ReportService;
-use super::report_types::{VatReport, VatReportEntry};
+use super::report_types::{PriorCorrection, VatReport, VatReportEntry};
 
 /// Round to centimes, half away from zero (kaufmännisch).
 pub(super) fn round_centimes(value: Decimal) -> Decimal {
@@ -60,6 +60,16 @@ impl ReportService {
             .await
             .map_err(db_err)?;
 
+        // Entries that correct a return already handed in are listed on their own.
+        let filed: HashMap<String, (NaiveDate, NaiveDate)> = vat_prior_correction::Entity::find()
+            .all(db)
+            .await
+            .map_err(db_err)?
+            .into_iter()
+            .map(|c| (c.journal_entry_id, (c.period_from, c.period_to)))
+            .collect();
+        let mut prior: std::collections::BTreeMap<(NaiveDate, NaiveDate, &str, &str), Decimal> = Default::default();
+
         // Signed net amounts: a credit note or refund sits on the opposite side
         // of the account and has to reduce the total, not add to it.
         let mut sales: HashMap<&str, Decimal> = HashMap::new();
@@ -72,6 +82,18 @@ impl ReportService {
                 continue;
             };
             let debit = line.debit_amount - line.credit_amount;
+            if let Some((from, to)) = filed.get(&line.journal_entry_id) {
+                let (kind, amount) = match is_purchase(rate, acct) {
+                    true if rate.vat_category == ACQUISITION => (ACQUISITION, debit),
+                    true => ("input", debit),
+                    false => ("output", -debit),
+                };
+                // The net tax rate method deducts no input tax: nothing to correct.
+                if vat_method != "flat_rate" || kind != "input" {
+                    *prior.entry((*from, *to, kind, rate.id.as_str())).or_default() += amount;
+                }
+                continue;
+            }
             let (bucket, amount) = if !is_purchase(rate, acct) {
                 (&mut sales, -debit)
             } else if is_material(acct) {
@@ -139,6 +161,22 @@ impl ReportService {
             flat_rate_vat_owed: None,
             collected_vat: None,
             saldo_ertrag: None,
+            prior_corrections: prior
+                .into_iter()
+                .filter_map(|((period_from, period_to, kind, id), amount)| {
+                    let rate = rates.get(id)?;
+                    Some(PriorCorrection {
+                        period_from,
+                        period_to,
+                        kind: kind.into(),
+                        vat_code: rate.code.clone(),
+                        rate: rate.rate,
+                        taxable_amount: amount,
+                        vat_amount: round_centimes(amount * rate.rate / Decimal::ONE_HUNDRED),
+                    })
+                })
+                .filter(|c| !c.taxable_amount.is_zero())
+                .collect(),
             output_entries,
             input_entries,
             acquisition_entries,

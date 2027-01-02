@@ -27,6 +27,7 @@ import { downloadCsv } from '@/lib/export';
 import { reportsApi } from '@/api/reports';
 import { Download, CreditCard, FileCode2, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { FiledMark, PriorCorrections } from '@/components/vat/FiledReturns';
 import { toast } from 'sonner';
 import type { VatReportEntry, ExportVatXmlRequest } from '@/types/report';
 
@@ -335,6 +336,8 @@ export function VatReportPage() {
         </Button>
       </StickyToolbar>
 
+      <FiledMark from={from} to={to} />
+
       {isLoading ? (
         <Card>
           <CardContent className="space-y-2 p-4">
@@ -440,6 +443,7 @@ export function VatReportPage() {
               </CardContent>
             </Card>
           )}
+          <PriorCorrections corrections={data.prior_corrections} />
         </>
       ) : (
         <Card>

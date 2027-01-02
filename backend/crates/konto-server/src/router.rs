@@ -77,6 +77,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/setup/company", put(setup_handler::configure_company))
         .route("/api/v1/dunning/automatic", put(dunning_handler::set_automatic))
         .route("/api/v1/dunning/run", post(dunning_handler::run_dunning))
+        .route("/api/v1/vat-returns", get(open_item_handler::filed_vat_returns).post(open_item_handler::mark_vat_return_filed))
+        .route("/api/v1/vat-returns/{id}", delete(open_item_handler::unmark_vat_return_filed))
         .route("/api/v1/dunning/pending", get(open_item_handler::pending_reminders))
         .route("/api/v1/open-items/by-currency", get(open_item_handler::open_by_currency))
         .route("/api/v1/dunning/confirm", post(open_item_handler::confirm_reminders))
@@ -408,6 +410,7 @@ pub fn build_router(state: AppState) -> Router {
         // The layer added last runs first: log in, then check the role.
         // Files of up to 10 MB; without this everything above 2 MB is refused.
         .layer(DefaultBodyLimit::max(11 * 1024 * 1024))
+        .layer(middleware::from_fn_with_state(state.clone(), crate::assistant_log::log_assistant_changes))
         .layer(middleware::from_fn(enforce_access))
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
 

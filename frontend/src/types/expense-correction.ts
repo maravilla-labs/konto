@@ -39,6 +39,7 @@ export interface CorrectionPreviewData {
   bank_matched: boolean;
   needs_vat_answer: boolean;
   needs_bank_answer: boolean;
+  filed_corrections: { period_from: string; period_to: string; taxable_amount: string; vat_amount: string }[];
   warnings: string[];
 }
 

@@ -218,6 +218,15 @@ pub async fn vat_report(
             .chain(report.input_entries)
             .chain(report.acquisition_entries)
             .map(map_entry)
+            .chain(report.prior_corrections.into_iter().map(|c| VatReportEntryResponse {
+                vat_type: format!("correction {} to {} ({})", c.period_from, c.period_to, c.kind),
+                vat_code: c.vat_code,
+                vat_name: String::new(),
+                rate: c.rate,
+                vat_category: String::new(),
+                taxable_amount: c.taxable_amount,
+                vat_amount: c.vat_amount,
+            }))
             .collect();
         let csv_bytes = ExportService::to_csv(&all)?;
         return Ok(csv_response(csv_bytes, "vat-report.csv").into_response());
@@ -248,6 +257,7 @@ pub async fn vat_report(
         flat_rate_vat_owed: report.flat_rate_vat_owed,
         collected_vat: report.collected_vat,
         saldo_ertrag: report.saldo_ertrag,
+        prior_corrections: report.prior_corrections,
     })
     .into_response())
 }

@@ -12,20 +12,20 @@ use crate::bank::Bank;
 use crate::camt::line;
 use crate::harness::*;
 
-async fn post(bank: &Bank, path: &str, body: Value) -> Value {
+pub(super) async fn post(bank: &Bank, path: &str, body: Value) -> Value {
     let (status, answer) = bank.app.call(ADMIN, Method::POST, path, Some(body)).await;
     assert!(status.is_success(), "{path}: {answer}");
     answer
 }
 
-async fn refused(bank: &Bank, path: &str, body: Value) -> String {
+pub(super) async fn refused(bank: &Bank, path: &str, body: Value) -> String {
     let (status, answer) = bank.app.call(ADMIN, Method::POST, path, Some(body)).await;
     assert!(status.is_client_error(), "{path}: {answer}");
     answer.to_string()
 }
 
 /// An approved expense with the total recorded as if it were without VAT.
-async fn expense(bank: &Bank, amount: &str, date: &str) -> String {
+pub(super) async fn expense(bank: &Bank, amount: &str, date: &str) -> String {
     let body = json!({ "description": "Paper", "amount": amount, "currency_id": "cur-chf",
         "vat_rate_id": "vat-vm81", "expense_date": date });
     let made = bank.app.create(ADMIN, "/expenses", body).await;
@@ -34,7 +34,7 @@ async fn expense(bank: &Bank, amount: &str, date: &str) -> String {
 }
 
 /// Balanced books, and the input VAT the returns of these two years claim.
-async fn input_vat(bank: &Bank) -> Decimal {
+pub(super) async fn input_vat(bank: &Bank) -> Decimal {
     let db = &bank.app.state.db;
     let posted = journal_entry::Entity::find().all(db).await.unwrap();
     let lines = journal_line::Entity::find().all(db).await.unwrap();
@@ -48,16 +48,16 @@ async fn input_vat(bank: &Bank) -> Decimal {
     report["total_input_vat"].as_str().unwrap().parse::<Decimal>().unwrap().round_dp(2)
 }
 
-fn dec(text: &str) -> Decimal {
+pub(super) fn dec(text: &str) -> Decimal {
     text.parse().unwrap()
 }
 
-async fn open(bank: &Bank, expense: &str) -> Decimal {
+pub(super) async fn open(bank: &Bank, expense: &str) -> Decimal {
     let (_, history) = bank.app.call(ADMIN, Method::GET, &format!("/expenses/{expense}/corrections"), None).await;
     dec(history["open_difference"].as_str().unwrap())
 }
 
-async fn books() -> (Bank, String) {
+pub(super) async fn books() -> (Bank, String) {
     let bank = Bank::open().await;
     let year = Local::now().year();
     let mut last = String::new();
@@ -200,7 +200,9 @@ fn closed_years_and_handed_in_returns_stay() {
         assert_eq!(preview["warnings"], json!(["date_year_closed"]), "{preview}");
         post(&bank, &format!("/expenses/{closed}/correction"), json!({ "amount": "216.20", "vat_return_filed": false })).await;
         post(&bank, &path, json!({ "amount": "108.10", "vat_return_filed": true })).await;
-        assert_eq!(input_vat(&bank).await, dec("24.3"));
+        // The handed-in correction is in no figure of the current return: 8.76
+        // declared before, and 16.20 of the other one.
+        assert_eq!(input_vat(&bank).await, dec("24.96"));
     });
 }
 
@@ -251,5 +253,11 @@ fn an_assistant_corrects_after_a_preview() {
         assert_eq!(input_vat(&bank).await, dec("8.1"));
         let found = bank.me.ok("read_action", json!({ "action": "list_expenses_to_check" })).await;
         assert!(!found.to_string().contains(&made), "{found}");
+        // The audit log tells which changes came through an assistant.
+        let sql = "SELECT count(*) AS n FROM audit_log WHERE action LIKE '%(assistant)' AND entity_type LIKE 'expense%'";
+        let db = &bank.app.state.db;
+        let query = sea_orm::Statement::from_string(db.get_database_backend(), sql);
+        let row = db.query_one(query).await.unwrap().unwrap();
+        assert_eq!(row.try_get::<i64>("", "n").unwrap(), 1);
     });
 }

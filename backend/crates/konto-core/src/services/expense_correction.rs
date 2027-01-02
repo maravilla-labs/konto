@@ -9,10 +9,11 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
 
-use super::expense_correction_booking::{self as booking, Booking};
+use super::expense_correction_booking::{self as booking, filed_corrections, Booking, FiledCorrection};
 use super::expense_difference;
 use super::expense_service::{compute_vat, ExpenseAmount, ExpenseService};
 use super::journal_service::JournalService;
+use super::vat_filing;
 
 pub use super::expense_correction_booking::Answers;
 
@@ -88,6 +89,8 @@ pub struct Preview {
     pub new: Values,
     pub difference: Decimal,
     pub entries: Vec<PlannedEntry>,
+    /// What goes to returns already handed in instead of the current one.
+    pub filed_corrections: Vec<FiledCorrection>,
     /// Added to what is still to be paid; below zero the supplier owes it.
     pub open_difference: Decimal,
     pub bank_matched: bool,
@@ -167,6 +170,7 @@ pub async fn preview(db: &DatabaseConnection, id: &str, change: &Change) -> Resu
         warnings.push("payment_file");
     }
     Ok(Preview {
+        filed_corrections: filed_corrections(db, &booking).await?,
         difference: new.total - old.total,
         old: (&old).into(),
         new: (&new).into(),
@@ -213,6 +217,9 @@ pub async fn apply(
         )
         .await?;
         JournalService::post_entry(&txn, &made.id).await?;
+        if let Some(period) = entry.corrects {
+            vat_filing::remember(&txn, &made.id, period).await?;
+        }
         match entry.kind {
             "booking" => approval = Some(made.id),
             "payment" => payment_entry = Some(made.id),

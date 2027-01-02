@@ -80,6 +80,21 @@ pub struct VatReport {
     pub flat_rate_vat_owed: Option<Decimal>,
     pub collected_vat: Option<Decimal>,
     pub saldo_ertrag: Option<Decimal>,
+    /// Corrections of returns already handed in, booked in this period and left
+    /// out of every figure above.
+    pub prior_corrections: Vec<PriorCorrection>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct PriorCorrection {
+    pub period_from: chrono::NaiveDate,
+    pub period_to: chrono::NaiveDate,
+    /// input, output or acquisition
+    pub kind: String,
+    pub vat_code: String,
+    pub rate: Decimal,
+    pub taxable_amount: Decimal,
+    pub vat_amount: Decimal,
 }
 
 // --- Swiss Grouped Report Types ---

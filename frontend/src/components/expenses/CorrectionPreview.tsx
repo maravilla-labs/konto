@@ -54,6 +54,18 @@ export function CorrectionPreview({ preview }: { preview: CorrectionPreviewData 
           {t(open > 0 ? 'correct.open_owed' : 'correct.open_claim')} {money(preview.new, String(Math.abs(open)))}
         </p>
       )}
+      {preview.filed_corrections.length > 0 && (
+        <div>
+          <p className="font-medium">{t('correct.filed_title')}</p>
+          {preview.filed_corrections.map((c) => (
+            <p key={c.period_from}>
+              {c.period_from} – {c.period_to}: {t('correct.filed_taxable')} <span className="font-mono">{formatAmount(c.taxable_amount)}</span>,{' '}
+              {t('correct.vat')} <span className="font-mono">{formatAmount(c.vat_amount)}</span>
+            </p>
+          ))}
+          <p className="text-muted-foreground">{t('correct.filed_how')}</p>
+        </div>
+      )}
       {preview.bank_matched && <p>{t('correct.bank_matched')}</p>}
       {preview.warnings.map((w) => (
         <p key={w} className="text-amber-700 dark:text-amber-400">{t(`correct.warning_${w}`)}</p>

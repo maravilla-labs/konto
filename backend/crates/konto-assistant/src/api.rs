@@ -48,7 +48,8 @@ pub fn compact(value: Value) -> Value {
 
 impl Books {
     pub fn start(&self, method: Method, path: &str) -> reqwest::RequestBuilder {
-        self.http.request(method, format!("{}{path}", self.base)).bearer_auth(&self.token)
+        // So that the audit log can tell that a change came through an assistant.
+        self.http.request(method, format!("{}{path}", self.base)).bearer_auth(&self.token).header("x-konto-assistant", "1")
     }
 
     pub async fn request(&self, method: Method, path: &str, query: &Query<'_>, body: Option<Value>) -> Result<Value, String> {

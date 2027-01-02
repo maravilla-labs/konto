@@ -7,7 +7,9 @@ use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use sea_orm::{DatabaseConnection, DbErr};
 
+use super::chart_service::ChartKind;
 use super::language::normalize_or_default;
+use super::einvoice::{issue, Profile};
 use super::pdf_common::*;
 
 pub struct PdfCreditNoteService;
@@ -17,7 +19,11 @@ impl PdfCreditNoteService {
         let data = fetch_data(db, id).await?;
         let logo = super::logo::load(data.company.logo_url.as_deref());
         let source = source(&data, logo.is_some());
-        render(&source, logo.map(|l| ("logo.png", l)).into_iter().collect())
+        let files: Vec<_> = logo.map(|l| ("logo.png", l)).into_iter().collect();
+        if let Ok(xml) = issue::credit_note_xml(db, id, Profile::Zugferd).await {
+            return render_zugferd(&source, files, xml, data.credit_note.issue_date);
+        }
+        render(&source, files)
     }
 }
 
@@ -66,10 +72,17 @@ async fn fetch_data(db: &DatabaseConnection, id: &str) -> Result<PdfData, AppErr
 
 fn source(data: &PdfData, has_logo: bool) -> String {
     let (s, cn) = (&data.company, &data.credit_note);
-    let labels = credit_note_labels(&data.language);
+    let numbers = Numbers::of(s);
+    let mut labels = credit_note_labels(&data.language);
+    let german = ChartKind::parse(&s.chart).is_some_and(ChartKind::is_german);
+    if german && data.language == "de" {
+        // In German VAT law a "Gutschrift" is an invoice the customer writes.
+        labels.credit_note_title = "Rechnungskorrektur";
+    }
     let some = |v: &Option<String>| v.clone().unwrap_or_default();
     let left = details(&[
         (labels.date, date(cn.issue_date)),
+        (if german { "Steuernummer" } else { "" }, if german { some(&s.tax_number) } else { String::new() }),
         (labels.vat_number, some(&s.vat_number)),
     ]);
     let right = details(&[(labels.invoice, some(&data.invoice_number))]);
@@ -84,10 +97,10 @@ fn source(data: &PdfData, has_logo: bool) -> String {
             "[{}], [{}], [{}], [{}], [{}], [{}],\n",
             l.sort_order,
             md_to_typst(&l.description),
-            number(l.quantity),
-            money(l.unit_price),
-            percent(&data.rates, l.vat_rate_id.as_deref()),
-            money(l.line_total),
+            numbers.number(l.quantity),
+            numbers.money(l.unit_price),
+            percent(numbers, &data.rates, l.vat_rate_id.as_deref()),
+            numbers.money(l.line_total),
         ));
     }
     let vat_lines: Vec<_> = data
@@ -116,7 +129,7 @@ fn source(data: &PdfData, has_logo: bool) -> String {
         vat = labels.vat_header,
         total = labels.total_header,
         currency = text(&data.currency),
-        totals = totals(&labels.totals, &data.currency, &data.rates, &vat_lines, cn.total),
+        totals = totals(numbers, &labels.totals, &data.currency, &data.rates, &vat_lines, cn.total),
         footer = footer(s, &[
             (labels.email, some(&s.email)),
             (labels.vat_number, some(&s.vat_number)),

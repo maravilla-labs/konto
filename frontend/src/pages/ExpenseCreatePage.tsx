@@ -35,7 +35,7 @@ export function ExpenseCreatePage() {
 
   const contacts = contactsData?.data ?? [];
   const projects = projectsData?.data ?? [];
-  const defaultCurrencyId = (currencies ?? []).find((c) => c.code === 'CHF')?.id ?? '';
+  const defaultCurrencyId = (currencies ?? []).find((c) => c.is_primary)?.id ?? '';
 
   const [form, setForm] = useState({
     contact_id: '',

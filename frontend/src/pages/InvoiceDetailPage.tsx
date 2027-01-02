@@ -1,3 +1,4 @@
+import { invoiceErrorMessage } from '@/lib/invoice-errors';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -25,12 +26,15 @@ import { mailError } from '@/lib/mail-error';
 import { ReminderDialog, MarkPaidDialog, RecordPaymentDialog } from '@/components/invoices/InvoiceDialogs';
 import { PdfPreviewDialog } from '@/components/invoice/PdfPreviewDialog';
 import { saveFile } from '@/lib/native';
+import { isGermanCompany } from '@/lib/books';
+import { saveXRechnung } from '@/lib/xrechnung';
 import { useI18n } from '@/i18n';
 import { useSettings, useBankAccounts } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
 import {
   Pencil, Send, CreditCard, XCircle, Trash2, Download, Mail,
-  ReceiptText, Bell, Plus, Copy, Eye,
+  ReceiptText,
+  FileCode, Bell, Plus, Copy, Eye,
 } from 'lucide-react';
 import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
 import { OldFees } from '@/components/invoices/OldFees';
@@ -112,7 +116,7 @@ export function InvoiceDetailPage() {
   function issue(rate?: string) {
     sendInvoice.mutate({ id: id!, rate }, {
       onSuccess: () => { toast.success(t('invoices.issued')); setRateOpen(false); },
-      onError: (err) => toast.error(extractErrorMessage(err)),
+      onError: (err) => toast.error(invoiceErrorMessage(err, t)),
     });
   }
 
@@ -301,6 +305,15 @@ export function InvoiceDetailPage() {
       writes: true,
     },
   ];
+
+  if (isGermanCompany() && status !== 'draft' && status !== 'cancelled') {
+    overflow.push({
+      icon: <FileCode className="h-4 w-4" />,
+      label: t('germany.xrechnung'),
+      onClick: () =>
+        void saveXRechnung(invoicesApi.downloadXRechnung(id!), `xrechnung-${data?.invoice_number}.xml`, t),
+    });
+  }
 
   if (status === 'sent' || status === 'overdue' || status === 'partial') {
     overflow.push({

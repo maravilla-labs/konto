@@ -1,4 +1,5 @@
 [
+  {"action": "german_vat_return", "kind": "read", "call": "GET /reports/ustva", "about": "German companies: the figures of the VAT advance return by field number, for a month or a quarter, with the bookings behind each. Nothing is sent to the tax office."},
   {"action": "swiss_balance_sheet", "kind": "read", "call": "GET /reports/swiss-balance-sheet", "about": "Balance sheet in the layout of the Swiss Code of Obligations."},
   {"action": "swiss_income_statement", "kind": "read", "call": "GET /reports/swiss-income-statement", "about": "Income statement in the layout of the Swiss Code of Obligations."},
   {"action": "monthly_cash_flow", "kind": "read", "call": "GET /reports/cash-flow/monthly", "about": "Cash flow month by month."},

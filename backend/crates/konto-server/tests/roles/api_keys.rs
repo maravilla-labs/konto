@@ -120,7 +120,7 @@ fn read_only_keys_only_read_even_for_admins() {
 fn no_key_reaches_people_sign_ins_or_keys() {
     // A new route about these has to be added to the list.
     for path in ROUTES.iter().skip(1).flat_map(|(_, paths)| paths.iter()) {
-        let about = ["/users", "/api-keys", "password", "/access", "invitation"].iter().any(|w| path.contains(w));
+        let about = ["/users", "/api-keys", "password", "/access", "invitation", "confirm-iban"].iter().any(|w| path.contains(w));
         assert_eq!(NOT_FOR_KEYS.contains(path), about, "{path}");
     }
     run(|| async {

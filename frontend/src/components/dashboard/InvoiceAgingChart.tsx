@@ -5,6 +5,7 @@ import { useSettings } from '@/hooks/useSettingsApi';
 import { useI18n } from '@/i18n';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { formatCurrency } from '@/lib/locale';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 const STATUS_COLORS: Record<string, string> = {
   draft: '#94a3b8',
@@ -17,6 +18,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function InvoiceAgingChart() {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: settings } = useSettings();
   const { data, isLoading } = useInvoiceAging();
   const numberFormat = settings?.number_format ?? 'ch';
@@ -70,7 +72,7 @@ export function InvoiceAgingChart() {
                   const count = typeof value === 'number' ? value : Number(value ?? 0);
                   const total = props.payload?.total ?? '0';
                   return [
-                    `${count} - ${formatCurrency(total, 'CHF', numberFormat)}`,
+                    `${count} - ${formatCurrency(total, currency, numberFormat)}`,
                     '',
                   ];
                 }}

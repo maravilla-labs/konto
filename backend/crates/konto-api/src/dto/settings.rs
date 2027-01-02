@@ -31,7 +31,18 @@ pub struct CompanySettingsResponse {
     pub fiscal_year_start_month: i32,
     pub tax_id_label: String,
     pub automatic_reminders: Option<bool>,
+    pub eur_payment_code: String,
+    pub tax_number: Option<String>,
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
+    /// German books up to this day are locked
+    pub books_locked_until: Option<String>,
+    pub vat_on_payment: bool,
     pub legal_entity_type: Option<String>,
+    /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`
+    pub chart: String,
     pub audit_optout: bool,
     pub project_number_auto: bool,
     pub project_number_prefix: String,
@@ -66,6 +77,17 @@ pub struct UpdateCompanySettingsRequest {
     #[schema(value_type = Option<String>)]
     pub flat_rate_percentage: Option<Decimal>,
     pub register_number: Option<String>,
+    /// `swiss_qr` or `girocode`, see the settings of the company
+    pub eur_payment_code: Option<String>,
+    /// Tax number of a German company; empty removes it
+    pub tax_number: Option<String>,
+    /// Seat of a German company, if it is not the city of its address
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
+    /// German VAT on sales is due when paid instead of when invoiced
+    pub vat_on_payment: Option<bool>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
     /// A text: `daily` or `monthly`; kept when left out.
@@ -158,7 +180,16 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             fiscal_year_start_month: m.fiscal_year_start_month,
             tax_id_label: m.tax_id_label,
             automatic_reminders: m.automatic_reminders,
+            eur_payment_code: m.eur_payment_code,
+            tax_number: m.tax_number,
+            registered_seat: m.registered_seat,
+            register_court: m.register_court,
+            managing_directors: m.managing_directors,
+            supervisory_chair: m.supervisory_chair,
+            books_locked_until: m.books_locked_until.map(|d| d.to_string()),
+            vat_on_payment: m.vat_on_payment,
             legal_entity_type: m.legal_entity_type,
+            chart: m.chart,
             audit_optout: m.audit_optout,
             project_number_auto: m.project_number_auto,
             project_number_prefix: m.project_number_prefix,
@@ -193,4 +224,11 @@ impl From<konto_db::entities::bank_account::Model> for BankAccountResponse {
             is_default: m.is_default,
         }
     }
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct LockBooksRequest {
+    /// Everything up to and including this day is locked
+    #[schema(value_type = String, format = Date)]
+    pub until: chrono::NaiveDate,
 }

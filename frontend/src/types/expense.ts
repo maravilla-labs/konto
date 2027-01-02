@@ -26,6 +26,8 @@ export interface Expense {
   payee_iban: string | null;
   payment_reference: string | null;
   bill_received_on: string | null;
+  supplier_invoice_number?: string | null;
+  iban_check?: string | null;
   expense_type: ExpenseType;
   purpose: string | null;
   employee_id: string | null;

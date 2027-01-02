@@ -29,7 +29,7 @@ impl MigrationTrait for Migration {
                 .await?;
             if column == "thirteenth_payment" {
                 // The switch for the 13th salary did nothing so far. Where somebody
-                // has it on, the company decides first (TD-105).
+                // has it on, the company decides first (TD-117).
                 db.execute_unprepared(
                     "UPDATE payroll_settings SET thirteenth_payment = 'once' \
                      WHERE NOT EXISTS (SELECT 1 FROM employees WHERE annual_salary_13th = 1)",

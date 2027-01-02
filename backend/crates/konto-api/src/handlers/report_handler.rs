@@ -1,16 +1,17 @@
+use konto_core::services::ustva_service::{self, VatReturn};
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::account_role::AccountRole;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::dashboard_service::DashboardService;
 use konto_core::services::export_service::ExportService;
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use konto_core::services::report_service::ReportService;
 use konto_core::services::vat_xml_service::{VatDeclarationInput, VatXmlService};
-use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use rust_decimal::Decimal;
 use std::str::FromStr;
@@ -304,7 +305,7 @@ pub async fn create_vat_payment(
     if report.flat_rate_vat_owed.is_none() {
         return Err(AppError::Validation("No flat rate configured".to_string()));
     }
-    // Acquisition tax sits on 2200 as well and is paid with the same transfer.
+    // Acquisition tax sits on the VAT account as well and is paid with the same transfer.
     let flat_rate_vat = report.net_vat_owed;
     let collected = report.collected_vat.unwrap_or(Decimal::ZERO) + report.acquisition_tax;
     let saldo_ertrag = report.saldo_ertrag.unwrap_or(Decimal::ZERO);
@@ -313,18 +314,8 @@ pub async fn create_vat_payment(
         return Err(AppError::Validation("No VAT amount to pay".to_string()));
     }
 
-    // Look up required accounts
-    // 2200 = Geschuldete MWST
-    let acct_2200 = AccountRepo::find_by_number(&state.db, 2200)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::Validation("Account 2200 (Geschuldete MWST) not found".to_string()))?;
-
-    // 3809 = MWST Saldosteuersatz (Ertrag)
-    let acct_3809 = AccountRepo::find_by_number(&state.db, 3809)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::Validation("Account 3809 (MWST Saldosteuersatz) not found".to_string()))?;
+    let vat_owed = AccountRole::VatOwed.account(&state.db).await?;
+    let difference = AccountRole::VatDifference.account(&state.db).await?;
 
     // Bank account → linked chart-of-accounts account
     let bank = BankAccountRepo::find_by_id(&state.db, &body.bank_account_id)
@@ -337,24 +328,24 @@ pub async fn create_vat_payment(
         .ok_or_else(|| AppError::Validation("Bank account has no linked chart-of-accounts account".to_string()))?;
 
     // Build journal lines:
-    // 1. Debit 2200 (clear MWST liability) = collected_vat
-    // 2. Credit 3809 (Saldosteuerertrag) = saldo_ertrag (difference kept)
+    // 1. Debit VAT owed = collected_vat
+    // 2. Credit the net tax rate difference = saldo_ertrag (difference kept)
     // 3. Credit Bank (actual payment to ESTV) = flat_rate_vat
     let mut lines = Vec::new();
 
-    // Debit 2200: clear the collected VAT
+    // Clear the collected VAT
     lines.push(JournalLineInput {
-        account_id: acct_2200.id.clone(),
+        account_id: vat_owed.id.clone(),
         debit_amount: collected,
         credit_amount: Decimal::ZERO,
         description: Some("MWST-Schuld Abrechnung".to_string()),
         vat_rate_id: None,
     });
 
-    // Credit 3809: Saldosteuerertrag (difference)
+    // Saldosteuerertrag (difference)
     if saldo_ertrag > Decimal::ZERO {
         lines.push(JournalLineInput {
-            account_id: acct_3809.id.clone(),
+            account_id: difference.id.clone(),
             debit_amount: Decimal::ZERO,
             credit_amount: saldo_ertrag,
             description: Some("Saldosteuerertrag".to_string()),
@@ -552,4 +543,27 @@ impl From<konto_core::services::report_service::TrialBalanceRow>
             balance: r.balance,
         }
     }
+}
+
+#[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
+pub struct VatReturnQuery {
+    pub year: i32,
+    /// 1 to 12, or leave out and give a quarter
+    pub month: Option<u32>,
+    /// 1 to 4
+    pub quarter: Option<u32>,
+}
+
+/// The figures of the German advance VAT return, with their bookings.
+#[utoipa::path(
+    get, path = "/api/v1/reports/ustva",
+    params(VatReturnQuery),
+    responses((status = 200)),
+    security(("bearer" = []))
+)]
+pub async fn german_vat_return(
+    State(state): State<AppState>,
+    Query(q): Query<VatReturnQuery>,
+) -> Result<Json<VatReturn>, AppError> {
+    Ok(Json(ustva_service::vat_return(&state.db, q.year, q.month, q.quarter).await?))
 }

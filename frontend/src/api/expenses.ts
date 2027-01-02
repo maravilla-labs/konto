@@ -46,18 +46,6 @@ export const expensesApi = {
     return client.post<Expense>(`/expenses/${id}/cancel`);
   },
 
-  uploadReceipt(id: string, file: File) {
-    const formData = new FormData();
-    formData.append('file', file);
-    return client.post<Expense>(`/expenses/${id}/receipt`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-  },
-
-  downloadReceipt(id: string) {
-    return client.get<Blob>(`/expenses/${id}/receipt`, { responseType: 'blob' });
-  },
-
   listReceipts(id: string) {
     return client.get<ExpenseReceipt[]>(`/expenses/${id}/receipts`);
   },
@@ -68,6 +56,10 @@ export const expensesApi = {
     return client.post<ExpenseReceipt>(`/expenses/${id}/receipts`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+  },
+
+  downloadReceiptFile(receiptId: string) {
+    return client.get<Blob>(`/expenses/receipts/${receiptId}/download`, { responseType: 'blob' });
   },
 
   deleteReceipt(id: string) {

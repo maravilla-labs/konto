@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
-use super::default_account_service::DefaultAccountService;
+use super::account_role::AccountRole;
 use super::document_rate;
 use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::{JournalLineInput, JournalService};
@@ -100,10 +100,7 @@ impl CurrencyExchangeService {
         ];
 
         if diff > Decimal::ZERO {
-            let fx_gain = DefaultAccountService::get_by_key(db, "fx_gain_account")
-                .await?
-                .and_then(|d| d.account_id)
-                .ok_or_else(|| AppError::Validation("fx_gain_account not configured".to_string()))?;
+            let fx_gain = AccountRole::FxGain.account(db).await?.id;
             lines.push(JournalLineInput {
                 account_id: fx_gain,
                 debit_amount: Decimal::ZERO,
@@ -112,10 +109,7 @@ impl CurrencyExchangeService {
                 vat_rate_id: None,
             });
         } else if diff < Decimal::ZERO {
-            let fx_loss = DefaultAccountService::get_by_key(db, "fx_loss_account")
-                .await?
-                .and_then(|d| d.account_id)
-                .ok_or_else(|| AppError::Validation("fx_loss_account not configured".to_string()))?;
+            let fx_loss = AccountRole::FxLoss.account(db).await?.id;
             lines.push(JournalLineInput {
                 account_id: fx_loss,
                 debit_amount: diff.abs(),
@@ -142,8 +136,6 @@ impl CurrencyExchangeService {
         )
         .await?;
 
-        JournalService::post_entry(db, &entry.id).await?;
-
         let legs = [
             (&from_gl, &from_currency, from_amount, book_value_removed),
             (&to_gl, &to_currency, to_amount, received),
@@ -161,6 +153,9 @@ impl CurrencyExchangeService {
                     .map_err(|e| AppError::Database(e.to_string()))?;
             }
         }
+
+        // Posted last: German books allow no change to a posted entry.
+        JournalService::post_entry(db, &entry.id).await?;
 
         let now = Utc::now().naive_utc();
         let record = currency_exchange::ActiveModel {

@@ -1,6 +1,8 @@
 use konto_common::error::AppError;
 use serde::Serialize;
 
+use crate::services::chart_service::ChartKind;
+
 use super::table::{parse_account, Table};
 
 #[derive(Debug, Serialize, Clone)]
@@ -12,8 +14,15 @@ pub struct AccountRow {
     pub description: Option<String>,
 }
 
+pub(super) fn type_name(chart: ChartKind, number: i32) -> String {
+    match chart {
+        ChartKind::Swiss => infer_swiss_type(number).to_string(),
+        chart => format!("{:?}", chart.classify(number).0).to_lowercase(),
+    }
+}
+
 /// Infer Swiss KMU account type from account number.
-pub(super) fn infer_account_type(number: i32) -> &'static str {
+fn infer_swiss_type(number: i32) -> &'static str {
     match number {
         1..=1999 => "asset",
         2000..=2799 => "liability",
@@ -26,7 +35,7 @@ pub(super) fn infer_account_type(number: i32) -> &'static str {
 
 const NUMBER: [&str; 5] = ["number", "Konto", "Nr", "Nr.", "Account"];
 
-pub fn parse_accounts_csv(data: &[u8]) -> Result<Vec<AccountRow>, AppError> {
+pub fn parse_accounts_csv(data: &[u8], chart: ChartKind) -> Result<Vec<AccountRow>, AppError> {
     let table = Table::read(data)?;
     table.require(&NUMBER)?;
     let rows = table.rows.iter().map(|row| {
@@ -44,7 +53,7 @@ pub fn parse_accounts_csv(data: &[u8]) -> Result<Vec<AccountRow>, AppError> {
             name,
             account_type: table
                 .get(row, &["type", "Typ", "account_type"])
-                .unwrap_or_else(|| infer_account_type(number.unwrap_or_default()).to_string()),
+                .unwrap_or_else(|| type_name(chart, number.unwrap_or_default())),
             description: table.get(row, &["description", "Beschreibung"]),
         }
     });

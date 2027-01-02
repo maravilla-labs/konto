@@ -806,15 +806,6 @@ export function useCancelExpense() {
   });
 }
 
-export function useUploadReceipt() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      expensesApi.uploadReceipt(id, file),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
-  });
-}
-
 // Expense Categories
 export function useExpenseCategories() {
   return useQuery({

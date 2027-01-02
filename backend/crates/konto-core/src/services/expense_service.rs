@@ -1,13 +1,13 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::ExpenseStatus;
-use konto_db::entities::{expense, vat_rate};
+use konto_db::entities::{expense_vat, expense, vat_rate};
 use konto_db::repository::contact_repo::ContactRepo;
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use konto_db::repository::project_repo::ProjectRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ColumnTrait, ConnectionTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 use uuid::Uuid;
 
 use super::expense_workflow;
@@ -191,6 +191,10 @@ impl ExpenseService {
             rejected_reason: Set(None),
             payee_iban: Set(None),
             bill_received_on: Set(None),
+            supplier_invoice_number: Set(None),
+            iban_check: Set(None),
+            confirmed_iban: Set(None),
+            iban_confirmed_by: Set(None),
             payment_reference: Set(None),
         };
 
@@ -249,11 +253,30 @@ impl ExpenseService {
                 .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
         }
 
-        let (amount, vat_amount) = compute_vat(db, amount, vat_rate_id.as_deref()).await?;
+        // The parts of a bill with several rates stay while amount and rate do.
+        let as_before = match amount {
+            ExpenseAmount::Net(net) => net == existing.amount,
+            ExpenseAmount::Gross(total) => total == existing.total,
+        };
+        let (amount, vat_amount) = if as_before && vat_rate_id == existing.vat_rate_id {
+            (existing.amount, existing.vat_amount)
+        } else {
+            expense_vat::Entity::delete_many()
+                .filter(expense_vat::Column::ExpenseId.eq(id))
+                .exec(db)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+            compute_vat(db, amount, vat_rate_id.as_deref()).await?
+        };
         let total = amount + vat_amount;
         let now = Utc::now().naive_utc();
 
+        let other_supplier = contact_id != existing.contact_id;
         let mut model: expense::ActiveModel = existing.into();
+        if other_supplier {
+            model.confirmed_iban = Set(None);
+            model.iban_confirmed_by = Set(None);
+        }
         model.contact_id = Set(contact_id);
         model.category_id = Set(category_id);
         model.description = Set(description.to_string());

@@ -1,3 +1,4 @@
+import { isGermanCompany } from '@/lib/books';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useJournalEntries,
@@ -34,6 +35,7 @@ import {
 } from '@/components/ui/table';
 import { Plus, CheckCircle, CheckCircle2, Undo2, Download, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { ReversedTwiceNotice } from '@/components/ReversedTwiceNotice';
 import { toast } from 'sonner';
 import { bankError } from '@/lib/bank-error';
 import { downloadCsv } from '@/lib/export';
@@ -158,6 +160,7 @@ export function JournalPage() {
           {data && data.total > 0 && ` (${data.total})`}
         </Badge>
       </StickyToolbar>
+      <ReversedTwiceNotice />
 
       {/* Bulk Post Confirmation */}
       <AlertDialog open={bulkPostOpen} onOpenChange={setBulkPostOpen}>
@@ -265,7 +268,14 @@ export function JournalPage() {
                     className="cursor-pointer"
                     onClick={() => navigate(`/journal/${entry.id}`)}
                   >
-                    <TableCell className="font-mono text-sm">{entry.date}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                        {entry.date}
+                        {isGermanCompany() && entry.posting_number != null && (
+                          <span className="block text-xs text-muted-foreground">
+                            {t('germany.posting_number')} {entry.posting_number}
+                          </span>
+                        )}
+                      </TableCell>
                     <TableCell>{entry.reference}</TableCell>
                     <TableCell>{entry.description}</TableCell>
                     <TableCell className="hidden sm:table-cell">

@@ -7,19 +7,31 @@ use konto_db::repository::bank_account_repo::BankAccountRepo;
 use rust_decimal::Decimal;
 use sea_orm::ConnectionTrait;
 
+use super::account_role::AccountRole;
 use super::journal_service::JournalLineInput;
 use super::payroll_details::PayrollLineDetails;
+use super::payroll_run_service::PAYOUT_LINE;
 use super::payroll_settlement::Split;
 use super::payroll_settings_service::PayrollSettingsService;
 
-/// The bank account of books without a payment account for salaries.
-const DEFAULT_BANK: &str = "acct-1020";
+/// Placeholders of `build`, each filled with the account of its role.
+const ROLES: [(&str, AccountRole); 12] = [
+    ("acct-5000", AccountRole::Wages),
+    ("acct-5700", AccountRole::CostAhv),
+    ("acct-5710", AccountRole::CostFak),
+    ("acct-5720", AccountRole::CostBvg),
+    ("acct-5730", AccountRole::CostUvg),
+    ("acct-5740", AccountRole::CostKtg),
+    ("acct-2270", AccountRole::OwedBvg),
+    ("acct-2271", AccountRole::OwedAhv),
+    ("acct-2272", AccountRole::OwedFak),
+    ("acct-2273", AccountRole::OwedUvg),
+    ("acct-2274", AccountRole::OwedKtg),
+    (WITHHOLDING_TAX, AccountRole::OwedWithholdingTax),
+];
 const WITHHOLDING_TAX: &str = "acct-2279";
-/// Payroll clearing account, for what employees owe.
-const CLEARING: i32 = 1091;
-use super::payroll_run_service::PAYOUT_LINE;
-
 const OWED: &str = "acct-1091";
+const CLEARING: i32 = 1091;
 
 pub(super) async fn lines(
     db: &impl ConnectionTrait,
@@ -77,11 +89,11 @@ async fn resolve(
     entry.retain(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero());
     // Several lines can name the same account: a run with a new debt of one
     // person and a set-off of another has two for 1091.
-    // Books where somebody added 2279 by hand have it with another id.
-    if entry.iter().any(|l| l.account_id == WITHHOLDING_TAX) {
-        let account = AccountRepo::find_by_number(db, 2279).await;
-        if let Some(account) = account.map_err(|e| AppError::Database(e.to_string()))? {
-            name(&mut entry, WITHHOLDING_TAX, &account.id);
+    // The accounts chosen for these roles (Settings, Default accounts).
+    for (placeholder, role) in ROLES {
+        if entry.iter().any(|l| l.account_id == placeholder) {
+            let account = role.account(db).await?;
+            name(&mut entry, placeholder, &account.id);
         }
     }
     if entry.iter().any(|l| l.account_id == OWED) {
@@ -107,7 +119,7 @@ fn name(entry: &mut [JournalLineInput], placeholder: &str, account_id: &str) {
 async fn payment_ledger_account(db: &impl ConnectionTrait, year: i32) -> Result<String, AppError> {
     let settings = PayrollSettingsService::for_year(db, year).await?;
     let Some(id) = settings.payment_bank_account_id.filter(|id| !id.is_empty()) else {
-        return Ok(DEFAULT_BANK.to_string());
+        return Ok(AccountRole::Bank.account(db).await?.id);
     };
     let bank = BankAccountRepo::find_by_id(db, &id)
         .await

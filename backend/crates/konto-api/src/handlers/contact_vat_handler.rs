@@ -1,6 +1,7 @@
 use axum::extract::{Path, State};
 use axum::Json;
 use konto_common::error::AppError;
+use konto_core::services::chart_service::ChartKind;
 use konto_core::services::contact_service::ContactService;
 use konto_core::services::vat_resolution_service::VatResolutionService;
 use serde::Serialize;
@@ -26,7 +27,8 @@ pub async fn get_vat_info(
     Path(id): Path<String>,
 ) -> Result<Json<VatInfoResponse>, AppError> {
     let contact = ContactService::get_by_id(&state.db, &id).await?;
-    let resolved_mode = VatResolutionService::resolve_vat_mode(&contact);
+    let chart = ChartKind::of(&state.db).await?;
+    let resolved_mode = VatResolutionService::resolve_vat_mode(&contact, chart);
     let default_vat_rate_id =
         VatResolutionService::default_vat_rate_for_mode(&state.db, &resolved_mode).await?;
 

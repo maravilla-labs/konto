@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { addDays } from '@/lib/date';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,8 @@ import { RatePreview } from '@/components/rates/RatePreview';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
 import { AbroadCodeHint } from '@/components/invoice/AbroadCodeHint';
 import { FiledNotice } from '@/components/vat/FiledReturns';
+import { DeliveryDateFields } from './DeliveryDateFields';
+import { showAccountNumber } from '@/lib/books';
 
 // Re-export types for backward compatibility
 export type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
@@ -99,7 +102,9 @@ export function InvoiceForm({
 
   const activeVatRates = vatRates.filter((v) => v.is_active && v.vat_category !== 'acquisition');
   const normalVatRate = activeVatRates.find((v) => v.vat_type === 'normal');
-  const defaultVatRateId = form.default_vat_rate_id || normalVatRate?.id || '';
+  // German books name a rate for customers at home; Swiss books do not.
+  const homeVatRateId = resolvedVatMode === 'normal' ? vatInfoData?.default_vat_rate_id : null;
+  const defaultVatRateId = form.default_vat_rate_id || homeVatRateId || normalVatRate?.id || '';
 
   const totals = computeLineTotals(form.lines, vatRates, defaultVatRateId);
 
@@ -295,6 +300,7 @@ export function InvoiceForm({
                     onChange={(e) => setForm({ ...form, due_date: e.target.value })}
                   />
                 </div>
+                <DeliveryDateFields form={form} setForm={setForm} />
                 <div>
                   <Label>{t('common.language', 'Language')}</Label>
                   <Select
@@ -361,7 +367,7 @@ export function InvoiceForm({
                       <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
                       {accounts.map((a) => (
                         <SelectItem key={a.id} value={a.id}>
-                          {a.number} {a.name}
+                          {showAccountNumber(a.number)} {a.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -530,7 +536,7 @@ export function InvoiceForm({
         <div className="flex items-center justify-between">
           <div className="text-sm font-medium">
             {t('invoice_form.total_preview', 'Total')}:{' '}
-            <span className="font-mono text-lg font-bold">{totals.grandTotal.toFixed(2)}</span>
+            <span className="font-mono text-lg font-bold">{showAmount(totals.grandTotal)}</span>
           </div>
           <div className="flex gap-2">
             {secondaryAction && (

@@ -29,4 +29,6 @@ mod reminders;
 mod routes;
 mod schemas;
 mod session;
+mod settings;
+mod swiss_today;
 mod users;

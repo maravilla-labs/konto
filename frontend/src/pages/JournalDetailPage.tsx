@@ -38,6 +38,7 @@ import { extractErrorMessage } from '@/api/client';
 import type { AccountTreeWithBalance } from '@/types/accounts';
 import { AttachmentCard } from '@/components/journal/AttachmentViewer';
 import { useMemo } from 'react';
+import { showAccountNumber } from '@/lib/books';
 
 const statusColors: Record<string, string> = {
   draft: 'bg-yellow-100 text-yellow-800',
@@ -126,7 +127,7 @@ export function JournalDetailPage() {
 
   function resolveAccountName(accountId: string): string {
     const acc = accountMap.get(accountId);
-    return acc ? `${acc.number} ${acc.name}` : accountId;
+    return acc ? `${showAccountNumber(acc.number)} ${acc.name}` : accountId;
   }
 
   return (

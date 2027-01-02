@@ -35,6 +35,7 @@ impl VatRateService {
             is_active: Set(true),
             valid_from: Set(valid_from),
             valid_to: Set(valid_to),
+            ..Default::default()
         };
         VatRateRepo::create(db, model)
             .await

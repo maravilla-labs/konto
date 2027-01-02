@@ -34,7 +34,7 @@ impl ContactRepo {
         Ok((items, total))
     }
 
-    pub async fn find_by_id(db: &DatabaseConnection, id: &str) -> Result<Option<contact::Model>, DbErr> {
+    pub async fn find_by_id(db: &impl sea_orm::ConnectionTrait, id: &str) -> Result<Option<contact::Model>, DbErr> {
         ContactEntity::find_by_id(id).one(db).await
     }
 

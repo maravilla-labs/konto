@@ -363,6 +363,9 @@ fn render_footer(data: &PdfData, labels: &DocLabels) -> String {
     let email = esc(s.email.as_deref().unwrap_or(""));
     let vat_number = esc(s.vat_number.as_deref().unwrap_or(""));
     let website = esc(s.website.as_deref().unwrap_or(""));
+    let register = super::german_invoice::register_line(s)
+        .map(|line| format!(" \\ {}", esc(&line)))
+        .unwrap_or_default();
     format!(
         r##"#line(length: 100%, stroke: 0.3pt + gray)
 #v(2mm)
@@ -370,7 +373,7 @@ fn render_footer(data: &PdfData, labels: &DocLabels) -> String {
   *{legal_name}* {addr} #h(4pt)
   *{email_label}:* {email} #h(4pt)
   *{vat_label}:* {vat_number} #h(4pt)
-  *{website_label}:* {website}
+  *{website_label}:* {website}{register}
 ]"##,
         legal_name = esc(&s.legal_name),
         addr = esc(&format!("{}, {} {}", s.street, s.postal_code, s.city)),
@@ -380,6 +383,7 @@ fn render_footer(data: &PdfData, labels: &DocLabels) -> String {
         email = email,
         vat_number = vat_number,
         website = website,
+        register = register,
     )
 }
 

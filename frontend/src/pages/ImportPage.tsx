@@ -21,6 +21,7 @@ import {
 import { Upload, FileUp, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { isGermanCompany } from '@/lib/books';
 import { useI18n } from '@/i18n';
 import { ImportResultCard } from '@/components/import/ImportResultCard';
 import type { ImportType, ImportResult } from '@/types/imports';
@@ -148,7 +149,7 @@ export function ImportPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {IMPORT_TYPES.map((key) => (
+                  {IMPORT_TYPES.filter((type) => type !== 'journal' || !isGermanCompany()).map((key) => (
                     <SelectItem key={key} value={key}>{t(`import.type_${key}`)}</SelectItem>
                   ))}
                 </SelectContent>

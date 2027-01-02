@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { FiscalYear } from '@/types/fiscal-year';
+import { BooksLockCard } from '@/components/settings/BooksLockCard';
 
 export function FiscalYearsPage() {
   const { t } = useI18n();
@@ -89,6 +90,7 @@ export function FiscalYearsPage() {
 
   return (
     <div className="space-y-4">
+      <BooksLockCard />
       <StickyToolbar
         actions={[
           { icon: <Plus className="h-4 w-4" />, label: t('fiscal_years.new', 'New Fiscal Year'), onClick: () => setCreateOpen(true), primary: true, writes: true },

@@ -9,6 +9,7 @@ use serde::Serialize;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
+use super::books_service;
 use super::expense_booking;
 use super::expense_difference;
 use super::journal_reversal;
@@ -107,7 +108,7 @@ pub(super) async fn filed_corrections(db: &impl ConnectionTrait, booking: &Booki
     Ok(found)
 }
 
-/// The day to book on: the wanted one, unless it is closed or already declared.
+/// The day to book on: the wanted one, unless it is closed, locked or already declared.
 async fn date_for(
     db: &impl ConnectionTrait,
     wanted: NaiveDate,
@@ -116,6 +117,8 @@ async fn date_for(
 ) -> Result<NaiveDate, AppError> {
     let why = if declared {
         "date_vat_filed"
+    } else if books_service::open_date(db, wanted).await? != wanted {
+        "date_books_locked"
     } else if validate_fiscal_year(db, wanted).await.is_err() {
         "date_year_closed"
     } else {

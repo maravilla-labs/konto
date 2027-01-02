@@ -10,6 +10,11 @@ export const settingsApi = {
     return client.put<CompanySettings>('/settings', data);
   },
 
+  /** German books only; cannot be taken back. */
+  lockBooks(until: string) {
+    return client.post<CompanySettings>('/settings/books-lock', { until });
+  },
+
   uploadLogo(file: File) {
     const formData = new FormData();
     formData.append('logo', file);

@@ -2,7 +2,7 @@
 
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
-use konto_db::entities::{account, expense, expense_payment_export, vat_rate};
+use konto_db::entities::{account, expense, expense_payment_export, expense_vat, vat_rate};
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use rust_decimal::Decimal;
@@ -118,7 +118,11 @@ async fn changed(db: &impl ConnectionTrait, old: &expense::Model, change: &Chang
             .ok_or_else(|| AppError::NotFound("Expense category not found".into()))?;
     }
     // A description alone leaves the amounts exactly as they are.
-    if change.amount.is_some() || new.vat_rate_id != old.vat_rate_id {
+    let as_before = match amount {
+        ExpenseAmount::Gross(total) => total == old.total,
+        ExpenseAmount::Net(net) => net == old.amount,
+    };
+    if !as_before || new.vat_rate_id != old.vat_rate_id {
         (new.amount, new.vat_amount) = compute_vat(db, amount, new.vat_rate_id.as_deref()).await?;
         new.total = new.amount + new.vat_amount;
     }
@@ -218,6 +222,10 @@ pub async fn apply(
     }
     if booking.needs_bank_answer {
         return Err(AppError::Validation("Say whether the bank paid the corrected amount.".into()));
+    }
+    if (old.amount, old.vat_amount, &old.vat_rate_id) != (new.amount, new.vat_amount, &new.vat_rate_id) {
+        // The split of a bill with several rates no longer holds.
+        expense_vat::Entity::delete_many().filter(expense_vat::Column::ExpenseId.eq(id)).exec(&txn).await.map_err(db_err)?;
     }
     let number = old.expense_number.clone().unwrap_or_else(|| old.id.clone());
     let (before, after) = (Values::from(&old), Values::from(&new));

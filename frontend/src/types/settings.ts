@@ -24,8 +24,18 @@ export interface CompanySettings {
   tax_id_label: string;
   audit_optout: boolean;
   legal_entity_type?: string | null;
+  /** ch-kmu, de-03 or de-04 */
+  chart: string;
   /** null: nobody was asked yet. */
   automatic_reminders: boolean | null;
+  eur_payment_code: string;
+  tax_number: string | null;
+  registered_seat: string | null;
+  register_court: string | null;
+  managing_directors: string | null;
+  supervisory_chair: string | null;
+  books_locked_until: string | null;
+  vat_on_payment: boolean;
   project_number_auto: boolean;
   project_number_prefix: string;
   project_number_restart_yearly: boolean;
@@ -61,6 +71,13 @@ export interface UpdateCompanySettings {
   flat_rate_percentage?: number | null;
   register_number?: string | null;
   default_currency_id?: string | null;
+  eur_payment_code?: string;
+  tax_number?: string;
+  registered_seat?: string;
+  register_court?: string;
+  managing_directors?: string;
+  supervisory_chair?: string;
+  vat_on_payment?: boolean;
   date_format?: string;
   number_format?: string;
   ui_language?: string;

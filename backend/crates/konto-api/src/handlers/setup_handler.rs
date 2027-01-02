@@ -118,6 +118,7 @@ fn company(c: CompanyRequest) -> CompanyInput {
         country: c.country,
         legal_entity_type: c.legal_entity_type,
         default_currency: c.default_currency,
+        chart: c.chart,
         vat_method: c.vat_method,
         flat_rate_percentage: c.flat_rate_percentage,
         date_format: c.date_format,

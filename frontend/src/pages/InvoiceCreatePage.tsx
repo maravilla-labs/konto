@@ -1,3 +1,4 @@
+import { invoiceErrorMessage } from '@/lib/invoice-errors';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -38,6 +39,8 @@ export function InvoiceCreatePage() {
     project_id: searchParams.get('project_id') ?? '',
     issue_date: today(),
     due_date: in30Days(),
+    service_date: '',
+    service_date_end: '',
     language,
     notes: '',
     payment_terms: 'Net 30',
@@ -57,6 +60,8 @@ export function InvoiceCreatePage() {
       project_id: form.project_id || undefined,
       issue_date: form.issue_date,
       due_date: form.due_date,
+      service_date: form.service_date || undefined,
+      service_date_end: form.service_date_end || undefined,
       language: form.language || undefined,
       currency_id: form.currency_id || undefined,
       notes: form.notes || undefined,
@@ -91,8 +96,8 @@ export function InvoiceCreatePage() {
             toast.success(t('invoices.issued'));
             navigate(`/invoices/${res.data.id}`);
           },
-          onError: () => {
-            toast.error(t('invoice_form.created_but_send_failed', 'Invoice created but failed to send'));
+          onError: (err) => {
+            toast.error(invoiceErrorMessage(err, t));
             navigate(`/invoices/${res.data.id}`);
           },
         });

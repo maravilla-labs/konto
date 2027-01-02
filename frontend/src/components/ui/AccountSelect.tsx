@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useAccountTreeWithBalances } from '@/hooks/useApi';
 import type { AccountTreeWithBalance } from '@/types/accounts';
+import { showAccountNumber } from '@/lib/books';
 
 const typeColors: Record<string, string> = {
   asset: 'bg-blue-100 text-blue-800',
@@ -47,7 +48,7 @@ export function AccountSelect({ value, onChange, placeholder, className, autoFoc
     return allAccounts
       .filter(
         (a) =>
-          a.number.toString().includes(search) ||
+          showAccountNumber(a.number).includes(search) ||
           a.name.toLowerCase().includes(lower)
       )
       .slice(0, 20);
@@ -59,13 +60,13 @@ export function AccountSelect({ value, onChange, placeholder, className, autoFoc
 
   useEffect(() => {
     if (selected && !open) {
-      setSearch(`${selected.number} ${selected.name}`);
+      setSearch(`${showAccountNumber(selected.number)} ${selected.name}`);
     }
   }, [selected, open]);
 
   function handleSelect(account: AccountTreeWithBalance) {
     onChange(account.id);
-    setSearch(`${account.number} ${account.name}`);
+    setSearch(`${showAccountNumber(account.number)} ${account.name}`);
     setOpen(false);
   }
 
@@ -134,7 +135,7 @@ export function AccountSelect({ value, onChange, placeholder, className, autoFoc
                 handleSelect(account);
               }}
             >
-              <span className="font-mono text-muted-foreground">{account.number}</span>
+              <span className="font-mono text-muted-foreground">{showAccountNumber(account.number)}</span>
               <span className="flex-1 truncate">{account.name}</span>
               <Badge variant="secondary" className={`text-[10px] ${typeColors[account.account_type] ?? ''}`}>
                 {account.account_type}

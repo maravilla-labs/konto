@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 interface AccountingData {
   default_currency: string;
+  chart: string;
   vat_method: string;
   flat_rate_percentage: string;
   date_format: string;
@@ -20,6 +21,8 @@ interface AccountingData {
 }
 
 interface AccountingConfigStepProps {
+  /** A German company chooses its account numbers; the VAT method is given. */
+  german: boolean;
   value: AccountingData;
   onChange: (data: AccountingData) => void;
   errors: Record<string, string>;
@@ -44,7 +47,7 @@ const fieldVariants = {
 const selectTriggerClassName =
   'h-10 rounded-xl border-[#E8E6E1] bg-[#FAFAF8] px-4 text-sm text-[#1B2B4B] focus:border-[#1B2B4B] focus:ring-[#1B2B4B]/10';
 
-export function AccountingConfigStep({ value, onChange, errors }: AccountingConfigStepProps) {
+export function AccountingConfigStep({ german, value, onChange, errors }: AccountingConfigStepProps) {
   const { t, language } = useI18n();
 
   const update = (field: keyof AccountingData, val: string) => {
@@ -61,7 +64,7 @@ export function AccountingConfigStep({ value, onChange, errors }: AccountingConf
           {t('setup.accounting_config', 'Accounting Configuration')}
         </h2>
         <p className="mt-1.5 text-sm text-[#1B2B4B]/40 font-light">
-          {t('setup.accounting_config_desc', 'Configure your accounting defaults. You can change these later in settings.')}
+          {t('setup.accounting_config_desc', 'Configure your accounting defaults. You can change most of these later in settings.')}
         </p>
       </div>
 
@@ -83,22 +86,44 @@ export function AccountingConfigStep({ value, onChange, errors }: AccountingConf
             </Select>
           </div>
 
+          {!german && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold uppercase tracking-wider text-[#1B2B4B]/50">
+                {t('setup.vat_method', 'VAT Method')}
+              </Label>
+              <Select value={value.vat_method} onValueChange={(v) => update('vat_method', v)}>
+                <SelectTrigger className={selectTriggerClassName}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="effective">{t('setup.vat_effective', 'Effective Method')}</SelectItem>
+                  <SelectItem value="flat_rate">{t('setup.vat_flat_rate', 'Flat Rate Method')}</SelectItem>
+                  <SelectItem value="exempt">{t('setup.vat_exempt', 'VAT Exempt')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </motion.div>
+
+        <p className="text-xs text-[#1B2B4B]/50">{t('germany.currency_fixed')}</p>
+
+        {german && (
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold uppercase tracking-wider text-[#1B2B4B]/50">
-              {t('setup.vat_method', 'VAT Method')}
+              {t('germany.chart')}
             </Label>
-            <Select value={value.vat_method} onValueChange={(v) => update('vat_method', v)}>
+            <Select value={value.chart} onValueChange={(v) => update('chart', v)}>
               <SelectTrigger className={selectTriggerClassName}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="effective">{t('setup.vat_effective', 'Effective Method')}</SelectItem>
-                <SelectItem value="flat_rate">{t('setup.vat_flat_rate', 'Flat Rate Method')}</SelectItem>
-                <SelectItem value="exempt">{t('setup.vat_exempt', 'VAT Exempt')}</SelectItem>
+                <SelectItem value="de-04">{t('germany.chart_de-04')}</SelectItem>
+                <SelectItem value="de-03">{t('germany.chart_de-03')}</SelectItem>
               </SelectContent>
             </Select>
+            <p className="text-xs text-[#1B2B4B]/50">{t('germany.chart_hint')}</p>
           </div>
-        </motion.div>
+        )}
 
         <AnimatePresence>
           {value.vat_method === 'flat_rate' && (

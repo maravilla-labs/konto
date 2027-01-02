@@ -61,9 +61,12 @@ import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
+import { showAccountNumber } from '@/lib/books';
 
 export function TimeEntriesPage() {
   const { language, t } = useI18n();
+  const currency = useLedgerCurrency();
   const { isEmployee, canKeepBooks, canWrite } = useAccess();
   const { data: settings } = useSettings();
   const [page, setPage] = useState(1);
@@ -345,7 +348,7 @@ export function TimeEntriesPage() {
               </Select>
             </div>
             <div>
-              <Label>{t('time_entries.hourly_rate_chf', 'Hourly Rate (CHF)')}</Label>
+              <Label>{t('time_entries.hourly_rate_chf', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label>
               <Input
                 type="number"
                 value={invoiceForm.hourly_rate}
@@ -357,8 +360,8 @@ export function TimeEntriesPage() {
               <Select value={invoiceForm.account_id} onValueChange={(v) => setInvoiceForm({ ...invoiceForm, account_id: v })}>
                 <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
                 <SelectContent>
-                  {accounts.filter(a => a.number >= 3000 && a.number < 4000).map(a => (
-                    <SelectItem key={a.id} value={a.id}>{a.number} — {a.name}</SelectItem>
+                  {accounts.filter(a => a.account_class === 'revenue').map(a => (
+                    <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} — {a.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

@@ -13,6 +13,9 @@ use crate::auth::password;
 use crate::services::language::normalize_or_default;
 use konto_common::enums::UserRole;
 
+use super::chart_service::{ChartKind, ChartService};
+use super::currency_service::CurrencyService;
+use super::exchange_rate_service::ExchangeRateService;
 use super::setup_fiscal_year;
 
 pub struct SetupService;
@@ -41,6 +44,8 @@ pub struct CompanyInput {
     pub country: Option<String>,
     pub legal_entity_type: Option<String>,
     pub default_currency: Option<String>,
+    /// Chart of accounts, see `ChartKind`. Without it the present one stays.
+    pub chart: Option<String>,
     pub vat_method: Option<String>,
     pub flat_rate_percentage: Option<f64>,
     pub date_format: Option<String>,
@@ -84,9 +89,7 @@ impl SetupService {
     ) -> Result<SetupResult, AppError> {
         // Guard: reject if any user already exists
         if !Self::is_setup_needed(db).await? {
-            return Err(AppError::Conflict(
-                "Setup already completed".to_string(),
-            ));
+            return Err(AppError::Conflict("Setup already completed".to_string()));
         }
 
         // Validate input
@@ -171,6 +174,7 @@ impl SetupService {
         language: String,
     ) -> Result<(), AppError> {
         let now = Utc::now().naive_utc();
+        let chart = chart_of(&input)?;
         let vat_method = input.vat_method.unwrap_or_else(|| "effective".to_string());
         let country = input.country.map_or_else(|| "CH".to_string(), |c| super::country::code(&c));
         let date_format = input
@@ -178,6 +182,13 @@ impl SetupService {
             .unwrap_or_else(|| "dd.MM.yyyy".to_string());
         let fy_start = input.fiscal_year_start_month.unwrap_or(1);
 
+        if let Some(chart) = chart {
+            ChartService::can_install(db, chart).await?;
+        }
+        if let Some(id) = input.default_currency.as_deref().filter(|c| !c.is_empty()) {
+            CurrencyService::set_ledger_currency(db, id).await?;
+        }
+        let currency = ExchangeRateService::base_currency(db).await?.id;
         let existing = SettingsRepo::find(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
@@ -203,13 +214,7 @@ impl SetupService {
             if let Some(le) = input.legal_entity_type {
                 model.legal_entity_type = Set(Some(le));
             }
-            if let Some(cur) = &input.default_currency {
-                model.default_currency_id = Set(if cur.is_empty() {
-                    None
-                } else {
-                    Some(cur.clone())
-                });
-            }
+            model.default_currency_id = Set(Some(currency));
             model.updated_at = Set(now);
             SettingsRepo::update(db, model)
                 .await
@@ -228,21 +233,30 @@ impl SetupService {
                 phone: Set(None),
                 website: Set(None),
                 vat_number: Set(None),
+                tax_number: Set(None),
+            registered_seat: Set(None),
+            register_court: Set(None),
+            managing_directors: Set(None),
+            supervisory_chair: Set(None),
+            books_locked_until: Set(None),
+            vat_on_payment: Set(false),
                 vat_method: Set(vat_method),
                 flat_rate_percentage: Set(flat_rate),
                 register_number: Set(None),
                 logo_url: Set(None),
-                default_currency_id: Set(input.default_currency),
+                default_currency_id: Set(Some(currency)),
                 date_format: Set(date_format),
                 number_format: Set("ch".to_string()),
                 ui_language: Set(language),
                 fiscal_year_start_month: Set(fy_start),
                 tax_id_label: Set("UID/MWST".to_string()),
                 jurisdiction: Set(country),
+                chart: Set(ChartKind::Swiss.as_str().to_string()),
                 legal_entity_type: Set(input.legal_entity_type),
                 audit_optout: Set(true),
                 automatic_reminders: Set(input.automatic_reminders),
                 exchange_rate_method: Set(None),
+                eur_payment_code: Set("swiss_qr".to_string()),
                 project_number_auto: Set(false),
                 project_number_prefix: Set("P-".to_string()),
                 project_number_restart_yearly: Set(false),
@@ -266,8 +280,17 @@ impl SetupService {
                 .map_err(|e| AppError::Database(e.to_string()))?;
         }
 
+        if let Some(chart) = chart {
+            ChartService::install(db, chart).await?;
+        }
         setup_fiscal_year::ensure(db, fy_start as u32).await
     }
+}
+
+fn chart_of(input: &CompanyInput) -> Result<Option<ChartKind>, AppError> {
+    let Some(text) = input.chart.as_deref().filter(|c| !c.is_empty()) else { return Ok(None) };
+    let unknown = || AppError::Validation(format!("Unknown chart of accounts '{text}'"));
+    ChartKind::parse(text).map(Some).ok_or_else(unknown)
 }
 
 /// Everything is checked before anything is saved. Returns the net tax rate.
@@ -278,7 +301,11 @@ fn check_company(input: &CompanyInput) -> Result<Option<Decimal>, AppError> {
     if !(1..=12).contains(&input.fiscal_year_start_month.unwrap_or(1)) {
         return Err(AppError::Validation("The fiscal year starts in a month from 1 to 12".to_string()));
     }
+    let vat_method = input.vat_method.as_deref().unwrap_or("effective");
+    if let Some(chart) = chart_of(input)? {
+        super::settings_service::check_german_vat(chart, vat_method)?;
+    }
     let flat_rate = input.flat_rate_percentage.and_then(Decimal::from_f64);
-    super::settings_service::check_vat_method(input.vat_method.as_deref().unwrap_or("effective"), flat_rate)?;
+    super::settings_service::check_vat_method(vat_method, flat_rate)?;
     Ok(flat_rate)
 }

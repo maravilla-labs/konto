@@ -109,11 +109,11 @@ export function StickyToolbar({
           'flex flex-wrap items-center justify-between transition-all duration-300 ease-out',
           stuck ? 'gap-2' : 'gap-3',
         )}>
-          <div className="flex items-center gap-3 min-w-0">{children}</div>
+          <div className="flex flex-wrap items-center gap-3 min-w-0">{children}</div>
 
           <TooltipProvider delayDuration={300}>
             <div className={cn(
-              'flex max-w-full flex-wrap items-center transition-all duration-300 ease-out',
+              'flex max-w-full flex-wrap items-center justify-end ml-auto transition-all duration-300 ease-out',
               stuck ? 'gap-1' : 'gap-1.5',
             )}>
               {actions.map((action, i) => (

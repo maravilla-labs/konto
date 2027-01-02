@@ -94,7 +94,9 @@ pub async fn build_state(
     storage: Arc<dyn StorageService>,
     db: DatabaseConnection,
 ) -> Result<AppState, sea_orm::DbErr> {
-    Migrator::up(&single_connection(&db).await?, None).await?;
+    let single = single_connection(&db).await?;
+    Migrator::up(&single, None).await?;
+    konto_migration::watch_master_data(&single).await?;
 
     tracing::info!("Migrations completed successfully");
 

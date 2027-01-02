@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { rememberBooks } from '@/lib/books';
 import { settingsApi } from '@/api/settings';
 import { bankAccountsApi } from '@/api/bank-accounts';
 import type { UpdateCompanySettings } from '@/types/settings';
@@ -8,7 +9,11 @@ import type { CreateBankAccount, UpdateBankAccount } from '@/types/settings';
 export function useSettings() {
   return useQuery({
     queryKey: ['settings'],
-    queryFn: () => settingsApi.get().then((r) => r.data),
+    queryFn: () =>
+      settingsApi.get().then((r) => {
+        rememberBooks(r.data);
+        return r.data;
+      }),
   });
 }
 

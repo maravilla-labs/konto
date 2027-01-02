@@ -12,8 +12,8 @@ impl CurrencyRepo {
             .await
     }
 
-    pub async fn find_by_id(
-        db: &DatabaseConnection,
+    pub async fn find_by_id<C: ConnectionTrait>(
+        db: &C,
         id: &str,
     ) -> Result<Option<currency::Model>, DbErr> {
         CurrencyEntity::find_by_id(id).one(db).await

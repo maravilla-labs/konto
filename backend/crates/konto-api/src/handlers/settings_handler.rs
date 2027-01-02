@@ -1,13 +1,15 @@
+use sea_orm::{DbErr, TransactionTrait};
 use axum::extract::{Multipart, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::books_service;
 use konto_core::services::public_files;
-use konto_core::services::settings_service::SettingsService;
+use konto_core::services::settings_service::{GermanCompany, SettingsService};
 
 use crate::middleware::upload::image_extension;
-use crate::dto::settings::{CompanySettingsResponse, UpdateCompanySettingsRequest};
+use crate::dto::settings::{CompanySettingsResponse, LockBooksRequest, UpdateCompanySettingsRequest};
 use crate::state::AppState;
 
 #[utoipa::path(
@@ -33,8 +35,12 @@ pub async fn update_settings(
     Extension(claims): Extension<Claims>,
     Json(body): Json<UpdateCompanySettingsRequest>,
 ) -> Result<Json<CompanySettingsResponse>, AppError> {
+    // The settings and their entry in the audit log are saved together or not at all.
+    SettingsService::get_or_create(&state.db).await?;
+    let database = |e: DbErr| AppError::Database(e.to_string());
+    let txn = state.db.begin().await.map_err(database)?;
     let mut settings = SettingsService::update(
-        &state.db,
+        &txn,
         &body.legal_name,
         body.trade_name,
         &body.street,
@@ -70,19 +76,30 @@ pub async fn update_settings(
         body.employee_number_restart_yearly,
         body.employee_number_start,
         body.employee_number_min_length,
+        body.eur_payment_code,
+        GermanCompany {
+            tax_number: body.tax_number,
+            registered_seat: body.registered_seat,
+            register_court: body.register_court,
+            managing_directors: body.managing_directors,
+            supervisory_chair: body.supervisory_chair,
+            vat_on_payment: body.vat_on_payment,
+        },
     )
     .await?;
     if let Some(method) = &body.exchange_rate_method {
-        settings = SettingsService::set_exchange_rate_method(&state.db, method).await?;
+        settings = SettingsService::set_exchange_rate_method(&txn, settings, method).await?;
     }
 
     let resp = CompanySettingsResponse::from(settings.clone());
     let new_vals = serde_json::to_string(&resp).ok();
     AuditService::log(
-        &state.db, Some(&claims.sub), "update", "company_settings",
+        &txn, Some(&claims.sub), "update", "company_settings",
         Some(&settings.id), None, new_vals.as_deref(),
     )
     .await?;
+
+    txn.commit().await.map_err(database)?;
 
     Ok(Json(resp))
 }
@@ -129,4 +146,25 @@ pub async fn upload_logo(
     .await?;
 
     Ok(Json(resp))
+}
+
+/// Locks German books up to a day, usually after the VAT return for it.
+#[utoipa::path(
+    post, path = "/api/v1/settings/books-lock",
+    request_body = LockBooksRequest,
+    responses((status = 200, body = CompanySettingsResponse)),
+    security(("bearer" = []))
+)]
+pub async fn lock_books(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(body): Json<LockBooksRequest>,
+) -> Result<Json<CompanySettingsResponse>, AppError> {
+    let settings = books_service::lock(&state.db, body.until).await?;
+    AuditService::log(
+        &state.db, Some(&claims.sub), "lock_books", "company_settings",
+        Some(&settings.id), None, Some(&format!("{{\"until\":\"{}\"}}", body.until)),
+    )
+    .await?;
+    Ok(Json(CompanySettingsResponse::from(settings)))
 }

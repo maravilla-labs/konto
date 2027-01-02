@@ -1,12 +1,13 @@
+use super::issued_document_service::{self, Document};
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
-use konto_db::entities::{account, credit_note, invoice};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::{credit_note, invoice};
 use konto_db::repository::credit_note_repo::CreditNoteRepo;
 use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 
+use super::account_role::AccountRole;
 use super::credit_note_service::CreditNoteService;
 use super::document_rate::{self, Rate};
 use super::invoice_service::InvoiceService;
@@ -48,8 +49,8 @@ pub async fn issue(
         .map_err(|e| AppError::Database(e.to_string()))?;
 
     // The receivable against revenue and VAT, the reverse of the invoice.
-    let receivable = find_account_by_number(db, 1100).await?;
-    let vat_liability = find_account_by_number(db, 2200).await?;
+    let receivable = AccountRole::Receivables.account(db).await?;
+    let vat_liability = AccountRole::VatOwed.account(db).await?;
     let rate = booked.as_ref().map(|r| r.rate);
     let lines = lines
         .into_iter()
@@ -59,10 +60,10 @@ pub async fn issue(
             description: l.description,
             vat_rate_id: l.vat_rate_id,
         })
-        .collect();
-    let journal_lines = sales_booking::journal_lines(
-        Direction::CreditNote, &receivable.id, &vat_liability.id, lines, cn.vat_amount, rate,
-    );
+        .collect::<Vec<_>>();
+    let vat = sales_booking::vat_by_account(db, &vat_liability.id, &lines, cn.vat_amount).await?;
+    let journal_lines =
+        sales_booking::journal_lines(Direction::CreditNote, &receivable.id, vat, lines, rate);
 
     let description = format!("Credit Note {cn_number}");
     let (entry, _) = JournalService::create(
@@ -90,6 +91,7 @@ pub async fn issue(
     let saved = CreditNoteRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
+    issued_document_service::keep_issued(db, Document::CreditNote, id).await;
     // Settling comes before numbering in the order of the locks.
     drop(numbering);
     settle_invoice(db, saved.invoice_id.as_deref()).await?;
@@ -199,14 +201,4 @@ async fn exchange_rate(
         }
     }
     document_rate::resolve(db, cn.currency_id.as_deref(), cn.issue_date, given).await
-}
-
-async fn find_account_by_number(
-    db: &DatabaseConnection,
-    number: i32,
-) -> Result<account::Model, AppError> {
-    AccountRepo::find_by_number(db, number)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
 }

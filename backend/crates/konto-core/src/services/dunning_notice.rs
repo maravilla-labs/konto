@@ -1,5 +1,7 @@
 //! One payment reminder: the email, the fee and the note that it was sent.
 
+use super::chart_service::ChartKind;
+use super::pdf_common::company_money;
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::{contact, currency, dunning_entry, dunning_level, invoice};
@@ -78,8 +80,9 @@ async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning
         None => ExchangeRateService::base_currency(db).await?.code,
     };
     let owed = open_amount(db, invoice).await?;
-    let open = format!("{owed:.2}");
     let settings = SettingsService::get_or_create(db).await?;
+    let german = ChartKind::parse(&settings.chart).is_some_and(ChartKind::is_german);
+    let open = if german { company_money(&settings, owed) } else { format!("{owed:.2}") };
     let company = settings.trade_name.as_deref().unwrap_or(&settings.legal_name);
     let fill = |template: &str| {
         render(template, &[

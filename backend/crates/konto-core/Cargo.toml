@@ -35,6 +35,8 @@ typst-render = { workspace = true }
 qrcode = { workspace = true }
 image = { workspace = true }
 quick-xml = { workspace = true }
+lopdf = { workspace = true }
+flate2 = "1"
 reqwest = { workspace = true }
 utoipa = { workspace = true }
 zip = { workspace = true }
@@ -42,6 +44,8 @@ zip = { workspace = true }
 [dev-dependencies]
 konto-migration = { workspace = true }
 sea-orm-migration = { workspace = true }
+# Reads the QR code back from a finished PDF
+rqrr = { workspace = true }
 
 [lints]
 workspace = true

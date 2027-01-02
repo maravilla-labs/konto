@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -74,9 +75,9 @@ export function ProjectBillingTab({ projectId }: ProjectBillingTabProps) {
                     <TableRow key={pat.id}>
                       <TableCell className="font-medium">{pat.activity_type_name ?? '—'}</TableCell>
                       <TableCell>{pat.unit_type ?? '—'}</TableCell>
-                      <TableCell className="font-mono">{pat.default_rate != null ? Number(pat.default_rate).toFixed(2) : '—'}</TableCell>
-                      <TableCell className="font-mono">{pat.rate != null ? Number(pat.rate).toFixed(2) : '—'}</TableCell>
-                      <TableCell className="font-mono font-semibold">{pat.effective_rate != null ? Number(pat.effective_rate).toFixed(2) : '—'}</TableCell>
+                      <TableCell className="font-mono">{pat.default_rate != null ? showAmount(Number(pat.default_rate)) : '—'}</TableCell>
+                      <TableCell className="font-mono">{pat.rate != null ? showAmount(Number(pat.rate)) : '—'}</TableCell>
+                      <TableCell className="font-mono font-semibold">{pat.effective_rate != null ? showAmount(Number(pat.effective_rate)) : '—'}</TableCell>
                       <TableCell className="text-right font-mono">{pat.budget_hours != null ? `${pat.budget_hours}h` : '—'}</TableCell>
                       <TableCell>
                         <Badge variant={pat.chargeable ? 'default' : 'outline'}>
@@ -159,7 +160,7 @@ export function ProjectBillingTab({ projectId }: ProjectBillingTabProps) {
                       </TableCell>
                       <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
                       <TableCell className="font-mono">{inv.issue_date}</TableCell>
-                      <TableCell className="text-right font-mono">{Number(inv.total).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-mono">{showAmount(Number(inv.total))}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

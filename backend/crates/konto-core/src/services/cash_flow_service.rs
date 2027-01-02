@@ -1,5 +1,6 @@
 use super::open_sums;
 use chrono::{Datelike, NaiveDate};
+use konto_common::account_class::{AccountClass, CashFlow};
 use konto_common::error::AppError;
 use konto_common::enums::JournalStatus;
 use konto_db::entities::{account, journal_entry, journal_line};
@@ -7,6 +8,8 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
 use std::collections::HashMap;
+
+use super::chart_service::ChartKind;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct CashFlowItem {
@@ -68,6 +71,7 @@ impl CashFlowService {
         from_date: NaiveDate,
         to_date: NaiveDate,
     ) -> Result<CashFlowReport, AppError> {
+        let chart = ChartKind::of(db).await?;
         let accounts: Vec<account::Model> = account::Entity::find()
             .all(db)
             .await
@@ -78,7 +82,7 @@ impl CashFlowService {
 
         let cash_account_ids: Vec<String> = acct_map
             .iter()
-            .filter(|(_, a)| a.number >= 1000 && a.number <= 1099)
+            .filter(|(_, a)| is_cash(a))
             .map(|(id, _)| id.clone())
             .collect();
 
@@ -147,8 +151,8 @@ impl CashFlowService {
                 .iter()
                 .filter(|l| {
                     !is_cash_account(&acct_map, &l.account_id)
-                        && classify_account_number(&acct_map, &l.account_id)
-                            != FlowCategory::Exclude
+                        && flow(&acct_map, &l.account_id)
+                            != CashFlow::Exclude
                 })
                 .collect();
 
@@ -179,17 +183,17 @@ impl CashFlowService {
                 let proportion = cp_abs / total_counterpart_abs;
                 let allocated = cash_net * proportion;
 
-                let category = classify_account_number(&acct_map, &cp.account_id);
+                let category = flow(&acct_map, &cp.account_id);
                 let acct_label = acct_map
                     .get(&cp.account_id)
-                    .map(|a| format!("{} {}", a.number, a.name))
+                    .map(|a| format!("{} {}", chart.show(a.number), a.name))
                     .unwrap_or_else(|| "Other".to_string());
 
                 let items = match category {
-                    FlowCategory::Operating => &mut operating_items,
-                    FlowCategory::Investing => &mut investing_items,
-                    FlowCategory::Financing => &mut financing_items,
-                    FlowCategory::Exclude => continue,
+                    CashFlow::Operating => &mut operating_items,
+                    CashFlow::Investing => &mut investing_items,
+                    CashFlow::Financing => &mut financing_items,
+                    CashFlow::Exclude => continue,
                 };
                 *items.entry(acct_label).or_insert(Decimal::ZERO) += allocated;
             }
@@ -229,7 +233,7 @@ impl CashFlowService {
         let acct_map: HashMap<String, account::Model> =
             accounts.into_iter().map(|a| (a.id.clone(), a)).collect();
 
-        let has_cash_accounts = acct_map.values().any(|a| a.number >= 1000 && a.number <= 1099);
+        let has_cash_accounts = acct_map.values().any(is_cash);
         if !has_cash_accounts {
             return Ok(CashFlowMonthlyReport {
                 months: vec![],
@@ -244,7 +248,7 @@ impl CashFlowService {
         // Base initial balance: cash movements strictly before from_date
         let cash_account_ids: Vec<String> = acct_map
             .iter()
-            .filter(|(_, a)| a.number >= 1000 && a.number <= 1099)
+            .filter(|(_, a)| is_cash(a))
             .map(|(id, _)| id.clone())
             .collect();
 
@@ -320,8 +324,8 @@ impl CashFlowService {
 
             let has_real_counterpart = lines.iter().any(|l| {
                 !is_cash_account(&acct_map, &l.account_id)
-                    && classify_account_number(&acct_map, &l.account_id)
-                        != FlowCategory::Exclude
+                    && flow(&acct_map, &l.account_id)
+                        != CashFlow::Exclude
             });
 
             let cash_net: Decimal = cash_lines
@@ -423,41 +427,20 @@ impl CashFlowService {
 fn is_cash_account(acct_map: &HashMap<String, account::Model>, id: &str) -> bool {
     acct_map
         .get(id)
-        .map(|a| a.number >= 1000 && a.number <= 1099)
-        .unwrap_or(false)
+        .is_some_and(is_cash)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FlowCategory {
-    Operating,
-    Investing,
-    Financing,
-    Exclude,
+fn class_of(a: &account::Model) -> AccountClass {
+    AccountClass::parse(&a.account_class)
 }
 
-fn classify_account_number(
-    acct_map: &HashMap<String, account::Model>,
-    account_id: &str,
-) -> FlowCategory {
-    let n = match acct_map.get(account_id) {
-        Some(a) => a.number,
-        None => return FlowCategory::Operating,
-    };
+fn is_cash(a: &account::Model) -> bool {
+    class_of(a) == AccountClass::Cash
+}
 
-    match n {
-        1000..=1099 => FlowCategory::Exclude,  // Cash itself
-        1100..=1399 => FlowCategory::Operating, // Working capital (receivables, inventory, accruals)
-        1400..=1799 => FlowCategory::Investing, // Fixed assets (financial, mobile, immobile, intangible)
-        2000..=2099 => FlowCategory::Operating, // Trade payables
-        2100..=2199 => FlowCategory::Financing, // Short-term financial liabilities (IAS 7.17)
-        2200..=2399 => FlowCategory::Operating, // Other current liabilities, accruals
-        2400..=2799 => FlowCategory::Financing, // Long-term liabilities + provisions
-        2800..=2999 => FlowCategory::Financing, // Equity
-        3000..=3999 => FlowCategory::Operating, // Revenue
-        4000..=8999 => FlowCategory::Operating, // Expenses
-        9000..=9999 => FlowCategory::Exclude,   // System / opening balance
-        _ => FlowCategory::Operating,
-    }
+/// The movement of an unknown account counts as operating.
+fn flow(acct_map: &HashMap<String, account::Model>, account_id: &str) -> CashFlow {
+    acct_map.get(account_id).map_or(CashFlow::Operating, |a| class_of(a).cash_flow())
 }
 
 fn build_section(label: &str, items: HashMap<String, Decimal>) -> CashFlowSection {

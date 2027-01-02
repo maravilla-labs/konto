@@ -8,6 +8,8 @@ use konto_db::repository::account_repo::AccountRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
+use super::account_role::AccountRole;
+use super::chart_service::ChartKind;
 use super::invoice_balance::balance;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::sales_booking::{self, round, Direction, SalesLine};
@@ -21,7 +23,7 @@ async fn account(db: &DatabaseConnection, number: i32) -> Result<account::Model,
         .ok_or_else(|| AppError::Validation(format!("The fee cannot be booked: there is no account {number}.")))
 }
 
-/// Receivable 1100, income 3680 (other revenue) and VAT owed 2200.
+/// Receivable, income (3680, other revenue, in the Swiss chart) and VAT owed.
 pub(super) struct Accounts {
     receivable: account::Model,
     income: account::Model,
@@ -29,7 +31,20 @@ pub(super) struct Accounts {
 }
 
 pub(super) async fn accounts(db: &DatabaseConnection) -> Result<Accounts, AppError> {
-    Ok(Accounts { receivable: account(db, 1100).await?, income: account(db, 3680).await?, vat: account(db, 2200).await? })
+    // German charts name their accounts by role; 3680 means something else there.
+    let income = match ChartKind::of(db).await? {
+        // The chosen account, else 8590 or 8000 where the chart has them.
+        ChartKind::Swiss => match AccountRole::ReminderFees.find(db).await? {
+            Some(chosen) => chosen,
+            None => account(db, 3680).await?,
+        },
+        _ => AccountRole::ReminderFees.account(db).await?,
+    };
+    Ok(Accounts {
+        receivable: AccountRole::Receivables.account(db).await?,
+        income,
+        vat: AccountRole::VatOwed.account(db).await?,
+    })
 }
 
 /// The fee as the customer pays it, split by what the invoice sold at which rate.
@@ -77,7 +92,8 @@ pub(super) async fn book(
             vat_rate_id: rate_id,
         });
     }
-    let lines = sales_booking::journal_lines(Direction::Invoice, &accounts.receivable.id, &accounts.vat.id, booked, vat, None);
+    let vat = sales_booking::vat_by_account(db, &accounts.vat.id, &booked, vat).await?;
+    let lines = sales_booking::journal_lines(Direction::Invoice, &accounts.receivable.id, vat, booked, None);
     // The fee of a level is in the company's currency, whatever the invoice is in.
     post(db, text, invoice.invoice_number.clone(), user_id, lines).await
 }

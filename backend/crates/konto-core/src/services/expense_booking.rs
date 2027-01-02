@@ -1,33 +1,19 @@
 //! Journal lines for approving and paying an expense.
 use konto_common::error::AppError;
-use konto_db::entities::{account, bank_account, company_setting, expense, journal_line, vat_rate};
-use konto_db::repository::account_repo::AccountRepo;
+use konto_db::entities::{bank_account, company_setting, expense, expense_vat, journal_line, vat_rate};
 use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use rust_decimal::Decimal;
 use sea_orm::*;
 
-use super::default_account_service::DefaultAccountService;
+use super::account_role::AccountRole;
+use super::chart_service::ChartKind;
 use super::document_rate;
 use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::JournalLineInput;
 use super::vat_report::{round_centimes, ACQUISITION};
 
-const PAYABLES: i32 = 2000;
-const INPUT_VAT: i32 = 1170;
-const VAT_OWED: i32 = 2200;
-
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
-}
-
-async fn find_account_by_number(
-    db: &impl ConnectionTrait,
-    number: i32,
-) -> Result<account::Model, AppError> {
-    AccountRepo::find_by_number(db, number)
-        .await
-        .map_err(db_err)?
-        .ok_or_else(|| AppError::NotFound(format!("Account {number} not found")))
 }
 
 fn debit(account_id: &str, amount: Decimal, text: &str) -> JournalLineInput {
@@ -48,7 +34,7 @@ fn credit(account_id: &str, amount: Decimal, text: &str) -> JournalLineInput {
     }
 }
 
-/// The category's account, or 4400 when the category has none.
+/// The category's account, or the one for expenses without a category.
 async fn expense_account_id(
     db: &impl ConnectionTrait,
     exp: &expense::Model,
@@ -59,7 +45,32 @@ async fn expense_account_id(
             return Ok(id);
         }
     }
-    Ok(find_account_by_number(db, 4400).await?.id)
+    Ok(AccountRole::Expense.account(db).await?.id)
+}
+
+/// Rate, net and VAT of each part. A bill with several rates has them stored;
+/// they no longer apply once its amounts or rate are corrected.
+async fn vat_parts(
+    db: &impl ConnectionTrait,
+    exp: &expense::Model,
+) -> Result<Vec<(Option<String>, Decimal, Decimal)>, AppError> {
+    let parts: Vec<_> = expense_vat::Entity::find()
+        .filter(expense_vat::Column::ExpenseId.eq(&exp.id))
+        .order_by_asc(expense_vat::Column::Position)
+        .all(db)
+        .await
+        .map_err(db_err)?
+        .into_iter()
+        .map(|p| (p.vat_rate_id, p.net, p.vat_amount))
+        .collect();
+    let stored = expense::Entity::find_by_id(&exp.id).one(db).await.map_err(db_err)?;
+    let current = stored.is_some_and(|s| {
+        (s.amount, s.vat_amount, &s.vat_rate_id) == (exp.amount, exp.vat_amount, &exp.vat_rate_id)
+    });
+    match current && !parts.is_empty() {
+        true => Ok(parts),
+        false => Ok(vec![(exp.vat_rate_id.clone(), exp.amount, exp.vat_amount)]),
+    }
 }
 
 /// Lines for approving, in the ledger currency, and the exchange rate used.
@@ -80,43 +91,53 @@ pub(super) async fn approval_lines(
         },
     };
     let factor = exchange_rate.unwrap_or(Decimal::ONE);
-    let net = round_centimes(exp.amount * factor);
-    let vat = round_centimes(exp.vat_amount * factor);
-
+    let settings = company_setting::Entity::find().one(db).await.map_err(db_err)?;
+    let method = settings.as_ref().map_or("", |s| s.vat_method.as_str());
+    let german = ChartKind::of(db).await?.is_german();
     let expense_account = expense_account_id(db, exp).await?;
-    let mut lines = vec![JournalLineInput {
-        vat_rate_id: exp.vat_rate_id.clone(),
-        ..debit(&expense_account, net, &exp.description)
-    }];
-    if vat > Decimal::ZERO {
-        let input_vat = find_account_by_number(db, INPUT_VAT).await?;
-        lines.push(debit(&input_vat.id, vat, "Input VAT"));
-    }
 
-    let rate = match &exp.vat_rate_id {
-        Some(id) => vat_rate::Entity::find_by_id(id).one(db).await.map_err(db_err)?,
-        None => None,
-    };
-    if let Some(rate) = rate.filter(|r| r.vat_category == ACQUISITION) {
-        // Service from abroad: the supplier charges no Swiss VAT, so we owe it.
+    let parts = vat_parts(db, exp).await?;
+
+    let mut lines = Vec::new();
+    let mut payable = Decimal::ZERO;
+    for (rate_id, net, vat) in parts {
+        let (net, vat) = (round_centimes(net * factor), round_centimes(vat * factor));
+        payable += net + vat;
+        let rate = match &rate_id {
+            Some(id) => vat_rate::Entity::find_by_id(id).one(db).await.map_err(db_err)?,
+            None => None,
+        };
+        lines.push(JournalLineInput { vat_rate_id: rate_id, ..debit(&expense_account, net, &exp.description) });
+        // A German small business deducts no input tax; for it the tax is a cost.
+        let input = match rate.as_ref().and_then(|r| r.input_account_id.clone()) {
+            _ if german && method == "exempt" => Some(expense_account.clone()),
+            account => account,
+        };
+        let input = match input {
+            Some(id) => id,
+            None if vat.is_zero() && rate.as_ref().is_none_or(|r| r.vat_category != ACQUISITION) => String::new(),
+            None => AccountRole::InputVat.account(db).await?.id,
+        };
+        if vat > Decimal::ZERO {
+            lines.push(debit(&input, vat, "Input VAT"));
+        }
+        let Some(rate) = rate.filter(|r| r.vat_category == ACQUISITION) else { continue };
+        // Bought from abroad: the supplier charges no VAT, so we owe it.
         let tax = round_centimes(net * rate.rate / Decimal::ONE_HUNDRED);
         if tax > Decimal::ZERO {
-            let settings = company_setting::Entity::find().one(db).await.map_err(db_err)?;
-            let flat_rate = settings.is_some_and(|s| s.vat_method == "flat_rate");
             // The net tax rate method has no input tax, so the tax is a cost.
-            let debit_account = if flat_rate {
-                expense_account
-            } else {
-                find_account_by_number(db, INPUT_VAT).await?.id
+            let debit_account = if method == "flat_rate" { &expense_account } else { &input };
+            let owed = match rate.tax_account_id {
+                Some(id) => id,
+                None => AccountRole::VatOwed.account(db).await?.id,
             };
-            let owed = find_account_by_number(db, VAT_OWED).await?;
-            lines.push(debit(&debit_account, tax, "Acquisition tax"));
-            lines.push(credit(&owed.id, tax, "Acquisition tax"));
+            lines.push(debit(debit_account, tax, "Acquisition tax"));
+            lines.push(credit(&owed, tax, "Acquisition tax"));
         }
     }
 
-    let payables = find_account_by_number(db, PAYABLES).await?;
-    lines.push(credit(&payables.id, net + vat, "Accounts payable"));
+    let payables = AccountRole::Payables.account(db).await?;
+    lines.push(credit(&payables.id, payable, "Accounts payable"));
     Ok((lines, exchange_rate))
 }
 
@@ -149,7 +170,7 @@ pub(super) async fn adjustment_lines(
     paid: Decimal,
     text: &str,
 ) -> Result<Vec<JournalLineInput>, AppError> {
-    let payables = find_account_by_number(db, PAYABLES).await?;
+    let payables = AccountRole::Payables.account(db).await?;
     let signed = |id: &str, amount: Decimal| {
         if amount > Decimal::ZERO { debit(id, amount, text) } else { credit(id, -amount, text) }
     };
@@ -162,19 +183,15 @@ pub(super) async fn adjustment_lines(
     }
     let rest = cleared - paid;
     if !rest.is_zero() {
-        let key = if rest < Decimal::ZERO { "fx_loss_account" } else { "fx_gain_account" };
-        let fx = DefaultAccountService::get_by_key(db, key)
-            .await?
-            .and_then(|d| d.account_id)
-            .ok_or_else(|| AppError::Validation(format!("{key} not configured")))?;
-        lines.push(signed(&fx, -rest));
+        let role = if rest < Decimal::ZERO { AccountRole::FxLoss } else { AccountRole::FxGain };
+        lines.push(signed(&role.account(db).await?.id, -rest));
     }
     Ok(lines)
 }
 
 /// What an entry puts on the payables account.
 pub(super) async fn payable_of(db: &impl ConnectionTrait, lines: &[JournalLineInput]) -> Result<Decimal, AppError> {
-    let payables = find_account_by_number(db, PAYABLES).await?;
+    let payables = AccountRole::Payables.account(db).await?;
     Ok(lines.iter().filter(|l| l.account_id == payables.id).map(|l| l.credit_amount - l.debit_amount).sum())
 }
 
@@ -202,7 +219,7 @@ pub(super) async fn payment_lines(
     actual_base_amount: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
     super::journal_reversal::ensure_booked(db, exp.journal_entry_id.as_deref()).await?;
-    let payables = find_account_by_number(db, PAYABLES).await?;
+    let payables = AccountRole::Payables.account(db).await?;
     let booked_in = super::books_state::booking_entries(db, exp).await?;
     let cleared = match exp.journal_entry_id {
         Some(_) => journal_line::Entity::find()
@@ -236,11 +253,8 @@ pub(super) async fn payment_lines(
         credit(payment_account_id, paid, "Supplier payment"),
     ];
     if paid != cleared {
-        let key = if paid > cleared { "fx_loss_account" } else { "fx_gain_account" };
-        let fx = DefaultAccountService::get_by_key(db, key)
-            .await?
-            .and_then(|d| d.account_id)
-            .ok_or_else(|| AppError::Validation(format!("{key} not configured")))?;
+        let role = if paid > cleared { AccountRole::FxLoss } else { AccountRole::FxGain };
+        let fx = role.account(db).await?.id;
         lines.push(if paid > cleared {
             debit(&fx, paid - cleared, "Realized FX loss")
         } else {

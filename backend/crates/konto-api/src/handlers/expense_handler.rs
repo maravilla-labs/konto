@@ -8,6 +8,7 @@ use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::expense_payee;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::vat_received;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
@@ -111,9 +112,12 @@ pub async fn get_expense(
         None => ExpensePaymentService::pay_to(&state.db, &detail.expense).await?,
     };
     let rate = booked_rate(&state.db, detail.expense.journal_entry_id.as_deref()).await?;
+    let doubt = expense_payee::iban_doubt(&state.db, &detail.expense).await?;
+    let mut expense = ExpenseResponse::from(detail.expense);
+    expense.iban_check = doubt;
     Ok(Json(WithRate::booked(ExpenseDetailResponse {
         pay_to_iban,
-        expense: ExpenseResponse::from(detail.expense),
+        expense,
         contact_name: detail.contact_name,
         category_name: detail.category_name,
         project_name: detail.project_name,

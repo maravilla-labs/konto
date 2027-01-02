@@ -6,6 +6,8 @@ export interface InvoiceFormData {
   project_id: string;
   issue_date: string;
   due_date: string;
+  service_date: string;
+  service_date_end: string;
   language: string;
   notes: string;
   payment_terms: string;

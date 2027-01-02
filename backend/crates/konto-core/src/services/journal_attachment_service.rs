@@ -1,10 +1,13 @@
 use chrono::Utc;
+use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
 use konto_db::entities::journal_attachment;
 use konto_db::repository::journal_attachment_repo::JournalAttachmentRepo;
+use konto_db::repository::journal_repo::JournalRepo;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::books_service;
 use super::storage::StorageService;
 
 pub struct JournalAttachmentService;
@@ -73,6 +76,12 @@ impl JournalAttachmentService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Attachment not found".to_string()))?;
+
+        let booked = JournalRepo::find_entry_by_id(db, &att.journal_entry_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .is_some_and(|e| e.status != JournalStatus::Draft.as_str());
+        books_service::ensure_removable(db, booked).await?;
 
         storage.delete(&att.storage_key).await?;
 

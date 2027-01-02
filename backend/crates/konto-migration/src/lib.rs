@@ -1,4 +1,6 @@
 pub use sea_orm_migration::prelude::*;
+mod change_log;
+pub use change_log::watch_master_data;
 
 pub use m20240101_000130_seed_reduced_input_vat::SQL as REDUCED_INPUT_VAT_SQL;
 pub use m20240101_000138_services_abroad::SQL as SERVICES_ABROAD_SQL;
@@ -103,7 +105,10 @@ mod m20240101_000102_automatic_reminders;
 mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
+mod m20240101_000106_account_roles;
+mod m20240101_000107_ledger_currency;
 mod m20240101_000108_bank_matches;
+mod m20240101_000109_chart_kind;
 mod m20240101_000110_payroll_special_cases;
 mod m20240101_000111_withholding_tax_account;
 mod m20240101_000112_employee_language;
@@ -113,6 +118,16 @@ mod m20240101_000115_employee_leaves;
 mod m20240101_000116_payroll_corrections;
 mod m20240101_000117_payroll_line_basis;
 mod m20240101_000118_payroll_debt_repayments;
+mod m20240101_000120_vat_rate_accounts;
+mod m20240101_000121_eur_payment_code;
+mod m20240101_000122_german_invoice;
+mod m20240101_000123_company_register;
+mod m20240101_000124_proper_books;
+mod m20240101_000125_vat_return;
+mod m20240101_000126_expense_vat;
+mod m20240101_000127_one_reversal;
+mod m20240101_000128_iban_check;
+mod m20240101_000129_confirmed_iban;
 mod m20240101_000130_seed_reduced_input_vat;
 mod m20240101_000131_expense_corrections;
 mod m20240101_000132_open_amounts;
@@ -232,7 +247,10 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000103_invoice_payments::Migration),
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
+            Box::new(m20240101_000106_account_roles::Migration),
+            Box::new(m20240101_000107_ledger_currency::Migration),
             Box::new(m20240101_000108_bank_matches::Migration),
+            Box::new(m20240101_000109_chart_kind::Migration),
             Box::new(m20240101_000110_payroll_special_cases::Migration),
             Box::new(m20240101_000111_withholding_tax_account::Migration),
             Box::new(m20240101_000112_employee_language::Migration),
@@ -242,6 +260,16 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000116_payroll_corrections::Migration),
             Box::new(m20240101_000117_payroll_line_basis::Migration),
             Box::new(m20240101_000118_payroll_debt_repayments::Migration),
+            Box::new(m20240101_000120_vat_rate_accounts::Migration),
+            Box::new(m20240101_000121_eur_payment_code::Migration),
+            Box::new(m20240101_000122_german_invoice::Migration),
+            Box::new(m20240101_000123_company_register::Migration),
+            Box::new(m20240101_000124_proper_books::Migration),
+            Box::new(m20240101_000125_vat_return::Migration),
+            Box::new(m20240101_000126_expense_vat::Migration),
+            Box::new(m20240101_000127_one_reversal::Migration),
+            Box::new(m20240101_000128_iban_check::Migration),
+            Box::new(m20240101_000129_confirmed_iban::Migration),
             Box::new(m20240101_000130_seed_reduced_input_vat::Migration),
             Box::new(m20240101_000131_expense_corrections::Migration),
             Box::new(m20240101_000132_open_amounts::Migration),

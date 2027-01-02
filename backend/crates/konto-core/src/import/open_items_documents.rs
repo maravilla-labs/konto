@@ -51,7 +51,7 @@ pub(super) async fn add_customer_item(
     }
 
     // Payments clear a foreign receivable at the rate of the linked entry. The
-    // entry books 1100 against itself, which leaves the balance as it is.
+    // entry books the receivables against themselves, which leaves the balance as it is.
     let mut journal_entry_id = None;
     if let Some((_, currency_id, rate)) = &item.foreign {
         FiscalYears::load(db).await?.ensure(db, start, out).await?;
@@ -107,6 +107,8 @@ pub(super) async fn add_customer_item(
         footer_text: Set(None),
         contact_person_id: Set(None),
         bank_account_id: Set(None),
+        service_date: Set(None),
+        service_date_end: Set(None),
     };
     let line = invoice_line::ActiveModel {
         id: Set(Uuid::new_v4().to_string()),
@@ -129,7 +131,7 @@ pub(super) async fn add_customer_item(
 }
 
 /// Supplier items are kept in the ledger currency and without a journal entry:
-/// the payment then clears 2000 at `total`.
+/// the payment then clears the payables at `total`.
 pub(super) async fn add_supplier_item(
     db: &DatabaseConnection,
     item: &Item,
@@ -152,7 +154,11 @@ pub(super) async fn add_supplier_item(
     let model = expense::ActiveModel {
         from_books: Set(false),
         payee_iban: Set(None),
-            bill_received_on: Set(None),
+        bill_received_on: Set(None),
+        supplier_invoice_number: Set(None),
+        iban_check: Set(None),
+        confirmed_iban: Set(None),
+        iban_confirmed_by: Set(None),
         payment_reference: Set(None),
         approved_iban: Set(None),
         id: Set(Uuid::new_v4().to_string()),

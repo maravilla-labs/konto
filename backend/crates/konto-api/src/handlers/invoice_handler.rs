@@ -6,7 +6,9 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, TimeEntryStatus};
-use konto_core::services::pdf_common::{currency_of, date, money};
+use konto_core::services::german_invoice;
+use konto_core::services::issued_document_service::{self, Document};
+use konto_core::services::pdf_common::{company_money, currency_of, date};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
@@ -116,6 +118,9 @@ pub async fn create_invoice(
 ) -> Result<Json<InvoiceResponse>, AppError> {
     let issue_date = parse_date(&body.issue_date)?;
     let due_date = parse_date(&body.due_date)?;
+    let date = |d: &Option<String>| d.as_deref().filter(|d| !d.is_empty()).map(parse_date).transpose();
+    let (from, to) = (date(&body.service_date)?, date(&body.service_date_end)?);
+    german_invoice::check_period(from, to)?;
     let lines = map_line_inputs(body.lines);
 
     let inv = InvoiceService::create(
@@ -136,6 +141,8 @@ pub async fn create_invoice(
         body.bank_account_id,
     )
     .await?;
+
+    let inv = german_invoice::set_service_period(&state.db, &inv.id, from, to).await?;
 
     let resp = InvoiceResponse::from(inv.clone());
     let new_vals = serde_json::to_string(&resp).ok();
@@ -162,6 +169,9 @@ pub async fn update_invoice(
 ) -> Result<Json<InvoiceResponse>, AppError> {
     let issue_date = parse_date(&body.issue_date)?;
     let due_date = parse_date(&body.due_date)?;
+    let date = |d: &Option<String>| d.as_deref().filter(|d| !d.is_empty()).map(parse_date).transpose();
+    let (from, to) = (date(&body.service_date)?, date(&body.service_date_end)?);
+    german_invoice::check_period(from, to)?;
     let lines = map_line_inputs(body.lines);
 
     let inv = InvoiceService::update(
@@ -170,6 +180,8 @@ pub async fn update_invoice(
         body.header_text, body.footer_text, body.contact_person_id, body.bank_account_id,
     )
     .await?;
+
+    let inv = german_invoice::set_service_period(&state.db, &inv.id, from, to).await?;
 
     let resp = InvoiceResponse::from(inv.clone());
     let new_vals = serde_json::to_string(&resp).ok();
@@ -310,7 +322,7 @@ pub async fn email_invoice(
 
     // Build template variables
     let settings = konto_core::services::settings_service::SettingsService::get_or_create(&state.db).await?;
-    let company_name = settings.trade_name.unwrap_or(settings.legal_name);
+    let company_name = settings.trade_name.clone().unwrap_or_else(|| settings.legal_name.clone());
 
     let template_language = konto_core::services::language::normalize_or_default(
         detail
@@ -326,7 +338,7 @@ pub async fn email_invoice(
     vars.insert("contact_name".into(), detail.contact_name.unwrap_or_default());
     vars.insert("contact_email".into(), contact_email.clone());
     vars.insert("invoice_number".into(), invoice_number.to_string());
-    vars.insert("amount".into(), money(detail.invoice.total));
+    vars.insert("amount".into(), company_money(&settings, detail.invoice.total));
     vars.insert("currency".into(), currency_of(&state.db, detail.invoice.currency_id.as_deref()).await?.code);
     vars.insert("due_date".into(), date(detail.invoice.due_date));
     vars.insert("today".into(), date(chrono::Local::now().date_naive()));
@@ -368,8 +380,8 @@ pub async fn email_invoice(
         }
     };
 
-    let pdf_bytes =
-        konto_core::services::pdf_invoice::PdfInvoiceService::generate(&state.db, &id).await?;
+    let draft = detail.invoice.status == InvoiceStatus::Draft.as_str();
+    let pdf_bytes = issued_document_service::pdf(&state.db, Document::Invoice, &id, draft).await?;
     let filename = format!("{invoice_number}.pdf");
 
     konto_core::services::email_service::EmailService::send_email(
@@ -404,9 +416,9 @@ pub async fn download_invoice_pdf(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
-    let pdf_bytes =
-        konto_core::services::pdf_invoice::PdfInvoiceService::generate(&state.db, &id).await?;
     let inv = InvoiceService::get_by_id(&state.db, &id).await?;
+    let draft = inv.invoice.status == InvoiceStatus::Draft.as_str();
+    let pdf_bytes = issued_document_service::pdf(&state.db, Document::Invoice, &id, draft).await?;
     let number = inv.invoice.invoice_number.as_deref().unwrap_or("draft");
     let filename = format!("invoice-{number}.pdf");
     Ok((

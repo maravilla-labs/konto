@@ -21,12 +21,13 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 export function OverviewChart() {
   const { language, t } = useI18n();
   const { data: settings } = useSettings();
   const numberFormat = settings?.number_format ?? 'ch';
-  const currency = settings?.default_currency_id ? 'CHF' : 'CHF';
+  const currency = useLedgerCurrency();
 
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);

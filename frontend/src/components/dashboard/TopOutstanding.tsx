@@ -12,9 +12,11 @@ import { useTopOutstanding } from '@/hooks/useApi';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { useI18n } from '@/i18n';
 import { formatCurrency } from '@/lib/locale';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 export function TopOutstanding() {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: settings } = useSettings();
   const { data, isLoading } = useTopOutstanding(5);
   const numberFormat = settings?.number_format ?? 'ch';
@@ -53,7 +55,7 @@ export function TopOutstanding() {
                   <TableCell className="text-muted-foreground">{i + 1}</TableCell>
                   <TableCell className="font-medium">{c.contact_name}</TableCell>
                   <TableCell className="text-right font-mono text-sm">
-                    {formatCurrency(c.outstanding_amount, 'CHF', numberFormat)}
+                    {formatCurrency(c.outstanding_amount, currency, numberFormat)}
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
                     {c.invoice_count}

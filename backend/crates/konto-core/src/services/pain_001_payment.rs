@@ -6,7 +6,7 @@ use super::iban::{is_valid_iban, normalize_iban};
 use super::qr_bill::{is_qr_iban, verify_creditor_reference, verify_qrr_reference};
 
 /// EPC409-09 v8.0, without CH and LI: EUR to those runs as a domestic payment.
-const SEPA_ABROAD: &[&str] = &[
+pub(super) const SEPA_ABROAD: &[&str] = &[
     "AD", "AL", "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR",
     "HR", "HU", "IE", "IS", "IT", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO",
     "PL", "PT", "RO", "RS", "SE", "SI", "SK", "SM", "VA",
@@ -82,6 +82,8 @@ pub enum PaymentProblem {
     Payee,
     IbanMissing,
     IbanInvalid,
+    /// Brought by a received invoice and not yet confirmed by a person
+    IbanUnconfirmed,
     QrReference,
     QrIbanNeeded,
     ScorReference,
@@ -105,6 +107,7 @@ impl PaymentProblem {
             Self::Payee => ("payee", "no supplier or employee to pay"),
             Self::IbanMissing => ("iban_missing", "the IBAN is missing"),
             Self::IbanInvalid => ("iban_invalid", "the IBAN is not valid"),
+            Self::IbanUnconfirmed => ("iban_unconfirmed", "confirm the IBAN of the received invoice first"),
             Self::QrReference => ("qr_reference", "a QR-IBAN needs a valid 27-digit QR reference"),
             Self::QrIbanNeeded => ("qr_iban_needed", "a QR reference needs the QR-IBAN of the bill"),
             Self::ScorReference => ("scor_reference", "the creditor reference (RF) is not valid"),

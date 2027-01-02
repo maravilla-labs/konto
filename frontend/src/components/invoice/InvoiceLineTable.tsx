@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +26,7 @@ import { useI18n } from '@/i18n';
 import type { LineFormData } from './InvoiceFormTypes';
 import { computeLineTotals } from './InvoiceFormTypes';
 import type { VatRate } from '@/types/vat-rate';
+import { showAccountNumber } from '@/lib/books';
 
 interface InvoiceLineTableProps {
   lines: LineFormData[];
@@ -113,18 +115,18 @@ export function InvoiceLineTable({
       <CardFooter className="flex-col items-end gap-1 border-t pt-4">
         <div className="text-sm text-muted-foreground">
           {t('invoice_form.subtotal', 'Subtotal')}:{' '}
-          <span className="font-mono font-medium text-foreground">{totals.subtotal.toFixed(2)}</span>
+          <span className="font-mono font-medium text-foreground">{showAmount(totals.subtotal)}</span>
         </div>
         {Array.from(totals.vatByRate.entries()).map(([id, { name, rate, amount }]) => (
           <div key={id} className="text-sm text-muted-foreground">
             {t('invoice_form.vat_breakdown', 'VAT')} {name} ({rate}%):{' '}
-            <span className="font-mono text-foreground">{amount.toFixed(2)}</span>
+            <span className="font-mono text-foreground">{showAmount(amount)}</span>
           </div>
         ))}
         <Separator className="my-1 w-48" />
         <div className="text-base font-medium">
           {t('invoice_form.total_with_vat', 'Total incl. VAT')}:{' '}
-          <span className="font-mono font-bold">{totals.grandTotal.toFixed(2)}</span>
+          <span className="font-mono font-bold">{showAmount(totals.grandTotal)}</span>
         </div>
       </CardFooter>
     </Card>
@@ -185,7 +187,7 @@ function LineRow({
           )}
           {isAccountOverridden && (
             <Badge variant="outline" className="border-primary text-xs text-primary">
-              {accounts.find((a) => a.id === line.account_id)?.number}
+              {accounts.filter((a) => a.id === line.account_id).map((a) => showAccountNumber(a.number))}
             </Badge>
           )}
           <button
@@ -236,7 +238,7 @@ function LineRow({
                 <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
                 {accounts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
-                    {a.number} {a.name}
+                    {showAccountNumber(a.number)} {a.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -275,7 +277,7 @@ function LineRow({
         />
       </TableCell>
       <TableCell className="align-top py-2 text-right">
-        <span className="font-mono text-sm font-medium">{lineTotal.toFixed(2)}</span>
+        <span className="font-mono text-sm font-medium">{showAmount(lineTotal)}</span>
       </TableCell>
       <TableCell className="align-top py-2">
         {canDelete && (
@@ -368,7 +370,7 @@ function MobileLineCard({
                 {vatRate.rate}%
               </Badge>
             )}
-            <span className="font-mono text-sm font-medium">{lineTotal.toFixed(2)}</span>
+            <span className="font-mono text-sm font-medium">{showAmount(lineTotal)}</span>
           </div>
           {canDelete && (
             <Button

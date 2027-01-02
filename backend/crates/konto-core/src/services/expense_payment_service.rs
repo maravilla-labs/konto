@@ -17,7 +17,7 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use super::audit_service::AuditService;
-use super::expense_payee::{find_payee, iban_to_pay, Payee};
+use super::expense_payee::{find_payee, iban_to_pay, iban_unconfirmed, Payee};
 use super::expense_service::ExpenseService;
 use super::iban::{normalize_iban, parse_optional_iban};
 use super::pain_001_payment::{Payment, PaymentProblem, Remittance};
@@ -113,6 +113,7 @@ impl ExpensePaymentService {
         iban: Option<&str>,
         reference: Option<&str>,
     ) -> Result<expense::Model, AppError> {
+        let _settling = super::settling_lock::lock_settling().await;
         let existing = ExpenseService::get_expense_model(db, id).await?;
         if iban.is_none() && reference.is_none() {
             return Ok(existing);
@@ -131,7 +132,13 @@ impl ExpensePaymentService {
             reference.or(existing.payment_reference.as_deref()),
         )
         .await?;
+        let changed = iban != existing.payee_iban;
         let mut model: expense::ActiveModel = existing.into();
+        if changed {
+            // Another account needs another confirmation.
+            model.confirmed_iban = Set(None);
+            model.iban_confirmed_by = Set(None);
+        }
         model.payee_iban = Set(iban);
         model.payment_reference = Set(reference);
         model.updated_at = Set(Utc::now().naive_utc());
@@ -266,7 +273,10 @@ async fn resolve(db: &DatabaseConnection, e: expense::Model) -> Result<OpenPayme
 
     let iban = iban_to_pay(&e, payee.as_ref());
     let payee_name = payee.as_ref().map(|p| p.party.name.clone());
-    let payment = build_payment(&e, payee, iban.clone(), &currency, amount);
+    let payment = match iban_unconfirmed(&e, iban.as_deref()) {
+        true => Err(PaymentProblem::IbanUnconfirmed),
+        false => build_payment(&e, payee, iban.clone(), &currency, amount),
+    };
     Ok(OpenPayment { expense: e, payee_name, iban, currency, amount, payment, last_exported_at })
 }
 

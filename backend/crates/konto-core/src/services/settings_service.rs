@@ -3,12 +3,75 @@ use konto_common::error::AppError;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use konto_db::entities::invoice;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
+use sea_orm::{ActiveValue, ConnectionTrait, TransactionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::chart_service::ChartKind;
+use super::currency_service::CurrencyService;
+use super::exchange_rate_service::ExchangeRateService;
 use super::language::normalize_or_default;
 
 pub struct SettingsService;
+
+/// What only a company in Germany enters. `None` keeps a value, empty removes it.
+#[derive(Debug, Default)]
+pub struct GermanCompany {
+    pub tax_number: Option<String>,
+    pub registered_seat: Option<String>,
+    pub register_court: Option<String>,
+    pub managing_directors: Option<String>,
+    pub supervisory_chair: Option<String>,
+    pub vat_on_payment: Option<bool>,
+}
+
+impl GermanCompany {
+    fn apply(self, model: &mut company_setting::ActiveModel) {
+        let set = |field: &mut ActiveValue<Option<String>>, value: Option<String>| {
+            if let Some(value) = value {
+                *field = Set(Some(value.trim().to_string()).filter(|v| !v.is_empty()));
+            }
+        };
+        if let Some(on_payment) = self.vat_on_payment {
+            model.vat_on_payment = Set(on_payment);
+        }
+        set(&mut model.tax_number, self.tax_number);
+        set(&mut model.registered_seat, self.registered_seat);
+        set(&mut model.register_court, self.register_court);
+        set(&mut model.managing_directors, self.managing_directors);
+        set(&mut model.supervisory_chair, self.supervisory_chair);
+    }
+}
+
+/// Between VAT due when invoiced and when paid, an invoice still open would be
+/// declared twice or not at all.
+async fn ensure_nothing_open<C: ConnectionTrait>(db: &C) -> Result<(), AppError> {
+    let open: Vec<_> = invoice::Entity::find()
+        .filter(invoice::Column::Status.is_in(["sent", "overdue", "partial"]))
+        .order_by_asc(invoice::Column::InvoiceNumber)
+        .all(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .into_iter()
+        .filter_map(|i| i.invoice_number)
+        .collect();
+    if open.is_empty() {
+        return Ok(());
+    }
+    Err(AppError::Refused {
+        code: "vat_open_invoices",
+        message: format!("These invoices are still open: {}. Change when VAT is due once they are paid or cancelled.", open.join(", ")),
+    })
+}
+
+/// The net tax rate method exists only in Switzerland.
+pub(super) fn check_german_vat(chart: ChartKind, vat_method: &str) -> Result<(), AppError> {
+    if chart.is_german() && vat_method == "flat_rate" {
+        return Err(AppError::Validation("The net tax rate method is only for Swiss books".into()));
+    }
+    Ok(())
+}
 
 impl SettingsService {
     /// Returns the singleton company settings, or creates a default row if none exists.
@@ -35,21 +98,30 @@ impl SettingsService {
             phone: Set(None),
             website: Set(None),
             vat_number: Set(None),
+            tax_number: Set(None),
+            registered_seat: Set(None),
+            register_court: Set(None),
+            managing_directors: Set(None),
+            supervisory_chair: Set(None),
+            books_locked_until: Set(None),
+            vat_on_payment: Set(false),
             vat_method: Set("effective".to_string()),
             flat_rate_percentage: Set(None),
             register_number: Set(None),
             logo_url: Set(None),
-            default_currency_id: Set(None),
+            default_currency_id: Set(Some(ExchangeRateService::base_currency(db).await?.id)),
             date_format: Set("dd.MM.yyyy".to_string()),
             number_format: Set("ch".to_string()),
             ui_language: Set("en".to_string()),
             fiscal_year_start_month: Set(1),
             tax_id_label: Set("UID/MWST".to_string()),
             jurisdiction: Set("CH".to_string()),
+            chart: Set(ChartKind::Swiss.as_str().to_string()),
             legal_entity_type: Set(Some("GmbH".to_string())),
             audit_optout: Set(true),
             automatic_reminders: Set(None),
             exchange_rate_method: Set(None),
+            eur_payment_code: Set("swiss_qr".to_string()),
             project_number_auto: Set(false),
             project_number_prefix: Set("P-".to_string()),
             project_number_restart_yearly: Set(false),
@@ -75,8 +147,8 @@ impl SettingsService {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub async fn update(
-        db: &DatabaseConnection,
+    pub async fn update<C: ConnectionTrait + TransactionTrait>(
+        db: &C,
         legal_name: &str,
         trade_name: Option<String>,
         street: &str,
@@ -112,9 +184,24 @@ impl SettingsService {
         employee_number_restart_yearly: Option<bool>,
         employee_number_start: Option<i32>,
         employee_number_min_length: Option<i32>,
+        eur_payment_code: Option<String>,
+        german: GermanCompany,
     ) -> Result<company_setting::Model, AppError> {
         check_vat_method(vat_method, flat_rate_percentage)?;
-        let existing = Self::get_or_create(db).await?;
+        // Everything is checked before anything is written.
+        if let Some(code) = eur_payment_code.as_deref() {
+            if !matches!(code, "swiss_qr" | "girocode") {
+                return Err(AppError::Validation(format!("Unknown payment code '{code}'")));
+            }
+        }
+        let existing = SettingsRepo::find(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
+        check_german_vat(ChartKind::parse(&existing.chart).unwrap_or(ChartKind::Swiss), vat_method)?;
+        if german.vat_on_payment.is_some_and(|wanted| wanted != existing.vat_on_payment) {
+            ensure_nothing_open(db).await?;
+        }
         let now = Utc::now().naive_utc();
 
         let mut model: company_setting::ActiveModel = existing.into();
@@ -131,8 +218,9 @@ impl SettingsService {
         model.vat_method = Set(vat_method.to_string());
         model.flat_rate_percentage = Set(flat_rate_percentage);
         model.register_number = Set(register_number);
-        if let Some(cid) = default_currency_id {
-            model.default_currency_id = Set(if cid.is_empty() { None } else { Some(cid) });
+        if let Some(cid) = default_currency_id.filter(|c| !c.is_empty()) {
+            CurrencyService::set_ledger_currency(db, &cid).await?;
+            model.default_currency_id = Set(Some(cid));
         }
         if let Some(df) = date_format {
             model.date_format = Set(df);
@@ -167,6 +255,10 @@ impl SettingsService {
         if let Some(v) = employee_number_restart_yearly { model.employee_number_restart_yearly = Set(v); }
         if let Some(v) = employee_number_start { model.employee_number_start = Set(v); }
         if let Some(v) = employee_number_min_length { model.employee_number_min_length = Set(v); }
+        if let Some(code) = eur_payment_code {
+            model.eur_payment_code = Set(code);
+        }
+        german.apply(&mut model);
         model.updated_at = Set(now);
 
         SettingsRepo::update(db, model)
@@ -183,11 +275,15 @@ impl SettingsService {
     }
 
     /// `daily` or `monthly`. Art. 45 MWSTV: keep it for at least a tax period.
-    pub async fn set_exchange_rate_method(db: &DatabaseConnection, method: &str) -> Result<company_setting::Model, AppError> {
+    pub async fn set_exchange_rate_method(
+        db: &impl ConnectionTrait,
+        settings: company_setting::Model,
+        method: &str,
+    ) -> Result<company_setting::Model, AppError> {
         if !matches!(method, "daily" | "monthly") {
             return Err(AppError::Validation("The exchange rate method is daily or monthly".into()));
         }
-        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
+        let mut model: company_setting::ActiveModel = settings.into();
         model.exchange_rate_method = Set(Some(method.to_string()));
         model.updated_at = Set(Utc::now().naive_utc());
         SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))

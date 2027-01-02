@@ -24,6 +24,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react';
 import type { ExpenseCategory } from '@/types/expense';
 import { confirmDelete } from '@/lib/confirm';
 import { useI18n } from '@/i18n';
+import { showAccountNumber } from '@/lib/books';
 
 export function ExpenseCategoriesPage() {
   const { t } = useI18n();
@@ -34,7 +35,7 @@ export function ExpenseCategoriesPage() {
   const deleteCategory = useDeleteExpenseCategory();
 
   const expenseAccounts = (accountsData?.data ?? []).filter(
-    (a) => a.number >= 4000 && a.number <= 6999,
+    (a) => ['material', 'expense'].includes(a.account_class),
   );
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -139,7 +140,7 @@ export function ExpenseCategoriesPage() {
                     <TableRow key={c.id}>
                       <TableCell className="font-medium">{c.name}</TableCell>
                       <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
-                        {acct ? `${acct.number} — ${acct.name}` : '—'}
+                        {acct ? `${showAccountNumber(acct.number)} — ${acct.name}` : '—'}
                       </TableCell>
                       <TableCell>
                         <Badge variant={c.is_active ? 'default' : 'secondary'}>
@@ -201,7 +202,7 @@ export function ExpenseCategoriesPage() {
                 <SelectContent>
                   {expenseAccounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.number} — {a.name}
+                      {showAccountNumber(a.number)} — {a.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -243,7 +244,7 @@ export function ExpenseCategoriesPage() {
                 <SelectContent>
                   {expenseAccounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.number} — {a.name}
+                      {showAccountNumber(a.number)} — {a.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

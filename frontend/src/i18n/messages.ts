@@ -1,4 +1,5 @@
 import { host } from '@/host';
+import { ACCOUNT_MESSAGES } from './accounts';
 import { API_MESSAGES } from './api';
 import { ASSISTANT_MESSAGES } from './assistants';
 import { BANK_MESSAGES } from './banking';
@@ -12,11 +13,14 @@ import { PAYROLL_MESSAGES } from './payroll';
 import { LEAVE_MESSAGES } from './leave';
 import { PAYROLL_FIELD_MESSAGES } from './payroll-fields';
 import { CORRECTION_MESSAGES as PAYROLL_CORRECTION_MESSAGES } from './correction';
+import { GERMANY_MESSAGES } from './germany';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    ...ACCOUNT_MESSAGES.en,
+    ...GERMANY_MESSAGES.en,
     ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
     ...EMAIL_MESSAGES.en,
@@ -112,6 +116,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'access.action_denied': 'Your role does not allow this.',
     'expenses.receipt': 'Receipt',
     'expenses.download_receipt': 'Download receipt',
+    'expenses.add_receipt': 'Add file',
+    'expenses.delete_receipt': 'Delete file',
+    'expenses.no_receipt': 'No receipt yet.',
     'expenses.receipt_unavailable': 'The receipt could not be loaded.',
     'profile.payslips': 'My payslips',
     'nav.settings-security': 'Security',
@@ -1127,6 +1134,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'expense_payments.problem_payee': 'No supplier or employee',
     'expense_payments.problem_iban_missing': 'IBAN missing',
     'expense_payments.problem_iban_invalid': 'IBAN not valid',
+    'expense_payments.problem_iban_unconfirmed': 'Confirm the IBAN of the received invoice first',
     'expense_payments.problem_qr_reference': 'The QR-IBAN needs a valid 27-digit QR reference',
     'expense_payments.problem_qr_iban_needed': 'The QR reference needs the QR-IBAN on the bill',
     'expense_payments.problem_scor_reference': 'Creditor reference (RF) not valid',
@@ -1317,7 +1325,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Company Information',
     'setup.company_info_desc': 'Enter your company details. These appear on invoices and documents.',
     'setup.accounting_config': 'Accounting Configuration',
-    'setup.accounting_config_desc': 'Configure your accounting defaults. You can change these later in settings.',
+    'setup.accounting_config_desc': 'Configure your accounting defaults. You can change most of these later in settings.',
     'setup.review_title': 'Review & Complete',
     'setup.review_desc': 'Review your settings before completing the setup.',
     'setup.complete': 'Complete Setup',
@@ -1397,6 +1405,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Join our Discord',
   },
   de: {
+    ...ACCOUNT_MESSAGES.de,
+    ...GERMANY_MESSAGES.de,
     ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
     ...EMAIL_MESSAGES.de,
@@ -1492,6 +1502,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'access.action_denied': 'Deine Rolle erlaubt das nicht.',
     'expenses.receipt': 'Beleg',
     'expenses.download_receipt': 'Beleg herunterladen',
+    'expenses.add_receipt': 'Datei hinzufügen',
+    'expenses.delete_receipt': 'Datei löschen',
+    'expenses.no_receipt': 'Noch kein Beleg.',
     'expenses.receipt_unavailable': 'Der Beleg konnte nicht geladen werden.',
     'profile.payslips': 'Meine Lohnabrechnungen',
     'nav.settings-security': 'Sicherheit',
@@ -2507,6 +2520,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'expense_payments.problem_payee': 'Kein Lieferant oder Mitarbeiter',
     'expense_payments.problem_iban_missing': 'IBAN fehlt',
     'expense_payments.problem_iban_invalid': 'IBAN ungültig',
+    'expense_payments.problem_iban_unconfirmed': 'Zuerst die IBAN der empfangenen Rechnung bestätigen',
     'expense_payments.problem_qr_reference': 'Die QR-IBAN braucht eine gültige 27-stellige QR-Referenz',
     'expense_payments.problem_qr_iban_needed': 'Die QR-Referenz braucht die QR-IBAN auf der Rechnung',
     'expense_payments.problem_scor_reference': 'Creditor Reference (RF) ungültig',
@@ -2696,7 +2710,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Firmeninformationen',
     'setup.company_info_desc': 'Geben Sie Ihre Firmendaten ein. Diese erscheinen auf Rechnungen und Dokumenten.',
     'setup.accounting_config': 'Buchhaltungskonfiguration',
-    'setup.accounting_config_desc': 'Konfigurieren Sie Ihre Buchhaltungsstandards. Sie können diese später in den Einstellungen ändern.',
+    'setup.accounting_config_desc': 'Konfigurieren Sie Ihre Buchhaltungsstandards. Das meiste können Sie später in den Einstellungen ändern.',
     'setup.review_title': 'Überprüfung & Abschluss',
     'setup.review_desc': 'Überprüfen Sie Ihre Einstellungen vor dem Abschluss der Einrichtung.',
     'setup.complete': 'Einrichtung abschliessen',
@@ -2776,6 +2790,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Unserem Discord beitreten',
   },
   fr: {
+    ...ACCOUNT_MESSAGES.fr,
+    ...GERMANY_MESSAGES.fr,
     ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
     ...EMAIL_MESSAGES.fr,
@@ -2871,6 +2887,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'access.action_denied': 'Votre rôle ne le permet pas.',
     'expenses.receipt': 'Justificatif',
     'expenses.download_receipt': 'Télécharger le justificatif',
+    'expenses.add_receipt': 'Ajouter un fichier',
+    'expenses.delete_receipt': 'Supprimer le fichier',
+    'expenses.no_receipt': 'Pas encore de justificatif.',
     'expenses.receipt_unavailable': 'Le justificatif n\'a pas pu être chargé.',
     'profile.payslips': 'Mes fiches de salaire',
     'nav.settings-security': 'Sécurité',
@@ -3886,6 +3905,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'expense_payments.problem_payee': 'Aucun fournisseur ou collaborateur',
     'expense_payments.problem_iban_missing': 'IBAN manquant',
     'expense_payments.problem_iban_invalid': 'IBAN non valable',
+    'expense_payments.problem_iban_unconfirmed': 'Confirmez d’abord l’IBAN de la facture reçue',
     'expense_payments.problem_qr_reference': 'Le QR-IBAN exige une référence QR valable à 27 chiffres',
     'expense_payments.problem_qr_iban_needed': 'La référence QR exige le QR-IBAN de la facture',
     'expense_payments.problem_scor_reference': 'Creditor Reference (RF) non valable',
@@ -4075,7 +4095,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Informations sur l\'entreprise',
     'setup.company_info_desc': 'Entrez les details de votre entreprise. Ils apparaissent sur les factures et documents.',
     'setup.accounting_config': 'Configuration comptable',
-    'setup.accounting_config_desc': 'Configurez vos parametres comptables par defaut. Vous pouvez les modifier plus tard.',
+    'setup.accounting_config_desc': 'Configurez vos parametres comptables par defaut. Vous pourrez en modifier la plupart plus tard.',
     'setup.review_title': 'Verification & Finalisation',
     'setup.review_desc': 'Verifiez vos parametres avant de finaliser la configuration.',
     'setup.complete': 'Terminer la configuration',
@@ -4155,6 +4175,8 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Rejoindre notre Discord',
   },
   it: {
+    ...ACCOUNT_MESSAGES.it,
+    ...GERMANY_MESSAGES.it,
     ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,
     ...EMAIL_MESSAGES.it,
@@ -4250,6 +4272,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'access.action_denied': 'Il tuo ruolo non lo consente.',
     'expenses.receipt': 'Giustificativo',
     'expenses.download_receipt': 'Scarica il giustificativo',
+    'expenses.add_receipt': 'Aggiungi file',
+    'expenses.delete_receipt': 'Elimina file',
+    'expenses.no_receipt': 'Ancora nessun giustificativo.',
     'expenses.receipt_unavailable': 'Impossibile caricare il giustificativo.',
     'profile.payslips': 'Le mie buste paga',
     'nav.settings-security': 'Sicurezza',
@@ -5265,6 +5290,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'expense_payments.problem_payee': 'Nessun fornitore o collaboratore',
     'expense_payments.problem_iban_missing': 'IBAN mancante',
     'expense_payments.problem_iban_invalid': 'IBAN non valido',
+    'expense_payments.problem_iban_unconfirmed': 'Confermate prima l’IBAN della fattura ricevuta',
     'expense_payments.problem_qr_reference': 'Il QR-IBAN richiede un riferimento QR valido di 27 cifre',
     'expense_payments.problem_qr_iban_needed': 'Il riferimento QR richiede il QR-IBAN della fattura',
     'expense_payments.problem_scor_reference': 'Creditor Reference (RF) non valido',
@@ -5454,7 +5480,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'setup.company_info': 'Informazioni aziendali',
     'setup.company_info_desc': 'Inserisci i dati della tua azienda. Appariranno su fatture e documenti.',
     'setup.accounting_config': 'Configurazione contabile',
-    'setup.accounting_config_desc': 'Configura le impostazioni contabili predefinite. Puoi modificarle in seguito.',
+    'setup.accounting_config_desc': 'Configura le impostazioni contabili predefinite. Puoi modificarne la maggior parte in seguito.',
     'setup.review_title': 'Revisione & Completamento',
     'setup.review_desc': 'Rivedi le tue impostazioni prima di completare la configurazione.',
     'setup.complete': 'Completa configurazione',

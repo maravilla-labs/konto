@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { MESSAGES } from '@/i18n/messages';
+import { germanWording } from '@/lib/german-wording';
 import { normalizeLanguage, type SupportedLanguage } from '@/lib/language';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -70,7 +71,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: string, fallback?: string) =>
-      MESSAGES[language][key] ?? MESSAGES.en[key] ?? fallback ?? key,
+      germanWording(MESSAGES[language][key] ?? MESSAGES.en[key] ?? fallback ?? key, language),
     [language],
   );
 

@@ -18,8 +18,10 @@ import { AutomaticReminders } from '@/components/settings/AutomaticReminders';
 import { toast } from 'sonner';
 import { Pencil, Play } from 'lucide-react';
 import type { DunningLevel } from '@/types/dunning';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 export function DunningSettingsPage() {
+  const currency = useLedgerCurrency();
   const { data: levels, isLoading } = useDunningLevels();
   const updateLevel = useUpdateDunningLevel();
   const runDunning = useRunDunning();
@@ -112,7 +114,7 @@ export function DunningSettingsPage() {
                     <TableCell className="font-medium">Level {l.level}</TableCell>
                     <TableCell>{l.days_after_due} days</TableCell>
                     <TableCell className="font-mono">
-                      CHF {parseFloat(l.fee_amount).toFixed(2)}
+                      {currency} {parseFloat(l.fee_amount).toFixed(2)}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell max-w-[200px] truncate text-sm text-muted-foreground">
                       {l.subject_template}
@@ -167,7 +169,7 @@ export function DunningSettingsPage() {
                 />
               </div>
               <div>
-                <Label>Fee Amount (CHF)</Label>
+                <Label>Fee Amount ({currency})</Label>
                 <Input
                   type="number" step="0.01" min="0"
                   value={editForm.fee_amount}

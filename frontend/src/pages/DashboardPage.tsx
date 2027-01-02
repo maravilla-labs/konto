@@ -20,6 +20,7 @@ import {
   TrendingUp, TrendingDown, Wallet, ReceiptText, Plus, Clock,
   MessageCircle, X,
 } from 'lucide-react';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 const BANNER_KEY = 'konto_welcome_dismissed';
 
@@ -28,6 +29,7 @@ export function DashboardPage() {
   const { data: settings } = useSettings();
   const { data, isLoading } = useDashboardStats();
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const [bannerDismissed, setBannerDismissed] = useState(
     () => localStorage.getItem(BANNER_KEY) === 'true',
   );
@@ -108,7 +110,7 @@ export function DashboardPage() {
               ) : (
                 <div className="text-2xl font-bold font-mono">
                   {stat.format
-                    ? formatCurrency(stat.value ?? '0', 'CHF', numberFormat)
+                    ? formatCurrency(stat.value ?? '0', currency, numberFormat)
                     : (stat.value ?? '—')}
                 </div>
               )}

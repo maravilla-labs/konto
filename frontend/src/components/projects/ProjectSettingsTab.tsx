@@ -10,6 +10,7 @@ import { useUpdateProject, useProjectSubStatuses, useContacts, useCurrencies } f
 import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
 import type { ProjectSummary } from '@/types/projects';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface ProjectSettingsTabProps {
   projectId: string;
@@ -18,6 +19,7 @@ interface ProjectSettingsTabProps {
 
 export function ProjectSettingsTab({ projectId, summary }: ProjectSettingsTabProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const updateProject = useUpdateProject();
   const { data: subStatuses } = useProjectSubStatuses();
   const { data: contactsData } = useContacts({ per_page: 200 });
@@ -143,7 +145,7 @@ export function ProjectSettingsTab({ projectId, summary }: ProjectSettingsTabPro
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>{t('projects.hourly_rate_field', 'Hourly Rate (CHF)')}</Label>
+              <Label>{t('projects.hourly_rate_field', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label>
               <Input type="number" step="0.01" value={form.hourly_rate} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })} />
             </div>
             {form.invoicing_method === 'flat_rate' && (
@@ -209,11 +211,11 @@ export function ProjectSettingsTab({ projectId, summary }: ProjectSettingsTabPro
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>{t('projects.soft_budget_amount_field', 'Soft Budget (CHF)')}</Label>
+              <Label>{t('projects.soft_budget_amount_field', 'Soft Budget (CHF)').replace('CHF', currency)}</Label>
               <Input type="number" step="0.01" value={form.soft_budget_amount} onChange={(e) => setForm({ ...form, soft_budget_amount: e.target.value })} />
             </div>
             <div>
-              <Label>{t('projects.hard_budget_amount_field', 'Hard Budget (CHF)')}</Label>
+              <Label>{t('projects.hard_budget_amount_field', 'Hard Budget (CHF)').replace('CHF', currency)}</Label>
               <Input type="number" step="0.01" value={form.hard_budget_amount} onChange={(e) => setForm({ ...form, hard_budget_amount: e.target.value })} />
             </div>
           </div>

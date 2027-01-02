@@ -93,7 +93,8 @@ pub(super) async fn book_payment(
 
     // Create journal entry for this payment
     let inv_num = inv.invoice_number.as_deref().unwrap_or(&inv.id);
-    let description = format!("Payment for {inv_num}");
+    let whole = if amount >= inv.total { "Payment" } else { "Partial payment" };
+    let description = format!("{whole} for {inv_num}");
 
     let (entry, _) = JournalService::create(
         db,

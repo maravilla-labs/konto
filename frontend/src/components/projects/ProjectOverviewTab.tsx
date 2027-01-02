@@ -10,6 +10,7 @@ import { Clock, DollarSign, FileText, TrendingUp, Ban, Receipt } from 'lucide-re
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { useI18n } from '@/i18n';
 import { BudgetTracker } from './BudgetTracker';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface ProjectOverviewTabProps {
   summary: {
@@ -33,6 +34,7 @@ export function ProjectOverviewTab({
   summary, totalHours: rawTotalHours, billableHours: rawBillableHours, budgetHours: rawBudgetHours, totalInvoiced: rawTotalInvoiced, nonBillableHours: rawNonBillableHours = 0, unbilledAmount: rawUnbilledAmount = 0, actualAmount: rawActualAmount = 0, onLanguageChange,
 }: ProjectOverviewTabProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const totalHours = Number(rawTotalHours) || 0;
   const billableHours = Number(rawBillableHours) || 0;
   const budgetHours = Number(rawBudgetHours) || 0;
@@ -93,7 +95,7 @@ export function ProjectOverviewTab({
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
               <DollarSign className="h-4 w-4" /> {t('projects.invoiced', 'Invoiced')}
             </div>
-            <p className="text-2xl font-bold">CHF {totalInvoiced.toFixed(0)}</p>
+            <p className="text-2xl font-bold">{currency} {totalInvoiced.toFixed(0)}</p>
           </CardContent>
         </Card>
         <Card>
@@ -101,7 +103,7 @@ export function ProjectOverviewTab({
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
               <Receipt className="h-4 w-4" /> {t('project_budget.unbilled_amount', 'Unbilled Amount')}
             </div>
-            <p className="text-2xl font-bold">CHF {unbilledAmount.toFixed(0)}</p>
+            <p className="text-2xl font-bold">{currency} {unbilledAmount.toFixed(0)}</p>
           </CardContent>
         </Card>
         <Card>

@@ -1,4 +1,5 @@
 use chrono::NaiveDate;
+use konto_common::account_class::AccountClass;
 use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
 use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_prior_correction, vat_rate};
@@ -17,17 +18,17 @@ pub(super) fn round_centimes(value: Decimal) -> Decimal {
 /// VAT category of services bought abroad (Bezugsteuer, Ziffer 382/383).
 pub(super) const ACQUISITION: &str = "acquisition";
 
-/// Purchases sit on asset (1xxx) and expense accounts; everything else is a sale.
+/// Purchases sit on asset and expense accounts; everything else is a sale.
 pub(super) fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
     rate.vat_type == "input"
         || rate.vat_category == ACQUISITION
         || matches!(acct.account_type.as_str(), "asset" | "expense")
 }
 
-/// 4xxx is material, goods and services (Ziffer 400). Investments and other
-/// operating costs belong to Ziffer 405.
+/// Material, goods and services (Ziffer 400). Investments and other operating
+/// costs belong to Ziffer 405.
 fn is_material(acct: &account::Model) -> bool {
-    (4000..5000).contains(&acct.number)
+    AccountClass::parse(&acct.account_class) == AccountClass::Material
 }
 
 impl ReportService {

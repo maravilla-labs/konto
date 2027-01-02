@@ -1,3 +1,4 @@
+use super::books_service;
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::ExpenseStatus;
@@ -9,7 +10,7 @@ use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 
 use super::document_rate::{self, Rate};
 use super::expense_booking;
-use super::expense_payee::{find_payee, iban_to_pay};
+use super::expense_payee::{find_payee, iban_to_pay, iban_unconfirmed};
 use super::expense_service::ExpenseService;
 use super::iban::normalize_iban;
 use super::journal_service::JournalService;
@@ -54,9 +55,11 @@ pub async fn approve_expense(
     let exp_num = exp.expense_number.as_deref().unwrap_or(&exp.id);
     let description = format!("Expense {exp_num}");
 
+    // A receipt that arrives after its period was locked is booked in the next open one.
+    let booking_date = books_service::open_date(db, exp.expense_date).await?;
     let (entry, _) = JournalService::create(
         db,
-        exp.expense_date,
+        booking_date,
         &description,
         Some(exp_num.to_string()),
         Some(exp.currency_id.clone()),
@@ -110,6 +113,14 @@ pub(super) async fn book_payment(
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
     let exp = ExpenseService::get_expense_model(db, id).await?;
+    // Before anything is booked, also the difference a correction left open.
+    let pay_to = iban_to_pay(&exp, find_payee(db, &exp).await?.as_ref());
+    if iban_unconfirmed(&exp, pay_to.as_deref()) {
+        return Err(AppError::Refused {
+            code: "einvoice_iban",
+            message: "Confirm the IBAN of the received invoice first, on the expense.".into(),
+        });
+    }
     if exp.status == ExpenseStatus::Paid.as_str() {
         // Only the difference a correction left open.
         super::expense_difference::settle(db, &exp, payment_account_id, payment_date, actual_base_amount, user_id).await?;

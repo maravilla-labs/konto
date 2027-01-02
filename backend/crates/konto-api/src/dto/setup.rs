@@ -28,7 +28,10 @@ pub struct CompanyRequest {
     pub country: Option<String>,
     pub legal_entity_type: Option<String>,
     // Accounting config
+    /// Currency of the books; fixed after the first entry
     pub default_currency: Option<String>,
+    /// Chart of accounts: `ch-kmu`, `de-03` or `de-04`; fixed after the first entry
+    pub chart: Option<String>,
     pub vat_method: Option<String>,
     pub flat_rate_percentage: Option<f64>,
     pub date_format: Option<String>,

@@ -11,6 +11,7 @@ import {
 import { useUsers, useRateFunctions, useAddProjectMember } from '@/hooks/useApi';
 import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface AddMemberDialogProps {
   projectId: string;
@@ -20,6 +21,7 @@ interface AddMemberDialogProps {
 
 export function AddMemberDialog({ projectId, open, onOpenChange }: AddMemberDialogProps) {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: usersRaw } = useUsers();
   const { data: rateFunctions } = useRateFunctions();
   const addMember = useAddProjectMember();
@@ -89,7 +91,7 @@ export function AddMemberDialog({ projectId, open, onOpenChange }: AddMemberDial
                 <SelectItem value="__none__">{t('common.none', 'None')}</SelectItem>
                 {functions.map((rf) => (
                   <SelectItem key={rf.id} value={rf.id}>
-                    {rf.name} (CHF {rf.hourly_rate}/h)
+                    {rf.name} ({currency} {rf.hourly_rate}/h)
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -12,6 +12,11 @@ pub struct JournalEntryResponse {
     pub currency_id: Option<String>,
     #[schema(value_type = Option<String>)]
     pub exchange_rate: Option<Decimal>,
+    /// Running number in the order of posting; drafts have none
+    pub posting_number: Option<i64>,
+    pub posted_at: Option<String>,
+    /// The entry this one reverses
+    pub reverses_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -87,6 +92,9 @@ impl From<konto_db::entities::journal_entry::Model> for JournalEntryResponse {
             status: m.status,
             currency_id: m.currency_id,
             exchange_rate: m.exchange_rate,
+            posting_number: m.posting_number,
+            posted_at: m.posted_at.map(|t| t.to_string()),
+            reverses_id: m.reverses_id,
         }
     }
 }

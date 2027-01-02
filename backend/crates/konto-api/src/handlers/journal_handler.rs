@@ -8,6 +8,7 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
 use konto_core::services::journal_origin;
+use konto_core::services::reversed_twice::{reversed_twice, ReversedTwice};
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use serde::Deserialize;
 
@@ -177,7 +178,7 @@ pub async fn post_journal_entry(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<JournalEntryResponse>, AppError> {
-    let entry = JournalService::post_entry(&state.db, &id).await?;
+    let entry = JournalService::post_entry_as(&state.db, &id, Some(&claims.sub)).await?;
 
     AuditService::log(
         &state.db,
@@ -191,6 +192,14 @@ pub async fn post_journal_entry(
     .await?;
 
     Ok(Json(JournalEntryResponse::from(entry)))
+}
+
+/// Entries an earlier version reversed twice.
+#[utoipa::path(get, path = "/api/v1/journal/reversed-twice", responses((status = 200)))]
+pub async fn reversed_twice_entries(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ReversedTwice>>, AppError> {
+    Ok(Json(reversed_twice(&state.db).await?))
 }
 
 #[utoipa::path(
@@ -236,7 +245,7 @@ pub async fn bulk_post_journal(
     Extension(claims): Extension<Claims>,
     Json(body): Json<BulkPostRequest>,
 ) -> Result<Json<BulkPostResponse>, AppError> {
-    let posted = JournalService::bulk_post(&state.db, body.entry_ids, body.all_drafts).await?;
+    let posted = JournalService::bulk_post(&state.db, body.entry_ids, body.all_drafts, Some(&claims.sub)).await?;
 
     AuditService::log(
         &state.db,

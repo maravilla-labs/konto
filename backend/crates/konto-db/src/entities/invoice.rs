@@ -39,6 +39,9 @@ pub struct Model {
     pub footer_text: Option<String>,
     pub contact_person_id: Option<String>,
     pub bank_account_id: Option<String>,
+    /// Delivery or work date, and the end of the period if it took longer
+    pub service_date: Option<chrono::NaiveDate>,
+    pub service_date_end: Option<chrono::NaiveDate>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

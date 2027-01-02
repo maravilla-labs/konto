@@ -93,7 +93,7 @@
 - **Status**: Active
 
 ### TD-017: Default Account Configuration
-- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Used by invoice/expense workflows instead of hardcoded account numbers.
+- **Decision**: `default_accounts` table with Swiss KMU defaults (AR=1100, AP=2000, Revenue=3200, etc.). Extended by TD-132: until then only the revenue and exchange accounts were really used.
 - **Rationale**: Eliminates hardcoded account references, allows customization per company, Swiss KMU Kontenrahmen defaults out-of-the-box.
 - **Status**: Active
 
@@ -422,7 +422,7 @@
   - AHV 8.7% + IV 1.4% + EO 0.5% = 10.6%, unchanged: [AHVG Art. 5 and 13](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de), [IVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1959/827_857_845/de), [EOV Art. 36](https://www.fedlex.admin.ch/eli/cc/2005/187/de).
   - ALV 2.2% up to the UVG maximum, unchanged: [AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d).
 - **Calculation fixes**: BVG age is calendar year minus year of birth; a salary equal to the threshold is not insured; nothing is deducted for BVG before the year of the 18th birthday or after the month of the 65th, for ALV after that month, or for AHV/ALV/FAK before the year of the 18th birthday; the BVG/UVG/KTG switches of an employee count; a run contains only people employed in its month.
-- **Added later**: part months, 13th salary and work after the reference age (TD-105).
+- **Added later**: part months, 13th salary and work after the reference age (TD-117).
 - **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
 - **Status**: Active
 
@@ -739,7 +739,7 @@ Books kept elsewhere have purchases in the journal but nothing on the Expenses p
 - Cancelling or deleting such a record only lets go of the entries. It cannot when Konto itself booked its payment. "Correct" refuses. A linked entry cannot be reversed while the record stands for it.
 
 
-### TD-105: Part Months, 13th Salary and Work After the Reference Age
+### TD-117: Part Months, 13th Salary and Work After the Reference Age
 Sources checked on 30 December 2026.
 - **Nothing changes by itself**: Approved runs are never calculated again. A whole month without a 13th salary and before the reference age gives the same amounts as before; `payroll_unchanged.rs` compares lines, bookings, payslips and certificates with results stored before the change.
 - **Explanations**: Each new payroll line stores how it came about (`payroll_run_lines.details`): paid and insured days, 13th salary, allowance, ceilings, and codes of notices for the user. Later months read the year so far from it. Lines from before have none and count as whole months.
@@ -756,7 +756,7 @@ Sources checked on 30 December 2026.
 - **Not covered yet**: monthly accrual of the 13th salary in the books, because payroll books what is paid; pension fund beyond the reference age (BVG Art. 33b); unpaid leave; correcting contributions of earlier months in which the allowance was missing.
 - **Status**: Active
 
-### TD-106: Salary Certificate and Withholding Tax as the Tax Administration Asks
+### TD-118: Salary Certificate and Withholding Tax as the Tax Administration Asks
 Sources checked on 30 December 2026.
 - **Certificate** ([ESTV guide 2026](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)): child allowances are part of field 1 (no. 15) and mentioned in field 15 (no. 63). Contributions to daily sickness benefits insurance are not deducted in field 9 (no. 42), only mentioned. Field 11 is field 8 less 9 and 10 (no. 47), so withholding tax no longer lowers it.
 - **Earlier certificates**: Konto stores none. Each is worked out from the approved runs when somebody downloads it, so a new download has the corrected fields; files already handed out stay as they are.
@@ -765,7 +765,7 @@ Sources checked on 30 December 2026.
 - **Account 2279**: The standard chart had none, so runs with withholding tax could not be approved. Migration 000111 adds it to all books that have 2274 and do not use the number yet.
 - **Status**: Active
 
-### TD-107: User Text in PDFs Is a Typst String
+### TD-119: User Text in PDFs Is a Typst String
 - **Decision**: Everything a person typed goes into Typst source as a string (`konto_common::typst::text`), not as escaped markup. Lists of characters to escape were incomplete: a single `]` broke a document, and `- `, `//`, quotes or `$` changed what it said.
 - **Markdown**: Bold, italic and lists in invoice texts stay; the words between them are strings too. A description that starts with `- ` or `1. ` is still a list.
 - **Line breaks** typed into a field or a document block are now kept.
@@ -834,3 +834,189 @@ Sources checked on 30 December 2026.
 - **Withholding tax**: Pay for earlier months is taxed in the month it is paid (Kreisschreiben 45 ESTV; FAQ of the cantonal working group on no. 6.9 and 6.12, and [Wegleitung Quellensteuer of Solothurn, 4.3.4 and 4.3.8](https://so.ch/fileadmin/internet/fd/fd-ksta/pdf/quellensteuer/Wegleitung/Wegleitung_QST-Revision.pdf), read 2027-01-02). The text of the circular itself could not be fetched, so this is unconfirmed against it. After leaving, pay that was already due at the end is taxed with the last month and its tariff code; a claim arising later is taxed on its own as things are when paid. Konto does not tell these apart. Konto keeps one rate per person, so it applies the rate entered now and asks to check it, as the back pay can raise the rate. Money taken back is taxed back at the rate it was taxed with (correction under KS45 no. 9.4).
 - **Repayment**: Money an employee pays back by bank or in cash is booked to account 1091 from the debt list, and the debt is reduced. A reversed booking brings it back.
 - **Status**: Active
+
+### TD-132: Accounts have a stored class, and bookings use account roles
+- **Decision**: What an account is used for in reports is stored with it (`accounts.account_class`: cash, current asset, fixed asset, current liability, loan, equity, revenue, material, expense, system). Dashboards, cash flow and the VAT report no longer look at account numbers. Everything Konto books by itself goes to a role (`AccountRole`, stored in `default_accounts`) instead of a fixed number: receivables, payables, VAT, wages, annual result and so on.
+- **Rationale**: The numbers were those of the Swiss chart. Other charts use the same numbers for other things.
+- **Same figures as before**: The upgrade gives every account the class its number had. Roles that could be chosen in the settings but were ignored are set to the account that was really used. `tests/swiss_books` keeps a year of made-up books with its reports, and upgrades a database of the version before.
+- **Dashboards**: Income and expenses follow the account type and are net, as in the profit and loss report. 6999 (exchange gains) therefore counts as income.
+- **Changing a role**: Receivables and payables stay where they are while documents are unpaid, because payments clear the account a document was booked to. The type of the account must fit the role. An account with a role cannot be deleted.
+- **Still Swiss by number**: The groups of the Swiss annual report and the import of a bexio journal, which exist only for the Swiss chart.
+- **New accounts**: The type can be given. Without it, the number decides as before.
+- **Status**: Active
+
+### TD-133: The currency of the books is chosen at setup
+- **Decision**: The ledger currency is the primary currency. The setup and the company settings choose it, and it is fixed once there is a journal entry, because amounts in the ledger are never converted afterwards.
+- **One setting instead of two**: The default currency in the settings had no effect on bookings. The upgrade sets it to the currency the books are really kept in. Existing books stay in francs.
+- **Screens**: Amounts of the ledger show its code instead of a fixed "CHF". Bank statement lines show the currency of their bank account.
+- **Status**: Active
+
+### TD-134: Own chart of accounts for German companies
+- **Decision**: Konto ships its own selection of accounts with its own names, under the numbers in common use in Germany, in both usual orders (`de-04` as in the annual accounts, `de-03` by process). A company chooses at setup; the choice is fixed after the first entry or document. `company_settings.chart` holds it, and all existing books are `ch-kmu`.
+- **Rationale**: Published charts may not be reprinted. A short list is also easier to use, and companies can add or import their own accounts.
+- **Type and class**: Accounts that come without a type get one from their number, by the rules of the chosen chart. German accounts have no parents, as the numbers do not form a tree.
+- **Leading zeros**: Numbers are stored as integers and shown with at least four digits in German books (0860).
+- **Result of the year**: 9999 is Konto's own account for the closing entry; it has no counterpart in common use.
+- **Hidden in German books**: Payroll, salary certificates, the Swiss annual report with shareholders, the Swiss VAT report, the net tax rate method, and the import of a bexio journal. Swiss VAT rates are switched off.
+- **Scope**: GmbH and UG with VAT due when invoiced. The turnover of EUR 800,000 is only mentioned, never enforced.
+- **Status**: Active
+
+### TD-120: A VAT rate can name the accounts it books to
+- **Decision**: `vat_rates` has an optional revenue, tax and input tax account. Without them a booking uses the accounts of the roles, as before, so Swiss books do not change.
+- **German rates**: Installed with the German chart: 19 and 7 % on sales and purchases, the kinds of sales without VAT, purchases from the EU and services under § 13b UStG (§§ 1a, 4, 12, 13b and 19 UStG, gesetze-im-internet.de, read 30 December 2026). The Swiss rates are switched off.
+- **Revenue account**: The account of the rate replaces the default revenue account and the accounts of other rates. An account chosen by hand stays.
+- **Customers**: In German books a customer in Germany is charged 19 % by default, and so is an EU customer without a VAT ID. A small business (VAT exempt) gets the § 19 code and deducts no input tax. The rate of each line can be changed.
+- **Not covered**: The figures for the VAT return, several rates on one expense, and VAT due when paid.
+- **Status**: Active
+
+### TD-121: SEPA QR code (GiroCode) on EUR invoices
+- **Decision**: A EUR invoice carries the code of EPC069-12, version 002: UTF-8, error correction M, amount 0.01 to 999999999.99, beneficiary at most 70 characters and a structured ISO 11649 creditor reference, the same one the bank import matches.
+- **When**: The account is in the SEPA area (the country list of EPC409-09). Outside the EEA, including Switzerland, the BIC is needed as well.
+- **Swiss accounts**: Where the Swiss QR bill is possible too, `company_settings.eur_payment_code` decides. The default is the QR bill, so existing invoices look as before. EUR invoices to accounts in other SEPA countries now carry the code.
+- **Source**: European Payments Council, EPC069-12 version 2.1 (read 30 December 2026 from a copy; the council's site does not allow automated downloads). Version 3.1 of 19 March 2024 was not read in full: search excerpts show the same error correction, size limit and BIC rule; its element lengths are not checked.
+- **Status**: Active
+
+### TD-122: German invoices are checked before they are issued
+- **Decision**: In German books an invoice is issued only with the company's address, a tax number or VAT ID, the customer's address, a delivery date and a VAT rate on every line; cross-border cases need both VAT IDs, and a small business cannot charge VAT. The invoice prints the sentence that says why no VAT is charged. Swiss books are not checked.
+- **Small amounts**: Up to EUR 250 the tax number, delivery date and customer address are not asked for, except where the customer owes the tax or goods go to another EU country (§ 33 UStDV).
+- **Sources**: §§ 14 and 14a UStG, §§ 31, 33 and 34a UStDV, gesetze-im-internet.de, read 30 December 2026.
+- **Recurring invoices**: The day an invoice is made is taken as its delivery date.
+- **Wording**: German invoices say "USt." instead of "MWST", and a credit note is a "Rechnungskorrektur".
+- **Not covered**: Company register details (§ 35a GmbHG), e-invoices, German number format on the PDF, and the same checks for credit notes.
+- **Status**: Active
+
+## TD-123: German numbers, wording and company statements
+
+- Documents of a company with a German chart write 1.234,50; screens do the same
+  (`Numbers`, `showAmount`). The Swiss QR bill keeps its own format.
+- German screen texts are written the Swiss way. For a German company "ss" words
+  become "ß" and "MWST" becomes "USt." when a text is looked up, so there is no
+  second German catalog (`lib/german-wording.ts`).
+- GmbH and UG: legal form, seat, register court and number, managing directors
+  and a supervisory board chair are printed below invoices and credit notes and
+  required before an invoice is issued (§ 35a (1) GmbHG, gesetze-im-internet.de,
+  read 30 December 2026). The seat defaults to the city of the address. Not
+  covered: statements about capital, companies in liquidation, and the text of
+  e-mails.
+
+## TD-124: Proper books for German companies (GoBD, 28.11.2019)
+
+Rz. 58-59, 64, 85, 94 and 107-112, and § 146 (4) AO, read 30 December 2026.
+Applies to companies with a German chart; Swiss books behave as before.
+
+- Posting gives an entry a running number, a time and a person (also in Swiss
+  books, as information only).
+- Database triggers refuse to change or delete posted entries, their lines, the
+  change log and kept documents.
+- A reversal keeps both entries posted and linked (`reverses_id`).
+- The books can be locked up to a day, and a lock is never taken back. Expenses
+  arriving late and reversals of locked entries are booked on an open day; all
+  other bookings in a locked period are refused. The year's closing entry is exempt.
+- Receipts and attachments of booked documents are not deleted.
+- Old and new values of company settings, contacts, accounts, VAT rates and bank
+  accounts are written to the change log by triggers, set up again at each start.
+- The PDF of an invoice or credit note is kept when issued (Swiss books too) and
+  German books hand out that file.
+- Not covered: data access export (Z3), process documentation, retention periods,
+  and someone who can open the database file and drop the triggers.
+
+## TD-125: German VAT return figures
+
+- Field numbers from the form USt 1 A 2027 (BMF, 22 December 2026) and its
+  instructions, read 30 December 2026; the letter says it differs from 2026 only
+  editorially, so 2026 and 2027 are offered and later years refused.
+- Bases are cut to whole euros. Tax for 81, 86, 89 and 93 is computed from the
+  cut base, as the form does; tax of § 13b and other rates is entered with cents.
+- Input tax is what was booked to the input tax accounts by entries with a
+  purchase code. Revenue without a VAT code is listed, not guessed into a field.
+- § 13b has two codes: a supplier from the EU (46/47) or other cases (84/85).
+  0 % abroad has two: export (43) or service not taxable in Germany (45).
+- VAT due when paid (§ 20 UStG, up to EUR 800,000, on permission) is a setting.
+  Taxed sales count with each payment; exempt and 0 % sales stay on their
+  invoice date; a credit note counts only if the invoice had been paid.
+- Not covered: fields 37, 39, 50, 62-65, 69, 73/74, 76/77/80, advance payments
+  received before the service, switching the method with open invoices, and
+  imported open items under VAT due when paid.
+
+## TD-126: Receiving e-invoices
+
+- XRechnung in UBL or CII and ZUGFeRD/Factur-X (CII inside the PDF) are read
+  with an own reader on quick-xml; lopdf takes the XML out of the PDF. Document
+  types are refused, files are limited to 10 MB.
+- The XML counts, not the picture. The file is kept as the expense's receipt.
+- The expense is created pending; approval books it. Each entry of the VAT
+  breakdown becomes a part (`expense_vat`) with its own code and stated tax.
+- Tax that cannot be deducted (another rate, a Swiss company) is part of the
+  cost. Credit notes are refused for now. The same number from the same supplier
+  is entered once.
+- Unknown suppliers become contacts. An IBAN that differs from the contact's is
+  warned about; approval still confirms the IBAN.
+- Not checked against the EN 16931 rules: a receiver has to book what arrived.
+
+## TD-127: Issuing e-invoices
+
+- One CII writer serves both forms. XRechnung 3.0 is offered as an XML download
+  for issued invoices and credit notes; the invoice PDF of a German company is a
+  ZUGFeRD / Factur-X PDF (profile EN 16931, PDF/A-3b). Where data for an
+  e-invoice is missing, the PDF is made without it and the download says what is
+  missing.
+- Typst writes PDF/A-3 and the attachment; the Factur-X metadata is added with
+  lopdf afterwards.
+- The XRechnung is kept at issue like the PDF. The customer number, else the
+  invoice number, is the buyer reference; a routing ID for public buyers has no
+  field of its own yet.
+- Services not taxable in Germany (category O) need an invoice of their own, as
+  the standard does not allow mixing them.
+- Checked with the KoSIT validator 1.6.3 and the XRechnung 3.0.2 configuration
+  of 2026-08-31. PDF/A conformance of the finished file is not checked with a
+  PDF/A validator.
+
+## TD-128: One reversal per entry
+
+- Checking, writing and posting a reversal happen in one transaction, and a
+  unique index on `reverses_id` refuses a second one.
+- Books that already hold two reversals of an entry get a trigger instead; both
+  stay. The journal names such entries. Versions before `reverses_id` existed are
+  judged by the reference and text of the reversals.
+
+## TD-129: Files and suppliers from strangers
+
+- An e-invoice is at most 10 MB, its XML 5 MB with 200,000 elements; document
+  types are refused. A PDF may have 600 streams, those unpacked while loading
+  1 MB each; amounts beyond a trillion are not read.
+- A supplier is matched by VAT ID, else by name, never by name against another
+  VAT ID.
+- An IBAN that differs from the stored one, or that nothing known confirms, keeps
+  the expense out of payment files and payment until a person confirms it on the
+  expense. API keys, and with them assistants, cannot confirm. It is never
+  written to the contact.
+
+## TD-130: Which period a sale belongs to
+
+- Sales of invoices count in the period of the service date (§ 13 (1) Nr. 1 a
+  UStG); an invoice written earlier counts on its date, which is never late.
+  Goods into the EU count with the invoice, at the latest the month after.
+- Bookings without an invoice count by their date.
+- The switch between VAT due when invoiced and when paid is refused while
+  invoices are open.
+
+## TD-131: A confirmed IBAN, and limits before parsing
+
+- Money for a received e-invoice goes only to the IBAN stored as confirmed on
+  that expense, by a person or by having stored it on the contact. Any other
+  IBAN, however it got there, waits for a new confirmation.
+- A received PDF is not parsed. Only its streams are looked at, plain or
+  deflated, with bounds on their number, the bytes read and the bytes unpacked.
+  A PDF library that builds what a file claims cannot be bounded from outside.
+  An invoice packed any other way is refused and the XML file is asked for.
+  XML has bounded attributes.
+
+## TD-141: Where German books and the other additions meet
+- **Roles everywhere**: What was added for reminder fees, payroll and expense corrections books to account roles too.
+- **Reminder fees**: In Swiss books the chosen account, else 8590 or 8000, else 3680.
+- **Strictest rule wins**: An unconfirmed IBAN of a received invoice stops every payment, also the difference after a
+  correction. A correction of a date German books have locked is booked today, and says so.
+- **Several VAT rates**: The split of a received bill stays while its amounts and rate do.
+- **Foreign currency in German books**: Amounts are converted at the rate of the document date. § 16 (6) UStG asks for
+  the monthly average of the Federal Ministry of Finance (https://www.gesetze-im-internet.de/ustg_1980/__16.html, read
+  2027-01-02). That rate is not built. The advance return says so when the period has such bookings.

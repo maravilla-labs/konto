@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -44,7 +45,7 @@ export function ProjectInvoicesTab({ invoices }: ProjectInvoicesTabProps) {
                   </TableCell>
                   <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
                   <TableCell className="font-mono">{inv.issue_date}</TableCell>
-                  <TableCell className="text-right font-mono">{Number(inv.total).toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">{showAmount(Number(inv.total))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

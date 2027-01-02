@@ -1,6 +1,7 @@
 use super::open_sums;
 use super::report_service::ReportService;
 use chrono::{Datelike, NaiveDate};
+use konto_common::account_class::AccountClass;
 use konto_common::error::AppError;
 use konto_common::enums::{JournalStatus, ProjectStatus as ProjectStatusEnum};
 use konto_db::entities::{account, contact, journal_entry, journal_line, project};
@@ -66,7 +67,7 @@ impl DashboardService {
             .remove(&(now.year(), now.month()))
             .unwrap_or_default();
 
-        // Cash balance: balance of accounts 1000-1099
+        // Cash balance: balance of cash and bank accounts
         let cash_balance = Self::cash_balance(db).await?;
 
         let open_invoices = open_sums::invoices(db).await?;
@@ -111,8 +112,7 @@ impl DashboardService {
             .inner_join(journal_entry::Entity)
             .inner_join(account::Entity)
             .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(account::Column::Number.gte(1000))
-            .filter(account::Column::Number.lte(1099))
+            .filter(account::Column::AccountClass.eq(AccountClass::Cash.as_str()))
             .all(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;

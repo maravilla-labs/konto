@@ -46,6 +46,12 @@ pub struct Model {
     pub rejected_reason: Option<String>,
     // Payment details from the bill (added in migration 000096)
     pub payee_iban: Option<String>,
+    /// Why a person has to confirm the IBAN before paying
+    pub iban_check: Option<String>,
+    pub confirmed_iban: Option<String>,
+    pub iban_confirmed_by: Option<String>,
+    /// The number on the supplier's bill
+    pub supplier_invoice_number: Option<String>,
     pub payment_reference: Option<String>,
     // IBAN to be paid as it was at approval (added in migration 000101)
     pub approved_iban: Option<String>,

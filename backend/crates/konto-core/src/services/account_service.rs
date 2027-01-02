@@ -1,13 +1,16 @@
 use chrono::Utc;
+use konto_common::account_class::AccountClass;
 use konto_common::enums::AccountType;
 use konto_common::error::AppError;
-use konto_db::entities::{account, journal_line};
+use konto_db::entities::{account, default_account, journal_line};
 use konto_db::repository::account_repo::AccountRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 use serde::Serialize;
 use std::collections::HashMap;
 use uuid::Uuid;
+
+use super::chart_service::ChartKind;
 
 pub struct AccountService;
 
@@ -43,6 +46,7 @@ impl AccountService {
         description: Option<String>,
         parent_id: Option<String>,
         currency_id: Option<String>,
+        account_type: Option<AccountType>,
     ) -> Result<account::Model, AppError> {
         // Check for duplicate number
         if let Some(_existing) = AccountRepo::find_by_number(db, number)
@@ -52,7 +56,14 @@ impl AccountService {
             return Err(AppError::Conflict(format!("Account number {number} already exists")));
         }
 
-        let account_type = AccountType::from_account_number(number);
+        // Without a type the number decides.
+        let (usual, usual_class) = ChartKind::of(db).await?.classify(number);
+        let account_type = account_type.unwrap_or(usual);
+        let class = if account_type == usual {
+            usual_class
+        } else {
+            AccountClass::from_type(account_type)
+        };
         let now = Utc::now().naive_utc();
 
         let model = account::ActiveModel {
@@ -60,6 +71,7 @@ impl AccountService {
             number: Set(number),
             name: Set(name.to_string()),
             account_type: Set(format!("{account_type:?}").to_lowercase()),
+            account_class: Set(class.as_str().to_string()),
             description: Set(description),
             parent_id: Set(parent_id),
             currency_id: Set(currency_id),
@@ -146,6 +158,18 @@ impl AccountService {
 
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
         Self::get_by_id(db, id).await?;
+        let role = default_account::Entity::find()
+            .filter(default_account::Column::AccountId.eq(id))
+            .one(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if let Some(role) = role {
+            return Err(AppError::Validation(format!(
+                "Konto books to this account by itself ('{}'). Choose another one under Settings, \
+                 Default accounts, before deleting it.",
+                role.setting_key
+            )));
+        }
         AccountRepo::delete(db, id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;

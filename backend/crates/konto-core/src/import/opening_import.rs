@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
-use konto_common::enums::JournalStatus;
+use konto_common::enums::{AccountType, JournalStatus};
 use konto_common::error::AppError;
-use konto_db::entities::{account, journal_entry, journal_line};
+use konto_db::entities::{journal_entry, journal_line};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -11,6 +11,8 @@ use super::accounts_import::Chart;
 use super::journal_lookup::FiscalYears;
 use super::outcome::ImportOutcome;
 use super::table::{parse_account, parse_amount, parse_date, Table};
+use crate::services::account_role::AccountRole;
+use crate::services::chart_service::ChartKind;
 use crate::services::journal_service::{JournalLineInput, JournalService};
 
 const REFERENCE: &str = "OPENING-";
@@ -59,11 +61,11 @@ pub async fn opening_entry(db: &DatabaseConnection) -> Result<Option<(NaiveDate,
     if let Some(entry) = entered {
         return Ok(Some((entry.date, true)));
     }
+    let Some(opening) = AccountRole::OpeningBalance.find(db).await? else { return Ok(None) };
     let imported = journal_line::Entity::find()
         .find_also_related(journal_entry::Entity)
-        .join(JoinType::InnerJoin, journal_line::Relation::Account.def())
         .filter(posted)
-        .filter(account::Column::Number.eq(9100))
+        .filter(journal_line::Column::AccountId.eq(opening.id))
         .order_by_asc(journal_entry::Column::Date)
         .one(db)
         .await
@@ -84,12 +86,13 @@ pub async fn execute_opening_import(
         )));
     }
 
+    let kind = ChartKind::of(db).await?;
     let mut date = None;
     let mut balances: BTreeMap<i32, (String, Decimal)> = BTreeMap::new();
     let mut booked = 0;
     for (i, row) in rows.into_iter().enumerate() {
         let label = format!("Row {}", i + 2);
-        match parse_row(&row) {
+        match parse_row(&row, kind) {
             Ok((d, _, _, _)) if date.is_some_and(|first| first != d) => {
                 out.error(format!("{label}: all rows need the same date"));
             }
@@ -113,9 +116,15 @@ pub async fn execute_opening_import(
 
     let difference: Decimal = balances.values().map(|(_, b)| *b).sum();
     if !difference.is_zero() {
+        let accounts = if kind.is_german() {
+            let retained = AccountRole::RetainedEarnings.account(db).await?;
+            kind.show(retained.number)
+        } else {
+            "2979 or 2970".to_string()
+        };
         return Err(AppError::Validation(format!(
             "Debit and credit differ by {difference}. The result of the last year must be \
-             included in 2979 or 2970."
+             included in {accounts}."
         )));
     }
     let older = journal_entry::Entity::find()
@@ -134,6 +143,10 @@ pub async fn execute_opening_import(
 
     FiscalYears::load(db).await?.ensure(db, date, &mut out).await?;
     let mut chart = Chart::load(db).await?;
+    let mut open_items = Vec::new();
+    for role in [AccountRole::Receivables, AccountRole::Payables] {
+        open_items.extend(role.find(db).await?.map(|a| a.number));
+    }
     let mut lines = Vec::new();
     for (number, (name, balance)) in balances {
         lines.push(JournalLineInput {
@@ -143,7 +156,7 @@ pub async fn execute_opening_import(
             description: Some("Eröffnungsbilanz".to_string()),
             vat_rate_id: None,
         });
-        if matches!(number, 1100 | 2000) {
+        if open_items.contains(&number) {
             out.note(format!("Account {number}: import the open items behind {} next", balance.abs()));
         }
     }
@@ -157,12 +170,19 @@ pub async fn execute_opening_import(
 }
 
 /// Date, account number, name and balance (debit positive).
-fn parse_row(row: &OpeningRow) -> Result<(NaiveDate, i32, String, Decimal), String> {
+fn parse_row(row: &OpeningRow, kind: ChartKind) -> Result<(NaiveDate, i32, String, Decimal), String> {
     let date = row.date.as_deref().and_then(parse_date).ok_or("invalid date")?;
     let account = row.account.as_deref().unwrap_or_default();
     let (number, label) =
         parse_account(account).ok_or_else(|| format!("invalid account '{account}'"))?;
-    if !(1000..3000).contains(&number) {
+    let german = matches!(
+        kind.classify(number).0,
+        AccountType::Asset | AccountType::Liability | AccountType::Equity
+    );
+    if kind.is_german() && !german {
+        return Err(format!("{} is not a balance sheet account", kind.show(number)));
+    }
+    if !kind.is_german() && !(1000..3000).contains(&number) {
         return Err(format!("{number} is not a balance sheet account (1000 to 2999)"));
     }
     let amount = |v: &Option<String>| match v.as_deref() {

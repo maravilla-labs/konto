@@ -54,6 +54,7 @@ pub async fn create_account(
         body.description,
         body.parent_id,
         body.currency_id,
+        body.account_type,
     )
     .await?;
 

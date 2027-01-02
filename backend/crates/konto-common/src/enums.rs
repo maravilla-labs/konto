@@ -17,6 +17,18 @@ pub enum AccountType {
 }
 
 impl AccountType {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "asset" => Some(Self::Asset),
+            "liability" => Some(Self::Liability),
+            "equity" => Some(Self::Equity),
+            "revenue" => Some(Self::Revenue),
+            "expense" => Some(Self::Expense),
+            "system" => Some(Self::System),
+            _ => None,
+        }
+    }
+
     pub fn from_account_number(num: i32) -> Self {
         match num {
             1000..=1999 => Self::Asset,

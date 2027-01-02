@@ -1,3 +1,4 @@
+pub mod account_class;
 pub mod enums;
 pub mod error;
 pub mod types;

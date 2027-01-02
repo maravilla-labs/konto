@@ -5,7 +5,7 @@ use crate::entities::audit_log::{self, Entity as AuditLogEntity};
 pub struct AuditRepo;
 
 impl AuditRepo {
-    pub async fn create(db: &DatabaseConnection, model: audit_log::ActiveModel) -> Result<audit_log::Model, DbErr> {
+    pub async fn create<C: ConnectionTrait>(db: &C, model: audit_log::ActiveModel) -> Result<audit_log::Model, DbErr> {
         model.insert(db).await
     }
 

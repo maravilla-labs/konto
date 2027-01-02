@@ -58,6 +58,7 @@ impl VatCodes {
             is_active: Set(true),
             valid_from: Set(None),
             valid_to: Set(None),
+            ..Default::default()
         };
         let created = VatRateRepo::create(db, model).await.map_err(db_err)?;
         out.note(format!("VAT code {new_code} ({} %) was missing and has been added", rate));

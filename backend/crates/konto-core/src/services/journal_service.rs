@@ -10,6 +10,8 @@ use rust_decimal::Decimal;
 use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::books_service;
+
 pub struct JournalService;
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -65,6 +67,41 @@ impl JournalService {
         currency_id: Option<String>,
         exchange_rate: Option<Decimal>,
         created_by: Option<String>,
+        lines: Vec<JournalLineInput>,
+    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
+        books_service::ensure_unlocked(db, date).await?;
+        Self::write(db, date, description, reference, currency_id, exchange_rate, created_by, None, lines).await
+    }
+
+    /// The year's closing entry is dated its last day, locked or not.
+    pub(super) async fn book_closing(
+        db: &DatabaseConnection,
+        date: chrono::NaiveDate,
+        description: &str,
+        reference: String,
+        user_id: &str,
+        lines: Vec<JournalLineInput>,
+    ) -> Result<(), AppError> {
+        let user = Some(user_id.to_string());
+        let (entry, _) = Self::write(db, date, description, Some(reference), None, None, user, None, lines).await?;
+        let mut model: journal_entry::ActiveModel = entry.into();
+        model.status = Set(JournalStatus::Posted.to_string());
+        JournalRepo::update_entry(db, model)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn write<C: ConnectionTrait>(
+        db: &C,
+        date: chrono::NaiveDate,
+        description: &str,
+        reference: Option<String>,
+        currency_id: Option<String>,
+        exchange_rate: Option<Decimal>,
+        created_by: Option<String>,
+        reverses_id: Option<String>,
         lines: Vec<JournalLineInput>,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
         // Validate debit = credit
@@ -124,6 +161,10 @@ impl JournalService {
             bexio_id: Set(None),
             created_at: Set(now),
             updated_at: Set(now),
+            posting_number: Set(None),
+            posted_at: Set(None),
+            posted_by: Set(None),
+            reverses_id: Set(reverses_id),
         };
 
         let entry = JournalRepo::create_entry(db, entry_model)
@@ -173,6 +214,15 @@ impl JournalService {
         db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<journal_entry::Model, AppError> {
+        Self::post_entry_as(db, id, None).await
+    }
+
+    /// Posts and notes who did; without a user it is whoever wrote the entry.
+    pub async fn post_entry_as<C: ConnectionTrait>(
+        db: &C,
+        id: &str,
+        user_id: Option<&str>,
+    ) -> Result<journal_entry::Model, AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -188,8 +238,10 @@ impl JournalService {
         // Validate posting date is in an open fiscal year
         validate_fiscal_year(db, entry.date).await?;
         super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
+        books_service::ensure_unlocked(db, entry.date).await?;
 
         let mut model: journal_entry::ActiveModel = entry.into();
+        model.posted_by = Set(user_id.map(str::to_string));
         model.status = Set(JournalStatus::Posted.to_string());
         tracing::info!(journal_id = %id, action = "posted", "Journal entry posted");
         model.updated_at = Set(Utc::now().naive_utc());
@@ -203,6 +255,7 @@ impl JournalService {
         db: &DatabaseConnection,
         entry_ids: Option<Vec<String>>,
         all_drafts: bool,
+        user_id: Option<&str>,
     ) -> Result<u32, AppError> {
         let entries = if all_drafts {
             JournalRepo::find_all_by_status(db, JournalStatus::Draft.as_str())
@@ -227,7 +280,9 @@ impl JournalService {
         for entry in entries {
             validate_fiscal_year(db, entry.date).await?;
             super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
+            books_service::ensure_unlocked(db, entry.date).await?;
             let mut model: journal_entry::ActiveModel = entry.into();
+            model.posted_by = Set(user_id.map(str::to_string));
             model.status = Set(JournalStatus::Posted.to_string());
             model.updated_at = Set(Utc::now().naive_utc());
             JournalRepo::update_entry(db, model)

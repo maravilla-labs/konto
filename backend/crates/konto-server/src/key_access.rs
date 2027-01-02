@@ -8,12 +8,14 @@ use konto_core::services::api_key_service::KeyAccess;
 use crate::access::is_read;
 
 /// Out of reach for API keys, whoever owns them and also for reading: people,
-/// passwords, sign-ins and the keys themselves. Otherwise a leaked key could make
-/// itself permanent.
+/// passwords, sign-ins and the keys themselves, so a leaked key cannot make itself
+/// permanent. Also what only a person may confirm.
 pub const NOT_FOR_KEYS: &[&str] = &[
     "/api/v1/api-keys",
     "/api/v1/api-keys/{id}",
     "/api/v1/employees/{id}/access",
+    // A person compares an IBAN that came with a received invoice.
+    "/api/v1/expenses/{id}/confirm-iban",
     "/api/v1/users",
     "/api/v1/users/{id}",
     "/api/v1/users/{id}/invitation",

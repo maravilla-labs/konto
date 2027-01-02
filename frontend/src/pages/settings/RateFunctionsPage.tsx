@@ -19,6 +19,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { RateFunction } from '@/types/rate-function';
 import { confirmDelete } from '@/lib/confirm';
+import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
 
 interface CreateForm {
   name: string;
@@ -37,6 +38,7 @@ interface EditForm {
 
 export function RateFunctionsPage() {
   const { t } = useI18n();
+  const currency = useLedgerCurrency();
   const { data: functions, isLoading } = useRateFunctions();
   const createFn = useCreateRateFunction();
   const updateFn = useUpdateRateFunction();
@@ -153,7 +155,7 @@ export function RateFunctionsPage() {
                     <TableCell className="hidden md:table-cell text-muted-foreground truncate max-w-xs">
                       {rf.description ?? '—'}
                     </TableCell>
-                    <TableCell className="text-right font-mono">CHF {rf.hourly_rate.toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-mono">{currency} {rf.hourly_rate.toFixed(2)}</TableCell>
                     <TableCell>
                       <Badge variant={rf.is_active ? 'default' : 'secondary'}>
                         {rf.is_active ? t('common.active', 'Active') : t('common.inactive', 'Inactive')}
@@ -189,7 +191,7 @@ export function RateFunctionsPage() {
           <div className="space-y-4">
             <div><Label>{t('projects.name', 'Name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder="e.g. Senior Developer" /></div>
             <div><Label>{t('common.description', 'Description')}</Label><RichTextEditor value={createForm.description} onChange={(md) => setCreateForm({ ...createForm, description: md })} /></div>
-            <div><Label>{t('projects.hourly_rate_col', 'Hourly Rate (CHF)')}</Label><Input type="number" step="0.01" value={createForm.hourly_rate} onChange={(e) => setCreateForm({ ...createForm, hourly_rate: e.target.value })} placeholder="0.00" /></div>
+            <div><Label>{t('projects.hourly_rate_col', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label><Input type="number" step="0.01" value={createForm.hourly_rate} onChange={(e) => setCreateForm({ ...createForm, hourly_rate: e.target.value })} placeholder="0.00" /></div>
             <div><Label>{t('projects.sort_order', 'Sort Order')}</Label><Input type="number" value={createForm.sort_order} onChange={(e) => setCreateForm({ ...createForm, sort_order: e.target.value })} /></div>
             <Button onClick={handleCreate} className="w-full" disabled={createFn.isPending || !createForm.name.trim() || !createForm.hourly_rate}>
               {t('common.create', 'Create')}
@@ -205,7 +207,7 @@ export function RateFunctionsPage() {
           <div className="space-y-4">
             <div><Label>{t('projects.name', 'Name')}</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
             <div><Label>{t('common.description', 'Description')}</Label><RichTextEditor value={editForm.description} onChange={(md) => setEditForm({ ...editForm, description: md })} /></div>
-            <div><Label>{t('projects.hourly_rate_col', 'Hourly Rate (CHF)')}</Label><Input type="number" step="0.01" value={editForm.hourly_rate} onChange={(e) => setEditForm({ ...editForm, hourly_rate: e.target.value })} /></div>
+            <div><Label>{t('projects.hourly_rate_col', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label><Input type="number" step="0.01" value={editForm.hourly_rate} onChange={(e) => setEditForm({ ...editForm, hourly_rate: e.target.value })} /></div>
             <div><Label>{t('projects.sort_order', 'Sort Order')}</Label><Input type="number" value={editForm.sort_order} onChange={(e) => setEditForm({ ...editForm, sort_order: e.target.value })} /></div>
             <div className="flex items-center gap-2">
               <Switch checked={editForm.is_active} onCheckedChange={(v) => setEditForm({ ...editForm, is_active: v })} />

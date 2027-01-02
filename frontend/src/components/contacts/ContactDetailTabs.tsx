@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -137,7 +138,7 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
                     </Link>
                   </TableCell>
                   <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
-                  <TableCell className="text-right font-mono">{Number(inv.total).toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">{showAmount(Number(inv.total))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

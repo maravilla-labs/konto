@@ -12,6 +12,7 @@ use super::journal_lookup::{ledger_currency, FiscalYears, VatCodes};
 use super::journal_xlsx::{parse_journal_xlsx, vat_side, Booking, Side};
 use super::opening_import::opening_entry;
 use super::outcome::ImportOutcome;
+use crate::services::chart_service::ChartKind;
 use crate::services::journal_service::{JournalLineInput, JournalService};
 
 /// Counter accounts of the year-opening rows.
@@ -111,6 +112,9 @@ pub async fn execute_journal_import(
         .cloned()
         .collect();
 
+    if ChartKind::of(db).await?.is_german() {
+        return Err(AppError::Validation("This journal format belongs to Swiss books".into()));
+    }
     let mut chart = Chart::load(db).await?;
     let mut vat = VatCodes::load(db).await?;
     let mut years = FiscalYears::load(db).await?;

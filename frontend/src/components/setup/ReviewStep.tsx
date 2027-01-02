@@ -22,6 +22,7 @@ interface ReviewData {
   };
   accounting: {
     default_currency: string;
+    chart: string;
     vat_method: string;
     flat_rate_percentage: string;
     date_format: string;
@@ -156,7 +157,11 @@ export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }
 
         <Section title={t('setup.step_accounting', 'Accounting')} step="accounting" index={3} onEdit={onGoToStep}>
           <Row label={t('setup.default_currency', 'Currency')} value={CURRENCY_NAMES[data.accounting.default_currency] ?? data.accounting.default_currency} />
-          <Row label={t('setup.vat_method', 'VAT Method')} value={t(`setup.vat_${data.accounting.vat_method}`)} />
+          {data.company.country === 'DE' ? (
+            <Row label={t('germany.chart')} value={t(`germany.chart_${data.accounting.chart}`)} />
+          ) : (
+            <Row label={t('setup.vat_method', 'VAT Method')} value={t(`setup.vat_${data.accounting.vat_method}`)} />
+          )}
           {data.accounting.vat_method === 'flat_rate' && (
             <Row label={t('setup.flat_rate_percentage', 'Flat Rate')} value={`${data.accounting.flat_rate_percentage}%`} />
           )}

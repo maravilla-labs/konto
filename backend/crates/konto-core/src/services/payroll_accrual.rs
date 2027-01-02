@@ -20,6 +20,7 @@ use sea_orm::ConnectionTrait;
 use sea_orm::{ActiveModelTrait, DbErr, EntityTrait, Set};
 use uuid::Uuid;
 
+use super::account_role::AccountRole;
 use super::journal_service::JournalLineInput;
 use super::payroll_booking::jl;
 use super::payroll_settings_service::PayrollSettingsService;
@@ -195,9 +196,11 @@ pub(super) async fn journal_lines(
     }
     let liability = liability_account(db).await?;
     let zero = Decimal::ZERO;
+    let wages = AccountRole::Wages.account(db).await?.id;
+    let ahv = AccountRole::CostAhv.account(db).await?.id;
     let lines = [
-        jl("acct-5000", all.gross, zero, "13. Monatslohn Abgrenzung"),
-        jl("acct-5700", all.contributions, zero, "13. Monatslohn Abgrenzung AG-Beiträge"),
+        jl(&wages, all.gross, zero, "13. Monatslohn Abgrenzung"),
+        jl(&ahv, all.contributions, zero, "13. Monatslohn Abgrenzung AG-Beiträge"),
         jl(&liability, zero, all.total(), "13. Monatslohn Abgrenzung"),
     ];
     Ok(lines.into_iter().filter(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero()).collect())

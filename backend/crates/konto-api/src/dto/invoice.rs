@@ -27,6 +27,10 @@ pub struct InvoiceResponse {
     pub header_text: Option<String>,
     pub footer_text: Option<String>,
     pub contact_person_id: Option<String>,
+    /// Delivery or work date (YYYY-MM-DD); German invoices need it
+    pub service_date: Option<String>,
+    /// Last day, if the work covers a period
+    pub service_date_end: Option<String>,
     pub bank_account_id: Option<String>,
 }
 
@@ -86,6 +90,10 @@ pub struct CreateInvoiceRequest {
     pub header_text: Option<String>,
     pub footer_text: Option<String>,
     pub contact_person_id: Option<String>,
+    /// Delivery or work date (YYYY-MM-DD); German invoices need it
+    pub service_date: Option<String>,
+    /// Last day, if the work covers a period
+    pub service_date_end: Option<String>,
     pub bank_account_id: Option<String>,
     pub lines: Vec<CreateInvoiceLineRequest>,
 }
@@ -174,6 +182,8 @@ impl From<konto_db::entities::invoice::Model> for InvoiceResponse {
             header_text: m.header_text,
             footer_text: m.footer_text,
             contact_person_id: m.contact_person_id,
+            service_date: m.service_date.map(|d| d.to_string()),
+            service_date_end: m.service_date_end.map(|d| d.to_string()),
             bank_account_id: m.bank_account_id,
         }
     }

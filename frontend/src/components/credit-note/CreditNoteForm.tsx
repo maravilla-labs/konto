@@ -1,3 +1,4 @@
+import { showAmount } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { CreateCreditNoteLine } from '@/types/credit-note';
 import { useI18n } from '@/i18n';
 import { FiledNotice } from '@/components/vat/FiledReturns';
+import { showAccountNumber } from '@/lib/books';
 
 export interface CreditNoteFormData {
   contact_id: string;
@@ -167,7 +169,7 @@ export function CreditNoteForm({
         </div>
         <div className="mt-3 text-right">
           <span className="text-sm text-muted-foreground">{t('invoice_form.subtotal', 'Subtotal')}: </span>
-          <span className="font-mono font-semibold">{subtotal.toFixed(2)}</span>
+          <span className="font-mono font-semibold">{showAmount(subtotal)}</span>
         </div>
       </div>
 
@@ -252,13 +254,13 @@ function LineItemRow({
             <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
             <SelectContent>
               {accounts.map((a) => (
-                <SelectItem key={a.id} value={a.id}>{a.number} {a.name}</SelectItem>
+                <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} {a.name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm">{lineTotal.toFixed(2)}</span>
+          <span className="font-mono text-sm">{showAmount(lineTotal)}</span>
           {canRemove && (
             <Button
               type="button"

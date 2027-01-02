@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use chrono::Utc;
+use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_db::entities::{expense, expense_receipt};
 use konto_db::repository::expense_receipt_repo::ExpenseReceiptRepo;
@@ -10,6 +11,7 @@ use konto_db::repository::expense_repo::ExpenseRepo;
 use sea_orm::{DatabaseConnection, DbErr, Set};
 use uuid::Uuid;
 
+use super::books_service;
 use super::public_files;
 use super::storage::StorageService;
 
@@ -82,7 +84,8 @@ impl ExpenseReceiptService {
             return Err(AppError::NotFound("Expense not found".into()));
         }
         let id = Uuid::new_v4().to_string();
-        let ext = file_name.rsplit('.').next().unwrap_or("bin");
+        // Only letters and digits, so that a name cannot lead out of the folder.
+        let ext: String = file_name.rsplit('.').next().unwrap_or_default().chars().filter(char::is_ascii_alphanumeric).take(8).collect();
         let storage_key = format!("expense-receipts/{expense_id}/{id}.{ext}");
         storage.upload(&storage_key, data, mime_type).await?;
 
@@ -121,6 +124,9 @@ impl ExpenseReceiptService {
         id: &str,
     ) -> Result<(), AppError> {
         let receipt = Self::find(db, id).await?;
+        let status = ExpenseRepo::find_by_id(db, &receipt.expense_id).await.map_err(db_err)?.map(|e| e.status);
+        let booked = status.is_some_and(|s| s != ExpenseStatus::Pending.as_str());
+        books_service::ensure_removable(db, booked).await?;
         let Some(expense) = id.strip_prefix(FIRST) else {
             storage.delete(&receipt.storage_key).await?;
             ExpenseReceiptRepo::delete(db, id).await.map_err(db_err)?;

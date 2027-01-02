@@ -57,6 +57,8 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
     onSuccess: () => {
       toast.success(t('correction.done'));
       qc.invalidateQueries({ queryKey: ['payroll-runs'] });
+      // Done, unless others who differ are still listed.
+      if (employeeId || (shown?.length ?? 0) <= 1) onClose();
     },
     onError: (error: unknown) => {
       // The server's words for a second correction of the same month.

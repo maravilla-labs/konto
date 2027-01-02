@@ -14,10 +14,10 @@ import {
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
+import { monthName } from '@/components/payroll/months';
 import { ArrowLeft, CheckCircle, RefreshCw, FileOutput } from 'lucide-react';
 import { translate } from '@/i18n/translate';
 
-const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 function fmt(n: number) {
   return n.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,7 +33,7 @@ function statusBadge(status: string) {
 }
 
 export function PayoutSchedulePage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const isAdmin = useAccess().role === 'admin';
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -54,7 +54,7 @@ export function PayoutSchedulePage() {
   }
 
   const { run } = runData;
-  const period = `${MONTH_NAMES_DE[run.period_month - 1]} ${run.period_year}`;
+  const period = `${monthName(run.period_month, language)} ${run.period_year}`;
   const totalAmount = entries?.reduce((sum, e) => sum + e.amount, 0) ?? 0;
   const pendingCount = entries?.filter((e) => e.status !== 'paid').length ?? 0;
 

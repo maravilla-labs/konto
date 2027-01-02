@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
+import { monthName } from '@/components/payroll/months';
 import { payrollRunsApi } from '@/api/payroll-runs';
 import { EmployerContributions } from '@/components/payroll/EmployerContributions';
 import { LineDetailsDialog } from '@/components/payroll/LineDetailsDialog';
@@ -23,7 +24,6 @@ import { SetOffCard } from '@/components/payroll/SetOffCard';
 import type { PayrollRunLine } from '@/types/payroll-run';
 import { ArrowLeft, Calculator, CheckCircle, Banknote, Info, Trash2, FileOutput, Download, FileDown } from 'lucide-react';
 
-const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 function fmt(n: number) {
   return n.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -40,7 +40,7 @@ function statusColor(status: string) {
 }
 
 export function PayrollRunDetailPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { role } = useAccess();
   const isAdmin = role === 'admin';
   const canReadPayslips = isAdmin || role === 'auditor';
@@ -67,7 +67,7 @@ export function PayrollRunDetailPage() {
 
   const { run, lines } = data;
   const open = run.status === 'draft' || run.status === 'calculated';
-  const period = `${MONTH_NAMES_DE[run.period_month - 1]} ${run.period_year}`;
+  const period = `${monthName(run.period_month, language)} ${run.period_year}`;
 
   function handleCalculate() {
     if (!hasRates()) return;

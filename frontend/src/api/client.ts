@@ -67,6 +67,12 @@ client.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Downloads ask for a blob, so their refusals arrive as one too.
+    const body = error.response?.data;
+    if (body instanceof Blob && body.type.includes('json')) {
+      error.response.data = await body.text().then(JSON.parse).catch(() => body);
+    }
+
     if (error.response?.status !== 401 || originalRequest._retry) {
       return Promise.reject(error);
     }
@@ -130,6 +136,8 @@ function byCode(code: string, message: string): string | undefined {
   if (WITH_DETAILS.includes(code)) return undefined;
   const rate = code === 'rate_missing' && /for (\S+) on (\d{4}-\d{2}-\d{2})/.exec(message);
   if (rate) return translate('errors.rate_missing_for').replace('{currency}', rate[1]).replace('{date}', rate[2]);
+  const turnover = code === 'vat_turnover_differs' && /is (-?[\d.]+), but the ledger shows (-?[\d.]+)\./.exec(message);
+  if (turnover) return translate('errors.vat_turnover_differs').replace('{declared}', turnover[1]).replace('{booked}', turnover[2]);
   const key = ERROR_KEYS.map((prefix) => prefix + code).find((k) => translate(k) !== k);
   return key && translate(key);
 }

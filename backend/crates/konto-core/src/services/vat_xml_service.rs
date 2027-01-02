@@ -107,9 +107,10 @@ fn extract_uid(vat_number: Option<&str>) -> Result<String, AppError> {
     let digits: String =
         vat_number.unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
     if digits.len() != 9 || digits.starts_with('0') {
-        return Err(AppError::Validation(
-            "The company VAT number must look like CHE-123.456.789 MWST".into(),
-        ));
+        return Err(AppError::Refused {
+            code: "vat_number_format",
+            message: "The company VAT number must look like CHE-123.456.789 MWST".into(),
+        });
     }
     Ok(format!("CHE{digits}"))
 }
@@ -123,10 +124,13 @@ fn check_turnover(report: &VatReport, declared: Decimal, is_flat_rate: bool) -> 
         report.output_entries.iter().filter(|e| e.rate > Decimal::ZERO).map(|e| e.taxable_amount).sum()
     };
     if (declared - booked).abs() > Decimal::new(5, 2) {
-        return Err(AppError::Validation(format!(
-            "Taxable turnover after deductions is {declared:.2}, but the ledger shows {booked:.2}. \
-             Check the total consideration and the deductions."
-        )));
+        return Err(AppError::Refused {
+            code: "vat_turnover_differs",
+            message: format!(
+                "Taxable turnover after deductions is {declared:.2}, but the ledger shows {booked:.2}. \
+                 Check the total consideration and the deductions."
+            ),
+        });
     }
     Ok(())
 }
@@ -246,7 +250,10 @@ fn write_net_tax_rate_method(
     rate: Option<Decimal>,
 ) -> Result<(), AppError> {
     let rate = rate
-        .ok_or_else(|| AppError::Validation("No net tax rate is set in the company settings".into()))?;
+        .ok_or_else(|| AppError::Refused {
+            code: "vat_no_net_rate",
+            message: "No net tax rate is set in the company settings".into(),
+        })?;
     start(w, "netTaxRateMethod")?;
     write_rate_line(w, "suppliesPerTaxRate", rate, taxed_gross(report))?;
     write_acquisition_tax(w, report)?;

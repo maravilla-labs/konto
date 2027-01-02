@@ -3,6 +3,9 @@ import type { SupportedLanguage } from '@/lib/language';
 /** What the server refused, by its error code. */
 export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'errors.vat_number_format': 'The company VAT number must look like CHE-123.456.789 MWST. Enter it in the company settings.',
+    'errors.vat_turnover_differs': 'Taxable turnover after deductions is {declared}, but the books show {booked}. Check the total consideration and the deductions.',
+    'errors.vat_no_net_rate': 'No net tax rate is set in the company settings.',
     'errors.swiss_only': 'This follows Swiss rules and is not available in German books.',
     'errors.read_only': 'This Konto is read-only. Nothing can be changed.',
     'errors.rate_missing': 'There is no exchange rate for this date. Give the rate, or enter it under Exchange Rates.',
@@ -19,6 +22,9 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'An unexpected error occurred.',
   },
   de: {
+    'errors.vat_number_format': 'Die MWST-Nummer der Firma muss wie CHE-123.456.789 MWST aussehen. Tragen Sie sie in den Firmeneinstellungen ein.',
+    'errors.vat_turnover_differs': 'Der steuerbare Umsatz nach Abzügen ist {declared}, die Buchhaltung zeigt {booked}. Prüfen Sie das Gesamtentgelt und die Abzüge.',
+    'errors.vat_no_net_rate': 'In den Firmeneinstellungen ist kein Saldosteuersatz hinterlegt.',
     'errors.swiss_only': 'Das folgt Schweizer Regeln und ist in deutschen Büchern nicht verfügbar.',
     'errors.read_only': 'Dieses Konto ist schreibgeschützt. Es kann nichts geändert werden.',
     'errors.rate_missing': 'Für dieses Datum fehlt ein Wechselkurs. Geben Sie den Kurs an oder erfassen Sie ihn unter Wechselkurse.',
@@ -35,6 +41,9 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'Ein unerwarteter Fehler ist aufgetreten.',
   },
   fr: {
+    'errors.vat_number_format': 'Le numéro TVA de l’entreprise doit avoir la forme CHE-123.456.789 MWST. Saisissez-le dans les paramètres de l’entreprise.',
+    'errors.vat_turnover_differs': 'Le chiffre d’affaires imposable après déductions est de {declared}, mais la comptabilité indique {booked}. Vérifiez la contre-prestation totale et les déductions.',
+    'errors.vat_no_net_rate': 'Aucun taux de la dette fiscale nette n’est défini dans les paramètres de l’entreprise.',
     'errors.swiss_only': 'Cette fonction suit les règles suisses et n’est pas disponible dans une comptabilité allemande.',
     'errors.read_only': 'Ce Konto est en lecture seule. Rien ne peut être modifié.',
     'errors.rate_missing': 'Aucun taux de change pour cette date. Indiquez le taux ou saisissez-le sous Taux de change.',
@@ -51,6 +60,9 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'Une erreur inattendue s’est produite.',
   },
   it: {
+    'errors.vat_number_format': 'Il numero IVA dell’azienda deve avere la forma CHE-123.456.789 MWST. Inseritelo nelle impostazioni aziendali.',
+    'errors.vat_turnover_differs': 'La cifra d’affari imponibile dopo le deduzioni è {declared}, ma la contabilità indica {booked}. Controllate il totale delle controprestazioni e le deduzioni.',
+    'errors.vat_no_net_rate': 'Nelle impostazioni aziendali non è impostata alcuna aliquota saldo.',
     'errors.swiss_only': 'Questa funzione segue le regole svizzere e non è disponibile nella contabilità tedesca.',
     'errors.read_only': 'Questo Konto è di sola lettura. Non si può modificare nulla.',
     'errors.rate_missing': 'Manca il tasso di cambio per questa data. Indicate il tasso o inseritelo in Tassi di cambio.',

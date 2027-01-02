@@ -30,6 +30,7 @@ import { Download, CreditCard, FileCode2, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { FiledMark, PriorCorrections } from '@/components/vat/FiledReturns';
 import { toast } from 'sonner';
+import { extractErrorMessage } from '@/api/client';
 import type { VatReportEntry, ExportVatXmlRequest } from '@/types/report';
 
 // --- Period helpers ---
@@ -227,8 +228,7 @@ export function VatReportPage() {
       toast.success(t('vat.download_xml'));
       setXmlOpen(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Export failed';
-      toast.error(msg);
+      toast.error(extractErrorMessage(err));
     } finally {
       setXmlExporting(false);
     }

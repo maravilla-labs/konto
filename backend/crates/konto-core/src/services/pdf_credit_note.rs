@@ -9,6 +9,7 @@ use sea_orm::{DatabaseConnection, DbErr};
 
 use super::chart_service::ChartKind;
 use super::language::normalize_or_default;
+use super::einvoice::{issue, Profile};
 use super::pdf_common::*;
 
 pub struct PdfCreditNoteService;
@@ -18,7 +19,11 @@ impl PdfCreditNoteService {
         let data = fetch_data(db, id).await?;
         let logo = super::logo::load(data.company.logo_url.as_deref());
         let source = source(&data, logo.is_some());
-        render(&source, logo.map(|l| ("logo.png", l)).into_iter().collect())
+        let files: Vec<_> = logo.map(|l| ("logo.png", l)).into_iter().collect();
+        if let Ok(xml) = issue::credit_note_xml(db, id, Profile::Zugferd).await {
+            return render_zugferd(&source, files, xml, data.credit_note.issue_date);
+        }
+        render(&source, files)
     }
 }
 

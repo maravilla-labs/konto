@@ -715,6 +715,24 @@ Applies to companies with a German chart; Swiss books behave as before.
   warned about; approval still confirms the IBAN.
 - Not checked against the EN 16931 rules: a receiver has to book what arrived.
 
+## TD-127: Issuing e-invoices
+
+- One CII writer serves both forms. XRechnung 3.0 is offered as an XML download
+  for issued invoices and credit notes; the invoice PDF of a German company is a
+  ZUGFeRD / Factur-X PDF (profile EN 16931, PDF/A-3b). Where data for an
+  e-invoice is missing, the PDF is made without it and the download says what is
+  missing.
+- Typst writes PDF/A-3 and the attachment; the Factur-X metadata is added with
+  lopdf afterwards.
+- The XRechnung is kept at issue like the PDF. The customer number, else the
+  invoice number, is the buyer reference; a routing ID for public buyers has no
+  field of its own yet.
+- Services not taxable in Germany (category O) need an invoice of their own, as
+  the standard does not allow mixing them.
+- Checked with the KoSIT validator 1.6.3 and the XRechnung 3.0.2 configuration
+  of 2026-08-31. PDF/A conformance of the finished file is not checked with a
+  PDF/A validator.
+
 ## TD-128: One reversal per entry
 
 - Checking, writing and posting a reversal happen in one transaction, and a

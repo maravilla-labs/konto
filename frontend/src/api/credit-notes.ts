@@ -44,4 +44,7 @@ export const creditNotesApi = {
   downloadPdf(id: string) {
     return client.get(`/credit-notes/${id}/pdf`, { responseType: 'blob' });
   },
+  downloadXRechnung(id: string) {
+    return client.get(`/credit-notes/${id}/xrechnung`, { responseType: 'blob' });
+  },
 };

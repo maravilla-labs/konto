@@ -1,4 +1,6 @@
 use axum::extract::{Multipart, Path, State};
+use axum::http::header;
+use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
@@ -7,6 +9,7 @@ use konto_core::services::einvoice::receive::{self, Received};
 use konto_core::services::einvoice::EInvoice;
 use serde::Deserialize;
 use utoipa::ToSchema;
+use konto_core::services::issued_document_service::{self, Document};
 
 use crate::state::AppState;
 
@@ -81,4 +84,42 @@ pub async fn confirm_iban(
     )
     .await?;
     Ok(())
+}
+
+fn xml_file(name: &str, xml: Vec<u8>) -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "application/xml".to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}.xml\"")),
+        ],
+        xml,
+    )
+}
+
+/// An issued invoice of a German company as XRechnung (CII).
+#[utoipa::path(
+    get, path = "/api/v1/invoices/{id}/xrechnung",
+    responses((status = 200, content_type = "application/xml")),
+    security(("bearer" = []))
+)]
+pub async fn invoice_xrechnung(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    let xml = issued_document_service::pdf(&state.db, Document::InvoiceXml, &id, false).await?;
+    Ok(xml_file("xrechnung", xml))
+}
+
+/// An issued credit note of a German company as XRechnung (CII).
+#[utoipa::path(
+    get, path = "/api/v1/credit-notes/{id}/xrechnung",
+    responses((status = 200, content_type = "application/xml")),
+    security(("bearer" = []))
+)]
+pub async fn credit_note_xrechnung(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    let xml = issued_document_service::pdf(&state.db, Document::CreditNoteXml, &id, false).await?;
+    Ok(xml_file("xrechnung-gutschrift", xml))
 }

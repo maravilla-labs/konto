@@ -20,6 +20,9 @@ import {
 } from '@/hooks/useApi';
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n';
+import { isGermanCompany } from '@/lib/books';
+import { saveXRechnung } from '@/lib/xrechnung';
 import { creditNotesApi } from '@/api/credit-notes';
 import { Pencil, CheckCircle, XCircle, Trash2, Download, Stamp } from 'lucide-react';
 
@@ -33,6 +36,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 export function CreditNoteDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const { data, isLoading } = useCreditNote(id);
   const issueCreditNote = useIssueCreditNote();
   const applyCreditNote = useApplyCreditNote();
@@ -110,6 +114,12 @@ export function CreditNoteDetailPage() {
           {data.status !== 'draft' && (
             <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
               <Download className="mr-1 h-3.5 w-3.5" /> Download PDF
+            </Button>
+          )}
+          {isGermanCompany() && data.status !== 'draft' && data.status !== 'cancelled' && (
+            <Button variant="outline" size="sm" onClick={() =>
+              void saveXRechnung(creditNotesApi.downloadXRechnung(id!), `xrechnung-${data.credit_note_number}.xml`, t)}>
+              <Download className="mr-1 h-3.5 w-3.5" /> {t('germany.xrechnung')}
             </Button>
           )}
           {data.status === 'draft' && (

@@ -4,7 +4,8 @@ import { extractErrorMessage } from '@/api/client';
 /** Why an invoice was not issued, in the user's language. */
 export function invoiceErrorMessage(error: unknown, t: (key: string, fallback?: string) => string): string {
   const message = extractErrorMessage(error);
-  if (!axios.isAxiosError(error) || error.response?.data?.error !== 'invoice_incomplete') return message;
+  if (!axios.isAxiosError(error) || !['invoice_incomplete', 'einvoice_incomplete'].includes(error.response?.data?.error)) return message;
   const gaps = [...message.matchAll(/\[(\w+)\]/g)].map(([, key]) => t(`germany.missing_${key}`));
-  return `${t('germany.incomplete')} ${gaps.join('; ')}`;
+  const intro = error.response?.data.error === 'einvoice_incomplete' ? 'germany.einvoice_incomplete' : 'germany.incomplete';
+  return `${t(intro)} ${gaps.join('; ')}`;
 }

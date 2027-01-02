@@ -10,6 +10,7 @@ use sea_orm::{DatabaseConnection, DbErr};
 use super::chart_service::ChartKind;
 use super::german_invoice;
 use super::language::normalize_or_default;
+use super::einvoice::{issue, Profile};
 use super::pdf_common::*;
 use super::pdf_invoice_girocode::GiroCode;
 use super::pdf_invoice_labels::{invoice_labels, InvoiceLabels};
@@ -22,6 +23,10 @@ impl PdfInvoiceService {
     pub async fn generate(db: &DatabaseConnection, invoice_id: &str) -> Result<Vec<u8>, AppError> {
         let data = fetch_data(db, invoice_id).await?;
         let (source, files) = build(&data)?;
+        // German invoices carry the e-invoice, where the data suffices for one.
+        if let Ok(xml) = issue::invoice_xml(db, invoice_id, Profile::Zugferd).await {
+            return render_zugferd(&source, files, xml, data.invoice.issue_date);
+        }
         render(&source, files)
     }
 

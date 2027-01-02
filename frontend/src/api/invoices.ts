@@ -46,6 +46,10 @@ export const invoicesApi = {
     return client.get(`/invoices/${id}/pdf`, { responseType: 'blob' });
   },
 
+  downloadXRechnung(id: string) {
+    return client.get(`/invoices/${id}/xrechnung`, { responseType: 'blob' });
+  },
+
   duplicate(id: string) {
     return client.post<Invoice>(`/invoices/${id}/duplicate`);
   },

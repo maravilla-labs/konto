@@ -129,7 +129,7 @@ export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
     if (data && typeof data === 'object') {
-      if ('error' in data && typeof data.error === 'string' && (data.error.startsWith('books_') || data.error === 'vat_open_invoices' || data.error.startsWith('einvoice_'))) {
+      if ('error' in data && typeof data.error === 'string' && (data.error.startsWith('books_') || data.error === 'vat_open_invoices' || (data.error.startsWith('einvoice_') && data.error !== 'einvoice_incomplete'))) {
         return translate(`germany.error_${data.error}`);
       }
       if ('message' in data && typeof data.message === 'string') return data.message;

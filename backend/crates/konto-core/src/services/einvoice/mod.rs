@@ -2,10 +2,15 @@
 //! Factur-X (CII inside a PDF).
 
 mod cii;
+pub mod issue;
 mod pdf;
 pub mod receive;
 mod ubl;
+mod write;
 mod xml;
+pub(crate) mod zugferd;
+
+pub use write::Profile;
 
 use chrono::NaiveDate;
 use konto_common::error::AppError;

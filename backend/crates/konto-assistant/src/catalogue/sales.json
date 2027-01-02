@@ -31,6 +31,8 @@
   {"action": "cancel_credit_note", "kind": "final", "call": "POST /credit-notes/{credit_note_id}/cancel", "check": {"read": "/credit-notes/{credit_note_id}", "args": {"recipient": "contact_name", "total": "total"}},
    "about": "Cancels a draft or issued credit note; the booking of an issued one is reversed. Not possible once applied. Ask the user first."},
   {"action": "credit_note_pdf", "kind": "read", "call": "GET /credit-notes/{credit_note_id}/pdf", "about": "The credit note as it is printed."},
+  {"action": "credit_note_xrechnung", "kind": "read", "call": "GET /credit-notes/{credit_note_id}/xrechnung", "about": "The XRechnung XML of an issued credit note (German companies)."},
+  {"action": "invoice_xrechnung", "kind": "read", "call": "GET /invoices/{invoice_id}/xrechnung", "about": "The XRechnung XML of an issued invoice (German companies). Refused with what is missing."},
   {"action": "list_reminder_levels", "kind": "read", "call": "GET /dunning/levels", "about": "The levels of payment reminders: days after the due date, fee, subject and text."},
   {"action": "update_reminder_level", "kind": "change", "call": "PUT /dunning/levels/{level_id}", "merge": "/dunning/levels", "about": "Changes a reminder level. Texts may contain {{company_name}}, {{contact_name}}, {{invoice_number}}, {{amount}} and {{due_date}}.",
    "fields": {"level_id": "From list_reminder_levels", "fee_amount": "Booked with each reminder of this level; 0 for none"}},

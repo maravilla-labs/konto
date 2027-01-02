@@ -10,6 +10,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::books_service::german_company;
+use super::einvoice::{issue, Profile};
 use super::pdf_credit_note::PdfCreditNoteService;
 use super::pdf_invoice::PdfInvoiceService;
 
@@ -17,6 +18,8 @@ use super::pdf_invoice::PdfInvoiceService;
 pub enum Document {
     Invoice,
     CreditNote,
+    InvoiceXml,
+    CreditNoteXml,
 }
 
 impl Document {
@@ -24,6 +27,8 @@ impl Document {
         match self {
             Self::Invoice => "invoice",
             Self::CreditNote => "credit_note",
+            Self::InvoiceXml => "invoice_xml",
+            Self::CreditNoteXml => "credit_note_xml",
         }
     }
 
@@ -31,6 +36,8 @@ impl Document {
         match self {
             Self::Invoice => PdfInvoiceService::generate(db, id).await,
             Self::CreditNote => PdfCreditNoteService::generate(db, id).await,
+            Self::InvoiceXml => issue::invoice_xml(db, id, Profile::XRechnung).await.map(String::into_bytes),
+            Self::CreditNoteXml => issue::credit_note_xml(db, id, Profile::XRechnung).await.map(String::into_bytes),
         }
     }
 }
@@ -67,6 +74,17 @@ async fn keep(db: &DatabaseConnection, kind: Document, id: &str) -> Result<Vec<u
 pub async fn keep_issued(db: &DatabaseConnection, kind: Document, id: &str) {
     if let Err(e) = keep(db, kind, id).await {
         tracing::warn!(document_id = %id, error = %e, "The issued PDF was not kept");
+    }
+    // The XRechnung is kept too, where there is enough data for one.
+    let xml = match kind {
+        Document::Invoice => Document::InvoiceXml,
+        Document::CreditNote => Document::CreditNoteXml,
+        _ => return,
+    };
+    if matches!(german_company(db).await, Ok(Some(_))) {
+        if let Err(e) = keep(db, xml, id).await {
+            tracing::debug!(document_id = %id, error = %e, "No XRechnung kept");
+        }
     }
 }
 

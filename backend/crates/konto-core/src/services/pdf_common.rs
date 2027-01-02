@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_db::entities::{company_setting, contact, currency, vat_rate};
 use rust_decimal::Decimal;
@@ -10,6 +10,7 @@ use sea_orm::{DatabaseConnection, EntityTrait};
 
 use super::chart_service::ChartKind;
 use super::country;
+use super::einvoice::zugferd;
 use super::exchange_rate_service::ExchangeRateService;
 use super::german_invoice;
 
@@ -235,6 +236,28 @@ fn compile(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<typst::layout::P
         .compile()
         .output
         .map_err(|e| AppError::Internal(format!("Typst compile error: {e}")))
+}
+
+/// A ZUGFeRD PDF: the XML attached to a PDF/A-3. `date` is the document's.
+pub(super) fn render_zugferd(
+    source: &str,
+    mut files: Vec<(&str, Vec<u8>)>,
+    xml: String,
+    date: NaiveDate,
+) -> Result<Vec<u8>, AppError> {
+    let failed = |e: String| AppError::Internal(format!("PDF generation failed: {e}"));
+    let day = format!(
+        "#set document(date: datetime(year: {}, month: {}, day: {}))\n",
+        date.year(), date.month(), date.day()
+    );
+    files.push((zugferd::FILE, xml.into_bytes()));
+    let doc = compile(&format!("{day}{source}{}", zugferd::attach()), files)?;
+    let options = typst_pdf::PdfOptions {
+        standards: typst_pdf::PdfStandards::new(&[typst_pdf::PdfStandard::A_3b]).map_err(|e| failed(e.to_string()))?,
+        ..Default::default()
+    };
+    let pdf = typst_pdf::pdf(&doc, &options).map_err(|e| failed(format!("{e:?}")))?;
+    zugferd::add_metadata(&pdf)
 }
 
 pub(super) fn render(source: &str, files: Vec<(&str, Vec<u8>)>) -> Result<Vec<u8>, AppError> {

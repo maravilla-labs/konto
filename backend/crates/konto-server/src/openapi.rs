@@ -169,6 +169,8 @@ use utoipa::{Modify, OpenApi};
         email_template_handler::preview_email_template,
         einvoice_handler::receive_einvoice,
         einvoice_handler::confirm_iban,
+        einvoice_handler::invoice_xrechnung,
+        einvoice_handler::credit_note_xrechnung,
         einvoice_handler::expense_einvoice,
         expense_handler::list_expenses,
         expense_handler::get_expense,

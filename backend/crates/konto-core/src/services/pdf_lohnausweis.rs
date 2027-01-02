@@ -1,4 +1,5 @@
 use konto_common::error::AppError;
+use konto_common::typst::text as esc;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
@@ -20,6 +21,16 @@ impl PdfLohnausweisService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
         render_typst_pdf(&data, &settings)
+    }
+
+    /// The text of the certificate before it becomes a PDF.
+    pub async fn source(db: &DatabaseConnection, year: i32, employee_id: &str) -> Result<String, AppError> {
+        let data = LohnausweisService::get_for_employee(db, year, employee_id).await?;
+        let settings = SettingsRepo::find(db)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
+        Ok(build_typst_source(&data, &settings))
     }
 
     pub async fn generate_all(
@@ -109,7 +120,7 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
   #grid(
     columns: (1fr, 1fr),
     [
-      #text(size: 8pt, fill: gray)[Arbeitnehmer / Employe]\
+      #text(size: 8pt, fill: gray)[Arbeitnehmer / Employé]\
       #text(weight: "bold")[{emp_name}]\
       {emp_addr}\
       {emp_postal} {emp_city}
@@ -121,7 +132,7 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
       #text(size: 8pt, fill: gray)[Geburtsdatum / Date de naissance]\
       {dob}\
       #v(4pt)
-      #text(size: 8pt, fill: gray)[Zivilstand / Etat civil]\
+      #text(size: 8pt, fill: gray)[Zivilstand / État civil]\
       {marital}
     ],
   )
@@ -129,12 +140,12 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
 
 #v(4mm)
 
-// Beschaeftigungszeitraum
+// Beschäftigungszeitraum
 #rect(width: 100%, stroke: 0.5pt, inset: 8pt)[
   #grid(
     columns: (1fr, 1fr),
     [
-      #text(size: 8pt, fill: gray)[Eintritt / Entree]\
+      #text(size: 8pt, fill: gray)[Eintritt / Entrée]\
       {emp_start}
     ],
     [
@@ -155,34 +166,29 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
   [*Ziff.*], [*Bezeichnung*], [*#align(right)[CHF]*],
   table.hline(stroke: 0.5pt),
 
-  [1.], [Lohn (inkl. Naturalleistungen)], [],
-  [], [Bruttolohn ({months} Monate)], [#align(right)[{gross}]],
+  [1.], [Lohn mit allen Zulagen ({months} Monate)], [#align(right)[{gross}]],
   table.hline(stroke: 0.3pt),
 
   [8.], [*Bruttolohn total*], [*#align(right)[{gross}]*],
   table.hline(stroke: 0.5pt),
 
-  [9.], [Beitraege AHV/IV/EO/ALV/NBU/KTG], [#align(right)[- {social}]],
+  [9.], [Beiträge AHV/IV/EO/ALV/NBUV], [#align(right)[\- {social}]],
   table.hline(stroke: 0.3pt),
 
-  [10.], [BVG-Beitraege (Berufliche Vorsorge)], [#align(right)[- {bvg}]],
+  [10.1], [Berufliche Vorsorge, ordentliche Beiträge], [#align(right)[\- {bvg}]],
   table.hline(stroke: 0.3pt),
 
   [11.], [*Nettolohn*], [*#align(right)[{net}]*],
   table.hline(stroke: 0.5pt),
 
-  {qs_rows}
-
-  [13.], [Kinderzulagen / Allocations familiales], [#align(right)[{child}]],
-  table.hline(stroke: 0.8pt),
-)
+{qs_rows})
 
 #v(8mm)
 
 // Bemerkungen
 #rect(width: 100%, stroke: 0.5pt, inset: 8pt)[
-  #text(size: 8pt, fill: gray)[Bemerkungen / Remarques]\
-  #text(size: 8pt)[Dieses Dokument wurde maschinell erstellt und ist ohne Unterschrift gueltig.]
+  #text(size: 8pt, fill: gray)[15. Bemerkungen / Remarques]\
+{remarks}  #text(size: 8pt)[Dieses Dokument wurde maschinell erstellt und ist ohne Unterschrift gültig.]
 ]
 
 #v(12mm)
@@ -211,7 +217,7 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
         emp_city = esc(&e.city),
         ahv = esc(&e.ahv_number),
         dob = esc(&e.date_of_birth),
-        marital = esc(&e.marital_status),
+        marital = esc(marital_status(&e.marital_status)),
         emp_start = esc(&e.employment_start),
         emp_end = esc(emp_end),
         months = data.months_worked,
@@ -221,25 +227,36 @@ fn build_typst_source(data: &LohnausweisData, settings: &company_setting::Model)
         net = fmt_money(data.total_net),
         qs_rows = if !data.total_quellensteuer.is_zero() {
             format!(
-                "  [12.], [Quellensteuer / Impot a la source], [#align(right)[- {}]],\n  table.hline(stroke: 0.3pt),\n",
+                "  [12.], [Quellensteuer / Impôt à la source], [#align(right)[{}]],\n  table.hline(stroke: 0.3pt),\n",
                 fmt_money(data.total_quellensteuer)
             )
         } else {
             String::new()
         },
-        child = fmt_money(data.total_child_allowance),
+        remarks = remarks(data),
     )
 }
 
-fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
+/// What the guide allows to mention in field 15 (no. 42 and 63).
+fn remarks(data: &LohnausweisData) -> String {
+    let all = [
+        ("Im Bruttolohn enthaltene Kinderzulagen", data.total_child_allowance),
+        ("Nicht abgezogen: Beiträge an die Krankentaggeldversicherung", data.total_ktg_employee),
+    ];
+    all.iter()
+        .filter(|(_, amount)| !amount.is_zero())
+        .map(|(text, amount)| format!("  #text(size: 8pt)[{text}: CHF {}]\\\n", fmt_money(*amount)))
+        .collect()
+}
+
+fn marital_status(status: &str) -> &str {
+    match status {
+        "single" => "ledig / célibataire",
+        "married" => "verheiratet / marié(e)",
+        "divorced" => "geschieden / divorcé(e)",
+        "widowed" => "verwitwet / veuf, veuve",
+        other => other,
+    }
 }
 
 fn fmt_money(d: Decimal) -> String {

@@ -7,6 +7,8 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
+use super::employee_checks::{known_bvg_rate, known_language, known_sex, validate_ahv};
+
 pub struct EmployeeService;
 
 pub struct CreateEmployeeInput {
@@ -17,6 +19,10 @@ pub struct CreateEmployeeInput {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: NaiveDate,
+    /// `female`, `male` or empty for not given.
+    pub sex: Option<String>,
+    /// Language of the payslips: `de`, `en`, `fr`, `it` or empty for that of the company.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -36,7 +42,9 @@ pub struct CreateEmployeeInput {
     pub number_of_children: i32,
     pub child_allowance_amount: Decimal,
     pub education_allowance_amount: Decimal,
+    pub ahv_allowance_waived: bool,
     pub bvg_insured: bool,
+    pub bvg_after_reference_rate: Option<Decimal>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -55,6 +63,10 @@ pub struct UpdateEmployeeInput {
     pub phone: Option<String>,
     pub ahv_number: String,
     pub date_of_birth: NaiveDate,
+    /// `female`, `male` or empty for not given. Missing means unchanged.
+    pub sex: Option<String>,
+    /// As above. Missing means unchanged.
+    pub language: Option<String>,
     pub nationality: String,
     pub street: String,
     pub postal_code: String,
@@ -74,7 +86,10 @@ pub struct UpdateEmployeeInput {
     pub number_of_children: i32,
     pub child_allowance_amount: Decimal,
     pub education_allowance_amount: Decimal,
+    /// Missing means unchanged.
+    pub ahv_allowance_waived: Option<bool>,
     pub bvg_insured: bool,
+    pub bvg_after_reference_rate: Option<Decimal>,
     pub uvg_insured: bool,
     pub ktg_insured: bool,
     pub is_quellensteuer: bool,
@@ -105,7 +120,7 @@ impl EmployeeService {
         db: &DatabaseConnection,
         input: CreateEmployeeInput,
     ) -> Result<employee::Model, AppError> {
-        Self::validate_ahv(&input.ahv_number)?;
+        validate_ahv(&input.ahv_number)?;
 
         let resolved_number = if input.number.is_some() {
             input.number
@@ -124,6 +139,8 @@ impl EmployeeService {
             phone: Set(input.phone),
             ahv_number: Set(input.ahv_number),
             date_of_birth: Set(input.date_of_birth),
+            sex: Set(known_sex(input.sex)?.flatten()),
+            language: Set(known_language(input.language)?.flatten()),
             nationality: Set(input.nationality),
             street: Set(input.street),
             postal_code: Set(input.postal_code),
@@ -143,7 +160,9 @@ impl EmployeeService {
             number_of_children: Set(input.number_of_children),
             child_allowance_amount: Set(input.child_allowance_amount),
             education_allowance_amount: Set(input.education_allowance_amount),
+            ahv_allowance_waived: Set(input.ahv_allowance_waived),
             bvg_insured: Set(input.bvg_insured),
+            bvg_after_reference_rate: Set(known_bvg_rate(input.bvg_after_reference_rate)?),
             uvg_insured: Set(input.uvg_insured),
             ktg_insured: Set(input.ktg_insured),
             is_quellensteuer: Set(input.is_quellensteuer),
@@ -167,7 +186,7 @@ impl EmployeeService {
         id: &str,
         input: UpdateEmployeeInput,
     ) -> Result<employee::Model, AppError> {
-        Self::validate_ahv(&input.ahv_number)?;
+        validate_ahv(&input.ahv_number)?;
 
         let existing = EmployeeRepo::find_by_id(db, id)
             .await
@@ -183,6 +202,15 @@ impl EmployeeService {
         model.phone = Set(input.phone);
         model.ahv_number = Set(input.ahv_number);
         model.date_of_birth = Set(input.date_of_birth);
+        if let Some(sex) = known_sex(input.sex)? {
+            model.sex = Set(sex);
+        }
+        if let Some(language) = known_language(input.language)? {
+            model.language = Set(language);
+        }
+        if let Some(waived) = input.ahv_allowance_waived {
+            model.ahv_allowance_waived = Set(waived);
+        }
         model.nationality = Set(input.nationality);
         model.street = Set(input.street);
         model.postal_code = Set(input.postal_code);
@@ -203,6 +231,7 @@ impl EmployeeService {
         model.child_allowance_amount = Set(input.child_allowance_amount);
         model.education_allowance_amount = Set(input.education_allowance_amount);
         model.bvg_insured = Set(input.bvg_insured);
+        model.bvg_after_reference_rate = Set(known_bvg_rate(input.bvg_after_reference_rate)?);
         model.uvg_insured = Set(input.uvg_insured);
         model.ktg_insured = Set(input.ktg_insured);
         model.is_quellensteuer = Set(input.is_quellensteuer);
@@ -275,16 +304,5 @@ impl EmployeeService {
         let number_str = format!("{:0>width$}", next, width = min_len);
 
         Ok(Some(format!("{}{}", year_prefix, number_str)))
-    }
-
-    /// Validate Swiss AHV number format: 756.XXXX.XXXX.XX
-    fn validate_ahv(ahv: &str) -> Result<(), AppError> {
-        let stripped: String = ahv.chars().filter(|c| c.is_ascii_digit()).collect();
-        if stripped.len() != 13 || !stripped.starts_with("756") {
-            return Err(AppError::BadRequest(
-                "Invalid AHV number. Expected format: 756.XXXX.XXXX.XX".into(),
-            ));
-        }
-        Ok(())
     }
 }

@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+pub use konto_core::services::payroll_details::PayrollLineDetails;
+
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct PayrollRunResponse {
     pub id: String,
@@ -43,6 +45,18 @@ pub struct PayrollRunLineResponse {
     pub net_salary: f64,
     pub payout_amount: f64,
     pub total_employer_cost: f64,
+    /// How the figures came about. Missing for older runs.
+    pub details: Option<PayrollLineDetails>,
+}
+
+/// The 13th salary of one employee in one run.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SetThirteenthRequest {
+    /// Amount in CHF, 0 to pay nothing. Without it Konto works the amount out.
+    pub amount: Option<f64>,
+    /// The amount set by hand is the 13th salary of the year before.
+    #[serde(default)]
+    pub previous_year: bool,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -87,6 +101,7 @@ impl PayrollRunLineResponse {
     ) -> Self {
         use rust_decimal::prelude::ToPrimitive;
         Self {
+            details: PayrollLineDetails::read(m.details.as_deref()),
             id: m.id,
             payroll_run_id: m.payroll_run_id,
             employee_id: m.employee_id,

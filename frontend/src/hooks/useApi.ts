@@ -1549,7 +1549,10 @@ export function useUpdatePayrollSettings() {
   return useMutation({
     mutationFn: ({ year, data }: { year: number; data: UpdatePayrollSettings }) =>
       payrollSettingsApi.update(year, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-settings'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payroll-settings'] });
+      qc.invalidateQueries({ queryKey: ['payroll-runs', 'thirteenth-accrual'] });
+    },
   });
 }
 
@@ -1589,6 +1592,32 @@ export function useCalculatePayrollRun() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => payrollRunsApi.calculate(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
+  });
+}
+
+export function useSetThirteenth() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ runId, employeeId, amount, previousYear }: {
+      runId: string; employeeId: string; amount: number | null; previousYear?: boolean;
+    }) => payrollRunsApi.setThirteenth(runId, employeeId, amount, previousYear),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
+  });
+}
+
+// Under the key of the runs, so that approving a run reads it again.
+export function useThirteenthAccrual() {
+  return useQuery({
+    queryKey: ['payroll-runs', 'thirteenth-accrual'],
+    queryFn: () => payrollRunsApi.thirteenthAccrual().then((r) => r.data),
+  });
+}
+
+export function useCatchUpThirteenth() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (amount: number) => payrollRunsApi.catchUpThirteenth(amount),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
   });
 }

@@ -7,8 +7,12 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::employee_service::EmployeeService;
 use konto_core::services::payroll_run_service::PayrollRunService;
+use konto_core::services::payroll_thirteenth::Fixed;
 use konto_core::services::pdf_payslip::PdfPayslipService;
+use rust_decimal::prelude::FromPrimitive;
+use rust_decimal::Decimal;
 
+use crate::dto::payroll_correction::SetOffRequest;
 use crate::dto::payroll_run::*;
 use crate::state::AppState;
 
@@ -98,6 +102,73 @@ pub async fn calculate_payroll_run(
     Ok(Json(PayrollRunDetailResponse {
         run: PayrollRunResponse::from(run),
         lines: line_responses,
+    }))
+}
+
+/// Set the 13th salary of one employee in a run by hand and calculate the run again.
+#[utoipa::path(
+    put, path = "/api/v1/payroll-runs/{id}/thirteenth/{employee_id}",
+    request_body = SetThirteenthRequest,
+    responses((status = 200, body = PayrollRunDetailResponse)),
+    security(("bearer" = [])),
+    tag = "payroll-runs"
+)]
+pub async fn set_thirteenth(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path((id, employee_id)): Path<(String, String)>,
+    Json(body): Json<SetThirteenthRequest>,
+) -> Result<Json<PayrollRunDetailResponse>, AppError> {
+    let amount = body
+        .amount
+        .map(|a| Decimal::from_f64(a).ok_or_else(|| AppError::BadRequest("Invalid amount".into())))
+        .transpose()?;
+    let by_hand = amount.map(|amount| Fixed { amount, previous_year: body.previous_year });
+    let (run, lines) =
+        PayrollRunService::set_thirteenth(&state.db, &id, &employee_id, by_hand).await?;
+
+    let new_vals = serde_json::json!({
+        "employee_id": employee_id, "amount": body.amount, "previous_year": body.previous_year,
+    })
+    .to_string();
+    let _ = AuditService::log(
+        &state.db, Some(&claims.sub), "set_thirteenth", "payroll_run",
+        Some(&id), None, Some(&new_vals),
+    ).await;
+
+    Ok(Json(PayrollRunDetailResponse {
+        run: PayrollRunResponse::from(run),
+        lines: resolve_employee_names(&state, lines).await,
+    }))
+}
+
+/// Take what an employee owes off their pay in this run, and calculate again.
+#[utoipa::path(
+    put, path = "/api/v1/payroll-runs/{id}/set-off/{employee_id}",
+    request_body = SetOffRequest,
+    responses((status = 200, body = PayrollRunDetailResponse)),
+    security(("bearer" = [])),
+    tag = "payroll-runs"
+)]
+pub async fn set_off_payroll_debt(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path((id, employee_id)): Path<(String, String)>,
+    Json(body): Json<SetOffRequest>,
+) -> Result<Json<PayrollRunDetailResponse>, AppError> {
+    let amount = body
+        .amount
+        .map(|a| Decimal::from_f64(a).ok_or_else(|| AppError::BadRequest("Invalid amount".into())))
+        .transpose()?;
+    let (run, lines) = PayrollRunService::set_off(&state.db, &id, &employee_id, amount).await?;
+    let new_vals = serde_json::json!({ "employee_id": employee_id, "amount": body.amount }).to_string();
+    let _ = AuditService::log(
+        &state.db, Some(&claims.sub), "set_off", "payroll_run",
+        Some(&id), None, Some(&new_vals),
+    ).await;
+    Ok(Json(PayrollRunDetailResponse {
+        run: PayrollRunResponse::from(run),
+        lines: resolve_employee_names(&state, lines).await,
     }))
 }
 

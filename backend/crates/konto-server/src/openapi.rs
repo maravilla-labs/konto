@@ -29,6 +29,9 @@ use konto_api::dto::fixed_asset::*;
 use konto_api::dto::employee::*;
 use konto_api::dto::payroll_settings::*;
 use konto_api::dto::payroll_run::*;
+use konto_api::dto::thirteenth_accrual::*;
+use konto_api::dto::employee_leave::*;
+use konto_api::dto::payroll_correction::*;
 use konto_api::dto::payout_entry::*;
 use konto_api::dto::project_budget::*;
 use konto_api::dto::project_sub_status::*;
@@ -250,6 +253,9 @@ use utoipa::{Modify, OpenApi};
         fixed_asset_handler::get_depreciation_schedule,
         fixed_asset_handler::run_depreciation,
         employee_handler::list_employees,
+        employee_leave_handler::list_employee_leaves,
+        employee_leave_handler::create_employee_leave,
+        employee_leave_handler::delete_employee_leave,
         employee_handler::get_employee,
         employee_handler::create_employee,
         employee_handler::grant_access,
@@ -258,10 +264,20 @@ use utoipa::{Modify, OpenApi};
         payroll_settings_handler::list_payroll_settings,
         payroll_settings_handler::create_payroll_settings_year,
         payroll_settings_handler::update_payroll_settings,
+        thirteenth_accrual_handler::get_thirteenth_accrual,
+        payroll_correction_handler::list_payroll_debts,
+        payroll_correction_handler::repay_payroll_debt,
+        payroll_run_handler::set_off_payroll_debt,
+        payroll_correction_handler::list_payroll_corrections,
+        payroll_correction_handler::preview_payroll_correction,
+        payroll_correction_handler::create_payroll_correction,
+        payroll_correction_handler::delete_payroll_correction,
+        thirteenth_accrual_handler::catch_up_thirteenth_accrual,
         payroll_run_handler::list_payroll_runs,
         payroll_run_handler::get_payroll_run,
         payroll_run_handler::create_payroll_run,
         payroll_run_handler::calculate_payroll_run,
+        payroll_run_handler::set_thirteenth,
         payroll_run_handler::approve_payroll_run,
         payroll_run_handler::mark_payroll_run_paid,
         payroll_run_handler::delete_payroll_run,
@@ -442,10 +458,18 @@ use utoipa::{Modify, OpenApi};
             FixedAssetResponse, CreateFixedAssetRequest, UpdateFixedAssetRequest,
             DepreciationEntryResponse, RunDepreciationRequest,
             EmployeeResponse, CreateEmployeeRequest, UpdateEmployeeRequest,
+            EmployeeLeaveResponse, CreateEmployeeLeaveRequest,
+            CorrectionResponse, CorrectionRowResponse, CreateCorrectionRequest,
+            PayrollDebtResponse, RepaymentRequest, SetOffRequest,
+            konto_core::services::payroll_basis::Change,
+            konto_api::dto::payroll_correction::CorrectionPayment,
+            konto_core::services::payroll_amounts::Amounts,
+            konto_core::services::payroll_details::SettledCorrection,
             PayrollSettingsResponse, UpdatePayrollSettingsRequest,
-            PayrollRunResponse, PayrollRunLineResponse, PayrollRunDetailResponse, MyPayslipResponse,
+            PayrollRunResponse, PayrollRunLineResponse, AccrualStatusResponse, AccrualRowResponse, CatchUpRequest,
+            PayrollRunDetailResponse, MyPayslipResponse,
             OpenPaymentResponse, PaymentDetailsRequest, ExportPaymentsRequest,
-            CreatePayrollRunRequest,
+            CreatePayrollRunRequest, SetThirteenthRequest,
             PayoutEntryResponse, GeneratePayoutsRequest,
             LohnausweisData, EmployeeSummary,
             BudgetAnalyticsResponse, MemberBudgetRow, ActivityBudgetRow, WeeklyBudgetPoint,

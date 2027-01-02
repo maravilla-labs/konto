@@ -422,7 +422,7 @@
   - AHV 8.7% + IV 1.4% + EO 0.5% = 10.6%, unchanged: [AHVG Art. 5 and 13](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de), [IVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1959/827_857_845/de), [EOV Art. 36](https://www.fedlex.admin.ch/eli/cc/2005/187/de).
   - ALV 2.2% up to the UVG maximum, unchanged: [AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d).
 - **Calculation fixes**: BVG age is calendar year minus year of birth; a salary equal to the threshold is not insured; nothing is deducted for BVG before the year of the 18th birthday or after the month of the 65th, for ALV after that month, or for AHV/ALV/FAK before the year of the 18th birthday; the BVG/UVG/KTG switches of an employee count; a run contains only people employed in its month.
-- **Not covered yet**: part months for joiners and leavers, 13th salary, the AHV allowance for pensioners, the transitional reference age of women born 1961 to 1963.
+- **Added later**: part months, 13th salary and work after the reference age (TD-105).
 - **Rationale**: One editable row meant that entering the 2027 amounts changed every reprinted or recalculated 2026 payslip.
 - **Status**: Active
 
@@ -738,3 +738,99 @@ Books kept elsewhere have purchases in the journal but nothing on the Expenses p
 - A purchase booked to 2000 needs an answer: paid (with or without the payment booking) or open. An open record behaves like an approved expense; paying it books the payment only. If a matching payment enters the books after the record was made, paying is refused until it is linked. Any other purchase counts as paid on the day of its booking.
 - Cancelling or deleting such a record only lets go of the entries. It cannot when Konto itself booked its payment. "Correct" refuses. A linked entry cannot be reversed while the record stands for it.
 
+
+### TD-105: Part Months, 13th Salary and Work After the Reference Age
+Sources checked on 30 December 2026.
+- **Nothing changes by itself**: Approved runs are never calculated again. A whole month without a 13th salary and before the reference age gives the same amounts as before; `payroll_unchanged.rs` compares lines, bookings, payslips and certificates with results stored before the change.
+- **Explanations**: Each new payroll line stores how it came about (`payroll_run_lines.details`): paid and insured days, 13th salary, allowance, ceilings, and codes of notices for the user. Later months read the year so far from it. Lines from before have none and count as whole months.
+- **Days**: Every month has 30 days of insurance; the last day of any month counts as the 30th ([ESTV Kreisschreiben 45, 6.6](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d)).
+- **Salary for part of a month**: The law does not say how. Default is days of 30, as the insurances count. A company can choose calendar days or working days (Monday to Friday, public holidays included) per year.
+- **Ceilings of ALV and UVG**: They are yearly, 1/360 per day of employment ([AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [AVIV Art. 2](https://www.fedlex.admin.ch/eli/cc/1983/1205_1205_1205/de), [UVV Art. 22 and 115](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de)). A year of like months keeps the monthly twelfth. From the first part month or 13th salary on, the ceiling is worked out for the year so far. Months of employment without a run in Konto count with the usual salary, with a notice when that matters. The UVV asks for a proportion without saying how to count; Konto counts as for ALV.
+- **BVG**: The salary of a whole year counts, also for who joins or leaves, with the 13th salary if Konto pays it ([BVG Art. 2, 7, 8, 10](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de)). The contribution for part of a month is left to the pension fund's rules: by days, or a whole month from 16 days on. No contribution is taken from the 13th salary itself, because the yearly salary already contains it.
+- **13th salary**: A twelfth of the monthly salaries of the calendar year, paid once (December by default), in two halves or monthly; the rest is due with the last salary ([OR Art. 322d, 323, 339](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de)). Months without a run in Konto count with the usual salary and as paid according to the plan, with a notice. Too much paid is reported, not deducted. It is part of the gross salary: account 5000, and field 1 of the salary certificate ([ESTV guide 2026, no. 27](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)).
+- **The existing switch**: It had no effect until now. If any employee has it on, `thirteenth_payment` stays empty after the update: nothing is paid, and the run says so until the company chooses in the payroll settings. The amount of one person can also be set by hand in a run.
+- **Reference age**: 65, for women born up to 1960 64, 1961 to 1963 three, six and nine months more ([leaflet 2.01, no. 2](https://www.ahv-iv.ch/p/2.01.d)). The sex is optional; a notice asks for it when it matters.
+- **Allowance**: CHF 16,800 per year and employer in 2026 and 2027, a twelfth for each month begun after the month of the reference age, settled over the year ([AHVV Art. 6quater](https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de), leaflet 2.01, no. 14 to 18). A contribution can therefore be negative in a month. Giving it up counts for the calendar year from its first salary. It lowers AHV/IV/EO and the contribution to the family allowances office ([FamZG Art. 16](https://www.fedlex.admin.ch/eli/cc/2008/51/de)), not accident insurance (UVV Art. 22). ALV and BVG end with the month of the reference age; a 13th salary earned before it still pays ALV and gets no allowance (leaflet 2.01, no. 21).
+- **Child allowances**: 1/30 per day of employment ([FamZWL no. 511](https://sozialversicherungen.admin.ch/de/d/6348/download)).
+- **Withholding tax**: The rate stays as entered. A notice says that the 13th salary counts for the rate in the month it is paid (Kreisschreiben 45, 6.3).
+- **Not covered yet**: monthly accrual of the 13th salary in the books, because payroll books what is paid; pension fund beyond the reference age (BVG Art. 33b); unpaid leave; correcting contributions of earlier months in which the allowance was missing.
+- **Status**: Active
+
+### TD-106: Salary Certificate and Withholding Tax as the Tax Administration Asks
+Sources checked on 30 December 2026.
+- **Certificate** ([ESTV guide 2026](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)): child allowances are part of field 1 (no. 15) and mentioned in field 15 (no. 63). Contributions to daily sickness benefits insurance are not deducted in field 9 (no. 42), only mentioned. Field 11 is field 8 less 9 and 10 (no. 47), so withholding tax no longer lowers it.
+- **Earlier certificates**: Konto stores none. Each is worked out from the approved runs when somebody downloads it, so a new download has the corrected fields; files already handed out stay as they are.
+- **Withholding tax** ([Kreisschreiben 45](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf), 3.2.1 and the examples in 6.5 and 6.12): family allowances paid by the employer are taxed and count for the rate. The rate is still entered by hand, so the first run of a year with both asks to check it. Approved runs keep their amounts.
+- **Payslips**: written in the language set for the employee, else in the language of the company (`payslip_labels.rs`), no longer always in German. The language of a linked user is not used, it belongs to the screens.
+- **Account 2279**: The standard chart had none, so runs with withholding tax could not be approved. Migration 000111 adds it to all books that have 2274 and do not use the number yet.
+- **Status**: Active
+
+### TD-107: User Text in PDFs Is a Typst String
+- **Decision**: Everything a person typed goes into Typst source as a string (`konto_common::typst::text`), not as escaped markup. Lists of characters to escape were incomplete: a single `]` broke a document, and `- `, `//`, quotes or `$` changed what it said.
+- **Markdown**: Bold, italic and lists in invoice texts stay; the words between them are strings too. A description that starts with `- ` or `1. ` is still a list.
+- **Line breaks** typed into a field or a document block are now kept.
+- **Status**: Active
+
+### TD-108: Salaries Are Booked From the Payment Account
+- **Decision**: Approving a run credits the ledger account of the payment account chosen in the payroll settings, the same account the payment file uses. 1020 only when none is chosen. An account without a ledger account stops the approval with a message, instead of booking on another one.
+- **Earlier runs**: Approved runs keep their entries.
+- **Status**: Active
+
+### TD-109: The 13th Salary Can Be Booked Month by Month
+Sources checked on 30 December 2026.
+- **Why**: Expense belongs to the time it is for ([OR Art. 958b](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de), para. 1; para. 2 lets small businesses book on payment, so it is off by default). Contributions, payslips and certificates follow the payment and are not touched.
+- **Liability**: per person and year, what was earned (a twelfth of each month's salary) less what was paid, with the employer's contributions at that month's rates, without the pension fund, whose monthly contributions already count the 13th. Booked to 5000 and 5700 against 2300 with the run's entry. A payment releases it; the difference is in the expense of that month.
+- **Switched on during a year**: a run books its own month only. One catch-up entry, confirmed by the user, books the rest.
+- **Paid next year**: an amount set by hand can be marked as last year's. It releases that liability and does not count against the new year's 13th salary. Ceilings and contributions treat it like any amount paid in that month.
+- **Switched off again**: nothing new is booked, payments still release what was.
+- **Status**: Active
+
+### TD-110: Pension Fund After the Reference Age
+Source checked on 30 December 2026.
+- **Decision**: An employee can stay insured, by entering the total rate the pension fund charges ([BVG Art. 33b](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de): if the fund's rules provide it and the person asks, to the end of work, at most to the completed 70th year). Without a rate the insurance ends with the month of the reference age, as before (Art. 10 para. 2). Konto stops after the month of the 70th birthday.
+- **How**: The rate applies to the insured salary as before the reference age, split by the employer share of the payroll settings. A fund with another insured salary or split is not covered.
+- **Status**: Active
+
+### TD-111: Unpaid Leave
+Sources checked on 30 December 2026.
+- **Decision**: Unpaid leave is entered per employee with its first and last day. The salary of the months concerned is paid in proportion, with the same method as part months. Approved runs stay as they are.
+- **Ceilings and days of insurance**: Unchanged, because the employment goes on: ALV and UVG ceilings follow the days of employment ([AVIV Art. 2](https://www.fedlex.admin.ch/eli/cc/1983/1205_1205_1205/de), [KALV no. 2016](https://sozialversicherungen.admin.ch/de/d/6376/download), counted from entry to leaving date; [UVV Art. 115](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de)). The sources say nothing about unpaid leave in particular.
+- **Pension fund**: Contributions go on by default; a leave can stop them for its days, if the fund's rules and the person agree. [BVG Art. 8 para. 3](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de) keeps the coordinated salary for other absences; unpaid leave is for the fund's rules.
+- **Negative pay**: When the salary does not cover the deductions, nothing is paid out and what the employee owes is booked on account 1091. Konto does not collect it from a later salary.
+- **13th salary**: Follows the salaries paid. **Child allowances**: For the month the leave starts and three more, then none until the month work resumes ([FamZV Art. 10](https://www.fedlex.admin.ch/eli/cc/2008/52/de)). **Salary certificate**: No change; it shows what was paid.
+- **Notices, without calculation**: Minimum AHV contribution ([leaflet 2.03](https://www.ahv-iv.ch/p/2.03.d)) and the end of accident insurance outside work ([UVG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/1676_1676_1676/de)).
+- **Status**: Active
+
+### TD-112: Correcting Earlier Payroll Months
+Sources checked on 30 December 2026.
+- **Decision**: An approved run never changes. A correction calculates an approved month again for one employee, keeps old amounts, difference and the new details, and is settled with the next payroll run of a later month, also for somebody who has left.
+- **With which data**: The data as it is now (leave, children, insurances, rates and the payroll settings of that year). The monthly salary is the one of that month unless the user gives another.
+- **Later calculations**: A corrected month counts as corrected for ceilings, the allowance after the reference age and the 13th salary. Later approved months are not recalculated.
+- **Books and documents**: One journal entry per corrected month at the approval of the settling run, paid together with the salary. A payslip line per month. The salary certificate counts it in the year it is paid ([ESTV guide 2026, no. 7](https://www.estv.admin.ch/dam/de/sd-web/afP1GDFr8gE3/dbst-form-lohna-wegleitung-2026-de.pdf)).
+- **Notices**: Refund time limit ([AHVG Art. 16 para. 3](https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de)), reporting ([AHVV Art. 36](https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de)), the year in the AHV account (AHVG Art. 30ter para. 3), withholding tax until 31 March ([Kreisschreiben 45, 9.4](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf)).
+- **Not covered**: The monthly booking of the 13th salary does not take corrections into account until the 13th is paid, when the difference goes to the expense.
+- **Status**: Active
+
+### TD-113: What Employees Owe, and Salary of Earlier Years
+Sources checked on 30 December 2026.
+- **Owed**: When a salary does not cover the deductions (unpaid leave, a correction), the amount stays on account 1091. The employee list and the next run show it. The user can set it off there, in full or in part; nothing is taken without that. The hint names the limit of [OR Art. 323b para. 2](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de): only what could be seized.
+- **Salary of an earlier year**: [WBB no. 2036-2040](https://sozialversicherungen.admin.ch/de/d/6923/download) (status 1 January 2027): whether contributions are due follows the time the salary is for; rates and ceilings follow the year of payment while the employment goes on, and the year earned after it has ended. Konto works the contributions of a correction of an earlier year out with the settling salary, or keeps those of the year earned for somebody who has left. The preview shows the difference of the month and, beside it, what the next salary run will settle (TD-116).
+- **Not covered**: The WBB names the ALV ceiling (the accident insurance maximum). For accident insurance premiums Konto does the same; no rule of its own was found. A person who counts as not employed in the year of payment (no. 2039.1) and the age rules on back pay earned before the reference age are not checked. A repayment in cash by the employee is booked by hand and does not clear the reminder.
+- **Status**: Active
+
+### TD-114: Approval and Corrections Are All or Nothing
+- **Decision**: Approving a run writes the salary entry, the 13th salary accrual, correction entries, set-offs and the status in one database transaction. Its first write takes the run, so a second approval waits and is refused. A correction is settled or deleted only while it is open, and a partial unique index allows one open correction per employee and month.
+- **How**: `JournalService` and the repositories take any connection, so the same posting code runs inside the transaction.
+- **Status**: Active
+
+### TD-115: A Month Is Corrected With Its Own Rates and Data
+- **Decision**: Every payroll line keeps the payroll settings and the data of the person it was calculated with. A correction uses them, not what holds today. Leave and employment dates have dates, so the current entries apply. Salary, children, withholding tax, insurances and rates have none: the preview lists what differs, and the user chooses which value of today applied then.
+- **Older runs**: Without a stored basis, amounts and data are derived from the line where they can be, the rest is today's, and the user confirms the rates shown.
+- **Earlier years**: The salary of the month is recalculated this way. The contributions on the difference still follow TD-113 (WBB): for continuing employment the rates and ceilings of the year of payment.
+- **Status**: Active
+
+### TD-116: Pay for Earlier Months and Debts Paid Back
+- **Comparison**: A correction compares the month with itself under the rates of that month, so new rates alone give 0.00. The preview also shows what will be settled with the next salary run: contributions on pay of an earlier year at the rates of the year of payment while the employment goes on (WBB 2038/2039).
+- **Withholding tax**: Pay for earlier months is taxed in the month it is paid (Kreisschreiben 45 ESTV; FAQ of the cantonal working group on no. 6.9 and 6.12, and [Wegleitung Quellensteuer of Solothurn, 4.3.4 and 4.3.8](https://so.ch/fileadmin/internet/fd/fd-ksta/pdf/quellensteuer/Wegleitung/Wegleitung_QST-Revision.pdf), read 2027-01-02). The text of the circular itself could not be fetched, so this is unconfirmed against it. After leaving, pay that was already due at the end is taxed with the last month and its tariff code; a claim arising later is taxed on its own as things are when paid. Konto does not tell these apart. Konto keeps one rate per person, so it applies the rate entered now and asks to check it, as the back pay can raise the rate. Money taken back is taxed back at the rate it was taxed with (correction under KS45 no. 9.4).
+- **Repayment**: Money an employee pays back by bank or in cash is booked to account 1091 from the debt list, and the debt is reduced. A reversed booking brings it back.
+- **Status**: Active

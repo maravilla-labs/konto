@@ -171,7 +171,19 @@ fn a_month_of_salaries() {
         let run = id(&run);
         let one = json!({ "payroll_run_id": run });
         me.ok("change_action", json!({ "action": "calculate_payroll_run", "arguments": one })).await;
+        let thirteenth = |amount: serde_json::Value| json!({ "action": "set_thirteenth_salary", "arguments":
+            { "payroll_run_id": run, "employee_id": employee, "amount": amount } });
+        assert!(me.refused("change_action", thirteenth(json!(500))).await.contains("13th"));
+        let agreed = json!({ "action": "update_employee", "arguments": { "employee_id": employee, "annual_salary_13th": true } });
+        me.ok("change_action", agreed).await;
+        let when = json!({ "action": "update_payroll_settings", "arguments": { "year": 2031, "thirteenth_payment": "monthly" } });
+        let set = me.ok("change_action", when).await;
+        assert_eq!((&set["thirteenth_payment"], set["ahv_allowance_year"].as_f64()), (&json!("monthly"), Some(16800.0)));
+        me.ok("change_action", thirteenth(json!(500))).await;
         let shown = me.ok("get_payroll_run", one.clone()).await;
+        let line = &shown["lines"][0];
+        assert_eq!(line["details"]["thirteenth"]["calculated"].as_f64(), Some(541.67), "{line}");
+        assert_eq!(line["gross_salary"].as_f64(), Some(7000.0));
         let total = shown["run"]["total_net"].clone();
         let with = |total: &serde_json::Value| json!({ "payroll_run_id": run, "total_net": total });
         let approve = |total: &serde_json::Value| json!({ "action": "approve_payroll_run", "arguments": with(total) });

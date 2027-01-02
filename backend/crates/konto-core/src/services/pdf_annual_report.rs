@@ -1,4 +1,5 @@
 use konto_common::error::AppError;
+pub use konto_common::typst::text as esc;
 use sea_orm::DatabaseConnection;
 
 use super::annual_report_service::AnnualReportService;
@@ -77,18 +78,6 @@ fn build_typst_source(data: &AnnualReportData) -> String {
 
 fn load_logo() -> Option<Vec<u8>> {
     super::logo::load(None).or_else(|| std::fs::read("plan/maravilla-logo.png").ok())
-}
-
-/// Escape text for Typst markup.
-pub fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\")
-        .replace('#', "\\#")
-        .replace('*', "\\*")
-        .replace('_', "\\_")
-        .replace('@', "\\@")
-        .replace('<', "\\<")
-        .replace('>', "\\>")
-        .replace('$', "\\$")
 }
 
 /// Format money with Swiss apostrophe separator.

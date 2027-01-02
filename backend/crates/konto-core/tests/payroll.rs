@@ -5,6 +5,7 @@ use chrono::NaiveDate;
 use konto_core::services::payroll_calculation::{calculate_payroll_line, PayrollLineCalc};
 use konto_core::services::payroll_run_service::PayrollRunService;
 use konto_core::services::payroll_settings_service::PayrollSettingsService;
+use konto_core::services::payroll_year::YearSoFar;
 use konto_db::entities::employee;
 use konto_migration::Migrator;
 use rust_decimal::Decimal;
@@ -39,6 +40,8 @@ fn person(id: &str, born: NaiveDate, monthly: i64) -> employee::Model {
         phone: None,
         ahv_number: "756.1234.5678.97".into(),
         date_of_birth: born,
+        sex: None,
+        language: None,
         nationality: "CH".into(),
         street: "Musterweg 1".into(),
         postal_code: "3000".into(),
@@ -58,7 +61,9 @@ fn person(id: &str, born: NaiveDate, monthly: i64) -> employee::Model {
         number_of_children: 0,
         child_allowance_amount: Decimal::ZERO,
         education_allowance_amount: Decimal::ZERO,
+        ahv_allowance_waived: false,
         bvg_insured: true,
+        bvg_after_reference_rate: None,
         uvg_insured: true,
         ktg_insured: true,
         is_quellensteuer: false,
@@ -76,7 +81,7 @@ fn person(id: &str, born: NaiveDate, monthly: i64) -> employee::Model {
 async fn line(db: &DatabaseConnection, e: &employee::Model, on: NaiveDate) -> PayrollLineCalc {
     let year = chrono::Datelike::year(&on);
     let set = PayrollSettingsService::for_year(db, year).await.unwrap();
-    calculate_payroll_line(e, &set, on)
+    calculate_payroll_line(e, &set, on, &YearSoFar::default(), None)
 }
 
 #[tokio::test]

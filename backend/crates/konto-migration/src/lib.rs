@@ -104,6 +104,15 @@ mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
 mod m20240101_000108_bank_matches;
+mod m20240101_000110_payroll_special_cases;
+mod m20240101_000111_withholding_tax_account;
+mod m20240101_000112_employee_language;
+mod m20240101_000113_thirteenth_accrual;
+mod m20240101_000114_bvg_after_reference;
+mod m20240101_000115_employee_leaves;
+mod m20240101_000116_payroll_corrections;
+mod m20240101_000117_payroll_line_basis;
+mod m20240101_000118_payroll_debt_repayments;
 mod m20240101_000130_seed_reduced_input_vat;
 mod m20240101_000131_expense_corrections;
 mod m20240101_000132_open_amounts;
@@ -224,6 +233,15 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
             Box::new(m20240101_000108_bank_matches::Migration),
+            Box::new(m20240101_000110_payroll_special_cases::Migration),
+            Box::new(m20240101_000111_withholding_tax_account::Migration),
+            Box::new(m20240101_000112_employee_language::Migration),
+            Box::new(m20240101_000113_thirteenth_accrual::Migration),
+            Box::new(m20240101_000114_bvg_after_reference::Migration),
+            Box::new(m20240101_000115_employee_leaves::Migration),
+            Box::new(m20240101_000116_payroll_corrections::Migration),
+            Box::new(m20240101_000117_payroll_line_basis::Migration),
+            Box::new(m20240101_000118_payroll_debt_repayments::Migration),
             Box::new(m20240101_000130_seed_reduced_input_vat::Migration),
             Box::new(m20240101_000131_expense_corrections::Migration),
             Box::new(m20240101_000132_open_amounts::Migration),

@@ -2,6 +2,13 @@ use chrono::{Datelike, NaiveDate};
 use konto_db::entities::{employee, payroll_setting};
 use rust_decimal::Decimal;
 
+use super::payroll_bvg::{bvg_salary, bvg_total_rate, calculate_bvg, calendar_age};
+use super::payroll_days::{month_start, past_bvg_age, past_reference_age, MonthPart};
+use super::payroll_details::{AfterReferenceAge, PayrollLineDetails, PayrollNotice};
+use super::payroll_leave::LeaveMonth;
+use super::payroll_thirteenth::{in_proportion, is_paid, round2, thirteenth, Fixed};
+use super::payroll_year::YearSoFar;
+
 const HUNDRED: Decimal = Decimal::from_parts(100, 0, 0, false, 0);
 const TWELVE: Decimal = Decimal::from_parts(12, 0, 0, false, 0);
 
@@ -25,164 +32,186 @@ pub struct PayrollLineCalc {
     pub net_salary: Decimal,
     pub payout_amount: Decimal,
     pub total_employer_cost: Decimal,
+    pub details: PayrollLineDetails,
 }
 
-/// Calculate AHV/IV/EO contribution: gross * rate / 100
-pub fn calculate_ahv(gross_monthly: Decimal, rate_pct: Decimal) -> Decimal {
-    round2(gross_monthly * rate_pct / HUNDRED)
-}
-
-/// Calculate ALV contribution (monthly, capped at annual salary cap).
-/// If annual gross exceeds cap, ALV is based on cap/12.
-pub fn calculate_alv(
-    gross_monthly: Decimal,
-    gross_annual: Decimal,
-    rate_pct: Decimal,
-    salary_cap: Decimal,
-) -> Decimal {
-    let basis = if gross_annual > salary_cap {
-        salary_cap / TWELVE
-    } else {
-        gross_monthly
-    };
+/// A contribution in percent of the salary it is paid on.
+fn contribution(basis: Decimal, rate_pct: Decimal) -> Decimal {
     round2(basis * rate_pct / HUNDRED)
 }
 
-/// Calculate BVG (occupational pension) based on employee age and coordinated salary.
-/// Returns (employee_share, employer_share).
-pub fn calculate_bvg(
-    gross_annual: Decimal,
-    employee_dob: NaiveDate,
-    run_date: NaiveDate,
+/// Salary after the reference age with contributions to AHV/IV/EO. The allowance
+/// counts for the year: 1/12 for each month begun (Art. 6quater AHVV).
+fn after_reference_age(
+    employee: &employee::Model,
     settings: &payroll_setting::Model,
-) -> (Decimal, Decimal) {
-    // Only a salary above the threshold is insured (Art. 2 and 7 BVG)
-    if gross_annual <= settings.bvg_entry_threshold {
-        return (Decimal::ZERO, Decimal::ZERO);
+    salary: Decimal,
+    so_far: &YearSoFar,
+    notices: &mut Vec<PayrollNotice>,
+) -> AfterReferenceAge {
+    let earlier: Vec<&AfterReferenceAge> =
+        so_far.lines.values().filter_map(|l| l.details.after_reference_age.as_ref()).collect();
+    // The choice made with the first salary holds for the calendar year.
+    let waived = earlier.first().map_or(employee.ahv_allowance_waived, |first| first.waived);
+    if waived != employee.ahv_allowance_waived {
+        notices.push(PayrollNotice::new("waiver_next_year"));
     }
-
-    // Coordinated (insured) salary = annual gross - coordination deduction
-    let coordinated = gross_annual - settings.bvg_coordination_deduction;
-    let coordinated = coordinated.max(settings.bvg_min_insured_salary);
-    let coordinated = coordinated.min(settings.bvg_max_insured_salary);
-
-    let total_rate = bvg_total_rate(employee_dob, run_date, settings);
-
-    // Monthly total contribution
-    let monthly_total = round2(coordinated * total_rate / HUNDRED / TWELVE);
-
-    // Split between employee and employer
-    let employer_share = settings.bvg_employer_share_pct / HUNDRED;
-    let employer_amount = round2(monthly_total * employer_share);
-    let employee_amount = monthly_total - employer_amount;
-
-    (employee_amount, employer_amount)
+    if waived {
+        return AfterReferenceAge { waived, salary, allowance: Decimal::ZERO };
+    }
+    let months = Decimal::from(earlier.len() + 1);
+    let salaries = earlier.iter().map(|e| e.salary).sum::<Decimal>() + salary;
+    let used: Decimal = earlier.iter().map(|e| e.allowance).sum();
+    let so_far_free = round2(settings.ahv_allowance_year * months / TWELVE).min(salaries);
+    AfterReferenceAge { waived, salary, allowance: so_far_free - used }
 }
 
-/// Calculate NBU (non-occupational accident insurance): monthly, capped.
-pub fn calculate_nbu(
-    gross_monthly: Decimal,
-    gross_annual: Decimal,
-    rate_pct: Decimal,
-    uvg_max_salary: Decimal,
-) -> Decimal {
-    let basis = if gross_annual > uvg_max_salary {
-        uvg_max_salary / TWELVE
-    } else {
-        gross_monthly
-    };
-    round2(basis * rate_pct / HUNDRED)
-}
-
-/// Calculate the full payroll line for one employee.
+/// Calculate the full payroll line for one employee. `fixed_thirteenth` replaces
+/// the 13th salary of this month.
 pub fn calculate_payroll_line(
     employee: &employee::Model,
     settings: &payroll_setting::Model,
     run_date: NaiveDate,
+    so_far: &YearSoFar,
+    fixed_thirteenth: Option<Fixed>,
 ) -> PayrollLineCalc {
-    let pct = employee.employment_percentage / HUNDRED;
-    let gross_monthly = round2(employee.gross_monthly_salary * pct);
-    let gross_annual = gross_monthly * TWELVE;
+    let monthly_salary = round2(employee.gross_monthly_salary * (employee.employment_percentage / HUNDRED));
+    let (part, leave) = month_start(run_date.year(), run_date.month() as i32)
+        .and_then(|first| so_far.part(employee, settings, first))
+        .unwrap_or((MonthPart::FULL, LeaveMonth::default()));
+    let base_salary = in_proportion(monthly_salary, part.paid, part.of);
+    let (extra, mut notices) = thirteenth(
+        employee, settings, run_date, monthly_salary, base_salary, so_far, fixed_thirteenth,
+    );
+    let extra_amount = extra.as_ref().map(|t| t.amount).unwrap_or_default();
+    let extra_before = extra.as_ref().map(|t| t.before_reference_age).unwrap_or_default();
+    let gross_salary = base_salary + extra_amount;
+    let insured_salary = gross_salary + so_far.back_pay;
 
+    let sex = employee.sex.as_deref();
+    let past_age = past_reference_age(employee.date_of_birth, sex, run_date);
     // No AHV, and so no ALV or FAK, before the year of the 18th birthday
-    let ahv_salary = if calendar_age(employee.date_of_birth, run_date) < 18 {
-        Decimal::ZERO
-    } else {
-        gross_monthly
-    };
+    let minor = calendar_age(employee.date_of_birth, run_date) < 18;
 
-    // AHV/IV/EO
-    let ahv_employee = calculate_ahv(ahv_salary, settings.ahv_iv_eo_rate_employee);
-    let ahv_employer = calculate_ahv(ahv_salary, settings.ahv_iv_eo_rate_employer);
+    // AHV/IV/EO. What was earned before the reference age has no allowance, also
+    // when it is paid later (AHV/IV leaflet 2.01, no. 15 and 21).
+    let after_age = past_age.then(|| {
+        after_reference_age(employee, settings, insured_salary - extra_before, so_far, &mut notices)
+    });
+    let ahv_basis = match &after_age {
+        _ if minor => Decimal::ZERO,
+        Some(after) => insured_salary - after.allowance,
+        None => insured_salary,
+    };
+    let ahv_employee = contribution(ahv_basis, settings.ahv_iv_eo_rate_employee);
+    let ahv_employer = contribution(ahv_basis, settings.ahv_iv_eo_rate_employer);
+
+    // Ceilings are yearly. A month like all others takes a twelfth.
+    let for_year = !part.is_full()
+        || !extra_amount.is_zero()
+        || !so_far.back_pay.is_zero()
+        || so_far.has_special_month();
+
+    let whole_year = so_far.with_usual_months(employee, settings, run_date, monthly_salary);
 
     // ALV ends with the month of reaching the reference age
-    let alv_salary = if past_reference_age(employee.date_of_birth, run_date) {
+    let (alv_salary, alv_days) = match (minor, past_age) {
+        (true, _) => (Decimal::ZERO, 0),
+        (_, true) => (extra_before, 0),
+        _ => (insured_salary, part.insured),
+    };
+    let alv = whole_year.insure(alv_salary, alv_days, settings.alv_salary_cap, for_year, |d| &d.alv);
+    let alv_employee = contribution(alv.basis, settings.alv_rate_employee);
+    let alv_employer = contribution(alv.basis, settings.alv_rate_employer);
+
+    // BVG: the salary of a whole year, also for somebody who joins or leaves
+    // (Art. 2 para. 2 BVG). It ends with the month of the reference age.
+    let gross_annual = monthly_salary * TWELVE
+        + if is_paid(employee, settings) { monthly_salary } else { Decimal::ZERO };
+    // Unless the person stays insured (Art. 33b BVG).
+    let continued = employee
+        .bvg_after_reference_rate
+        .filter(|_| past_age && !past_bvg_age(employee.date_of_birth, run_date));
+    let bvg_rate = continued.unwrap_or_else(|| bvg_total_rate(employee.date_of_birth, sex, run_date, settings));
+    let bvg_salary = if employee.bvg_insured && !bvg_rate.is_zero() {
+        bvg_salary(gross_annual, settings)
+    } else {
         Decimal::ZERO
-    } else {
-        ahv_salary
     };
-    let alv_employee = calculate_alv(
-        alv_salary, alv_salary * TWELVE, settings.alv_rate_employee, settings.alv_salary_cap,
-    );
-    let alv_employer = calculate_alv(
-        alv_salary, alv_salary * TWELVE, settings.alv_rate_employer, settings.alv_salary_cap,
-    );
+    let (bvg_employee, bvg_employer) = calculate_bvg(bvg_salary, bvg_rate, part.insured - leave.without_bvg, settings);
 
-    // BVG
-    let (bvg_employee, bvg_employer) = if employee.bvg_insured {
-        calculate_bvg(gross_annual, employee.date_of_birth, run_date, settings)
-    } else {
-        (Decimal::ZERO, Decimal::ZERO)
-    };
-
-    let uvg_salary = if employee.uvg_insured { gross_monthly } else { Decimal::ZERO };
-    let ktg_salary = if employee.ktg_insured { gross_monthly } else { Decimal::ZERO };
-
-    // NBU (employee pays)
-    let nbu_employee = calculate_nbu(
-        uvg_salary, uvg_salary * TWELVE, settings.nbu_rate_employee, settings.uvg_max_salary,
-    );
-
-    // BU (employer pays)
-    let bu_employer = calculate_nbu(
-        uvg_salary, uvg_salary * TWELVE, settings.bu_rate_employer, settings.uvg_max_salary,
-    );
+    // Accident insurance: NBU paid by the employee, BU by the employer. It has no
+    // allowance after the reference age (Art. 22 para. 2 UVV).
+    let (uvg_salary, uvg_days) =
+        if employee.uvg_insured { (insured_salary, part.insured) } else { (Decimal::ZERO, 0) };
+    let uvg = whole_year.insure(uvg_salary, uvg_days, settings.uvg_max_salary, for_year, |d| &d.uvg);
+    let nbu_employee = contribution(uvg.basis, settings.nbu_rate_employee);
+    let bu_employer = contribution(uvg.basis, settings.bu_rate_employer);
 
     // KTG
-    let ktg_employee = round2(ktg_salary * settings.ktg_rate_employee / HUNDRED);
-    let ktg_employer = round2(ktg_salary * settings.ktg_rate_employer / HUNDRED);
+    let ktg_salary = if employee.ktg_insured { gross_salary } else { Decimal::ZERO };
+    let ktg_employee = contribution(ktg_salary, settings.ktg_rate_employee);
+    let ktg_employer = contribution(ktg_salary, settings.ktg_rate_employer);
 
-    // FAK (employer pays)
-    let fak_employer = round2(ahv_salary * settings.fak_rate_employer / HUNDRED);
+    // FAK (employer pays) on the salary with AHV (Art. 16 para. 2 FamZG)
+    let fak_employer = contribution(ahv_basis, settings.fak_rate_employer);
 
-    // Quellensteuer (withholding tax)
-    let quellensteuer = if employee.is_quellensteuer {
-        let rate = employee.quellensteuer_rate.unwrap_or(Decimal::ZERO);
-        round2(gross_monthly * rate / HUNDRED)
+    // Child allowance, for the days employed (FamZWL no. 511)
+    let child_allowance = if employee.has_children && !leave.allowances_stop {
+        let month = round2(employee.child_allowance_amount * Decimal::from(employee.number_of_children));
+        in_proportion(month, part.insured, 30)
     } else {
         Decimal::ZERO
     };
 
-    // Child allowance
-    let child_allowance = if employee.has_children {
-        round2(employee.child_allowance_amount * Decimal::from(employee.number_of_children))
-    } else {
-        Decimal::ZERO
-    };
+    // Withholding tax on all gross income, child allowances included
+    // (Kreisschreiben 45 of the ESTV, 3.2.1)
+    let withholding_basis =
+        if employee.is_quellensteuer { gross_salary + child_allowance } else { Decimal::ZERO };
+    let quellensteuer =
+        contribution(withholding_basis, employee.quellensteuer_rate.unwrap_or(Decimal::ZERO));
+    if employee.is_quellensteuer && !extra_amount.is_zero() {
+        // The 13th salary counts for the rate in the month it is paid.
+        notices.push(PayrollNotice::new("withholding_rate"));
+    }
+    let told = so_far.lines.values().any(|l| l.details.withholding_basis > l.line_salary());
+    if employee.is_quellensteuer && !child_allowance.is_zero() && !told {
+        notices.push(PayrollNotice::new("withholding_allowance"));
+    }
 
-    // Net salary = gross - employee deductions - quellensteuer
+    notices.extend(age_notices(employee, run_date, after_age.as_ref(), so_far));
+    if for_year && (alv.basis < alv.salary || uvg.basis < uvg.salary) {
+        let told = notices.iter().any(|n| n.code == "earlier_months_missing");
+        let months = so_far.missing_months(employee, run_date);
+        if !told && !months.is_empty() {
+            notices.push(PayrollNotice { months, ..PayrollNotice::new("earlier_months_missing") });
+        }
+    }
+
+    if leave.any {
+        if !minor {
+            notices.push(PayrollNotice::new("leave_ahv_minimum"));
+        }
+        if employee.uvg_insured {
+            notices.push(PayrollNotice::new("leave_accident"));
+        }
+        if employee.has_children && leave.allowances_stop {
+            notices.push(PayrollNotice::new("leave_allowance_stops"));
+        }
+    }
+
     let employee_deductions = ahv_employee + alv_employee + bvg_employee + nbu_employee + ktg_employee;
-    let net_salary = gross_monthly - employee_deductions - quellensteuer;
-
-    // Payout = net + child allowance
+    let net_salary = gross_salary - employee_deductions - quellensteuer;
     let payout_amount = net_salary + child_allowance;
-
-    // Total employer cost = gross + employer contributions
-    let employer_contributions = ahv_employer + alv_employer + bvg_employer + bu_employer + ktg_employer + fak_employer;
-    let total_employer_cost = gross_monthly + employer_contributions;
+    if payout_amount < Decimal::ZERO {
+        let amount = Some(-payout_amount);
+        notices.push(PayrollNotice { amount, ..PayrollNotice::new("employee_owes") });
+    }
+    let employer_contributions =
+        ahv_employer + alv_employer + bvg_employer + bu_employer + ktg_employer + fak_employer;
 
     PayrollLineCalc {
-        gross_salary: gross_monthly,
+        gross_salary,
         ahv_employee, ahv_employer,
         alv_employee, alv_employer,
         bvg_employee, bvg_employer,
@@ -193,44 +222,52 @@ pub fn calculate_payroll_line(
         child_allowance,
         net_salary,
         payout_amount,
-        total_employer_cost,
+        total_employer_cost: gross_salary + employer_contributions,
+        details: PayrollLineDetails {
+            corrections: vec![],
+            correction_only: false,
+            set_off: Decimal::ZERO,
+            monthly_salary,
+            base_salary,
+            paid_days: part.paid,
+            month_days: part.of,
+            insured_days: part.insured,
+            thirteenth: extra,
+            after_reference_age: after_age,
+            ahv_basis,
+            alv,
+            uvg,
+            ceilings_for_year: for_year,
+            bvg_salary,
+            bvg_rate,
+            withholding_basis,
+            notices,
+        },
     }
 }
 
-/// Age as the social insurances count it: calendar year minus year of birth,
-/// whatever the birthday (BVG savings: Art. 13 BVV 2).
-fn calendar_age(dob: NaiveDate, on_date: NaiveDate) -> i32 {
-    on_date.year() - dob.year()
-}
-
-/// True from the month after the 65th birthday. The transitional reference age
-/// of women born 1961 to 1963 (a few months less) is not covered.
-fn past_reference_age(dob: NaiveDate, on_date: NaiveDate) -> bool {
-    let months = |d: NaiveDate| d.year() * 12 + d.month0() as i32;
-    months(on_date) > months(dob) + 65 * 12
-}
-
-/// BVG savings plus risk rate in percent, zero when not compulsorily insured:
-/// risk starts with the year of the 18th birthday, savings with the 25th.
-pub fn bvg_total_rate(
-    dob: NaiveDate,
-    run_date: NaiveDate,
-    settings: &payroll_setting::Model,
-) -> Decimal {
-    let age = calendar_age(dob, run_date);
-    if age < 18 || past_reference_age(dob, run_date) {
-        return Decimal::ZERO;
+fn age_notices(
+    employee: &employee::Model,
+    on: NaiveDate,
+    after_age: Option<&AfterReferenceAge>,
+    so_far: &YearSoFar,
+) -> Vec<PayrollNotice> {
+    let born = employee.date_of_birth;
+    let mut notices = vec![];
+    if employee.sex.is_none() && past_reference_age(born, Some("female"), on) && after_age.is_none() {
+        notices.push(PayrollNotice::new("sex_missing"));
     }
-    let savings = match age {
-        ..=24 => Decimal::ZERO,
-        25..=34 => settings.bvg_rate_25_34,
-        35..=44 => settings.bvg_rate_35_44,
-        45..=54 => settings.bvg_rate_45_54,
-        _ => settings.bvg_rate_55_65,
-    };
-    savings + settings.bvg_risk_rate
-}
-
-fn round2(d: Decimal) -> Decimal {
-    d.round_dp(2)
+    // Earlier payslips are not changed, so their contributions stay as they are.
+    let months: Vec<i32> = so_far.lines.iter()
+        .filter(|(month, line)| {
+            line.without_details
+                && month_start(on.year(), **month)
+                    .is_some_and(|m| past_reference_age(born, employee.sex.as_deref(), m))
+        })
+        .map(|(month, _)| *month)
+        .collect();
+    if after_age.is_some_and(|a| !a.waived) && !months.is_empty() {
+        notices.push(PayrollNotice { months, ..PayrollNotice::new("allowance_from_now") });
+    }
+    notices
 }

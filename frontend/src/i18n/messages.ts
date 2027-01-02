@@ -8,6 +8,10 @@ import { CORRECTION_MESSAGES } from './corrections';
 import { EMAIL_MESSAGES } from './email';
 import { OPEN_ITEM_MESSAGES } from './openItems';
 import { RATE_MESSAGES } from './rates';
+import { PAYROLL_MESSAGES } from './payroll';
+import { LEAVE_MESSAGES } from './leave';
+import { PAYROLL_FIELD_MESSAGES } from './payroll-fields';
+import { CORRECTION_MESSAGES as PAYROLL_CORRECTION_MESSAGES } from './correction';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
@@ -23,6 +27,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'journal.reverse_failed': 'The entry could not be reversed.',
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
+    ...PAYROLL_MESSAGES.en,
+    ...LEAVE_MESSAGES.en,
+    ...PAYROLL_CORRECTION_MESSAGES.en, ...PAYROLL_FIELD_MESSAGES.en,
     'backup.skipped': 'The backup is complete except for these files, whose type is not supported. Copy them yourself:',
     'backup.error_forbidden': 'Only a signed-in administrator can do this.',
     'backup.title': 'Backup',
@@ -988,6 +995,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'employees.department': 'Department',
     'employees.work_percentage': 'Work %',
     'employees.salary': 'Monthly Salary',
+    'employees.employment_percentage': 'Employment %',
     'employees.gross_monthly_salary': 'Gross Monthly Salary',
     'employees.annual_salary_13th': '13th Month Salary',
     'employees.bank_name': 'Bank Name',
@@ -1399,6 +1407,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'journal.reverse_failed': 'Die Buchung konnte nicht storniert werden.',
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
+    ...PAYROLL_MESSAGES.de,
+    ...LEAVE_MESSAGES.de,
+    ...PAYROLL_CORRECTION_MESSAGES.de, ...PAYROLL_FIELD_MESSAGES.de,
     'backup.skipped': 'Die Sicherung ist vollständig bis auf diese Dateien, deren Typ nicht unterstützt wird. Kopieren Sie sie selbst:',
     'backup.error_forbidden': 'Nur angemeldete Administratoren können dies tun.',
     'backup.title': 'Datensicherung',
@@ -2364,6 +2375,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'employees.department': 'Abteilung',
     'employees.work_percentage': 'Pensum %',
     'employees.salary': 'Monatslohn',
+    'employees.employment_percentage': 'Pensum %',
     'employees.gross_monthly_salary': 'Brutto-Monatslohn',
     'employees.annual_salary_13th': '13. Monatslohn',
     'employees.bank_name': 'Bankname',
@@ -2774,6 +2786,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'journal.reverse_failed': 'L’écriture n’a pas pu être extournée.',
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
+    ...PAYROLL_MESSAGES.fr,
+    ...LEAVE_MESSAGES.fr,
+    ...PAYROLL_CORRECTION_MESSAGES.fr, ...PAYROLL_FIELD_MESSAGES.fr,
     'backup.skipped': 'La sauvegarde est complète, sauf ces fichiers dont le type n’est pas pris en charge. Copiez-les vous-même :',
     'backup.error_forbidden': 'Seul un administrateur connecté peut effectuer cette opération.',
     'backup.title': 'Sauvegarde',
@@ -3739,6 +3754,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'employees.department': 'Departement',
     'employees.work_percentage': 'Taux %',
     'employees.salary': 'Salaire mensuel',
+    'employees.employment_percentage': 'Taux d’occupation %',
     'employees.gross_monthly_salary': 'Salaire mensuel brut',
     'employees.annual_salary_13th': '13e mois',
     'employees.bank_name': 'Nom de la banque',
@@ -4149,6 +4165,9 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'journal.reverse_failed': 'Impossibile stornare la registrazione.',
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,
+    ...PAYROLL_MESSAGES.it,
+    ...LEAVE_MESSAGES.it,
+    ...PAYROLL_CORRECTION_MESSAGES.it, ...PAYROLL_FIELD_MESSAGES.it,
     'backup.skipped': 'Il backup è completo tranne questi file, il cui tipo non è supportato. Copiali manualmente:',
     'backup.error_forbidden': 'Solo un amministratore connesso può eseguire questa operazione.',
     'backup.title': 'Backup',
@@ -5114,6 +5133,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'employees.department': 'Dipartimento',
     'employees.work_percentage': 'Percentuale %',
     'employees.salary': 'Stipendio mensile',
+    'employees.employment_percentage': 'Grado d’occupazione %',
     'employees.gross_monthly_salary': 'Stipendio lordo mensile',
     'employees.annual_salary_13th': '13a mensilita',
     'employees.bank_name': 'Nome banca',

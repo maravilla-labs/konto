@@ -1032,3 +1032,9 @@ While read-only, no official exchange rate is fetched, and a document German boo
 - **Corrections**: They move that amount with the books. Where it cannot be known, the correction is refused. Payments
   booked before carry no amount, and their corrections add none: nothing already booked changes.
 - **Later corrections**: They count what earlier corrections and differences already moved on the account.
+
+## TD-144: Payroll and the bexio journal are refused in German books
+- **Server**: One check over the payroll and salary certificate routes (`konto-server/src/swiss_only.rs`), so screens,
+  API keys and assistant tools get the same refusal (`swiss_only`). The bexio journal import is refused where it is
+  uploaded, previewed and run.
+- **Readable**: Leave and one's own list of payslips can still be listed; in German books they are empty.

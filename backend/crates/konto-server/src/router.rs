@@ -7,6 +7,7 @@ use konto_api::middleware::auth::auth_middleware;
 use konto_api::state::AppState;
 
 use crate::access::{enforce_access, refuse_changes};
+use crate::swiss_only::refuse_in_german_books;
 use crate::uploads::public_uploads;
 
 pub fn build_router(state: AppState) -> Router {
@@ -440,6 +441,8 @@ pub fn build_router(state: AppState) -> Router {
         // Files of up to 10 MB; without this everything above 2 MB is refused.
         .layer(DefaultBodyLimit::max(11 * 1024 * 1024))
         .layer(middleware::from_fn_with_state(state.clone(), crate::assistant_log::log_assistant_changes))
+        // After the role check: who may not ask at all learns nothing about the books.
+        .layer(middleware::from_fn_with_state(state.clone(), refuse_in_german_books))
         .layer(middleware::from_fn(enforce_access))
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
 

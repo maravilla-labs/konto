@@ -206,6 +206,7 @@ async fn entries(
         .filter(Entry::Id.in_subquery(on_bank))
         .all(db).await.map_err(db_err)?;
     let mut used = entries_in_use(db).await?;
+    used.extend(super::year_openings::find(db).await?.left_out());
     // Reversed by a counter-entry, and the counter-entry itself.
     for note in vat_prior_correction::Entity::find().all(db).await.map_err(db_err)? {
         if let Some(first) = note.reverses {

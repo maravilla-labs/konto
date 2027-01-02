@@ -561,18 +561,18 @@
       "account_name": "Gewinn/Verlustvortrag",
       "account_number": 2970,
       "account_type": "equity",
-      "balance": "-700.06",
-      "total_credit": "1560",
-      "total_debit": "2260.06"
+      "balance": "28039.94",
+      "total_credit": "28039.94",
+      "total_debit": "0"
     },
     {
       "account_id": "acct-2979",
       "account_name": "Jahresgewinn/Jahresverlust",
       "account_number": 2979,
       "account_type": "equity",
-      "balance": "28800.00",
-      "total_credit": "38035.85",
-      "total_debit": "9235.85"
+      "balance": "60",
+      "total_credit": "60",
+      "total_debit": "0"
     }
   ],
   "liabilities": [
@@ -732,7 +732,14 @@
               "balance": "702.65",
               "total_credit": "6372.19",
               "total_debit": "7074.84"
-            },
+            }
+          ],
+          "label": "Forderungen aus Lieferungen und Leistungen",
+          "subtotal": "702.65",
+          "total_label": "Total Forderungen L&L"
+        },
+        {
+          "accounts": [
             {
               "account_id": "acct-1170",
               "account_name": "Vorsteuer Material/Waren",
@@ -743,9 +750,9 @@
               "total_debit": "310.04"
             }
           ],
-          "label": "Forderungen aus Lieferungen und Leistungen",
-          "subtotal": "1012.69",
-          "total_label": "Total Forderungen L&L"
+          "label": "Andere kurzfristige Forderungen",
+          "subtotal": "310.04",
+          "total_label": "Total Andere kfr. Ford."
         },
         {
           "accounts": [
@@ -802,7 +809,7 @@
               "account_name": "Verbindlichkeiten Kreditoren",
               "account_number": 2000,
               "account_type": "liability",
-              "balance": "-40.00",
+              "balance": "40.00",
               "total_credit": "1842.85",
               "total_debit": "1802.85"
             }
@@ -818,7 +825,7 @@
               "account_name": "Geschuldete MWST",
               "account_number": 2200,
               "account_type": "liability",
-              "balance": "-360.99",
+              "balance": "360.99",
               "total_credit": "373.14",
               "total_debit": "12.15"
             },
@@ -827,7 +834,7 @@
               "account_name": "KK Gesellschafter",
               "account_number": 2260,
               "account_type": "liability",
-              "balance": "-4000",
+              "balance": "4000",
               "total_credit": "4000",
               "total_debit": "0"
             },
@@ -836,7 +843,7 @@
               "account_name": "KK Vorsorgeeinrichtung",
               "account_number": 2270,
               "account_type": "liability",
-              "balance": "-470",
+              "balance": "470",
               "total_credit": "470",
               "total_debit": "0"
             },
@@ -845,7 +852,7 @@
               "account_name": "KK AHV/IV/EO/ALV",
               "account_number": 2271,
               "account_type": "liability",
-              "balance": "-768",
+              "balance": "768",
               "total_credit": "768",
               "total_debit": "0"
             },
@@ -854,7 +861,7 @@
               "account_name": "KK FAK/VK",
               "account_number": 2272,
               "account_type": "liability",
-              "balance": "-96",
+              "balance": "96",
               "total_credit": "96",
               "total_debit": "0"
             },
@@ -863,7 +870,7 @@
               "account_name": "KK Unfallversicherung",
               "account_number": 2273,
               "account_type": "liability",
-              "balance": "-96",
+              "balance": "96",
               "total_credit": "96",
               "total_debit": "0"
             },
@@ -872,7 +879,7 @@
               "account_name": "KK Krankentaggeld",
               "account_number": 2274,
               "account_type": "liability",
-              "balance": "-60",
+              "balance": "60",
               "total_credit": "60",
               "total_debit": "0"
             }
@@ -901,7 +908,7 @@
               "account_name": "Stammkapital",
               "account_number": 2800,
               "account_type": "equity",
-              "balance": "-25000",
+              "balance": "25000",
               "total_credit": "25000",
               "total_debit": "0"
             }
@@ -917,13 +924,13 @@
               "account_name": "Gewinn/Verlustvortrag",
               "account_number": 2970,
               "account_type": "equity",
-              "balance": "700.06",
-              "total_credit": "1560",
-              "total_debit": "2260.06"
+              "balance": "28039.94",
+              "total_credit": "28039.94",
+              "total_debit": "0"
             }
           ],
           "label": "Gewinn-/Verlustvortrag",
-          "subtotal": "-700.06",
+          "subtotal": "28039.94",
           "total_label": "Total Gewinnvortrag"
         },
         {
@@ -933,13 +940,13 @@
               "account_name": "Jahresgewinn/Jahresverlust",
               "account_number": 2979,
               "account_type": "equity",
-              "balance": "-28800.00",
-              "total_credit": "38035.85",
-              "total_debit": "9235.85"
+              "balance": "60",
+              "total_credit": "60",
+              "total_debit": "0"
             }
           ],
           "label": "Jahresergebnis",
-          "subtotal": "28800.00",
+          "subtotal": "60",
           "total_label": "Jahresergebnis"
         }
       ],
@@ -964,19 +971,19 @@
               "account_name": "Bruttoerlöse Bargeschäft",
               "account_number": 3400,
               "account_type": "revenue",
-              "balance": "-100",
+              "balance": "100",
               "total_credit": "100",
               "total_debit": "0"
             }
           ],
           "label": "Dienstleistungsertrag",
-          "subtotal": "-100",
+          "subtotal": "100",
           "total_label": "Total Dienstleistungsertrag"
         }
       ],
       "key": "operating_revenue",
       "label": "Betriebsertrag aus Lieferungen und Leistungen",
-      "total": "-100"
+      "total": "100"
     },
     {
       "groups": [

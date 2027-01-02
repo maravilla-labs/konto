@@ -1,3 +1,4 @@
+import { ReportNotices } from '@/components/reports/ReportNotices';
 import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -132,6 +133,8 @@ export function AnnualReportPage() {
           )}
         </CardContent>
       </Card>
+
+      <ReportNotices />
 
       {selectedFyId && (
         <>

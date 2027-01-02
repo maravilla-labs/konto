@@ -333,6 +333,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/documents/{id}/pdf", get(document_handler::get_document_pdf))
         // Reports
         .route("/api/v1/reports/trial-balance", get(report_handler::trial_balance))
+        .route("/api/v1/reports/notices", get(report_notice_handler::notices))
+        .route("/api/v1/reports/open-items", get(report_notice_handler::open_items))
+        .route("/api/v1/reports/opening-bookings/{entry_id}", put(report_notice_handler::decide_opening))
         .route("/api/v1/reports/balance-sheet", get(report_handler::balance_sheet))
         .route("/api/v1/reports/profit-loss", get(report_handler::profit_loss))
         .route("/api/v1/reports/ledger/{account_id}", get(report_handler::account_ledger))

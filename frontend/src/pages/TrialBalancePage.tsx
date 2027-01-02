@@ -1,3 +1,4 @@
+import { ReportNotices } from '@/components/reports/ReportNotices';
 import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
@@ -51,6 +52,8 @@ export function TrialBalancePage() {
           <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
+
+      <ReportNotices />
 
       <Card>
         <CardContent className="p-0">

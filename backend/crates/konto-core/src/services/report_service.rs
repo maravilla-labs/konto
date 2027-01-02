@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 pub use super::report_types::*;
 use super::ch_account_groups;
+use super::{ledger_lines, year_openings};
 
 pub struct ReportService;
 
@@ -16,49 +17,16 @@ impl ReportService {
         db: &DatabaseConnection,
         as_of: Option<NaiveDate>,
     ) -> Result<Vec<TrialBalanceRow>, AppError> {
-        let mut query = journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()));
-
-        if let Some(date) = as_of {
-            query = query.filter(journal_entry::Column::Date.lte(date));
-        }
-
-        let rows: Vec<(journal_line::Model, Option<account::Model>)> = query
-            .find_also_related(account::Entity)
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut map: HashMap<String, TrialBalanceRow> = HashMap::new();
-
-        for (line, acct_opt) in rows {
-            if let Some(acct) = acct_opt {
-                let entry = map.entry(acct.id.clone()).or_insert(TrialBalanceRow {
-                    account_id: acct.id.clone(),
-                    account_number: acct.number,
-                    account_name: acct.name.clone(),
-                    account_type: acct.account_type.clone(),
-                    total_debit: Decimal::ZERO,
-                    total_credit: Decimal::ZERO,
-                    balance: Decimal::ZERO,
-                });
-                entry.total_debit += line.debit_amount;
-                entry.total_credit += line.credit_amount;
-                entry.balance = entry.total_debit - entry.total_credit;
-            }
-        }
-
-        let mut result: Vec<TrialBalanceRow> = map.into_values().collect();
-        result.sort_by_key(|r| r.account_number);
-        Ok(result)
+        let rows = ledger_lines::counted(db, None, as_of).await?;
+        sum_by_account(db, rows).await
     }
 
     pub async fn balance_sheet(
         db: &DatabaseConnection,
         as_of: NaiveDate,
     ) -> Result<BalanceSheet, AppError> {
-        let tb = Self::balance_sheet_rows(db, as_of).await?;
+        let year_start = Self::year_start(db, as_of).await?;
+        let tb = Self::balance_sheet_rows(db, as_of, year_start).await?;
 
         let assets: Vec<TrialBalanceRow> = tb
             .iter()
@@ -95,38 +63,8 @@ impl ReportService {
         from_date: NaiveDate,
         to_date: NaiveDate,
     ) -> Result<ProfitLoss, AppError> {
-        let rows: Vec<(journal_line::Model, Option<account::Model>)> =
-            journal_line::Entity::find()
-                .inner_join(journal_entry::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .find_also_related(account::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut map: HashMap<String, TrialBalanceRow> = HashMap::new();
-
-        for (line, acct_opt) in rows {
-            if let Some(acct) = acct_opt {
-                let entry = map.entry(acct.id.clone()).or_insert(TrialBalanceRow {
-                    account_id: acct.id.clone(),
-                    account_number: acct.number,
-                    account_name: acct.name.clone(),
-                    account_type: acct.account_type.clone(),
-                    total_debit: Decimal::ZERO,
-                    total_credit: Decimal::ZERO,
-                    balance: Decimal::ZERO,
-                });
-                entry.total_debit += line.debit_amount;
-                entry.total_credit += line.credit_amount;
-                entry.balance = entry.total_debit - entry.total_credit;
-            }
-        }
-
-        let mut all: Vec<TrialBalanceRow> = map.into_values().collect();
-        all.sort_by_key(|r| r.account_number);
+        let rows = ledger_lines::counted(db, Some(from_date), Some(to_date)).await?;
+        let all = sum_by_account(db, rows).await?;
 
         let revenue: Vec<TrialBalanceRow> = all
             .iter()
@@ -177,11 +115,16 @@ impl ReportService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
+        // Repeated year openings are listed, but do not move the balance.
+        let left_out = year_openings::find(db).await?.left_out();
         let mut result = Vec::new();
         let mut running = Decimal::ZERO;
 
         for (line, entry_opt) in rows {
-            running += line.debit_amount - line.credit_amount;
+            let counted = !left_out.contains(&line.journal_entry_id);
+            if counted {
+                running += line.debit_amount - line.credit_amount;
+            }
 
             let (date_str, desc) = match entry_opt {
                 Some(e) => (e.date.to_string(), e.description),
@@ -195,6 +138,7 @@ impl ReportService {
                 debit: line.debit_amount,
                 credit: line.credit_amount,
                 running_balance: running,
+                counted,
             });
         }
 
@@ -206,13 +150,18 @@ impl ReportService {
         db: &DatabaseConnection,
         as_of: NaiveDate,
     ) -> Result<SwissBalanceSheet, AppError> {
-        let tb = Self::balance_sheet_rows(db, as_of).await?;
+        let year_start = Self::year_start(db, as_of).await?;
+        Self::swiss_balance_sheet_for(db, as_of, year_start).await
+    }
 
-        let asset_defs = ch_account_groups::ch_balance_sheet_assets();
-        let liab_defs = ch_account_groups::ch_balance_sheet_liabilities();
-
-        let assets = ch_account_groups::build_grouped_sections(&asset_defs, &tb, false);
-        let liabilities = ch_account_groups::build_grouped_sections(&liab_defs, &tb, true);
+    /// The balance sheet at `as_of` of the business year that began on `year_start`.
+    pub async fn swiss_balance_sheet_for(
+        db: &DatabaseConnection,
+        as_of: NaiveDate,
+        year_start: NaiveDate,
+    ) -> Result<SwissBalanceSheet, AppError> {
+        let tb = Self::balance_sheet_rows(db, as_of, year_start).await?;
+        let (assets, liabilities) = ch_account_groups::balance_sheet_sections(&tb);
 
         let total_assets: Decimal = assets.iter().map(|s| s.total).sum();
         let total_liabilities: Decimal = liabilities.iter().map(|s| s.total).sum();
@@ -237,15 +186,13 @@ impl ReportService {
         let mut all_rows: Vec<TrialBalanceRow> = pl.revenue.iter().map(opposite_sign).collect();
         all_rows.extend(pl.expenses);
 
-        let section_defs = ch_account_groups::ch_income_statement_sections();
-        let sections = ch_account_groups::build_grouped_sections(&section_defs, &all_rows, false);
+        let sections = ch_account_groups::income_statement_sections(&all_rows);
 
         let section_total = |key: &str| -> Decimal {
             sections.iter().find(|s| s.key == key).map(|s| s.total).unwrap_or(Decimal::ZERO)
         };
 
-        // Revenue accounts have credit balances (negative in debit-centric view)
-        let operating_revenue = -section_total("operating_revenue");
+        let operating_revenue = section_total("operating_revenue");
         let material_expense = section_total("material_expense");
         let personnel_expense = section_total("personnel_expense");
         let other_opex = section_total("other_opex");
@@ -259,7 +206,11 @@ impl ReportService {
         let ebitda = gross_profit_personnel - other_opex;
         let ebit = ebitda - depreciation;
         let ebt = ebit - financial_result;
-        let net_result = ebt - extraordinary - taxes;
+        let net_result = ebt
+            - section_total("operating_side_result")
+            - extraordinary
+            - taxes
+            - section_total("other_result");
 
         Ok(SwissIncomeStatement {
             from_date: from_date.to_string(),
@@ -276,6 +227,39 @@ impl ReportService {
             },
         })
     }
+}
+
+/// Debit and credit per account, in the order of the account numbers.
+async fn sum_by_account(
+    db: &DatabaseConnection,
+    rows: Vec<(journal_line::Model, journal_entry::Model)>,
+) -> Result<Vec<TrialBalanceRow>, AppError> {
+    let accounts: HashMap<String, account::Model> = account::Entity::find()
+        .all(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .into_iter()
+        .map(|a| (a.id.clone(), a))
+        .collect();
+    let mut map: HashMap<String, TrialBalanceRow> = HashMap::new();
+    for (line, _) in rows {
+        let Some(acct) = accounts.get(&line.account_id) else { continue };
+        let entry = map.entry(acct.id.clone()).or_insert(TrialBalanceRow {
+            account_id: acct.id.clone(),
+            account_number: acct.number,
+            account_name: acct.name.clone(),
+            account_type: acct.account_type.clone(),
+            total_debit: Decimal::ZERO,
+            total_credit: Decimal::ZERO,
+            balance: Decimal::ZERO,
+        });
+        entry.total_debit += line.debit_amount;
+        entry.total_credit += line.credit_amount;
+        entry.balance = entry.total_debit - entry.total_credit;
+    }
+    let mut result: Vec<TrialBalanceRow> = map.into_values().collect();
+    result.sort_by_key(|r| r.account_number);
+    Ok(result)
 }
 
 /// Turns debit minus credit into credit minus debit, as liabilities, equity and

@@ -1088,3 +1088,23 @@ marking as paid, linking a payment, the difference after a correction and
 applying a credit note all refuse such a record (`booking_reversed`). Stored
 figures are not changed.
 - **Status**: Active
+
+## TD-200: The Ledger Is Continuous; Repeated Year Openings Are Not Counted
+- **Decision**: Balances add up from all posted bookings. A booking against the opening balance account (9100, 9901, or the account chosen for opening balances) that repeats balances already carried is left out of every balance, and stays in the journal as it is (`year_openings.rs`). On a day with such bookings they count as repeated when at least half of the accounts they open already have bookings before. The first opening of the books, and the opening balances Konto imported itself, count. Openings that differ from the carried balances are listed on the reports, and a person can have a single booking counted again (`opening_decisions`, migration 000210, audit log; not open to assistants). All reports read lines through `ledger_lines::counted`; the account ledger lists left-out lines and marks them.
+- **Rationale**: Books moved from other software open every year again. Adding that on top grew bank, liabilities and equity year by year. Nothing is rewritten, so the books are right after the update without importing again.
+- **Decision**: The balance sheet's annual result is the profit and loss of the business year that contains the date (the latest-starting one where years overlap). Everything earlier, including what closing or result transfers moved around, is retained earnings. The year's own balance sheet shows its result as annual result also after closing (Art. 959a OR).
+- **Decision**: The grouped Swiss statements list every account once (6400, 7000 to 7999 and unlisted numbers were missing, 1200 to 1299 counted twice), and liabilities and equity read positive.
+- **Status**: Active
+
+## TD-201: Fiscal Years Share No Days
+- **Decision**: Creating or moving a year that would share days with another is refused. Existing overlaps are shown on the fiscal year and report screens and are not changed by themselves. A closed year that overlaps can have its end date moved back, if every later booking stays in some year.
+- **Status**: Active
+
+## TD-202: Loans and Owners in the Cash Flow Statement
+- **Decision**: Accounts among receivables and payables whose name speaks of a loan, of shareholders or owners, or of dividends (interest and wages excepted) are financing when owed and investing when lent. Each line of a compound entry counts with its own sign.
+- **Rationale**: Charts keep such accounts at numbers like 2260, which made them look like operating items.
+- **Status**: Active
+
+## TD-203: Open Items Explain Their Difference to the Ledger
+- **Decision**: The receivables and payables screens compare the list with the ledger account and name the difference by cause: bookings without a document, open documents without a booking, documents booked with another amount.
+- **Status**: Active

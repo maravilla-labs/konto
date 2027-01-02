@@ -1,12 +1,11 @@
 use crate::services::read_only;
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
-use konto_common::enums::{AnnualReportStatus, JournalStatus};
+use konto_common::enums::AnnualReportStatus;
 use konto_db::entities::{annual_report, fiscal_year};
 use konto_db::repository::annual_report_repo::AnnualReportRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
-use rust_decimal::Decimal;
 use sea_orm::{TryIntoModel, DatabaseConnection, Set};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -73,7 +72,7 @@ impl AnnualReportService {
 
         // Current year reports
         let bs_current =
-            ReportService::swiss_balance_sheet(db, fy.end_date).await?;
+            ReportService::swiss_balance_sheet_for(db, fy.end_date, fy.start_date).await?;
         let is_current =
             ReportService::swiss_income_statement(db, fy.start_date, fy.end_date).await?;
 
@@ -114,9 +113,16 @@ impl AnnualReportService {
         // FX rates as of fiscal year end
         let fx_rates = load_fx_rates(db, fy.end_date).await?;
 
-        // Retained earnings from prior year
+        // Carried forward from earlier years, as the balance sheet shows it.
         let retained = AccountRole::RetainedEarnings.find(db).await?.map_or(2970, |a| a.number);
-        let prior_retained = get_account_balance(db, retained, fy.start_date).await;
+        let prior_retained = bs_current
+            .liabilities
+            .iter()
+            .flat_map(|s| &s.groups)
+            .flat_map(|g| &g.accounts)
+            .filter(|a| a.account_number == retained)
+            .map(|a| a.balance)
+            .sum();
         let current_net = is_current.subtotals.net_result;
 
         Ok(AnnualReportData {
@@ -194,7 +200,7 @@ async fn build_prior_year(
 
     match prior {
         Some(pfy) => {
-            let bs = ReportService::swiss_balance_sheet(db, pfy.end_date).await?;
+            let bs = ReportService::swiss_balance_sheet_for(db, pfy.end_date, pfy.start_date).await?;
             let is = ReportService::swiss_income_statement(db, pfy.start_date, pfy.end_date).await?;
             Ok((Some(bs), Some(is)))
         }
@@ -246,32 +252,4 @@ async fn load_fx_rates(
         }
     }
     Ok(result)
-}
-
-async fn get_account_balance(
-    db: &DatabaseConnection,
-    account_number: i32,
-    before_date: NaiveDate,
-) -> Decimal {
-    use konto_db::entities::{account, journal_entry, journal_line};
-    use sea_orm::*;
-
-    let rows: Vec<(journal_line::Model, Option<account::Model>)> =
-        journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.lt(before_date))
-            .find_also_related(account::Entity)
-            .all(db)
-            .await
-            .unwrap_or_default();
-
-    rows.iter()
-        .filter(|(_, acct)| {
-            acct.as_ref()
-                .map(|a| a.number == account_number)
-                .unwrap_or(false)
-        })
-        .map(|(line, _)| line.debit_amount - line.credit_amount)
-        .sum()
 }

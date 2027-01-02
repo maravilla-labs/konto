@@ -15,7 +15,7 @@ use crate::services::account_role::AccountRole;
 use crate::services::chart_service::ChartKind;
 use crate::services::journal_service::{JournalLineInput, JournalService};
 
-const REFERENCE: &str = "OPENING-";
+pub(crate) const REFERENCE: &str = "OPENING-";
 
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())

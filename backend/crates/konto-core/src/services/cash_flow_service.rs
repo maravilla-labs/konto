@@ -1,15 +1,15 @@
 use super::open_sums;
-use chrono::{Datelike, NaiveDate};
+use chrono::NaiveDate;
 use konto_common::account_class::{AccountClass, CashFlow};
 use konto_common::error::AppError;
-use konto_common::enums::JournalStatus;
-use konto_db::entities::{account, journal_entry, journal_line};
+use konto_db::entities::{account, journal_line};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
 use std::collections::HashMap;
 
 use super::chart_service::ChartKind;
+use super::{cash_flow_class, ledger_lines};
 
 #[derive(Debug, Serialize, Clone)]
 pub struct CashFlowItem {
@@ -80,50 +80,19 @@ impl CashFlowService {
         let acct_map: HashMap<String, account::Model> =
             accounts.into_iter().map(|a| (a.id.clone(), a)).collect();
 
-        let cash_account_ids: Vec<String> = acct_map
+        let posted = ledger_lines::counted(db, None, Some(to_date)).await?;
+        let cash = |l: &journal_line::Model| is_cash_account(&acct_map, &l.account_id);
+        // Closing balance: all cash movements up to the end date, the real bank balance.
+        let closing_balance: Decimal =
+            posted.iter().filter(|(l, _)| cash(l)).map(|(l, _)| l.debit_amount - l.credit_amount).sum();
+        // Base opening: cash movements before the start date.
+        let mut opening_balance: Decimal = posted
             .iter()
-            .filter(|(_, a)| is_cash(a))
-            .map(|(id, _)| id.clone())
-            .collect();
-
-        // Closing balance: all cash account movements through to_date (unfiltered = real bank balance)
-        let closing_balance: Decimal = if cash_account_ids.is_empty() {
-            Decimal::ZERO
-        } else {
-            let all: Vec<journal_line::Model> = journal_line::Entity::find()
-                .inner_join(journal_entry::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(journal_line::Column::AccountId.is_in(&cash_account_ids))
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-            all.iter().map(|l| l.debit_amount - l.credit_amount).sum()
-        };
-
-        // Base opening: cash movements strictly before from_date
-        let mut opening_balance: Decimal = if cash_account_ids.is_empty() {
-            Decimal::ZERO
-        } else {
-            let pre: Vec<journal_line::Model> = journal_line::Entity::find()
-                .inner_join(journal_entry::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.lt(from_date))
-                .filter(journal_line::Column::AccountId.is_in(&cash_account_ids))
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-            pre.iter().map(|l| l.debit_amount - l.credit_amount).sum()
-        };
-
-        let lines: Vec<journal_line::Model> = journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.gte(from_date))
-            .filter(journal_entry::Column::Date.lte(to_date))
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
+            .filter(|(l, e)| e.date < from_date && cash(l))
+            .map(|(l, _)| l.debit_amount - l.credit_amount)
+            .sum();
+        let lines: Vec<journal_line::Model> =
+            posted.into_iter().filter(|(_, e)| e.date >= from_date).map(|(l, _)| l).collect();
 
         let mut entry_lines: HashMap<String, Vec<&journal_line::Model>> = HashMap::new();
         for line in &lines {
@@ -165,25 +134,19 @@ impl CashFlowService {
                 continue;
             }
 
-            // Proportional distribution across counterpart lines
-            let total_counterpart_abs: Decimal = counterpart_lines
-                .iter()
-                .map(|l| (l.debit_amount + l.credit_amount).abs())
-                .sum();
-
-            if total_counterpart_abs == Decimal::ZERO || counterpart_lines.is_empty() {
-                // System/opening balance entry (e.g. Eröffnungsbilanz 9xxx → 1000)
-                // Not a cash flow — roll into opening balance so the chain stays consistent
+            if counterpart_lines.is_empty() {
+                // System/opening balance entry (e.g. opening balances 9100 to 1020)
+                // Not a cash flow: roll into opening balance so the chain stays consistent
                 opening_balance += cash_net;
                 continue;
             }
 
             for cp in &counterpart_lines {
-                let cp_abs = (cp.debit_amount + cp.credit_amount).abs();
-                let proportion = cp_abs / total_counterpart_abs;
-                let allocated = cash_net * proportion;
+                // What this line puts into or takes out of the money, so that a
+                // repayment with interest keeps both signs.
+                let allocated = cp.credit_amount - cp.debit_amount;
 
-                let category = flow(&acct_map, &cp.account_id);
+                let category = acct_map.get(&cp.account_id).map_or(CashFlow::Operating, cash_flow_class::of);
                 let acct_label = acct_map
                     .get(&cp.account_id)
                     .map(|a| format!("{} {}", chart.show(a.number), a.name))
@@ -220,197 +183,6 @@ impl CashFlowService {
         })
     }
 
-    pub async fn monthly_cash_flow(
-        db: &DatabaseConnection,
-        from_date: NaiveDate,
-        to_date: NaiveDate,
-    ) -> Result<CashFlowMonthlyReport, AppError> {
-        let accounts: Vec<account::Model> = account::Entity::find()
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let acct_map: HashMap<String, account::Model> =
-            accounts.into_iter().map(|a| (a.id.clone(), a)).collect();
-
-        let has_cash_accounts = acct_map.values().any(is_cash);
-        if !has_cash_accounts {
-            return Ok(CashFlowMonthlyReport {
-                months: vec![],
-                initial_balance: Decimal::ZERO,
-                ending_balance: Decimal::ZERO,
-                total_inflows: Decimal::ZERO,
-                total_outflows: Decimal::ZERO,
-                net_variation: Decimal::ZERO,
-            });
-        }
-
-        // Base initial balance: cash movements strictly before from_date
-        let cash_account_ids: Vec<String> = acct_map
-            .iter()
-            .filter(|(_, a)| is_cash(a))
-            .map(|(id, _)| id.clone())
-            .collect();
-
-        let pre_lines: Vec<journal_line::Model> = journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.lt(from_date))
-            .filter(journal_line::Column::AccountId.is_in(&cash_account_ids))
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let mut initial_balance: Decimal = pre_lines
-            .iter()
-            .map(|l| l.debit_amount - l.credit_amount)
-            .sum();
-
-        // --- Range entries ---
-        // Load ALL lines for posted entries in the date range
-        #[derive(Debug, Clone)]
-        struct LineWithDate {
-            account_id: String,
-            debit_amount: Decimal,
-            credit_amount: Decimal,
-            journal_entry_id: String,
-            entry_date: NaiveDate,
-        }
-
-        let range_all: Vec<(journal_line::Model, Option<journal_entry::Model>)> =
-            journal_line::Entity::find()
-                .find_also_related(journal_entry::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let range_lines: Vec<LineWithDate> = range_all
-            .into_iter()
-            .filter_map(|(line, entry)| {
-                entry.map(|e| LineWithDate {
-                    account_id: line.account_id,
-                    debit_amount: line.debit_amount,
-                    credit_amount: line.credit_amount,
-                    journal_entry_id: line.journal_entry_id,
-                    entry_date: e.date,
-                })
-            })
-            .collect();
-
-        // Group by journal entry
-        let mut entry_groups: HashMap<String, Vec<&LineWithDate>> = HashMap::new();
-        for line in &range_lines {
-            entry_groups
-                .entry(line.journal_entry_id.clone())
-                .or_default()
-                .push(line);
-        }
-
-        // For each entry, apply same filter: skip if all counterparts are system/excluded
-        let mut monthly_map: HashMap<String, (Decimal, Decimal)> = HashMap::new();
-
-        for lines in entry_groups.values() {
-            let cash_lines: Vec<&&LineWithDate> = lines
-                .iter()
-                .filter(|l| is_cash_account(&acct_map, &l.account_id))
-                .collect();
-
-            if cash_lines.is_empty() {
-                continue;
-            }
-
-            let has_real_counterpart = lines.iter().any(|l| {
-                !is_cash_account(&acct_map, &l.account_id)
-                    && flow(&acct_map, &l.account_id)
-                        != CashFlow::Exclude
-            });
-
-            let cash_net: Decimal = cash_lines
-                .iter()
-                .map(|l| l.debit_amount - l.credit_amount)
-                .sum();
-
-            if cash_net == Decimal::ZERO {
-                continue;
-            }
-
-            if !has_real_counterpart {
-                // System/opening balance entry — not a flow, roll into initial balance
-                initial_balance += cash_net;
-                continue;
-            }
-
-            let entry_date = cash_lines[0].entry_date;
-            let month_key = entry_date.format("%Y-%m").to_string();
-            let entry = monthly_map
-                .entry(month_key)
-                .or_insert((Decimal::ZERO, Decimal::ZERO));
-            if cash_net > Decimal::ZERO {
-                entry.0 += cash_net;
-            } else {
-                entry.1 += cash_net;
-            }
-        }
-
-        // Build ordered month list
-        let mut current = from_date;
-        let mut months = Vec::new();
-        let mut cumulative = initial_balance;
-        let mut total_inflows = Decimal::ZERO;
-        let mut total_outflows = Decimal::ZERO;
-
-        while current <= to_date {
-            let month_key = current.format("%Y-%m").to_string();
-            let (inflows, outflows) = monthly_map
-                .remove(&month_key)
-                .unwrap_or((Decimal::ZERO, Decimal::ZERO));
-            let net = inflows + outflows;
-            cumulative += net;
-            total_inflows += inflows;
-            total_outflows += outflows;
-
-            months.push(MonthlyCashFlow {
-                month: month_key,
-                inflows,
-                outflows,
-                net,
-                cumulative_balance: cumulative,
-            });
-
-            let (y, m) = (current.year(), current.month());
-            current = if m == 12 {
-                NaiveDate::from_ymd_opt(y + 1, 1, 1)
-            } else {
-                NaiveDate::from_ymd_opt(y, m + 1, 1)
-            }
-            .unwrap_or(to_date);
-            if current > to_date && current != to_date {
-                break;
-            }
-        }
-
-        // Ending balance = real cash on hand (unfiltered, including system entries)
-        let total_range_cash: Decimal = range_lines
-            .iter()
-            .filter(|l| is_cash_account(&acct_map, &l.account_id))
-            .map(|l| l.debit_amount - l.credit_amount)
-            .sum();
-        let ending_balance = initial_balance + total_range_cash;
-        let net_variation = total_inflows + total_outflows;
-
-        Ok(CashFlowMonthlyReport {
-            months,
-            initial_balance,
-            ending_balance,
-            total_inflows,
-            total_outflows,
-            net_variation,
-        })
-    }
-
     pub async fn ar_aging_report(
         db: &DatabaseConnection,
     ) -> Result<Vec<AgingBucket>, AppError> {
@@ -424,7 +196,7 @@ impl CashFlowService {
     }
 }
 
-fn is_cash_account(acct_map: &HashMap<String, account::Model>, id: &str) -> bool {
+pub(super) fn is_cash_account(acct_map: &HashMap<String, account::Model>, id: &str) -> bool {
     acct_map
         .get(id)
         .is_some_and(is_cash)
@@ -434,12 +206,12 @@ fn class_of(a: &account::Model) -> AccountClass {
     AccountClass::parse(&a.account_class)
 }
 
-fn is_cash(a: &account::Model) -> bool {
+pub(super) fn is_cash(a: &account::Model) -> bool {
     class_of(a) == AccountClass::Cash
 }
 
 /// The movement of an unknown account counts as operating.
-fn flow(acct_map: &HashMap<String, account::Model>, account_id: &str) -> CashFlow {
+pub(super) fn flow(acct_map: &HashMap<String, account::Model>, account_id: &str) -> CashFlow {
     acct_map.get(account_id).map_or(CashFlow::Operating, |a| class_of(a).cash_flow())
 }
 

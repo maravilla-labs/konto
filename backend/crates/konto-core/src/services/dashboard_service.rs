@@ -1,10 +1,10 @@
-use super::open_sums;
+use super::{ledger_lines, open_sums};
 use super::report_service::ReportService;
 use chrono::{Datelike, NaiveDate};
 use konto_common::account_class::AccountClass;
 use konto_common::error::AppError;
-use konto_common::enums::{JournalStatus, ProjectStatus as ProjectStatusEnum};
-use konto_db::entities::{account, contact, journal_entry, journal_line, project};
+use konto_common::enums::ProjectStatus as ProjectStatusEnum;
+use konto_db::entities::{account, contact, journal_entry, project};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -108,18 +108,19 @@ impl DashboardService {
     }
 
     async fn cash_balance(db: &DatabaseConnection) -> Result<Decimal, AppError> {
-        let rows: Vec<journal_line::Model> = journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .inner_join(account::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
+        let cash: std::collections::HashSet<String> = account::Entity::find()
             .filter(account::Column::AccountClass.eq(AccountClass::Cash.as_str()))
             .all(db)
             .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let balance = rows.iter().fold(Decimal::ZERO, |acc, line| {
-            acc + line.debit_amount - line.credit_amount
-        });
+            .map_err(|e| AppError::Database(e.to_string()))?
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        let balance = ledger_lines::counted(db, None, None)
+            .await?
+            .iter()
+            .filter(|(line, _)| cash.contains(&line.account_id))
+            .fold(Decimal::ZERO, |acc, (line, _)| acc + line.debit_amount - line.credit_amount);
 
         Ok(balance)
     }

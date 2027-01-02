@@ -75,6 +75,8 @@ pub struct LedgerLineResponse {
     pub credit: Decimal,
     #[schema(value_type = String)]
     pub running_balance: Decimal,
+    /// False for a repeated year opening, which does not move the balance.
+    pub counted: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

@@ -8,6 +8,7 @@ pub mod fiscal_year_handler;
 pub mod journal_handler;
 pub mod project_handler;
 pub mod report_handler;
+pub mod report_notice_handler;
 pub mod import_handler;
 pub mod time_entry_handler;
 pub mod invoice_handler;

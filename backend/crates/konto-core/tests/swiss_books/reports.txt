@@ -381,8 +381,8 @@
       "account_name": "Gewinn/Verlustvortrag",
       "account_number": 2970,
       "account_type": "equity",
-      "balance": "1500",
-      "total_credit": "1500",
+      "balance": "30300.00",
+      "total_credit": "30300.00",
       "total_debit": "0"
     },
     {
@@ -390,9 +390,9 @@
       "account_name": "Jahresgewinn/Jahresverlust",
       "account_number": 2979,
       "account_type": "equity",
-      "balance": "26539.94",
-      "total_credit": "35675.79",
-      "total_debit": "9135.85"
+      "balance": "-2260.06",
+      "total_credit": "0",
+      "total_debit": "2260.06"
     }
   ],
   "liabilities": [
@@ -669,7 +669,14 @@
               "balance": "702.65",
               "total_credit": "6264.09",
               "total_debit": "6966.74"
-            },
+            }
+          ],
+          "label": "Forderungen aus Lieferungen und Leistungen",
+          "subtotal": "702.65",
+          "total_label": "Total Forderungen L&L"
+        },
+        {
+          "accounts": [
             {
               "account_id": "acct-1170",
               "account_name": "Vorsteuer Material/Waren",
@@ -680,9 +687,9 @@
               "total_debit": "306.8"
             }
           ],
-          "label": "Forderungen aus Lieferungen und Leistungen",
-          "subtotal": "1009.45",
-          "total_label": "Total Forderungen L&L"
+          "label": "Andere kurzfristige Forderungen",
+          "subtotal": "306.8",
+          "total_label": "Total Andere kfr. Ford."
         },
         {
           "accounts": [
@@ -739,7 +746,7 @@
               "account_name": "Verbindlichkeiten Kreditoren",
               "account_number": 2000,
               "account_type": "liability",
-              "balance": "-69.40",
+              "balance": "69.40",
               "total_credit": "1802.85",
               "total_debit": "1733.45"
             }
@@ -755,7 +762,7 @@
               "account_name": "Geschuldete MWST",
               "account_number": 2200,
               "account_type": "liability",
-              "balance": "-349.65",
+              "balance": "349.65",
               "total_credit": "361.8",
               "total_debit": "12.15"
             },
@@ -764,7 +771,7 @@
               "account_name": "KK Gesellschafter",
               "account_number": 2260,
               "account_type": "liability",
-              "balance": "-4000",
+              "balance": "4000",
               "total_credit": "4000",
               "total_debit": "0"
             },
@@ -773,7 +780,7 @@
               "account_name": "KK Vorsorgeeinrichtung",
               "account_number": 2270,
               "account_type": "liability",
-              "balance": "-470",
+              "balance": "470",
               "total_credit": "470",
               "total_debit": "0"
             },
@@ -782,7 +789,7 @@
               "account_name": "KK AHV/IV/EO/ALV",
               "account_number": 2271,
               "account_type": "liability",
-              "balance": "-768",
+              "balance": "768",
               "total_credit": "768",
               "total_debit": "0"
             },
@@ -791,7 +798,7 @@
               "account_name": "KK FAK/VK",
               "account_number": 2272,
               "account_type": "liability",
-              "balance": "-96",
+              "balance": "96",
               "total_credit": "96",
               "total_debit": "0"
             },
@@ -800,7 +807,7 @@
               "account_name": "KK Unfallversicherung",
               "account_number": 2273,
               "account_type": "liability",
-              "balance": "-96",
+              "balance": "96",
               "total_credit": "96",
               "total_debit": "0"
             },
@@ -809,7 +816,7 @@
               "account_name": "KK Krankentaggeld",
               "account_number": 2274,
               "account_type": "liability",
-              "balance": "-60",
+              "balance": "60",
               "total_credit": "60",
               "total_debit": "0"
             }
@@ -838,7 +845,7 @@
               "account_name": "Stammkapital",
               "account_number": 2800,
               "account_type": "equity",
-              "balance": "-25000",
+              "balance": "25000",
               "total_credit": "25000",
               "total_debit": "0"
             }
@@ -854,13 +861,13 @@
               "account_name": "Gewinn/Verlustvortrag",
               "account_number": 2970,
               "account_type": "equity",
-              "balance": "-1500",
-              "total_credit": "1500",
+              "balance": "30300.00",
+              "total_credit": "30300.00",
               "total_debit": "0"
             }
           ],
           "label": "Gewinn-/Verlustvortrag",
-          "subtotal": "1500",
+          "subtotal": "30300.00",
           "total_label": "Total Gewinnvortrag"
         },
         {
@@ -870,13 +877,13 @@
               "account_name": "Jahresgewinn/Jahresverlust",
               "account_number": 2979,
               "account_type": "equity",
-              "balance": "-26539.94",
-              "total_credit": "35675.79",
-              "total_debit": "9135.85"
+              "balance": "-2260.06",
+              "total_credit": "0",
+              "total_debit": "2260.06"
             }
           ],
           "label": "Jahresergebnis",
-          "subtotal": "26539.94",
+          "subtotal": "-2260.06",
           "total_label": "Jahresergebnis"
         }
       ],
@@ -901,7 +908,7 @@
               "account_name": "Bruttoerlöse Barverkäufe",
               "account_number": 3200,
               "account_type": "revenue",
-              "balance": "-99.99",
+              "balance": "99.99",
               "total_credit": "99.99",
               "total_debit": "0"
             },
@@ -910,19 +917,19 @@
               "account_name": "Bruttoerlöse Bargeschäft",
               "account_number": 3400,
               "account_type": "revenue",
-              "balance": "-6484.55",
+              "balance": "6484.55",
               "total_credit": "6634.55",
               "total_debit": "150"
             }
           ],
           "label": "Dienstleistungsertrag",
-          "subtotal": "-6584.54",
+          "subtotal": "6584.54",
           "total_label": "Total Dienstleistungsertrag"
         }
       ],
       "key": "operating_revenue",
       "label": "Betriebsertrag aus Lieferungen und Leistungen",
-      "total": "-6584.54"
+      "total": "6584.54"
     },
     {
       "groups": [
@@ -1153,15 +1160,15 @@
 {
   "closing_balance": "55819.54",
   "from_date": "2027-01-01",
-  "net_change": "55819.54",
+  "net_change": "27019.54",
   "opening_balance": "0",
-  "reconciliation_difference": "0",
+  "reconciliation_difference": "28800",
   "sections": [
     {
-      "inflows": "10054.90885942",
+      "inflows": "7613.19",
       "items": [
         {
-          "amount": "6053.41194584",
+          "amount": "6101.94",
           "description": "1100 Forderungen Debitoren"
         },
         {
@@ -1169,55 +1176,51 @@
           "description": "1170 Vorsteuer Material/Waren"
         },
         {
-          "amount": "-1713.69691358",
+          "amount": "-1733.45",
           "description": "2000 Verbindlichkeiten Kreditoren"
         },
         {
-          "amount": "4000",
-          "description": "2260 KK Gesellschafter"
-        },
-        {
-          "amount": "-300.04489746",
+          "amount": "470",
           "description": "2270 KK Vorsorgeeinrichtung"
         },
         {
-          "amount": "-490.28613032",
+          "amount": "768",
           "description": "2271 KK AHV/IV/EO/ALV"
         },
         {
-          "amount": "-61.28576629",
+          "amount": "96",
           "description": "2272 KK FAK/VK"
         },
         {
-          "amount": "-61.28576629",
+          "amount": "96",
           "description": "2273 KK Unfallversicherung"
         },
         {
-          "amount": "-38.30360393",
+          "amount": "60",
           "description": "2274 KK Krankentaggeld"
         },
         {
-          "amount": "-3830.36039316",
+          "amount": "-6000",
           "description": "5000 Löhne"
         },
         {
-          "amount": "-245.14306516",
+          "amount": "-384",
           "description": "5700 AHV/IV/EO/ALV"
         },
         {
-          "amount": "-61.28576629",
+          "amount": "-96",
           "description": "5710 FAK"
         },
         {
-          "amount": "-150.02244873",
+          "amount": "-235",
           "description": "5720 BVG"
         },
         {
-          "amount": "-3.83036039",
+          "amount": "-6",
           "description": "5730 UVG"
         },
         {
-          "amount": "-19.15180197",
+          "amount": "-30",
           "description": "5740 KTG"
         },
         {
@@ -1229,11 +1232,11 @@
           "description": "6940 Bankspesen"
         },
         {
-          "amount": "-26.17194584",
+          "amount": "-74.7",
           "description": "6949 Währungsverluste"
         },
         {
-          "amount": "1.49691358",
+          "amount": "21.25",
           "description": "6999 Währungsgewinne"
         },
         {
@@ -1242,8 +1245,8 @@
         }
       ],
       "label": "Operating Activities",
-      "net": "2519.54",
-      "outflows": "-7535.36885942"
+      "net": "-1480.46",
+      "outflows": "-9093.65"
     },
     {
       "inflows": "0",
@@ -1258,19 +1261,23 @@
       "outflows": "-2000"
     },
     {
-      "inflows": "55300",
+      "inflows": "30500",
       "items": [
         {
-          "amount": "51790.69767442",
+          "amount": "4000",
+          "description": "2260 KK Gesellschafter"
+        },
+        {
+          "amount": "25000",
           "description": "2800 Stammkapital"
         },
         {
-          "amount": "3509.30232558",
+          "amount": "1500",
           "description": "2970 Gewinn/Verlustvortrag"
         }
       ],
       "label": "Financing Activities",
-      "net": "55300",
+      "net": "30500",
       "outflows": "0"
     }
   ],

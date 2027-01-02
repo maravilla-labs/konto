@@ -304,7 +304,10 @@ export function useCreateFiscalYear() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: CreateFiscalYear) => fiscalYearsApi.create(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['fiscal-years'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['fiscal-years'] });
+      void qc.invalidateQueries({ queryKey: ['report-notices'] });
+    },
   });
 }
 
@@ -313,7 +316,10 @@ export function useUpdateFiscalYear() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: { name?: string; start_date?: string; end_date?: string } }) =>
       fiscalYearsApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['fiscal-years'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['fiscal-years'] });
+      void qc.invalidateQueries({ queryKey: ['report-notices'] });
+    },
   });
 }
 

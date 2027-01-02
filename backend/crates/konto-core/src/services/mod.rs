@@ -53,6 +53,7 @@ pub mod credit_note_service;
 pub mod credit_note_workflow;
 pub mod pdf_credit_note;
 pub mod dashboard_charts_service;
+pub mod cash_flow_monthly;
 pub mod cash_flow_service;
 pub mod email_template_service;
 pub mod scheduler_service;
@@ -193,3 +194,9 @@ mod settling_lock;
 #[cfg(test)]
 mod document_lock_tests;
 mod vat_report;
+pub mod cash_flow_class;
+pub mod ledger_lines;
+pub mod year_openings;
+pub mod fiscal_year_overlap;
+pub mod open_reconciliation;
+pub mod report_notices;

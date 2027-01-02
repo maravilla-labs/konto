@@ -1,3 +1,4 @@
+import { ReportNotices } from '@/components/reports/ReportNotices';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useCashFlow, useMonthlyCashFlow } from '@/hooks/useApi';
@@ -143,6 +144,8 @@ export function CashFlowPage() {
           </div>
         )}
       </StickyToolbar>
+
+      <ReportNotices />
 
       {/* Loading skeleton */}
       {loading && (

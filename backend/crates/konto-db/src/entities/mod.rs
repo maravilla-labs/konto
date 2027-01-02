@@ -69,6 +69,7 @@ pub mod payroll_setting;
 pub mod payroll_run;
 pub mod payroll_run_line;
 pub mod thirteenth_accrual;
+pub mod opening_decision;
 pub mod payout_entry;
 pub mod project_sub_status;
 pub mod currency_exchange;

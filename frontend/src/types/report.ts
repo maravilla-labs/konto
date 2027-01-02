@@ -40,6 +40,8 @@ export interface AccountLedgerEntry {
   debit: string;
   credit: string;
   running_balance: string;
+  /** False for a repeated year opening, which does not move the balance. */
+  counted: boolean;
   entry_id: string;
 }
 

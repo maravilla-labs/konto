@@ -108,11 +108,11 @@ async fn journal_over_two_years_is_complete_and_counted_once() {
 
     // Open year: the result shows without a closing entry.
     assert_eq!(balance_sheet(&db, "2030-12-31").await, (chf("1481"), chf("900"), chf("0")));
-    // Closing moves it to 2970 and must not count it twice.
+    // Closing must not count it twice; the year's own sheet still names it its result.
     let year = fiscal_year::Entity::find().filter(fiscal_year::Column::Name.eq("FY 2030"));
     let year = year.one(&db).await.unwrap().unwrap();
     FiscalYearService::close(&db, &year.id, "user").await.unwrap();
-    assert_eq!(balance_sheet(&db, "2030-12-31").await, (chf("1481"), chf("0"), chf("900")));
+    assert_eq!(balance_sheet(&db, "2030-12-31").await, (chf("1481"), chf("900"), chf("0")));
     assert_eq!(balance_sheet(&db, "2031-12-31").await, (chf("1531"), chf("50"), chf("900")));
 
     let before = journal_line::Entity::find().count(&db).await.unwrap();
@@ -133,7 +133,7 @@ async fn journal_that_starts_later_keeps_its_first_opening() {
 "
     );
     assert_eq!(import(&db, "journal", &file).await.0, 3);
-    assert_eq!(balance_sheet(&db, "2030-12-31").await, (chf("370"), chf("-130"), chf("0")));
+    assert_eq!(balance_sheet(&db, "2030-12-31").await, (chf("370"), chf("70"), chf("-200")));
 
     let older = format!("{JOURNAL}9;02.02.2029;Beleg 9;1020;3400;Alt;70;CHF;1;70;CHF;\n");
     assert!(try_import(&db, "journal", &older).await.unwrap_err().contains("Nothing was imported"));
@@ -199,7 +199,7 @@ async fn opening_balances_and_open_items_can_be_settled() {
     assert_eq!(balance(&db, 1100, "2020-12-31").await, chf("1481"));
     let pl = ReportService::profit_loss(&db, date("2020-01-01"), date("2020-12-31")).await.unwrap();
     assert_eq!(pl.net_income, Decimal::ZERO);
-    assert_eq!(balance_sheet(&db, "2020-01-01").await.1, chf("1681"));
+    assert_eq!(balance_sheet(&db, "2020-01-01").await.2, chf("1681"));
 
     let open = invoice::Entity::find().all(&db).await.unwrap();
     let find = |n: &str| open.iter().find(|i| i.invoice_number.as_deref() == Some(n)).unwrap().clone();

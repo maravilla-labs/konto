@@ -1,3 +1,4 @@
+import { ReportNotices } from '@/components/reports/ReportNotices';
 import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
@@ -54,6 +55,8 @@ export function BalanceSheetPage() {
           <Input type="date" value={compAsOf} onChange={(e) => setCompAsOf(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
+
+      <ReportNotices />
 
       {isLoading ? (
         <div className="space-y-2">

@@ -1,8 +1,7 @@
 //! How far the reconciliation of a bank account is.
 use chrono::NaiveDate;
-use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{bank_account, bank_statement, bank_transaction, journal_entry, journal_line};
+use konto_db::entities::{bank_account, bank_statement, bank_transaction};
 use rust_decimal::Decimal;
 use sea_orm::*;
 
@@ -70,13 +69,11 @@ async fn of_account(db: &DatabaseConnection, account: bank_account::Model, base:
 }
 
 async fn balance(db: &DatabaseConnection, ledger: &str, day: NaiveDate) -> Result<Decimal, AppError> {
-    use journal_entry::Column as Entry;
-    let posted = journal_entry::Entity::find().select_only().column(Entry::Id)
-        .filter(Entry::Status.eq(JournalStatus::Posted.as_str()))
-        .filter(Entry::Date.lte(day)).into_query();
-    let lines = journal_line::Entity::find()
-        .filter(journal_line::Column::AccountId.eq(ledger))
-        .filter(journal_line::Column::JournalEntryId.in_subquery(posted))
-        .all(db).await.map_err(db_err)?;
+    let lines: Vec<_> = super::ledger_lines::counted(db, None, Some(day))
+        .await?
+        .into_iter()
+        .map(|(line, _)| line)
+        .filter(|l| l.account_id == ledger)
+        .collect();
     Ok(moved(&lines, ledger).round_dp(2))
 }

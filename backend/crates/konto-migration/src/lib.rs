@@ -140,6 +140,7 @@ mod m20240101_000138_services_abroad;
 mod m20240101_000140_expenses_from_books;
 mod m20240101_000150_exchange_rate_method;
 mod m20240101_000160_correction_entries;
+mod m20240101_000210_create_opening_decisions;
 
 pub struct Migrator;
 
@@ -283,6 +284,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000140_expenses_from_books::Migration),
             Box::new(m20240101_000150_exchange_rate_method::Migration),
             Box::new(m20240101_000160_correction_entries::Migration),
+            Box::new(m20240101_000210_create_opening_decisions::Migration),
         ]
     }
 }

@@ -93,6 +93,9 @@ export function AccountLedgerPage() {
                     <TableCell className="font-mono text-sm">{row.date}</TableCell>
                     <TableCell>
                       <Link to={`/journal/${row.entry_id}`} className="hover:text-primary hover:underline">{row.description}</Link>
+                      {!row.counted && (
+                        <span className="ml-2 text-xs text-muted-foreground">({t('notices.not_counted')})</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm">
                       {formatAmount(row.debit)}

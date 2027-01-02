@@ -1,3 +1,4 @@
+import { ReportNotices } from '@/components/reports/ReportNotices';
 import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useFiscalYears, useCreateFiscalYear, useUpdateFiscalYear, useCloseFiscalYear } from '@/hooks/useApi';
@@ -92,6 +93,7 @@ export function FiscalYearsPage() {
   return (
     <div className="space-y-4">
       <BooksLockCard />
+      <ReportNotices only="overlaps" />
       <StickyToolbar
         actions={[
           { icon: <Plus className="h-4 w-4" />, label: t('fiscal_years.new', 'New Fiscal Year'), onClick: () => setCreateOpen(true), primary: true, writes: true },
@@ -218,6 +220,12 @@ export function FiscalYearsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
+                      {/* A closed year that reaches into another one: its end can still be moved back. */}
+                      {fy.status !== 'open' && years.some((o) => o.id !== fy.id && o.start_date <= fy.end_date && fy.start_date <= o.end_date) && (
+                        <Button variant="ghost" size="icon" title={t('fiscal_years.edit', 'Edit fiscal year')} onClick={() => openEdit(fy)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      )}
                       {fy.status === 'open' && (
                         <div className="flex gap-1">
                           <Button

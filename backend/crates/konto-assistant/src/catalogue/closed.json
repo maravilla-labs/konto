@@ -10,5 +10,6 @@
   {"why": "The same is done by record_invoice_payment, which also takes parts", "calls": ["POST /invoices/{}/pay"]},
   {"why": "Older way for one receipt; attach_file, list_files and read_file use the newer one for several", "calls": ["GET /expenses/{}/receipt", "POST /expenses/{}/receipt"]},
   {"why": "The same file as read_file shows", "calls": ["GET /journal/attachments/{}/preview"]},
-  {"why": "The same accounts are in find_accounts and account_balances", "calls": ["GET /accounts/tree"]}
+  {"why": "The same accounts are in find_accounts and account_balances", "calls": ["GET /accounts/tree"]},
+  {"why": "A person decides on screen whether a year-opening booking counts in the balances", "calls": ["PUT /reports/opening-bookings/{}"]}
 ]

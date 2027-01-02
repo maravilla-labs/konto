@@ -43,6 +43,8 @@ pub struct LedgerLine {
     pub debit: Decimal,
     pub credit: Decimal,
     pub running_balance: Decimal,
+    /// False for a repeated year opening, which does not move the balance.
+    pub counted: bool,
 }
 
 #[derive(Debug, Serialize, Clone)]

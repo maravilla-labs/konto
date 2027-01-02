@@ -37,8 +37,8 @@ pub fn ch_balance_sheet_assets() -> Vec<(&'static str, &'static str, Vec<Account
             "Umlaufvermögen",
             vec![
                 AccountRange { label: "Flüssige Mittel", total_label: "Total Flüssige Mittel", from: 1000, to: 1099 },
-                AccountRange { label: "Forderungen aus Lieferungen und Leistungen", total_label: "Total Forderungen L&L", from: 1100, to: 1199 },
-                AccountRange { label: "Andere kurzfristige Forderungen", total_label: "Total Andere kfr. Ford.", from: 1200, to: 1299 },
+                AccountRange { label: "Forderungen aus Lieferungen und Leistungen", total_label: "Total Forderungen L&L", from: 1100, to: 1139 },
+                AccountRange { label: "Andere kurzfristige Forderungen", total_label: "Total Andere kfr. Ford.", from: 1140, to: 1199 },
                 AccountRange { label: "Vorräte und nicht fakturierte Dienstleistungen", total_label: "Total Vorräte", from: 1200, to: 1299 },
                 AccountRange { label: "Aktive Rechnungsabgrenzungen", total_label: "Total Aktive RA", from: 1300, to: 1399 },
             ],
@@ -132,6 +132,7 @@ pub fn ch_income_statement_sections() -> Vec<(&'static str, &'static str, Vec<Ac
                 AccountRange { label: "Unterhalt und Reparaturen", total_label: "Total Unterhalt", from: 6100, to: 6199 },
                 AccountRange { label: "Fahrzeugaufwand", total_label: "Total Fahrzeugaufwand", from: 6200, to: 6299 },
                 AccountRange { label: "Sachversicherungen", total_label: "Total Sachversicherungen", from: 6300, to: 6399 },
+                AccountRange { label: "Energie- und Entsorgungsaufwand", total_label: "Total Energie", from: 6400, to: 6499 },
                 AccountRange { label: "Verwaltungsaufwand", total_label: "Total Verwaltungsaufwand", from: 6500, to: 6599 },
                 AccountRange { label: "Informatikaufwand", total_label: "Total Informatikaufwand", from: 6600, to: 6699 },
                 AccountRange { label: "Werbeaufwand", total_label: "Total Werbeaufwand", from: 6700, to: 6799 },
@@ -150,6 +151,13 @@ pub fn ch_income_statement_sections() -> Vec<(&'static str, &'static str, Vec<Ac
             vec![
                 AccountRange { label: "Finanzaufwand", total_label: "Total Finanzaufwand", from: 6900, to: 6949 },
                 AccountRange { label: "Finanzertrag", total_label: "Total Finanzertrag", from: 6950, to: 6999 },
+            ],
+        ),
+        (
+            "operating_side_result",
+            "Betrieblicher Nebenerfolg",
+            vec![
+                AccountRange { label: "Erfolg Nebenbetriebe und Liegenschaften", total_label: "Total Nebenerfolg", from: 7000, to: 7999 },
             ],
         ),
         (
@@ -172,6 +180,11 @@ pub fn ch_income_statement_sections() -> Vec<(&'static str, &'static str, Vec<Ac
     ]
 }
 
+/// Liabilities, equity and their accounts read credit positive.
+fn signed(row: &TrialBalanceRow, negate: bool) -> TrialBalanceRow {
+    TrialBalanceRow { balance: if negate { -row.balance } else { row.balance }, ..row.clone() }
+}
+
 /// Groups trial balance rows by Swiss KMU account ranges.
 pub fn group_accounts_by_range(
     rows: &[TrialBalanceRow],
@@ -184,14 +197,10 @@ pub fn group_accounts_by_range(
             let accounts: Vec<TrialBalanceRow> = rows
                 .iter()
                 .filter(|r| r.account_number >= range.from && r.account_number <= range.to)
-                .cloned()
+                .map(|r| signed(r, negate))
                 .collect();
 
-            let subtotal: Decimal = if negate {
-                accounts.iter().map(|a| -a.balance).sum()
-            } else {
-                accounts.iter().map(|a| a.balance).sum()
-            };
+            let subtotal: Decimal = accounts.iter().map(|a| a.balance).sum();
 
             AccountGroupResult {
                 label: range.label.to_string(),
@@ -223,4 +232,66 @@ pub fn build_grouped_sections(
             }
         })
         .collect()
+}
+
+/// Assets and liabilities with equity. Every row appears exactly once: what no
+/// range covers goes by its type, so that the two sides always add up.
+pub fn balance_sheet_sections(rows: &[TrialBalanceRow]) -> (Vec<GroupedSection>, Vec<GroupedSection>) {
+    let asset_defs = ch_balance_sheet_assets();
+    let liability_defs = ch_balance_sheet_liabilities();
+    let mut assets = build_grouped_sections(&asset_defs, rows, false);
+    let mut liabilities = build_grouped_sections(&liability_defs, rows, true);
+    let (other_assets, other_liabilities): (Vec<_>, Vec<_>) = rows
+        .iter()
+        .filter(|r| !covered(&asset_defs, r) && !covered(&liability_defs, r))
+        .cloned()
+        .partition(|r| r.account_type == "asset");
+    if !other_assets.is_empty() {
+        assets.push(rest("other_assets", "Übrige Aktiven", other_assets, false));
+    }
+    if !other_liabilities.is_empty() {
+        liabilities.push(rest("other_liabilities", "Übrige Passiven", other_liabilities, true));
+    }
+    (assets, liabilities)
+}
+
+/// The sections of the income statement; rows are debit minus credit.
+pub fn income_statement_sections(rows: &[TrialBalanceRow]) -> Vec<GroupedSection> {
+    let defs = ch_income_statement_sections();
+    let mut sections = build_grouped_sections(&defs, rows, false);
+    // Revenue reads positive; the sections that hold both keep costs positive.
+    for section in sections.iter_mut().filter(|s| s.key == "operating_revenue") {
+        section.total = -section.total;
+        for group in &mut section.groups {
+            group.subtotal = -group.subtotal;
+            group.accounts.iter_mut().for_each(|a| a.balance = -a.balance);
+        }
+    }
+    sections.retain(|s| s.key != "operating_side_result" || !s.groups.is_empty());
+    let other: Vec<_> = rows.iter().filter(|r| !covered(&defs, r)).cloned().collect();
+    if !other.is_empty() {
+        sections.push(rest("other_result", "Übriger Aufwand und Ertrag", other, false));
+    }
+    sections
+}
+
+fn covered(defs: &[(&str, &str, Vec<AccountRange>)], row: &TrialBalanceRow) -> bool {
+    let n = row.account_number;
+    defs.iter().flat_map(|d| &d.2).any(|r| n >= r.from && n <= r.to)
+}
+
+fn rest(key: &str, label: &str, accounts: Vec<TrialBalanceRow>, negate: bool) -> GroupedSection {
+    let accounts: Vec<TrialBalanceRow> = accounts.iter().map(|a| signed(a, negate)).collect();
+    let total: Decimal = accounts.iter().map(|a| a.balance).sum();
+    GroupedSection {
+        key: key.to_string(),
+        label: label.to_string(),
+        groups: vec![AccountGroupResult {
+            label: label.to_string(),
+            total_label: format!("Total {label}"),
+            accounts,
+            subtotal: total,
+        }],
+        total,
+    }
 }

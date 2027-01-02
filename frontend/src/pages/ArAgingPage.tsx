@@ -1,3 +1,4 @@
+import { OpenItemsReconciliation } from '@/components/reports/OpenItemsReconciliation';
 import { CurrencyTotals } from '@/components/CurrencyTotals';
 import { useMemo } from 'react';
 import { useArAging } from '@/hooks/useApi';
@@ -46,6 +47,7 @@ export function ArAgingPage() {
       ) : data ? (
         <div className="space-y-4">
           <CurrencyTotals kind="receivable" />
+          <OpenItemsReconciliation kind="receivable" />
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t('x.distribution')}</CardTitle>

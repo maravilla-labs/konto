@@ -1,3 +1,4 @@
+import { OpenItemsReconciliation } from '@/components/reports/OpenItemsReconciliation';
 import { CurrencyTotals } from '@/components/CurrencyTotals';
 import { useMemo } from 'react';
 import { useApAging } from '@/hooks/useApi';
@@ -47,6 +48,7 @@ export function ApAgingPage() {
       ) : data ? (
         <div className="space-y-4">
           <CurrencyTotals kind="payable" />
+          <OpenItemsReconciliation kind="payable" />
           {hasData && (
             <Card>
               <CardHeader className="pb-2">

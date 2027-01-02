@@ -2,7 +2,7 @@ use chrono::Utc;
 use konto_common::account_class::AccountClass;
 use konto_common::enums::AccountType;
 use konto_common::error::AppError;
-use konto_db::entities::{account, default_account, journal_line};
+use konto_db::entities::{account, default_account};
 use konto_db::repository::account_repo::AccountRepo;
 use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
@@ -126,16 +126,10 @@ impl AccountService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
-        // Compute balances from journal_lines: sum(debit) - sum(credit) per account
-        let lines = journal_line::Entity::find()
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
+        // Balances as the reports have them: posted bookings only.
         let mut balance_map: HashMap<String, Decimal> = HashMap::new();
-        for line in &lines {
-            let entry = balance_map.entry(line.account_id.clone()).or_insert(Decimal::ZERO);
-            *entry += line.debit_amount - line.credit_amount;
+        for (line, _) in super::ledger_lines::counted(db, None, None).await? {
+            *balance_map.entry(line.account_id).or_insert(Decimal::ZERO) += line.debit_amount - line.credit_amount;
         }
 
         // Build tree

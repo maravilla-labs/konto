@@ -179,6 +179,7 @@ pub async fn account_ledger(
             debit: l.debit,
             credit: l.credit,
             running_balance: l.running_balance,
+            counted: l.counted,
         })
         .collect();
 

@@ -2,6 +2,8 @@
   {"action": "german_vat_return", "kind": "read", "call": "GET /reports/ustva", "about": "German companies: the figures of the VAT advance return by field number, for a month or a quarter, with the bookings behind each. Nothing is sent to the tax office."},
   {"action": "swiss_balance_sheet", "kind": "read", "call": "GET /reports/swiss-balance-sheet", "about": "Balance sheet in the layout of the Swiss Code of Obligations."},
   {"action": "swiss_income_statement", "kind": "read", "call": "GET /reports/swiss-income-statement", "about": "Income statement in the layout of the Swiss Code of Obligations."},
+  {"action": "report_notices", "kind": "read", "call": "GET /reports/notices", "about": "Year-opening bookings that repeat balances already carried over and are left out of balances (with differences), and fiscal years that share days. Look here when balances seem wrong."},
+  {"action": "open_items_against_ledger", "kind": "read", "call": "GET /reports/open-items", "about": "Why the open receivables or payables differ from the ledger account: bookings without a document, documents without a booking, and others.", "fields": {"kind": "receivable or payable"}},
   {"action": "monthly_cash_flow", "kind": "read", "call": "GET /reports/cash-flow/monthly", "about": "Cash flow month by month."},
   {"action": "key_figures", "kind": "read", "call": "GET /dashboard", "about": "Counts and latest bookings of the dashboard."},
   {"action": "monthly_revenue", "kind": "read", "call": "GET /dashboard/monthly-revenue", "about": "Revenue of the last months."},

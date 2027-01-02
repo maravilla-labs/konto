@@ -7,6 +7,7 @@ use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::account_role::AccountRole;
+use super::fiscal_year_overlap;
 use super::journal_service::{JournalLineInput, JournalService};
 use super::report_service::ReportService;
 
@@ -54,6 +55,8 @@ impl FiscalYearService {
                 "End date must be after start date".to_string(),
             ));
         }
+
+        fiscal_year_overlap::refuse(db, None, start_date, end_date).await?;
 
         let now = Utc::now().naive_utc();
         let fy_id = Uuid::new_v4().to_string();
@@ -139,8 +142,20 @@ impl FiscalYearService {
         end_date: Option<NaiveDate>,
     ) -> Result<fiscal_year::Model, AppError> {
         let existing = Self::get_by_id(db, id).await?;
+        let start = start_date.unwrap_or(existing.start_date);
+        let end = end_date.unwrap_or(existing.end_date);
+        let moved = start != existing.start_date || end != existing.end_date;
+        if moved && end <= start {
+            return Err(AppError::Validation("End date must be after start date".to_string()));
+        }
         if existing.status == FiscalYearStatus::Closed.as_str() {
-            return Err(AppError::Validation("Cannot edit a closed fiscal year".to_string()));
+            if name.as_ref().is_some_and(|n| *n != existing.name) {
+                return Err(AppError::Validation("Cannot edit a closed fiscal year".to_string()));
+            }
+            fiscal_year_overlap::ensure_end_correction(db, &existing, start, end).await?;
+        }
+        if moved {
+            fiscal_year_overlap::refuse(db, Some(id), start, end).await?;
         }
         let mut model: fiscal_year::ActiveModel = existing.into();
 

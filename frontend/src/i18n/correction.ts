@@ -4,7 +4,7 @@ import type { SupportedLanguage } from '@/lib/language';
 export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
     'correction.field_earlier_months': 'Earlier months corrected',
-    'payroll.notice_withholding_back_pay': 'This run pays salary for an earlier month. Withholding tax on it is taken at the rate entered now; it can be higher because such pay counts for the rate in the month it is paid. Check the rate.',
+    'payroll.notice_withholding_back_pay': 'This run pays salary for an earlier month. Withholding tax on it is taken at the rate entered now; it can be higher because such pay counts for the rate in the month it is paid. Check the rate. If in doubt, ask the cantonal tax office.',
     'correction.settled_with': 'Settled with {month}',
     'correction.earlier_months_applied': 'Earlier months corrected since then count, as they do now.',
     'debt.paid_back': 'Paid back',
@@ -80,7 +80,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
   },
   de: {
     'correction.field_earlier_months': 'Korrigierte frühere Monate',
-    'payroll.notice_withholding_back_pay': 'Dieser Lauf zahlt Lohn für einen früheren Monat. Die Quellensteuer darauf wird mit dem heute erfassten Satz berechnet; er kann höher sein, weil solcher Lohn im Auszahlungsmonat für den Satz mitzählt. Prüfen Sie den Satz.',
+    'payroll.notice_withholding_back_pay': 'Dieser Lauf zahlt Lohn für einen früheren Monat. Die Quellensteuer darauf wird mit dem heute erfassten Satz berechnet; er kann höher sein, weil solcher Lohn im Auszahlungsmonat für den Satz mitzählt. Prüfen Sie den Satz. Im Zweifel fragen Sie das kantonale Steueramt.',
     'correction.settled_with': 'Abgerechnet mit {month}',
     'correction.earlier_months_applied': 'Seither korrigierte frühere Monate zählen so, wie sie jetzt sind.',
     'debt.paid_back': 'Zurückbezahlt',
@@ -156,7 +156,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
   },
   fr: {
     'correction.field_earlier_months': 'Mois antérieurs corrigés',
-    'payroll.notice_withholding_back_pay': 'Ce décompte verse du salaire d’un mois antérieur. L’impôt à la source est calculé au taux saisi actuellement ; il peut être plus élevé, car ce salaire compte pour le taux le mois où il est versé. Vérifiez le taux.',
+    'payroll.notice_withholding_back_pay': 'Ce décompte verse du salaire d’un mois antérieur. L’impôt à la source est calculé au taux saisi actuellement ; il peut être plus élevé, car ce salaire compte pour le taux le mois où il est versé. Vérifiez le taux. En cas de doute, demandez à l’administration fiscale cantonale.',
     'correction.settled_with': 'Réglé avec {month}',
     'correction.earlier_months_applied': 'Les mois antérieurs corrigés depuis comptent tels qu’ils sont maintenant.',
     'debt.paid_back': 'Remboursé',
@@ -232,7 +232,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
   },
   it: {
     'correction.field_earlier_months': 'Mesi precedenti corretti',
-    'payroll.notice_withholding_back_pay': 'Questo conteggio paga salario di un mese precedente. L’imposta alla fonte è calcolata con l’aliquota registrata ora; può essere più alta, perché tale salario conta per l’aliquota nel mese in cui è pagato. Controllate l’aliquota.',
+    'payroll.notice_withholding_back_pay': 'Questo conteggio paga salario di un mese precedente. L’imposta alla fonte è calcolata con l’aliquota registrata ora; può essere più alta, perché tale salario conta per l’aliquota nel mese in cui è pagato. Controllate l’aliquota. In caso di dubbio, chiedete all’amministrazione fiscale cantonale.',
     'correction.settled_with': 'Conguagliato con {month}',
     'correction.earlier_months_applied': 'I mesi precedenti corretti nel frattempo contano come sono ora.',
     'debt.paid_back': 'Rimborsato',

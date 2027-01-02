@@ -1,5 +1,6 @@
 //! An entry is taken back once, and what is taken back is acted on no more.
 
+use konto_core::services::journal_service::JournalService;
 use axum::http::Method;
 use chrono::{Datelike, Local};
 use serde_json::json;
@@ -42,7 +43,10 @@ fn two_at_once_book_one_counter_entry() {
 fn what_was_reversed_by_hand_is_acted_on_no_more() {
     run(|| async {
         let (bank, made, entry) = declared().await;
-        post(&bank, &format!("/journal/{entry}/reverse"), json!({})).await;
+        // The journal refuses this now; an earlier version let it through.
+        let why = refused(&bank, &format!("/journal/{entry}/reverse"), json!({})).await;
+        assert!(why.contains("entry_of_expense"), "{why}");
+        JournalService::reverse_entry(&bank.app.state.db, &entry, "u").await.unwrap();
 
         let why = refused(&bank, &format!("/journal/{entry}/reverse"), json!({})).await;
         assert!(why.contains("reversed already"), "{why}");

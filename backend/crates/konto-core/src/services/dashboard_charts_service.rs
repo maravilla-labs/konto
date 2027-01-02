@@ -1,9 +1,10 @@
 use super::open_sums;
+use super::report_service::ReportService;
 use super::exchange_rate_service::ExchangeRateService;
 use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, JournalStatus};
-use konto_db::entities::{account, contact, invoice, journal_entry, journal_line};
+use konto_db::entities::{contact, invoice, journal_entry};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
@@ -55,74 +56,38 @@ impl DashboardChartsService {
         db: &DatabaseConnection,
         months: u32,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
-        Self::monthly_by_account_range(db, months, 3000, 3999, false).await
+        Self::monthly(db, months, |(income, _)| income).await
     }
 
     pub async fn monthly_expenses(
         db: &DatabaseConnection,
         months: u32,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
-        Self::monthly_by_account_range(db, months, 4000, 8999, true).await
+        Self::monthly(db, months, |(_, expenses)| expenses).await
     }
 
-    async fn monthly_by_account_range(
+    /// The last `months` months up to the current one.
+    async fn monthly(
         db: &DatabaseConnection,
         months: u32,
-        from_num: i32,
-        to_num: i32,
-        sum_debits: bool,
+        side: fn((Decimal, Decimal)) -> Decimal,
     ) -> Result<Vec<MonthlyAmount>, AppError> {
         let now = chrono::Local::now().date_naive();
-        let start_month = now.year() * 12 + now.month() as i32 - months as i32;
-        let start_year = start_month.div_euclid(12);
-        let start_m = start_month.rem_euclid(12) + 1;
-        let from_date =
-            NaiveDate::from_ymd_opt(start_year, start_m as u32, 1).unwrap_or(now);
-
-        // Single query: inner_join for filtering, find_also_related for getting entry dates
-        let lines_with_entries: Vec<(journal_line::Model, Option<journal_entry::Model>)> =
-            journal_line::Entity::find()
-                .inner_join(account::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(account::Column::Number.gte(from_num))
-                .filter(account::Column::Number.lte(to_num))
-                .find_also_related(journal_entry::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        use std::collections::BTreeMap;
-        let mut monthly: BTreeMap<String, Decimal> = BTreeMap::new();
-
-        // Pre-fill all months with zero
-        for i in 0..months {
-            let m_offset = now.year() * 12 + now.month() as i32 - (months as i32 - 1 - i as i32);
-            let y = m_offset.div_euclid(12);
-            let m = m_offset.rem_euclid(12) + 1;
-            let key = format!("{:04}-{:02}", y, m);
-            monthly.entry(key).or_insert(Decimal::ZERO);
-        }
-
-        for (line, entry_opt) in &lines_with_entries {
-            if let Some(entry) = entry_opt {
-                let key = format!(
-                    "{:04}-{:02}",
-                    entry.date.year(),
-                    entry.date.month()
-                );
-                let amount = if sum_debits {
-                    line.debit_amount
-                } else {
-                    line.credit_amount
-                };
-                *monthly.entry(key).or_insert(Decimal::ZERO) += amount;
-            }
-        }
-
-        Ok(monthly
-            .into_iter()
-            .map(|(month, amount)| MonthlyAmount { month, amount })
+        let current = now.year() * 12 + now.month0() as i32;
+        let first_of = |month: i32| {
+            NaiveDate::from_ymd_opt(month.div_euclid(12), month.rem_euclid(12) as u32 + 1, 1).unwrap_or(now)
+        };
+        let wanted: Vec<NaiveDate> = (0..months as i32).rev().map(|back| first_of(current - back)).collect();
+        let (Some(from), Some(end)) = (wanted.first(), first_of(current + 1).pred_opt()) else {
+            return Ok(Vec::new());
+        };
+        let booked = ReportService::result_by_month(db, *from, end).await?;
+        Ok(wanted
+            .iter()
+            .map(|m| MonthlyAmount {
+                month: format!("{:04}-{:02}", m.year(), m.month()),
+                amount: side(booked.get(&(m.year(), m.month())).copied().unwrap_or_default()),
+            })
             .collect())
     }
 
@@ -134,57 +99,7 @@ impl DashboardChartsService {
             .ok_or_else(|| AppError::Validation("Invalid year".to_string()))?;
         let to_date = NaiveDate::from_ymd_opt(year, 12, 31)
             .ok_or_else(|| AppError::Validation("Invalid year".to_string()))?;
-
-        // Query journal lines: inner_join account for filter, find_also_related for entry dates
-        let income_lines: Vec<(journal_line::Model, Option<journal_entry::Model>)> =
-            journal_line::Entity::find()
-                .inner_join(account::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(account::Column::Number.gte(3000))
-                .filter(account::Column::Number.lte(3999))
-                .find_also_related(journal_entry::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let expense_lines: Vec<(journal_line::Model, Option<journal_entry::Model>)> =
-            journal_line::Entity::find()
-                .inner_join(account::Entity)
-                .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-                .filter(journal_entry::Column::Date.gte(from_date))
-                .filter(journal_entry::Column::Date.lte(to_date))
-                .filter(account::Column::Number.gte(4000))
-                .filter(account::Column::Number.lte(8999))
-                .find_also_related(journal_entry::Entity)
-                .all(db)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-        use std::collections::BTreeMap;
-        let mut monthly_income: BTreeMap<u32, Decimal> = BTreeMap::new();
-        let mut monthly_expenses: BTreeMap<u32, Decimal> = BTreeMap::new();
-
-        // Pre-fill 12 months
-        for m in 1..=12u32 {
-            monthly_income.insert(m, Decimal::ZERO);
-            monthly_expenses.insert(m, Decimal::ZERO);
-        }
-
-        for (line, entry_opt) in &income_lines {
-            if let Some(entry) = entry_opt {
-                let m = entry.date.month();
-                *monthly_income.entry(m).or_insert(Decimal::ZERO) += line.credit_amount;
-            }
-        }
-
-        for (line, entry_opt) in &expense_lines {
-            if let Some(entry) = entry_opt {
-                let m = entry.date.month();
-                *monthly_expenses.entry(m).or_insert(Decimal::ZERO) += line.debit_amount;
-            }
-        }
+        let booked = ReportService::result_by_month(db, from_date, to_date).await?;
 
         // Build cumulative
         let mut cum_income = Decimal::ZERO;
@@ -192,8 +107,7 @@ impl DashboardChartsService {
         let mut months = Vec::with_capacity(12);
 
         for m in 1..=12u32 {
-            let inc = monthly_income.get(&m).copied().unwrap_or(Decimal::ZERO);
-            let exp = monthly_expenses.get(&m).copied().unwrap_or(Decimal::ZERO);
+            let (inc, exp) = booked.get(&(year, m)).copied().unwrap_or_default();
             cum_income += inc;
             cum_expenses += exp;
             months.push(OverviewMonth {

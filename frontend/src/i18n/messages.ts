@@ -2,6 +2,7 @@ import { host } from '@/host';
 import { API_MESSAGES } from './api';
 import { ASSISTANT_MESSAGES } from './assistants';
 import { BANK_MESSAGES } from './banking';
+import { BOOKS_MESSAGES } from './books';
 import { CLOUD_MESSAGES } from './cloud';
 import { CORRECTION_MESSAGES } from './corrections';
 import { EMAIL_MESSAGES } from './email';
@@ -15,7 +16,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
     ...EMAIL_MESSAGES.en,
-    ...BANK_MESSAGES.en,
+    ...BANK_MESSAGES.en, ...BOOKS_MESSAGES.en,
     ...CORRECTION_MESSAGES.en,
     ...OPEN_ITEM_MESSAGES.en,
     ...RATE_MESSAGES.en,
@@ -1391,7 +1392,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
     ...EMAIL_MESSAGES.de,
-    ...BANK_MESSAGES.de,
+    ...BANK_MESSAGES.de, ...BOOKS_MESSAGES.de,
     ...CORRECTION_MESSAGES.de,
     ...OPEN_ITEM_MESSAGES.de,
     ...RATE_MESSAGES.de,
@@ -2766,7 +2767,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
     ...EMAIL_MESSAGES.fr,
-    ...BANK_MESSAGES.fr,
+    ...BANK_MESSAGES.fr, ...BOOKS_MESSAGES.fr,
     ...CORRECTION_MESSAGES.fr,
     ...OPEN_ITEM_MESSAGES.fr,
     ...RATE_MESSAGES.fr,
@@ -4141,7 +4142,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,
     ...EMAIL_MESSAGES.it,
-    ...BANK_MESSAGES.it,
+    ...BANK_MESSAGES.it, ...BOOKS_MESSAGES.it,
     ...CORRECTION_MESSAGES.it,
     ...OPEN_ITEM_MESSAGES.it,
     ...RATE_MESSAGES.it,

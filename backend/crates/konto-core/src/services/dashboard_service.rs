@@ -1,4 +1,5 @@
 use super::open_sums;
+use super::report_service::ReportService;
 use chrono::{Datelike, NaiveDate};
 use konto_common::error::AppError;
 use konto_common::enums::{JournalStatus, ProjectStatus as ProjectStatusEnum};
@@ -60,27 +61,10 @@ impl DashboardService {
         let month_start =
             NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or(now);
 
-        // Revenue MTD: credits to accounts 3000-3999 for posted entries this month
-        let revenue_mtd = Self::sum_by_account_range(
-            db,
-            3000,
-            3999,
-            month_start,
-            now,
-            false,
-        )
-        .await?;
-
-        // Expenses MTD: debits to accounts 4000-8999 for posted entries this month
-        let expenses_mtd = Self::sum_by_account_range(
-            db,
-            4000,
-            8999,
-            month_start,
-            now,
-            true,
-        )
-        .await?;
+        let (revenue_mtd, expenses_mtd) = ReportService::result_by_month(db, month_start, now)
+            .await?
+            .remove(&(now.year(), now.month()))
+            .unwrap_or_default();
 
         // Cash balance: balance of accounts 1000-1099
         let cash_balance = Self::cash_balance(db).await?;
@@ -120,37 +104,6 @@ impl DashboardService {
             total_outstanding,
             recent_entries,
         })
-    }
-
-    async fn sum_by_account_range(
-        db: &DatabaseConnection,
-        from_num: i32,
-        to_num: i32,
-        from_date: NaiveDate,
-        to_date: NaiveDate,
-        sum_debits: bool,
-    ) -> Result<Decimal, AppError> {
-        let rows: Vec<journal_line::Model> = journal_line::Entity::find()
-            .inner_join(journal_entry::Entity)
-            .inner_join(account::Entity)
-            .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.gte(from_date))
-            .filter(journal_entry::Column::Date.lte(to_date))
-            .filter(account::Column::Number.gte(from_num))
-            .filter(account::Column::Number.lte(to_num))
-            .all(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        let total = rows.iter().fold(Decimal::ZERO, |acc, line| {
-            if sum_debits {
-                acc + line.debit_amount
-            } else {
-                acc + line.credit_amount
-            }
-        });
-
-        Ok(total)
     }
 
     async fn cash_balance(db: &DatabaseConnection) -> Result<Decimal, AppError> {

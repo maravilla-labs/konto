@@ -25,6 +25,7 @@ pub mod contact_tag;
 pub mod contact_person;
 pub mod expense;
 pub mod expense_correction;
+pub mod expense_books;
 pub mod expense_payment;
 pub mod dunning;
 pub mod bank_transaction;

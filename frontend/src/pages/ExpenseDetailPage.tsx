@@ -27,6 +27,7 @@ import { CorrectExpenseDialog } from '@/components/expenses/CorrectExpenseDialog
 import { CorrectionHistory } from '@/components/expenses/CorrectionHistory';
 import { useCorrectionHistory } from '@/hooks/useExpenseCorrections';
 import { FiledNotice } from '@/components/vat/FiledReturns';
+import { BookRecordPanel } from '@/components/expenses/BookRecordPanel';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   pending: 'secondary',
@@ -56,7 +57,7 @@ export function ExpenseDetailPage() {
   const [correcting, setCorrecting] = useState(params.has('correct'));
   const { data: history } = useCorrectionHistory(id!, canKeepBooks);
   const open = Number(history?.open_difference ?? 0);
-  const correctable = canKeepBooks && (data?.status === 'approved' || data?.status === 'paid') && data.expense_type === 'single';
+  const correctable = canKeepBooks && !data?.from_books && (data?.status === 'approved' || data?.status === 'paid') && data.expense_type === 'single';
   const currency = currencies?.find((c) => c.id === data?.currency_id)?.code ?? '';
 
   if (isLoading) {
@@ -172,12 +173,14 @@ export function ExpenseDetailPage() {
               <Button size="sm" onClick={() => setPayOpen(true)}>
                 <CreditCard className="mr-1 h-3.5 w-3.5" /> Mark Paid
               </Button>
-              <Button
-                variant="destructive" size="sm"
-                onClick={handleCancel} disabled={cancelExpense.isPending}
-              >
-                <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
-              </Button>
+              {!data.from_books && (
+                <Button
+                  variant="destructive" size="sm"
+                  onClick={handleCancel} disabled={cancelExpense.isPending}
+                >
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                </Button>
+              )}
             </>
           )}
           {correctable && (
@@ -199,6 +202,10 @@ export function ExpenseDetailPage() {
           />
         </div>
       </div>
+
+      {data.from_books && (
+        <BookRecordPanel id={data.id} status={data.status} onRemoved={() => navigate('/expenses')} />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoCard label="Status">

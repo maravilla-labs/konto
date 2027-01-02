@@ -32,6 +32,8 @@ pub struct ExpenseResponse {
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
     pub bill_received_on: Option<String>,
+    /// Made from bookings that existed; nothing was booked for it.
+    pub from_books: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -160,6 +162,7 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
             payee_iban: m.payee_iban,
             payment_reference: m.payment_reference,
             bill_received_on: m.bill_received_on.map(|d| d.to_string()),
+            from_books: m.from_books,
         }
     }
 }

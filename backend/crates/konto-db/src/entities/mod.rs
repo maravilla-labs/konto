@@ -28,6 +28,7 @@ pub mod credit_note;
 pub mod credit_note_line;
 pub mod expense;
 pub mod expense_category;
+pub mod expense_book_link;
 pub mod expense_correction;
 pub mod reminder_confirmation;
 pub mod vat_return_filed;

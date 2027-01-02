@@ -727,3 +727,14 @@
   total, never counted one for one.
 - A later VAT rate apart from the booking rate (Germany) fits beside this: its own columns on the document, and its
   official rows in `exchange_rates` under their own source, which the booking lookup must then leave out.
+
+## TD-140: Expense records from booked entries
+
+Books kept elsewhere have purchases in the journal but nothing on the Expenses page. A record can be made from such a booking (`expenses.from_books`, migration 000140). It books nothing and only points to the entries.
+
+- A candidate is a posted entry that takes money or a debt (1000-1099, liabilities and equity other than VAT, accruals and provisions) to an expense account, or to stock or fixed assets (1200-1299, 1500-1799), and that no document stands for. Left out: opening and closing entries (reference `OPENING-`/`CLOSE-`, or a 9xxx account), reversed entries, and an entry that says it takes another back (storno, reversal) together with the one it mirrors.
+- Amounts and VAT are the booked ones. Input VAT booked as an entry of its own (same date, reference and counter account) belongs to the purchase. Without one VAT rate on the booked lines, the record has none. Acquisition tax is not part of the supplier's total.
+- `expense_book_links` has the entry as its primary key, so one entry belongs to one record. This is a table of its own so that existing data cannot make the migration fail.
+- A purchase booked to 2000 needs an answer: paid (with or without the payment booking) or open. An open record behaves like an approved expense; paying it books the payment only. If a matching payment enters the books after the record was made, paying is refused until it is linked. Any other purchase counts as paid on the day of its booking.
+- Cancelling or deleting such a record only lets go of the entries. It cannot when Konto itself booked its payment. "Correct" refuses. A linked entry cannot be reversed while the record stands for it.
+

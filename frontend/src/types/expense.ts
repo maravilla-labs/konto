@@ -36,6 +36,8 @@ export interface Expense {
   approved_by: string | null;
   approved_at: string | null;
   rejected_reason: string | null;
+  /** Made from journal entries that existed; Konto booked nothing for it. */
+  from_books: boolean;
 }
 
 export interface ExpenseDetail extends Expense {

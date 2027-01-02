@@ -159,6 +159,7 @@ impl ExpenseService {
             id: Set(Uuid::new_v4().to_string()),
             expense_number: Set(Some(exp_number)),
             approved_iban: Set(None),
+            from_books: Set(false),
             contact_id: Set(contact_id),
             category_id: Set(category_id),
             description: Set(description.to_string()),
@@ -275,6 +276,9 @@ impl ExpenseService {
         // Not while it is being booked.
         let _guard = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
+        if existing.from_books {
+            return super::books_state::delete(db, &existing).await;
+        }
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(
                 "Only pending expenses can be deleted".into(),

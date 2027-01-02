@@ -131,6 +131,13 @@ async fn plan(
     change: &Change,
 ) -> Result<(expense::Model, expense::Model, Booking), AppError> {
     let old = ExpenseService::get_expense_model(db, id).await?;
+    if old.from_books {
+        return Err(AppError::Validation(
+            "This expense was made from bookings that already existed, Konto booked nothing for it. Correct the \
+             booking in the journal; then delete this record and create it again."
+                .into(),
+        ));
+    }
     if old.status != "approved" && old.status != "paid" {
         return Err(AppError::Validation("Only approved or paid expenses are corrected; edit a pending one.".into()));
     }

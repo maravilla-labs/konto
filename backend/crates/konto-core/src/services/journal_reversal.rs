@@ -68,6 +68,7 @@ impl JournalService {
                     .into(),
             });
         }
+        super::books_state::refuse_if_recorded(&txn, id).await?;
         let done = Self::reverse_entry(&txn, id, user_id).await?;
         txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
         Ok(done)

@@ -121,6 +121,10 @@ pub(super) async fn book_payment(
         ));
     }
 
+    if exp.from_books {
+        super::books_state::refuse_if_paid_in_books(db, &exp).await?;
+    }
+
     // Verify payment account exists
     AccountRepo::find_by_id(db, payment_account_id)
         .await
@@ -169,12 +173,17 @@ pub async fn cancel_expense(
     // Until the status is written, so nothing is booked twice.
     let _settling = super::settling_lock::lock_settling().await;
     let exp = ExpenseService::get_expense_model(db, id).await?;
-    if exp.status != ExpenseStatus::Pending.as_str() && exp.status != "approved" {
+    if !exp.from_books && exp.status != ExpenseStatus::Pending.as_str() && exp.status != "approved" {
         return Err(AppError::Validation(
             "Only pending or approved expenses can be cancelled. If this one was paid with a bank \
              transaction, undo the match first."
                 .into(),
         ));
+    }
+
+    // Nothing was booked for it here: it only lets go of the bookings.
+    if exp.from_books {
+        return super::books_state::cancel(db, exp).await;
     }
 
     // Approved without an entry: an imported open item whose expense was booked

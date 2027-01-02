@@ -37,6 +37,9 @@ pub async fn approve_expense(
             "Only pending expenses can be approved".into(),
         ));
     }
+    if (&exp.currency_id, exp.expense_date) != (&pending.currency_id, pending.expense_date) {
+        return Err(AppError::Conflict("The expense was changed meanwhile. Check it and approve it again".into()));
+    }
 
     let approved_iban = iban_to_pay(&exp, find_payee(db, &exp).await?.as_ref());
     let seen_iban = seen_iban.map(normalize_iban).filter(|iban| !iban.is_empty());

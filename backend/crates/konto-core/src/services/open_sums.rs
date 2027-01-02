@@ -48,8 +48,9 @@ pub async fn expenses(db: &DatabaseConnection) -> Result<Vec<(expense::Model, De
     Ok(all)
 }
 
-/// The rate of the booking, else the one of the day.
-async fn in_base(
+/// The rate of the booking, else the latest stored one. Refused without any: a
+/// foreign amount is never counted one for one.
+pub(super) async fn in_base(
     db: &DatabaseConnection,
     amount: Decimal,
     entry_id: Option<&str>,

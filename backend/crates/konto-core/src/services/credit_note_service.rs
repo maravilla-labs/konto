@@ -148,6 +148,8 @@ impl CreditNoteService {
         notes: Option<String>,
         line_inputs: Vec<LineInput>,
     ) -> Result<credit_note::Model, AppError> {
+        // Not while it is being booked.
+        let _guard = super::numbering_lock::lock_numbering().await;
         let existing = Self::get_model(db, id).await?;
         if existing.status != CreditNoteStatus::Draft.as_str() {
             return Err(AppError::Validation("Only draft credit notes can be updated".into()));
@@ -200,6 +202,8 @@ impl CreditNoteService {
     }
 
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+        // Not while it is being booked.
+        let _guard = super::numbering_lock::lock_numbering().await;
         let existing = Self::get_model(db, id).await?;
         if existing.status != CreditNoteStatus::Draft.as_str() {
             return Err(AppError::Validation("Only draft credit notes can be deleted".into()));

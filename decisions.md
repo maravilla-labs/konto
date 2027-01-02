@@ -668,11 +668,17 @@
 - A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
   templates are the company's own. No total across two currencies.
 
-## TD-104: Exchange rates of documents
-- **Which rates Swiss VAT accepts** (Art. 45 MWSTV, read 2027-01-02): the monthly average or the daily selling rate
-  published by the Federal Tax Administration, for the time the tax claim arises; the choice is kept for at least one
-  tax period. https://www.fedlex.admin.ch/eli/cc/2009/828/de#art_45
-  and https://www.estv.admin.ch/de/mwst-fremdwaehrungskurse
+## TD-105: Exchange rates of documents
+- **Which rates Swiss VAT accepts** (all read 2027-01-02): Art. 45 MWSTV converts a foreign consideration when the
+  tax claim arises, at the rate published by the Federal Tax Administration (ESTV), "wobei wahlweise der
+  Monatsmittelkurs oder der Tageskurs für den Verkauf von Devisen verwendet werden kann" (para. 3); for currencies
+  without an ESTV rate, the daily selling rate of a domestic bank (para. 3bis). The ESTV's answers add that the
+  choice is kept for at least one tax period. https://www.fedlex.admin.ch/eli/cc/2009/828/de#art_45 ,
+  https://www.estv.admin.ch/de/mwst-fremdwaehrungskurse
+- The ESTV's page on daily rates says the current one comes from the Federal Office for Customs and Border Security
+  (BAZG) as "Devisenkurse (Verkauf)", available on working days from 13:00, and that the last recorded rate may be
+  used until then (https://www.estv.admin.ch/de/mwst-tageskurse). Its monthly averages are provided by the BAZG too
+  (https://www.estv.admin.ch/de/mwst-monatsmittelkurse). The XML answers themselves do not name the kind of rate.
 - **Source**: the Federal Office for Customs and Border Security, which the tax administration links for software.
   `https://www.backend-rates.bazg.admin.ch/api/xmldaily?d=YYYYMMDD` (rates valid on that day, also past years) and
   `.../xmlavgmonth?j=YYYY&m=MM` (average to apply in that month). Only the date is sent. An answer that is not for
@@ -689,3 +695,8 @@
   journal lines that carry a foreign amount; reversals take it back). A gain or loss is booked when money arrives in
   the books currency.
 - **Part payments in another currency**: a bank match can say how much of the invoice it settles.
+- A document change and its booking share a lock, and a booking is refused if currency or date (for a credit note also
+  the invoice) changed since the rate was looked up. A foreign amount without any rate is refused or left out of a
+  total, never counted one for one.
+- A later VAT rate apart from the booking rate (Germany) fits beside this: its own columns on the document, and its
+  official rows in `exchange_rates` under their own source, which the booking lookup must then leave out.

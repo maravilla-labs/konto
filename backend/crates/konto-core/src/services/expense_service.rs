@@ -211,6 +211,8 @@ impl ExpenseService {
         due_date: Option<chrono::NaiveDate>,
         project_id: Option<String>,
     ) -> Result<expense::Model, AppError> {
+        // Not while it is being booked.
+        let _guard = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(
@@ -269,6 +271,8 @@ impl ExpenseService {
     }
 
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+        // Not while it is being booked.
+        let _guard = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(

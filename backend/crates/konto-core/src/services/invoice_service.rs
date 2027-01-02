@@ -215,6 +215,8 @@ impl InvoiceService {
         contact_person_id: Option<String>,
         bank_account_id: Option<String>,
     ) -> Result<invoice::Model, AppError> {
+        // Not while it is being booked.
+        let _guard = super::numbering_lock::lock_numbering().await;
         let existing = Self::get_invoice_model(db, id).await?;
         if existing.status != InvoiceStatus::Draft.as_str() {
             return Err(AppError::Validation("Only draft invoices can be updated".to_string()));
@@ -297,6 +299,8 @@ impl InvoiceService {
     }
 
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+        // Not while it is being booked.
+        let _guard = super::numbering_lock::lock_numbering().await;
         let existing = Self::get_invoice_model(db, id).await?;
         if existing.status != InvoiceStatus::Draft.as_str() {
             return Err(AppError::Validation("Only draft invoices can be deleted".to_string()));

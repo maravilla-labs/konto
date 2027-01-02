@@ -69,8 +69,9 @@ pub(super) async fn approval_lines(
     // The rate of an earlier booking, to keep it.
     booked_rate: Option<Option<Decimal>>,
 ) -> Result<(Vec<JournalLineInput>, Option<Decimal>), AppError> {
-    let exchange_rate = match booked_rate {
-        Some(rate) => rate,
+    // Without one, such as an old booking with none, it is looked up.
+    let exchange_rate = match booked_rate.flatten() {
+        Some(rate) => Some(rate),
         None => match document_rate::stored(db, Some(&exp.currency_id), exp.expense_date).await? {
             Some(found) => {
                 Some(found.usable.as_ref().ok_or_else(|| found.missing(exp.expense_date))?.rate)

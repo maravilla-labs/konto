@@ -254,12 +254,15 @@ impl DashboardChartsService {
                 None => None,
             };
             let rate = match booked {
-                Some(rate) => Some(rate),
-                None => ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date)
-                    .await
-                    .unwrap_or(None),
+                Some(rate) => Ok(Some(rate)),
+                None => ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await,
             };
-            entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2);
+            // A foreign amount without a rate is counted, but not added one for one.
+            match rate {
+                Ok(rate) => entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2),
+                Err(AppError::NotFound(_)) => {}
+                Err(other) => return Err(other),
+            }
         }
 
         let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Partial.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Credited.as_str(), InvoiceStatus::Cancelled.as_str()];

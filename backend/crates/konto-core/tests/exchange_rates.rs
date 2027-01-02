@@ -15,7 +15,7 @@ use konto_core::services::dunning_service::DunningService;
 use konto_core::services::exchange_rate_service::ExchangeRateService;
 use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::invoice_service::{self, InvoiceService};
-use konto_core::services::journal_service::JournalService;
+use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use konto_core::services::official_rates;
 use konto_core::services::recurring_invoice_service::{RecurringInvoiceService, TemplateData, TemplateLineItem};
 use konto_core::services::settings_service::SettingsService;
@@ -373,4 +373,50 @@ async fn a_repeating_invoice_in_euro_is_sent_and_can_be_reminded() {
     DunningService::send_reminder(&db, &sent.id, &level.id, false, Some("u")).await.unwrap();
     let state = konto_core::services::invoice_balance::balance(&db, &sent).await.unwrap();
     assert_eq!((state.open, state.fee_open), (dec("50.00"), level.fee_amount));
+}
+
+#[tokio::test]
+async fn a_bank_line_on_a_foreign_account_without_a_rate_books_nothing() {
+    let db = setup().await;
+    let chf = currency_id(&db, "CHF").await;
+    let bill = ExpenseService::create(&db, None, None, "Tool", dec("200"), &chf, None, date(6, 3), None, None, None)
+        .await
+        .unwrap();
+    db.execute_unprepared(&format!("UPDATE expenses SET status = 'pending' WHERE id = '{}'", bill.id)).await.unwrap();
+    ExpenseService::approve(&db, &bill.id, None, "u").await.unwrap();
+    // Money leaves the EUR account on a day with no rate anywhere.
+    let line = bank_line(&db, "eur", date(6, 10), "-200").await;
+    let other = account_id(&db, 3400).await;
+    for (kind, target) in [("expense", &bill.id), ("account", &other)] {
+        let error = BankReconciliationService::manual_match(&db, &line, kind, target, "u").await.unwrap_err();
+        assert_eq!(code(error), "rate_missing", "{kind}");
+    }
+    // Nor is an entry that happens to move the same number taken for it.
+    let lines = [(other, "200", "0"), ("ledger-eur".to_string(), "0", "200")]
+        .map(|(account_id, debit, credit)| JournalLineInput {
+            account_id,
+            debit_amount: dec(debit),
+            credit_amount: dec(credit),
+            description: None,
+            vat_rate_id: None,
+        })
+        .to_vec();
+    let (entry, _) = JournalService::create(&db, date(6, 10), "By hand", None, None, None, None, lines).await.unwrap();
+    JournalService::post_entry(&db, &entry.id).await.unwrap();
+    let error = BankReconciliationService::manual_match(&db, &line, "entry", &entry.id, "u").await.unwrap_err();
+    assert_eq!(code(error), "rate_missing");
+    assert_eq!(balance(&db, 2000).await, dec("-200.00"), "only the approval");
+}
+
+#[tokio::test]
+async fn a_booking_without_a_rate_is_not_taken_one_for_one() {
+    let db = setup().await;
+    let id = draft(&db, date(6, 10), "1000").await;
+    InvoiceService::send_invoice_at(&db, &id, Some(dec("0.9")), "u").await.unwrap();
+    // As an old or imported booking that carries no rate.
+    db.execute_unprepared("UPDATE journal_entries SET exchange_rate = NULL").await.unwrap();
+    let error = InvoiceService::record_payment(&db, &id, dec("1000"), date(6, 20), "chf", Some(dec("900")), None, None, "u")
+        .await
+        .unwrap_err();
+    assert_eq!(code(error), "rate_missing");
 }

@@ -126,8 +126,13 @@ impl<'a> Context<'a> {
         if self.incoming() { amount } else { -amount }
     }
 
-    pub fn in_base(&self, amount: Decimal) -> Decimal {
-        (amount * self.rate.unwrap_or(Decimal::ONE)).round_dp(2)
+    /// In the books currency. Refused when there is no rate for the account's.
+    pub fn in_base(&self, amount: Decimal) -> Result<Decimal, AppError> {
+        if let Some(message) = &self.rate_missing {
+            return Err(AppError::Refused { code: "rate_missing", message: message.clone() });
+        }
+        // Without a rate and without a message it is the books currency.
+        Ok((amount * self.rate.unwrap_or(Decimal::ONE)).round_dp(2))
     }
 
     /// Books an amount between the bank and another account and posts it. A
@@ -136,10 +141,7 @@ impl<'a> Context<'a> {
         if other == self.ledger {
             return Err(AppError::Validation("Choose another account than the one of the bank itself.".into()));
         }
-        if let Some(message) = &self.rate_missing {
-            return Err(AppError::Refused { code: "rate_missing", message: message.clone() });
-        }
-        let value = self.in_base(amount.abs());
+        let value = self.in_base(amount.abs())?;
         let (debit, credit) = if amount > Decimal::ZERO { (self.ledger.as_str(), other) } else { (other, self.ledger.as_str()) };
         let line = |account: &str, debit: Decimal, credit: Decimal| JournalLineInput {
             account_id: account.to_string(),

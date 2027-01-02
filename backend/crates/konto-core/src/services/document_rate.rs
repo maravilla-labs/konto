@@ -3,7 +3,7 @@
 //! few days older. An older rate is never used by itself.
 use chrono::{Days, NaiveDate, Utc};
 use konto_common::error::AppError;
-use konto_db::entities::{company_setting, currency, exchange_rate};
+use konto_db::entities::{company_setting, currency, exchange_rate, journal_entry};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use uuid::Uuid;
@@ -185,6 +185,29 @@ pub(super) async fn store_official(
         count += 1;
     }
     Ok(count)
+}
+
+/// The rate a booked document stands at. `None` only for the books currency: a
+/// foreign amount without a rate is refused, never taken one for one.
+pub async fn booked(
+    db: &impl ConnectionTrait,
+    entry_id: Option<&str>,
+    currency_id: Option<&str>,
+    date: NaiveDate,
+) -> Result<Option<Decimal>, AppError> {
+    if let Some(id) = entry_id {
+        let entry = journal_entry::Entity::find_by_id(id).one(db).await.map_err(db_err)?;
+        if let Some(rate) = entry.and_then(|e| e.exchange_rate) {
+            return Ok(Some(rate));
+        }
+    }
+    match stored(db, currency_id, date).await? {
+        None => Ok(None),
+        Some(found) => match &found.usable {
+            Some(rate) => Ok(Some(rate.rate)),
+            None => Err(found.missing(date)),
+        },
+    }
 }
 
 /// The rate to show for a document of this date.

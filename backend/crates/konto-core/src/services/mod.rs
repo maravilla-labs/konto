@@ -136,4 +136,6 @@ pub mod provided_mail;
 pub mod public_files;
 mod numbering_lock;
 mod settling_lock;
+#[cfg(test)]
+mod document_lock_tests;
 mod vat_report;

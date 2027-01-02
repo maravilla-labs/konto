@@ -10,7 +10,7 @@ use super::expense_difference;
 use super::bank_reconciliation_service::{db_err, Context, Part};
 use super::expense_service::ExpenseService;
 use super::expense_workflow;
-use super::exchange_rate_service::ExchangeRateService;
+use super::document_rate;
 use super::invoice_payments::{self, Payment};
 use super::invoice_service::InvoiceService;
 use super::invoice_workflow::{currency_or_base, original_invoice_exchange_rate};
@@ -111,7 +111,7 @@ impl Context<'_> {
             }
             let taken = part.amount.unwrap_or(rest);
             let rate = original_invoice_exchange_rate(self.db, &inv).await?.unwrap_or(Decimal::ONE);
-            let (paid, expected) = (self.in_base(taken), (settles * rate).round_dp(2));
+            let (paid, expected) = (self.in_base(taken)?, (settles * rate).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
@@ -157,11 +157,9 @@ impl Context<'_> {
         } else {
             let taken = part.amount.unwrap_or(rest);
             // The rate it stands in the books at.
-            let rate = match &exp.journal_entry_id {
-                Some(id) => JournalService::get_by_id(self.db, id).await?.0.exchange_rate,
-                None => ExchangeRateService::rate_to_base(self.db, Some(&exp.currency_id), exp.expense_date).await?,
-            };
-            let (paid, expected) = (self.in_base(taken), (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
+            let entry = exp.journal_entry_id.as_deref();
+            let rate = document_rate::booked(self.db, entry, Some(&exp.currency_id), exp.expense_date).await?;
+            let (paid, expected) = (self.in_base(taken)?, (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
@@ -192,7 +190,7 @@ impl Context<'_> {
             return Err(AppError::Validation("This journal entry is already matched with another bank transaction.".into()));
         }
         let moved = moved(&lines, &self.ledger);
-        let (whole, fits) = (self.tx.amount, self.in_base(self.tx.amount));
+        let (whole, fits) = (self.tx.amount, self.in_base(self.tx.amount)?);
         let fits = if self.rate.is_some() { close_enough(moved, fits) } else { moved == fits };
         if !fits {
             return Err(AppError::Validation(format!(

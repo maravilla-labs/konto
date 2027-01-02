@@ -5,7 +5,6 @@ use konto_db::entities::{account, bank_account, invoice, invoice_line};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
-use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
 use sea_orm::{TransactionTrait, ConnectionTrait, DatabaseConnection, Set};
 
@@ -41,6 +40,9 @@ pub async fn send_invoice(
         return Err(AppError::Validation(
             "Only draft invoices can be sent".to_string(),
         ));
+    }
+    if (&inv.currency_id, inv.issue_date) != (&draft.currency_id, draft.issue_date) {
+        return Err(AppError::Conflict("The invoice was changed meanwhile. Check it and issue it again".into()));
     }
 
     let lines = InvoiceRepo::find_lines_by_invoice(db, id)
@@ -233,13 +235,7 @@ pub(super) async fn original_invoice_exchange_rate(
     db: &impl ConnectionTrait,
     inv: &invoice::Model,
 ) -> Result<Option<Decimal>, AppError> {
-    let Some(entry_id) = inv.journal_entry_id.as_deref() else {
-        return Ok(None);
-    };
-    let entry = JournalRepo::find_entry_by_id(db, entry_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-    Ok(entry.and_then(|e| e.exchange_rate))
+    document_rate::booked(db, inv.journal_entry_id.as_deref(), inv.currency_id.as_deref(), inv.issue_date).await
 }
 
 /// A bank account or invoice without a currency is in the ledger currency.

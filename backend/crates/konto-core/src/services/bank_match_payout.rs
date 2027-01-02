@@ -79,7 +79,7 @@ impl Context<'_> {
         if self.incoming() {
             return Err(AppError::Validation("Nothing was booked: money that came in cannot pay a salary.".into()));
         }
-        if self.rate.is_some() {
+        if self.bank.currency_id.as_deref().is_some_and(|c| c != self.base.id) {
             return Err(AppError::Validation(format!("Salaries can only be matched on an account in {}.", self.base.code)));
         }
         let entry = payout(self.db, &part.target_id).await?;

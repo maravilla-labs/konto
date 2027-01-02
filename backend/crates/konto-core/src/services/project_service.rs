@@ -1,3 +1,4 @@
+use super::open_sums;
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, ProjectStatus as ProjectStatusEnum};
@@ -92,7 +93,10 @@ impl ProjectService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
 
-        let total_invoiced: Decimal = invoices.iter().map(|i| i.total).sum();
+        let mut total_invoiced = Decimal::ZERO;
+        for i in &invoices {
+            total_invoiced += open_sums::in_base(db, i.total, i.journal_entry_id.as_deref(), i.currency_id.as_deref(), i.issue_date).await?;
+        }
 
         Ok(ProjectSummary {
             project: proj,

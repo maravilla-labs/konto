@@ -27,12 +27,15 @@ pub async fn issue(
         true => exchange_rate(db, &draft, given).await?,
         false => None,
     };
-    let _numbering = super::numbering_lock::lock_numbering().await;
+    let numbering = super::numbering_lock::lock_numbering().await;
     let cn = CreditNoteService::get_model(db, id).await?;
     if cn.status != CreditNoteStatus::Draft.as_str() {
         return Err(AppError::Validation(
             "Only draft credit notes can be issued".into(),
         ));
+    }
+    if (&cn.currency_id, cn.issue_date, &cn.invoice_id) != (&draft.currency_id, draft.issue_date, &draft.invoice_id) {
+        return Err(AppError::Conflict("The credit note was changed meanwhile. Check it and issue it again".into()));
     }
 
     let lines = CreditNoteRepo::find_lines_by_credit_note(db, id)
@@ -87,6 +90,8 @@ pub async fn issue(
     let saved = CreditNoteRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
+    // Settling comes before numbering in the order of the locks.
+    drop(numbering);
     settle_invoice(db, saved.invoice_id.as_deref()).await?;
     Ok((saved, booked))
 }

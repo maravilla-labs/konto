@@ -7,6 +7,7 @@ pub mod exchange_rate_service;
 pub mod fiscal_year_service;
 pub mod language;
 pub mod journal_origin;
+pub mod journal_reversal;
 pub mod journal_service;
 pub mod project_service;
 pub mod report_types;

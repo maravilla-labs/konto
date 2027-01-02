@@ -1,6 +1,6 @@
 //! Salaries paid by a bank transaction. The wages were booked when the payroll
 //! run was approved, so they are never booked here again.
-use konto_common::enums::{ExpenseStatus, JournalStatus, PayrollRunStatus};
+use konto_common::enums::{ExpenseStatus, PayrollRunStatus};
 use konto_common::error::AppError;
 use konto_db::entities::{payout_entry, payroll_run};
 use konto_db::repository::bank_match_repo::BankMatchRepo;
@@ -118,7 +118,7 @@ impl Context<'_> {
         );
         let entry_id = run.journal_entry_id.as_deref().ok_or_else(missing)?;
         let (entry, lines) = JournalService::get_by_id(self.db, entry_id).await?;
-        if entry.status != JournalStatus::Posted.as_str() {
+        if !super::journal_reversal::in_effect(self.db, &entry).await? {
             return Err(missing());
         }
         let line = lines.iter().find(|l| l.credit_amount > Decimal::ZERO && l.description.as_deref() == Some(PAYOUT_LINE));

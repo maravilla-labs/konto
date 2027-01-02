@@ -676,3 +676,12 @@
   paid with the invoice (nothing booked), still open, or waive (booked back).
 - A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
   templates are the company's own. No total across two currencies.
+
+## TD-105: An entry is taken back once
+
+- In a handed-in period the original entry stays posted, so "posted" alone no longer says that it counts.
+  `journal_reversal::in_effect` (posted, not taken back, not a counter-entry) is what every action on an entry asks:
+  reversing, Correct, paying, bank link, payout match, bank undo, waiving a reminder fee.
+- A reversal is one transaction under the settling lock, the marker is written before the counter-entry is posted, and
+  a unique index on `vat_prior_corrections.reverses` refuses a second one.
+- "Correct" notes the entry it replaces the same way; outside handed-in returns that marker counts on its own date.

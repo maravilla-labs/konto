@@ -125,6 +125,7 @@ pub async fn cancel(
     id: &str,
     user_id: &str,
 ) -> Result<credit_note::Model, AppError> {
+    let settling = super::settling_lock::lock_settling().await;
     let cn = CreditNoteService::get_model(db, id).await?;
     if cn.status != CreditNoteStatus::Issued.as_str() && cn.status != CreditNoteStatus::Draft.as_str() {
         return Err(AppError::Validation(
@@ -145,6 +146,7 @@ pub async fn cancel(
     let saved = CreditNoteRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
+    drop(settling);
     settle_invoice(db, saved.invoice_id.as_deref()).await?;
     Ok(saved)
 }

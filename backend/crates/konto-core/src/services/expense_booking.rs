@@ -194,6 +194,7 @@ pub(super) async fn payment_lines(
     payment_account_id: &str,
     actual_base_amount: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
+    super::journal_reversal::ensure_booked(db, exp.journal_entry_id.as_deref()).await?;
     let payables = find_account_by_number(db, PAYABLES).await?;
     let cleared = match &exp.journal_entry_id {
         Some(entry_id) => journal_line::Entity::find()

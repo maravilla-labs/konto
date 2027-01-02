@@ -205,7 +205,13 @@ async fn entries(
         .filter(Entry::Date.between(from, to))
         .filter(Entry::Id.in_subquery(on_bank))
         .all(db).await.map_err(db_err)?;
-    let used = entries_in_use(db).await?;
+    let mut used = entries_in_use(db).await?;
+    // Reversed by a counter-entry, and the counter-entry itself.
+    for note in vat_prior_correction::Entity::find().all(db).await.map_err(db_err)? {
+        if let Some(first) = note.reverses {
+            used.extend([first, note.journal_entry_id]);
+        }
+    }
     let mut lines: HashMap<String, Vec<journal_line::Model>> = HashMap::new();
     for line in journal_line::Entity::find().filter(journal_line::Column::AccountId.eq(ledger)).all(db).await.map_err(db_err)? {
         lines.entry(line.journal_entry_id.clone()).or_default().push(line);

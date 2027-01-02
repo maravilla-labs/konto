@@ -7,7 +7,7 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
 pub struct JournalService;
@@ -237,117 +237,6 @@ impl JournalService {
         }
 
         Ok(posted)
-    }
-
-    /// Reverse an entry on request of a user. An entry behind a bank transaction is
-    /// undone there, or the transaction would stay matched without a payment.
-    pub async fn reverse_by_hand(
-        db: &DatabaseConnection,
-        id: &str,
-        user_id: &str,
-    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
-        let _matching = super::settling_lock::lock_matching().await;
-        let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
-        if super::bank_match_targets::entry_in_use(&txn, id).await? {
-            return Err(AppError::Refused {
-                code: "bank_entry_matched",
-                message: "This entry belongs to a matched bank transaction. Undo the match in Banking instead: that \
-                          reverses the entry and opens the invoice, expense or salary again."
-                    .into(),
-            });
-        }
-        let done = Self::reverse_entry(&txn, id, user_id).await?;
-        txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
-        Ok(done)
-    }
-
-    pub async fn reverse_entry(
-        db: &impl ConnectionTrait,
-        id: &str,
-        user_id: &str,
-    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
-        let entry = JournalRepo::find_entry_by_id(db, id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Journal entry not found".to_string()))?;
-
-        if entry.status != JournalStatus::Posted.as_str() || super::vat_filing::was_taken_back(db, id).await? {
-            return Err(AppError::Validation(format!(
-                "Cannot reverse entry with status '{}'",
-                entry.status
-            )));
-        }
-
-        let original_lines = JournalRepo::find_lines_by_entry(db, id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        // Create reversal lines (swap debits/credits)
-        let reversal_lines: Vec<JournalLineInput> = original_lines
-            .iter()
-            .map(|l| JournalLineInput {
-                account_id: l.account_id.clone(),
-                debit_amount: l.credit_amount,
-                credit_amount: l.debit_amount,
-                description: l.description.clone(),
-                vat_rate_id: l.vat_rate_id.clone(),
-            })
-            .collect();
-
-        // Create reversal entry
-        let rev_desc = format!("Reversal of: {}", entry.description);
-        let rev_ref = format!("REV-{}", entry.reference.as_deref().unwrap_or(&entry.id));
-        let rev_currency = entry.currency_id.clone();
-        let rev_rate = entry.exchange_rate;
-        // An entry of a handed-in return stays as declared: taken back today.
-        let filed = super::vat_filing::changes_filed(db, id, entry.date).await?;
-        let today = chrono::Local::now().date_naive();
-        if filed.is_some() {
-            validate_fiscal_year(db, today).await?;
-        }
-
-        let reversal = Self::create(
-            db,
-            if filed.is_some() { today } else { entry.date },
-            &rev_desc,
-            Some(rev_ref),
-            rev_currency,
-            rev_rate,
-            Some(user_id.to_string()),
-            reversal_lines,
-        )
-        .await?;
-
-        if let Some(period) = filed {
-            let (counter, lines) = reversal;
-            let mut model: journal_entry::ActiveModel = counter.into();
-            model.status = Set(JournalStatus::Posted.to_string());
-            let counter = JournalRepo::update_entry(db, model).await.map_err(|e| AppError::Database(e.to_string()))?;
-            super::vat_filing::taken_back(db, &counter.id, id, period).await?;
-            return Ok((counter, lines));
-        }
-
-        // Mark original as reversed
-        let mut original_model: journal_entry::ActiveModel = entry.into();
-        original_model.status = Set(JournalStatus::Reversed.to_string());
-        tracing::info!(journal_id = %id, action = "reversed", "Journal entry reversed");
-        original_model.updated_at = Set(Utc::now().naive_utc());
-
-        JournalRepo::update_entry(db, original_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        // The pair cancels out on the same date, so both carry `reversed` and
-        // reports (which read `posted`) skip both. Left as a draft, posting the
-        // reversal later would subtract the amount a second time.
-        let (reversal_entry, reversal_lines) = reversal;
-        let mut reversal_model: journal_entry::ActiveModel = reversal_entry.into();
-        reversal_model.status = Set(JournalStatus::Reversed.to_string());
-        let reversal_entry = JournalRepo::update_entry(db, reversal_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        Ok((reversal_entry, reversal_lines))
     }
 }
 

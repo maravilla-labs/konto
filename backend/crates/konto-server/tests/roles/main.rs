@@ -17,6 +17,7 @@ mod payments;
 mod invoices;
 mod correction;
 mod correction_returns;
+mod reversal;
 mod journal_vat;
 mod mcp;
 mod open_items;

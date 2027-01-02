@@ -68,6 +68,8 @@ pub(super) async fn book_payment(
         ));
     }
 
+    super::journal_reversal::ensure_booked(db, inv.journal_entry_id.as_deref()).await?;
+
     let amount = payment.amount;
     let base = super::exchange_rate_service::ExchangeRateService::base_currency(db).await?.id;
     if amount <= Decimal::ZERO {

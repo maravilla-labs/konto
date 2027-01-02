@@ -219,11 +219,14 @@ pub async fn apply(
         JournalService::post_entry(&txn, &made.id).await?;
         if let Some(period) = entry.corrects {
             vat_filing::remember(&txn, &made.id, period).await?;
-            match (entry.kind, old.journal_entry_id.as_deref()) {
-                ("reversal", Some(first)) => vat_received::follow(&txn, first, &made.id).await?,
-                ("booking", _) => vat_received::apply(&txn, &new, &made.id).await?,
-                _ => {}
+        }
+        match (entry.kind, old.journal_entry_id.as_deref()) {
+            ("reversal", Some(first)) => {
+                vat_filing::replaces(&txn, &made.id, first, entry.date).await?;
+                vat_received::follow(&txn, first, &made.id).await?;
             }
+            ("booking", _) if entry.corrects.is_some() => vat_received::apply(&txn, &new, &made.id).await?,
+            _ => {}
         }
         match entry.kind {
             "booking" => approval = Some(made.id),

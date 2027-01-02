@@ -77,6 +77,39 @@ pub(super) async fn remember(db: &impl ConnectionTrait, entry_id: &str, period: 
     note(db, entry_id, period, None).await
 }
 
+/// Whether the entry takes another one back.
+pub(super) async fn is_counter(db: &impl ConnectionTrait, entry_id: &str) -> Result<bool, AppError> {
+    let found = vat_prior_correction::Entity::find_by_id(entry_id).one(db).await.map_err(db_err)?;
+    Ok(found.is_some_and(|n| n.reverses.is_some()))
+}
+
+/// Notes which entry the reversal of "Correct" takes back. Where no handed-in
+/// return is concerned, it counts in the figures of its own date.
+pub(super) async fn replaces(
+    db: &impl ConnectionTrait,
+    counter_id: &str,
+    entry_id: &str,
+    date: NaiveDate,
+) -> Result<(), AppError> {
+    let found = vat_prior_correction::Entity::find_by_id(counter_id).one(db).await.map_err(db_err)?;
+    let mine = match found {
+        Some(noted) => {
+            let mut model: vat_prior_correction::ActiveModel = noted.into();
+            model.reverses = Set(Some(entry_id.to_string()));
+            return model.update(db).await.map(|_| ()).map_err(super::journal_reversal::database);
+        }
+        None => vat_prior_correction::ActiveModel {
+            journal_entry_id: Set(counter_id.to_string()),
+            period_from: Set(date),
+            period_to: Set(date),
+            noted_on: Set(chrono::Local::now().date_naive()),
+            reverses: Set(Some(entry_id.to_string())),
+            counted_on: Set(Some(date)),
+        },
+    };
+    mine.insert(db).await.map(|_| ()).map_err(super::journal_reversal::database)
+}
+
 async fn note(
     db: &impl ConnectionTrait,
     entry_id: &str,
@@ -94,7 +127,7 @@ async fn note(
     }
     .insert(db)
     .await
-    .map_err(db_err)?;
+    .map_err(super::journal_reversal::database)?;
     Ok(())
 }
 

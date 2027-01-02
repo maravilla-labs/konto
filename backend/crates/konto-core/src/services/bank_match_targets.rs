@@ -1,5 +1,4 @@
 //! What a bank transaction can be matched with, and what each of them books.
-use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
 use konto_db::entities::{bank_transaction, expense, invoice, journal_line};
 use konto_db::repository::bank_match_repo::BankMatchRepo;
@@ -175,7 +174,7 @@ impl Context<'_> {
     /// The payment is in the journal already; nothing is booked again.
     async fn link_entry(&self, part: &Part) -> Result<Booked, AppError> {
         let (entry, lines) = JournalService::get_by_id(self.db, &part.target_id).await?;
-        if entry.status != JournalStatus::Posted.as_str() {
+        if !super::journal_reversal::in_effect(self.db, &entry).await? {
             return Err(AppError::Validation("Only a posted journal entry can be matched.".into()));
         }
         if entry_in_use(self.db, &entry.id).await? {

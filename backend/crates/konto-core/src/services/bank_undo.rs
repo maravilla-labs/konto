@@ -1,6 +1,6 @@
 //! Takes back what matching or ignoring a bank transaction did.
 use chrono::Utc;
-use konto_common::enums::{BankTransactionStatus, ExpenseStatus, InvoiceStatus, JournalStatus};
+use konto_common::enums::{BankTransactionStatus, ExpenseStatus, InvoiceStatus};
 use konto_common::error::AppError;
 use konto_db::entities::{bank_match, bank_transaction, expense, invoice, invoice_payment};
 use konto_db::repository::bank_match_repo::BankMatchRepo;
@@ -82,9 +82,9 @@ pub async fn undo(
 }
 
 /// `None` if somebody reversed the entry in the journal before.
-async fn reverse(db: &impl ConnectionTrait, entry_id: &str, user_id: &str) -> Result<Option<String>, AppError> {
+async fn reverse(db: &(impl ConnectionTrait + TransactionTrait), entry_id: &str, user_id: &str) -> Result<Option<String>, AppError> {
     let (entry, _) = JournalService::get_by_id(db, entry_id).await?;
-    if entry.status == JournalStatus::Reversed.as_str() {
+    if !super::journal_reversal::in_effect(db, &entry).await? {
         return Ok(None);
     }
     match JournalService::reverse_entry(db, entry_id, user_id).await {

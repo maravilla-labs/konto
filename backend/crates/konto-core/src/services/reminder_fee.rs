@@ -118,6 +118,10 @@ pub(super) async fn book_back(
     user_id: &str,
 ) -> Result<(), AppError> {
     let (booked, lines) = JournalService::get_by_id(db, entry.journal_entry_id.as_deref().unwrap_or_default()).await?;
+    // Reversed in the journal already: nothing left to book back.
+    if !super::journal_reversal::in_effect(db, &booked).await? {
+        return Ok(());
+    }
     // The same lines the other way round, for the part that is given up.
     let part = |line: Decimal| round(line * amount / entry.fee_amount);
     let mut back: Vec<JournalLineInput> = lines.iter()

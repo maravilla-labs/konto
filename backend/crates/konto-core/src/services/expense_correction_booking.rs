@@ -11,6 +11,7 @@ use sea_orm::*;
 
 use super::expense_booking;
 use super::expense_difference;
+use super::journal_reversal;
 use super::journal_service::{validate_fiscal_year, JournalLineInput, JournalService};
 use super::vat_filing::{self, Period};
 use super::vat_received;
@@ -157,7 +158,7 @@ pub(super) async fn plan(
         refuse("This expense was taken over as an open item. Book the correction in the journal.")
     })?;
     let (entry, lines) = JournalService::get_by_id(db, entry_id).await?;
-    if entry.status != "posted" {
+    if !journal_reversal::in_effect(db, &entry).await? {
         return Err(refuse("The booking of this expense was reversed in the journal. Book the correction there."));
     }
     let booked: Vec<JournalLineInput> = lines.iter().map(input_of).collect();
@@ -238,6 +239,9 @@ async fn payment(
         .map_err(db_err)?
         > 0;
     let (entry, lines) = JournalService::get_by_id(db, entry_id).await?;
+    if !journal_reversal::in_effect(db, &entry).await? {
+        return Err(refuse("The payment of this expense was reversed in the journal. Book the correction there."));
+    }
     let paid: Decimal = lines.iter().filter(|l| &l.account_id == account).map(|l| l.credit_amount - l.debit_amount).sum();
     let own = super::exchange_rate_service::ExchangeRateService::base_currency(db).await?.id;
     let account_currency = expense_booking::account_currency(db, account, &own).await?;

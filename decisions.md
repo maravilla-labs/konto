@@ -767,5 +767,8 @@ Applies to companies with a German chart; Swiss books behave as before.
 - Money for a received e-invoice goes only to the IBAN stored as confirmed on
   that expense, by a person or by having stored it on the contact. Any other
   IBAN, however it got there, waits for a new confirmation.
-- A PDF is looked over before it is parsed: no encryption, bounded objects,
-  streams and total unpacked size. XML has bounded attributes.
+- A received PDF is not parsed. Only its streams are looked at, plain or
+  deflated, with bounds on their number, the bytes read and the bytes unpacked.
+  A PDF library that builds what a file claims cannot be bounded from outside.
+  An invoice packed any other way is refused and the XML file is asked for.
+  XML has bounded attributes.

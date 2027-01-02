@@ -121,6 +121,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_email': 'The customer’s e-mail address is missing',
     'germany.missing_bank_account': 'No bank account is set up',
     'germany.einvoice_iban_changed': 'The IBAN to pay has changed since it was confirmed.',
+    'germany.error_einvoice_no_xml': 'No e-invoice could be read from this PDF. Ask the sender for the XML file.',
   },
   de: {
     'germany.country': 'Deutschland (in Entwicklung)',
@@ -241,6 +242,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_email': 'Die E-Mail-Adresse des Kunden fehlt',
     'germany.missing_bank_account': 'Es ist kein Bankkonto eingerichtet',
     'germany.einvoice_iban_changed': 'Die zu bezahlende IBAN hat sich seit der Bestätigung geändert.',
+    'germany.error_einvoice_no_xml': 'Aus diesem PDF konnte keine E-Rechnung gelesen werden. Bitten Sie den Absender um die XML-Datei.',
   },
   fr: {
     'germany.country': 'Allemagne (en développement)',
@@ -361,6 +363,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_email': 'L’adresse e-mail du client manque',
     'germany.missing_bank_account': 'Aucun compte bancaire n’est configuré',
     'germany.einvoice_iban_changed': 'L’IBAN à payer a changé depuis sa confirmation.',
+    'germany.error_einvoice_no_xml': 'Aucune facture électronique n’a pu être lue dans ce PDF. Demandez le fichier XML à l’expéditeur.',
   },
   it: {
     'germany.country': 'Germania (in sviluppo)',
@@ -481,5 +484,6 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_customer_email': 'Manca l’indirizzo e-mail del cliente',
     'germany.missing_bank_account': 'Non è configurato nessun conto bancario',
     'germany.einvoice_iban_changed': 'L’IBAN da pagare è cambiato dopo la conferma.',
+    'germany.error_einvoice_no_xml': 'Non è stato possibile leggere una fattura elettronica da questo PDF. Chiedete al mittente il file XML.',
   },
 };

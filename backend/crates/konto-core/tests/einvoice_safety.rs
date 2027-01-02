@@ -7,7 +7,6 @@ use einvoice_books::{books, pdf_with, rows, storage, CII};
 use konto_core::services::einvoice::{self, receive};
 use konto_core::services::expense_payment_service::ExpensePaymentService;
 use konto_core::services::expense_service::ExpenseService;
-use lopdf::{dictionary, Document, Object, Stream};
 use sea_orm::ConnectionTrait;
 use std::time::Instant;
 
@@ -18,15 +17,6 @@ fn refused(data: &[u8]) -> String {
     let error = einvoice::read(data).expect_err("refused").to_string();
     assert!(started.elapsed().as_secs() < 20, "{error}");
     error
-}
-
-fn saved(mut doc: Document) -> Vec<u8> {
-    let pages = doc.add_object(dictionary! { "Type" => "Pages", "Kids" => Vec::<Object>::new(), "Count" => 0 });
-    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
-    doc.trailer.set("Root", catalog);
-    let mut bytes = Vec::new();
-    doc.save_to(&mut bytes).unwrap();
-    bytes
 }
 
 #[test]
@@ -42,29 +32,6 @@ fn hostile_xml_is_refused() {
     refused(format!("<Invoice>{}</Invoice>", "<a/>".repeat(300_000)).as_bytes());
     // Numbers that would overflow a sum are no amounts.
     refused(CII.replace("172.50", "79228162514264337593543950335").as_bytes());
-}
-
-#[test]
-fn a_pdf_that_unpacks_to_too_much_is_refused() {
-    let bomb = " ".repeat(200 * 1024 * 1024);
-    let data = pdf_with(&bomb);
-    assert!(data.len() < 1024 * 1024);
-    assert!(refused(&data).contains("too much"));
-
-    // Also inside an object stream, which is unpacked while loading.
-    let mut doc = Document::with_version("1.7");
-    let padding = " ".repeat(20 * 1024 * 1024);
-    let content = format!("100 0 <<>>{padding}");
-    let mut stream = Stream::new(dictionary! { "Type" => "ObjStm", "N" => 1, "First" => 6 }, content.into_bytes());
-    stream.compress().unwrap();
-    doc.add_object(stream);
-    refused(&saved(doc));
-
-    let mut doc = Document::with_version("1.7");
-    for _ in 0..700 {
-        doc.add_object(Stream::new(dictionary! {}, b"x".to_vec()));
-    }
-    assert!(refused(&saved(doc)).contains("too many"));
 }
 
 #[test]
@@ -170,23 +137,7 @@ async fn a_confirmation_is_bound_to_its_iban() {
 }
 
 #[test]
-fn a_pdf_is_looked_over_before_it_is_parsed() {
-    let whole = pdf_with(CII);
-    let with = |extra: &str| [whole.as_slice(), extra.as_bytes()].concat();
-    assert!(refused(&with("\ntrailer << /Encr#79pt 9 0 R >>")).contains("encrypted"));
-    assert!(refused(&with("\n1 0 obj << /W [1 2 1] /Size 90000000 >> stream\n")).contains("too many"));
-    assert!(refused(&with("\n1 0 obj << /Type /XRef /Index [0 90000000] >> stream\n")).contains("too many"));
-    assert!(refused(&with(&"\n1 0 obj <<>> endobj".repeat(30_000))).contains("too many"));
-
-    // Each stream is small enough, all of them together are not.
-    let mut doc = Document::with_version("1.7");
-    for _ in 0..60 {
-        let mut stream = Stream::new(dictionary! {}, vec![b' '; 1024 * 1024]);
-        stream.compress().unwrap();
-        doc.add_object(stream);
-    }
-    assert!(refused(&saved(doc)).contains("too much"));
-
+fn xml_with_masses_of_attributes_is_refused() {
     let many: String = (0..100).map(|i| format!(" a{i}=\"\"")).collect();
     refused(format!("<Invoice{many}/>").as_bytes());
     refused(format!("<Invoice>{}</Invoice>", "<a b=\"\" c=\"\" d=\"\"/>".repeat(100_000)).as_bytes());

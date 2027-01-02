@@ -82,9 +82,9 @@
 - **Rationale**: Avoids duplicate modules, same approval/payment workflow, unified reporting. expense_lines table adds multi-line support for reports without breaking existing single-expense flow.
 - **Status**: Active
 
-### TD-015: Spreadsheet-Style Journal Grid (Banana Accounting Style)
+### TD-015: Spreadsheet-Style Journal Grid
 - **Decision**: Full-page journal entry form with spreadsheet-like grid. Type account numbers directly with autocomplete, Tab between cells, keyboard-first navigation.
-- **Rationale**: Swiss accountants expect Banana Accounting-style UX. Dialog-based entry is too limiting for double-entry bookkeeping. Account number autocomplete reduces errors.
+- **Rationale**: Fast keyboard entry matters for bookkeeping. Dialog-based entry is too limiting for double-entry bookkeeping. Account number autocomplete reduces errors.
 - **Status**: Active
 
 ### TD-016: Abstract File Storage (StorageTrait)

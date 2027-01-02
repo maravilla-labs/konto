@@ -15,7 +15,7 @@ Maravilla Konto is a Swiss-compliant double-entry bookkeeping application built 
 - **Document management** — quotes, statements of work, contracts
 - **Expense tracking** — single expenses and expense reports
 - **Bank reconciliation** via CAMT.053 import
-- **Journal entries** with spreadsheet-style grid (Banana Accounting style)
+- **Journal entries** with spreadsheet-style grid
 - **Payroll** with Swiss social insurance (AHV/IV/EO, ALV, BVG, NBU, KTG, FAK)
 - **Lohnausweis** (salary certificate) PDF generation
 - **Annual report** (Jahresrechnung) PDF — balance sheet, income statement, notes, proposal

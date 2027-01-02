@@ -5,9 +5,9 @@
 ### Sprints 01–06 — COMPLETE
 Delivered: Full foundation (auth, RBAC, 25 DB tables), double-entry bookkeeping with Swiss KMU chart of accounts, 5 financial reports + dashboard, invoice lifecycle with Typst PDF + Swiss QR-bill, word-like block editor for documents, user management, audit log, email, CSV export, data import.
 
-### What's Still Missing vs. Commercial Tools
+### What's Still Missing
 
-After researching commercial tools (CH and DE markets), including lexoffice, sevDesk, Run my Accounts, and Abacus/AbaNinja, these features are **standard across all tools** but missing from Hope:
+These features are **standard across all tools** but missing from Hope:
 
 | Gap | Business Impact |
 |-----|----------------|
@@ -31,7 +31,7 @@ After researching commercial tools (CH and DE markets), including lexoffice, sev
 
 ## Sprint 07 Scope
 
-**Theme:** Close the gap between Hope and commercial tools. After this sprint, Hope is a daily-driver accounting tool.
+**Theme:** Cover the remaining everyday needs. After this sprint, Hope is a daily-driver accounting tool.
 
 **Organized into 8 phases**, roughly in dependency order.
 

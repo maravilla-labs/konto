@@ -37,7 +37,7 @@ async fn setup(vat_method: &str) -> DatabaseConnection {
 
     // 1 USD = 0.80 CHF
     let (usd, base) = (currency_id(&db, "USD").await, currency_id(&db, "CHF").await);
-    ExchangeRateService::create(&db, &usd, &base, Decimal::new(80, 2), day(1), None).await.unwrap();
+    ExchangeRateService::create(&db, &usd, &base, Decimal::new(80, 2), day(5), None).await.unwrap();
     db
 }
 

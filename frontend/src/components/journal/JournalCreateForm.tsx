@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 export interface FormLine {
   account_id: string;
@@ -46,6 +47,7 @@ export function JournalCreateForm({
             value={form.date}
             onChange={(e) => setForm({ ...form, date: e.target.value })}
           />
+          <FiledNotice date={form.date} />
         </div>
         <div>
           <Label>{t('journal.reference', 'Reference')}</Label>

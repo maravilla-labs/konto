@@ -108,6 +108,7 @@ mod m20240101_000131_expense_corrections;
 mod m20240101_000132_open_amounts;
 mod m20240101_000133_filed_vat_returns;
 mod m20240101_000134_old_reminder_fees;
+mod m20240101_000135_late_vat_entries;
 
 pub struct Migrator;
 
@@ -222,6 +223,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000132_open_amounts::Migration),
             Box::new(m20240101_000133_filed_vat_returns::Migration),
             Box::new(m20240101_000134_old_reminder_fees::Migration),
+            Box::new(m20240101_000135_late_vat_entries::Migration),
         ]
     }
 }

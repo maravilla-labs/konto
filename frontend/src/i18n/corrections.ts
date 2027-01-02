@@ -60,6 +60,8 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'correct.filed_mark': 'Mark as handed in',
     'correct.filed_undo': 'Not handed in after all',
     'correct.filed_date': 'Date handed in',
+    'correct.filed_notice': 'This date is in a VAT return already handed in. What is booked or cancelled now does not count in the current return; it is listed under corrections for earlier periods.',
+    'correct.filed_late_bill': 'If the bill only reached you after that return was handed in, you may claim its input tax in the current return (Art. 40 MWSTG); Konto does not move it there.',
   },
   de: {
     'correct.pay_difference': 'Differenz erfassen',
@@ -119,6 +121,8 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'correct.filed_mark': 'Als eingereicht markieren',
     'correct.filed_undo': 'Doch nicht eingereicht',
     'correct.filed_date': 'Eingereicht am',
+    'correct.filed_notice': 'Dieses Datum liegt in einer bereits eingereichten MWST-Abrechnung. Was jetzt gebucht oder storniert wird, zählt nicht in der laufenden Abrechnung, sondern steht unter den Korrekturen früherer Perioden.',
+    'correct.filed_late_bill': 'Traf die Rechnung erst nach dem Einreichen bei Ihnen ein, können Sie die Vorsteuer in der laufenden Abrechnung geltend machen (Art. 40 MWSTG); Konto verschiebt sie nicht dorthin.',
   },
   fr: {
     'correct.pay_difference': 'Saisir la différence',
@@ -178,6 +182,8 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'correct.filed_mark': 'Marquer comme remis',
     'correct.filed_undo': 'Finalement pas remis',
     'correct.filed_date': 'Date de remise',
+    'correct.filed_notice': 'Cette date tombe dans un décompte TVA déjà remis. Ce qui est comptabilisé ou annulé maintenant ne compte pas dans le décompte en cours, mais figure dans les corrections de périodes antérieures.',
+    'correct.filed_late_bill': 'Si la facture ne vous est parvenue qu’après la remise, vous pouvez faire valoir l’impôt préalable dans le décompte en cours (art. 40 LTVA) ; Konto ne l’y déplace pas.',
   },
   it: {
     'correct.pay_difference': 'Registra la differenza',
@@ -237,5 +243,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'correct.filed_mark': 'Segna come inoltrato',
     'correct.filed_undo': 'Non ancora inoltrato',
     'correct.filed_date': 'Data di inoltro',
+    'correct.filed_notice': 'Questa data rientra in un rendiconto IVA già inoltrato. Quanto viene contabilizzato o annullato ora non conta nel rendiconto in corso, ma figura tra le correzioni di periodi precedenti.',
+    'correct.filed_late_bill': 'Se la fattura è arrivata solo dopo l’inoltro, può far valere l’imposta precedente nel rendiconto in corso (art. 40 LIVA); Konto non la sposta lì.',
   },
 };

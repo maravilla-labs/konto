@@ -13,6 +13,7 @@ import { useAccounts, useContacts, useInvoices } from '@/hooks/useApi';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CreateCreditNoteLine } from '@/types/credit-note';
 import { useI18n } from '@/i18n';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 export interface CreditNoteFormData {
   contact_id: string;
@@ -140,6 +141,7 @@ export function CreditNoteForm({
           value={form.issue_date}
           onChange={(e) => setForm({ ...form, issue_date: e.target.value })}
         />
+        <FiledNotice date={form.issue_date} />
       </div>
 
       <div>

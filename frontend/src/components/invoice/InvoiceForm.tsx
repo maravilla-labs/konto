@@ -33,6 +33,7 @@ import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 // Re-export types for backward compatibility
 export type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
@@ -270,6 +271,7 @@ export function InvoiceForm({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <FiledNotice date={form.issue_date} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label>{t('common.issue_date', 'Issue Date')}</Label>

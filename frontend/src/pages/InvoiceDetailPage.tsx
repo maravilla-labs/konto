@@ -35,6 +35,7 @@ import {
 import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
 import { OldFees } from '@/components/invoices/OldFees';
 import { useInvoiceBalance } from '@/hooks/useOpenItems';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary', sent: 'default', partial: 'default',
@@ -358,6 +359,7 @@ export function InvoiceDetailPage() {
         </InfoCard>
       </div>
 
+      <FiledNotice date={data.issue_date} />
       <OldFees invoiceId={id} />
       {balance && <InvoiceBalanceCard invoiceId={id!} balance={balance} />}
 

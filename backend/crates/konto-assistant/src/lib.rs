@@ -11,6 +11,7 @@ pub mod catalogue;
 mod checks;
 mod with_file;
 pub mod file;
+mod filed;
 mod journal_vat;
 pub mod protocol;
 pub mod run;

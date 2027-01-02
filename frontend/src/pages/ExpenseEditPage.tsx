@@ -18,6 +18,7 @@ import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
 import { useAccess } from '@/hooks/useAccess';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 export function ExpenseEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -196,6 +197,8 @@ export function ExpenseEditPage() {
                 />
               </div>
             </div>
+
+            <FiledNotice date={form.expense_date} bill />
 
             <div className="grid gap-4 sm:grid-cols-3">
               <ExpenseVatSelect

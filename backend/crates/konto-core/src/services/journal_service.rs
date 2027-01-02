@@ -187,6 +187,7 @@ impl JournalService {
 
         // Validate posting date is in an open fiscal year
         validate_fiscal_year(db, entry.date).await?;
+        super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
 
         let mut model: journal_entry::ActiveModel = entry.into();
         model.status = Set(JournalStatus::Posted.to_string());
@@ -225,6 +226,7 @@ impl JournalService {
         let mut posted = 0u32;
         for entry in entries {
             validate_fiscal_year(db, entry.date).await?;
+            super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
             let mut model: journal_entry::ActiveModel = entry.into();
             model.status = Set(JournalStatus::Posted.to_string());
             model.updated_at = Set(Utc::now().naive_utc());
@@ -269,7 +271,7 @@ impl JournalService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Journal entry not found".to_string()))?;
 
-        if entry.status != JournalStatus::Posted.as_str() {
+        if entry.status != JournalStatus::Posted.as_str() || super::vat_filing::was_taken_back(db, id).await? {
             return Err(AppError::Validation(format!(
                 "Cannot reverse entry with status '{}'",
                 entry.status
@@ -297,10 +299,16 @@ impl JournalService {
         let rev_ref = format!("REV-{}", entry.reference.as_deref().unwrap_or(&entry.id));
         let rev_currency = entry.currency_id.clone();
         let rev_rate = entry.exchange_rate;
+        // An entry of a handed-in return stays as declared: taken back today.
+        let filed = super::vat_filing::changes_filed(db, id, entry.date).await?;
+        let today = chrono::Local::now().date_naive();
+        if filed.is_some() {
+            validate_fiscal_year(db, today).await?;
+        }
 
         let reversal = Self::create(
             db,
-            entry.date,
+            if filed.is_some() { today } else { entry.date },
             &rev_desc,
             Some(rev_ref),
             rev_currency,
@@ -309,6 +317,15 @@ impl JournalService {
             reversal_lines,
         )
         .await?;
+
+        if let Some(period) = filed {
+            let (counter, lines) = reversal;
+            let mut model: journal_entry::ActiveModel = counter.into();
+            model.status = Set(JournalStatus::Posted.to_string());
+            let counter = JournalRepo::update_entry(db, model).await.map_err(|e| AppError::Database(e.to_string()))?;
+            super::vat_filing::taken_back(db, &counter.id, id, period).await?;
+            return Ok((counter, lines));
+        }
 
         // Mark original as reversed
         let mut original_model: journal_entry::ActiveModel = entry.into();

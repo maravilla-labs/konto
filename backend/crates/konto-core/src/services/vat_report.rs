@@ -4,7 +4,7 @@ use konto_common::error::AppError;
 use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_prior_correction, vat_rate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use sea_orm::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::report_service::ReportService;
 use super::report_types::{PriorCorrection, VatReport, VatReportEntry};
@@ -18,7 +18,7 @@ pub(super) fn round_centimes(value: Decimal) -> Decimal {
 pub(super) const ACQUISITION: &str = "acquisition";
 
 /// Purchases sit on asset (1xxx) and expense accounts; everything else is a sale.
-fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
+pub(super) fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
     rate.vat_type == "input"
         || rate.vat_category == ACQUISITION
         || matches!(acct.account_type.as_str(), "asset" | "expense")
@@ -60,15 +60,9 @@ impl ReportService {
             .await
             .map_err(db_err)?;
 
-        // Entries that correct a return already handed in are listed on their own.
-        let filed: HashMap<String, (NaiveDate, NaiveDate)> = vat_prior_correction::Entity::find()
-            .all(db)
-            .await
-            .map_err(db_err)?
-            .into_iter()
-            .map(|c| (c.journal_entry_id, (c.period_from, c.period_to)))
-            .collect();
-        let mut prior: std::collections::BTreeMap<(NaiveDate, NaiveDate, &str, &str), Decimal> = Default::default();
+        // Entries of returns already handed in are listed on their own.
+        let noted = vat_prior_correction::Entity::find().all(db).await.map_err(db_err)?;
+        let filed: HashSet<&str> = noted.iter().map(|c| c.journal_entry_id.as_str()).collect();
 
         // Signed net amounts: a credit note or refund sits on the opposite side
         // of the account and has to reduce the total, not add to it.
@@ -82,16 +76,7 @@ impl ReportService {
                 continue;
             };
             let debit = line.debit_amount - line.credit_amount;
-            if let Some((from, to)) = filed.get(&line.journal_entry_id) {
-                let (kind, amount) = match is_purchase(rate, acct) {
-                    true if rate.vat_category == ACQUISITION => (ACQUISITION, debit),
-                    true => ("input", debit),
-                    false => ("output", -debit),
-                };
-                // The net tax rate method deducts no input tax: nothing to correct.
-                if vat_method != "flat_rate" || kind != "input" {
-                    *prior.entry((*from, *to, kind, rate.id.as_str())).or_default() += amount;
-                }
+            if filed.contains(line.journal_entry_id.as_str()) {
                 continue;
             }
             let (bucket, amount) = if !is_purchase(rate, acct) {
@@ -161,10 +146,11 @@ impl ReportService {
             flat_rate_vat_owed: None,
             collected_vat: None,
             saldo_ertrag: None,
-            prior_corrections: prior
+            prior_corrections: Self::prior_corrections(db, &noted, (from_date, to_date), vat_method, &rates)
+                .await?
                 .into_iter()
                 .filter_map(|((period_from, period_to, kind, id), amount)| {
-                    let rate = rates.get(id)?;
+                    let rate = rates.get(&id)?;
                     Some(PriorCorrection {
                         period_from,
                         period_to,

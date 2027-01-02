@@ -9,6 +9,10 @@ pub struct Model {
     pub journal_entry_id: String,
     pub period_from: chrono::NaiveDate,
     pub period_to: chrono::NaiveDate,
+    /// The day Konto booked it: the report of that time lists it.
+    pub noted_on: chrono::NaiveDate,
+    /// The entry this one takes back, which therefore cannot be reversed again.
+    pub reverses: Option<String>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

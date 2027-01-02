@@ -2,7 +2,7 @@
 
 use chrono::{Datelike, NaiveDate, Utc};
 use konto_common::error::AppError;
-use konto_db::entities::{vat_prior_correction, vat_return_filed};
+use konto_db::entities::{journal_line, vat_prior_correction, vat_return_filed};
 use sea_orm::*;
 use uuid::Uuid;
 
@@ -74,13 +74,73 @@ pub(super) async fn corrects(db: &impl ConnectionTrait, entry_id: &str) -> Resul
 }
 
 pub(super) async fn remember(db: &impl ConnectionTrait, entry_id: &str, period: Period) -> Result<(), AppError> {
+    note(db, entry_id, period, None).await
+}
+
+async fn note(
+    db: &impl ConnectionTrait,
+    entry_id: &str,
+    period: Period,
+    reverses: Option<&str>,
+) -> Result<(), AppError> {
+    vat_prior_correction::Entity::delete_by_id(entry_id).exec(db).await.map_err(db_err)?;
     vat_prior_correction::ActiveModel {
         journal_entry_id: Set(entry_id.to_string()),
         period_from: Set(period.0),
         period_to: Set(period.1),
+        noted_on: Set(chrono::Local::now().date_naive()),
+        reverses: Set(reverses.map(str::to_string)),
     }
     .insert(db)
     .await
     .map_err(db_err)?;
     Ok(())
+}
+
+async fn has_vat(db: &impl ConnectionTrait, entry_id: &str) -> Result<bool, AppError> {
+    let with_rate = journal_line::Entity::find()
+        .filter(journal_line::Column::JournalEntryId.eq(entry_id))
+        .filter(journal_line::Column::VatRateId.is_not_null())
+        .count(db)
+        .await
+        .map_err(db_err)?;
+    Ok(with_rate > 0)
+}
+
+/// The handed-in return an entry with VAT would change, if its date is in one.
+pub(super) async fn changes_filed(
+    db: &impl ConnectionTrait,
+    entry_id: &str,
+    date: NaiveDate,
+) -> Result<Option<Period>, AppError> {
+    let Some(period) = covering(db, date).await? else { return Ok(None) };
+    Ok(has_vat(db, entry_id).await?.then_some(period))
+}
+
+/// Whatever is posted into a handed-in period afterwards was not declared with
+/// it: kept apart, whichever way it was entered.
+pub(super) async fn tag_late(db: &impl ConnectionTrait, entry_id: &str, date: NaiveDate) -> Result<(), AppError> {
+    if let Some(period) = changes_filed(db, entry_id, date).await? {
+        note(db, entry_id, period, None).await?;
+    }
+    Ok(())
+}
+
+/// Notes the counter-entry of one that was declared.
+pub(super) async fn taken_back(
+    db: &impl ConnectionTrait,
+    counter_id: &str,
+    entry_id: &str,
+    period: Period,
+) -> Result<(), AppError> {
+    note(db, counter_id, period, Some(entry_id)).await
+}
+
+pub(super) async fn was_taken_back(db: &impl ConnectionTrait, entry_id: &str) -> Result<bool, AppError> {
+    let found = vat_prior_correction::Entity::find()
+        .filter(vat_prior_correction::Column::Reverses.eq(entry_id))
+        .count(db)
+        .await
+        .map_err(db_err)?;
+    Ok(found > 0)
 }

@@ -125,6 +125,15 @@ impl Books {
                 None => self.run(tool, arguments).await,
             },
         };
+        let done = match done {
+            Ok(mut done) => {
+                if changes(tool) {
+                    self.vat_notice(&mut done.data).await;
+                }
+                Ok(done)
+            }
+            error => error,
+        };
         done.map_or_else(|e| failed(&e), |done| self.present(&done))
     }
 

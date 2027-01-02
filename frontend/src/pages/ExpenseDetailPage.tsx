@@ -23,6 +23,7 @@ import {
 import { CorrectExpenseDialog } from '@/components/expenses/CorrectExpenseDialog';
 import { CorrectionHistory } from '@/components/expenses/CorrectionHistory';
 import { useCorrectionHistory } from '@/hooks/useExpenseCorrections';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   pending: 'secondary',
@@ -266,6 +267,7 @@ export function ExpenseDetailPage() {
         </Card>
       )}
 
+      <FiledNotice date={data.expense_date} bill />
       {history && <CorrectionHistory history={history} currency={currency} />}
 
       {correcting && correctable && (

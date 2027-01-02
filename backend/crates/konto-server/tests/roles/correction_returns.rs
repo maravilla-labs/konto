@@ -140,3 +140,58 @@ fn a_project_expense_warns_and_a_paid_one_is_corrected_twice() {
         input_vat(&bank).await;
     });
 }
+
+/// Entering late or cancelling must not change a return that was handed in.
+#[test]
+fn late_and_cancelled_expenses_of_a_marked_return_are_kept_apart() {
+    run(|| async {
+        let (bank, _) = books().await;
+        let year = Local::now().year();
+        let (old, from) = (format!("{}-02-01", year - 1), format!("{}-01-01", year - 1));
+        let declared = expense(&bank, "100", &old).await;
+        let quarter = json!({ "from_date": from, "to_date": format!("{}-03-31", year - 1), "filed_on": old });
+        post(&bank, "/vat-returns", quarter).await;
+        let total = async |y| dec(report(&bank, y).await["total_input_vat"].as_str().unwrap());
+
+        // Entered late: listed apart, the declared figures stay.
+        let body = json!({ "description": "Late", "amount": "216.20", "currency_id": "cur-chf",
+            "vat_rate_id": "vat-vm81", "expense_date": old });
+        let made = bank.me.ok("create_expense_draft", body).await;
+        assert!(made["vat_notice"].as_str().unwrap().contains("handed in"), "{made}");
+        let late = made["id"].as_str().unwrap();
+        post(&bank, &format!("/expenses/{late}/approve"), json!({})).await;
+        assert_eq!((total(year - 1).await, total(year).await), (dec("8.1"), dec("0")));
+        assert_eq!(apart(&bank).await, vec![row(&from, "input", "200", "16.2")]);
+
+        // Cancelled, the declared one and the late one.
+        for id in [declared.as_str(), late] {
+            post(&bank, &format!("/expenses/{id}/cancel"), json!({})).await;
+        }
+        assert_eq!(total(year - 1).await, dec("8.1"));
+        assert_eq!(apart(&bank).await, vec![row(&from, "input", "-100", "-8.1")]);
+        assert_eq!((bank.balance("1170").await, bank.balance("2000").await), (dec("0"), dec("0")));
+        input_vat(&bank).await;
+    });
+}
+
+/// The same for sales.
+#[test]
+fn an_invoice_cancelled_after_its_return_was_handed_in_stays_declared() {
+    run(|| async {
+        let (bank, _) = books().await;
+        let year = Local::now().year();
+        let (old, from) = (format!("{}-02-01", year - 1), format!("{}-01-01", year - 1));
+        let lines = json!([{ "description": "Work", "quantity": "1", "unit_price": "100",
+            "account_id": bank.ledger("3400").await, "vat_rate_id": "vat-81" }]);
+        let body = json!({ "contact_id": bank.customer, "issue_date": old, "due_date": old, "lines": lines });
+        let invoice = bank.app.create(ADMIN, "/invoices", body).await;
+        post(&bank, &format!("/invoices/{invoice}/send"), json!({})).await;
+        let quarter = json!({ "from_date": from, "to_date": format!("{}-03-31", year - 1), "filed_on": old });
+        post(&bank, "/vat-returns", quarter).await;
+        post(&bank, &format!("/invoices/{invoice}/cancel"), json!({})).await;
+        let before = report(&bank, year - 1).await;
+        assert_eq!(dec(before["total_output_vat"].as_str().unwrap()), dec("8.1"), "{before}");
+        assert_eq!(apart(&bank).await, vec![row(&from, "output", "-100", "-8.1")]);
+        assert_eq!(bank.balance("1100").await, dec("0"));
+    });
+}

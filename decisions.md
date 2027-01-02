@@ -645,6 +645,12 @@
   Berichtigungsabrechnung under Art. 72 MWSTG within 240 days after the business year. Konto names both and hands in
   neither. The net tax rate method deducts no input tax, so only acquisition tax is affected there.
 - The audit log marks what came through an assistant ("(assistant)" after the action).
+- Anything with VAT posted into a handed-in period afterwards (late entry, invoice, credit note, journal, bank) is
+  kept apart in the same way, and taking back a declared entry (cancel, reverse) books a counter-entry today instead
+  of removing both. The list is shown in the return of the time Konto booked it. Forms and assistant answers say so.
+- A late supplier bill is listed as a correction too, although the input tax claim arises when the bill is received
+  (MWSTG Art. 40, consolidated text of 31 Mar 2025, read 2 Jan 2027): Konto records no receipt date, so it says that
+  the person may claim it in the current return and does not move it.
 - Paid expenses: a matched bank line decides what left the account. Without one the person says whether the bank paid
   the corrected amount. What is left over stays on 2000 as a difference of the expense, is paid or matched later, and
   never goes into a payment file.

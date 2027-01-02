@@ -72,10 +72,10 @@ export function ContactPicker({ value, personValue, onChange }: Props) {
             />
             <CommandList>
               <CommandEmpty>{t('contacts.no_results', 'No contacts found.')}</CommandEmpty>
-              {contacts.filter((c) => c.category === 'company').length > 0 && (
+              {contacts.filter((c) => c.category !== 'person').length > 0 && (
                 <CommandGroup heading={t('contact_picker.companies', 'Companies')}>
                   {contacts
-                    .filter((c) => c.category === 'company')
+                    .filter((c) => c.category !== 'person')
                     .map((c) => (
                       <CommandItem
                         key={c.id}

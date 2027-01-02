@@ -668,7 +668,7 @@
 - A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
   templates are the company's own. No total across two currencies.
 
-### TD-103: Exchange Rates of Documents
+## TD-104: Exchange rates of documents
 - **Which rates Swiss VAT accepts** (Art. 45 MWSTV, read 2027-01-02): the monthly average or the daily selling rate
   published by the Federal Tax Administration, for the time the tax claim arises; the choice is kept for at least one
   tax period. https://www.fedlex.admin.ch/eli/cc/2009/828/de#art_45

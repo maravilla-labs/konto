@@ -235,7 +235,11 @@ pub async fn delete_expense(
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
     check_own_expense(&state, &claims, &id, true).await?;
-    let receipts = ExpenseReceiptService::list_by_expense(&state.db, &id).await?;
+    // A record from booked entries leaves its receipts with the booking.
+    let receipts = match ExpenseService::get_expense_model(&state.db, &id).await?.from_books {
+        true => Vec::new(),
+        false => ExpenseReceiptService::list_by_expense(&state.db, &id).await?,
+    };
     ExpenseService::delete(&state.db, &id).await?;
     for receipt in receipts {
         // The rows went with the expense; a file left over does no harm.

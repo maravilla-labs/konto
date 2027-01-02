@@ -245,6 +245,10 @@ pub fn build_router(state: AppState) -> Router {
                 .put(expense_handler::update_expense)
                 .delete(expense_handler::delete_expense),
         )
+        .route("/api/v1/expenses/unrecorded", get(expense_books_handler::list_unrecorded).post(expense_books_handler::create_records))
+        .route("/api/v1/expenses/unrecorded/preview", post(expense_books_handler::preview_records))
+        .route("/api/v1/expenses/{id}/book-payments", get(expense_books_handler::book_payments))
+        .route("/api/v1/expenses/{id}/book-payment", post(expense_books_handler::link_book_payment))
         .route("/api/v1/expenses/{id}/approve", post(expense_handler::approve_expense))
         .route("/api/v1/expenses/{id}/payment-details", put(expense_payment_handler::update_payment_details))
         .route("/api/v1/expense-payments", get(expense_payment_handler::list_open_payments))

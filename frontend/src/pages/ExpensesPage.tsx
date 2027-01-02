@@ -18,10 +18,11 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { Plus, Search, Download, FileOutput } from 'lucide-react';
+import { Plus, Search, Download, FileOutput, BookOpen } from 'lucide-react';
 import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { useI18n } from '@/i18n';
+import { useAccess } from '@/hooks/useAccess';
 import type { Contact } from '@/types/contacts';
 import { VatCheckPanel } from '@/components/expenses/VatCheckPanel';
 
@@ -49,6 +50,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 export function ExpensesPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { canKeepBooks } = useAccess();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [typeFilter, setTypeFilter] = useState<string | undefined>();
@@ -96,6 +98,13 @@ export function ExpensesPage() {
   ];
 
   const overflow: ToolbarOverflowItem[] = [
+    ...(canKeepBooks
+      ? [{
+          icon: <BookOpen className="h-4 w-4" />,
+          label: t('books.title'),
+          onClick: () => navigate('/expenses/from-books'),
+        }]
+      : []),
     {
       icon: <Download className="h-4 w-4" />,
       label: t('invoices.export_csv', 'Export CSV'),
@@ -230,9 +239,16 @@ export function ExpensesPage() {
               </TableBody>
             </Table>
           ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
+            <div className="py-8 text-center text-sm text-muted-foreground">
               No expenses found. Create your first expense.
-            </p>
+              {canKeepBooks && (
+                <div className="mt-3">
+                  <Button variant="outline" size="sm" onClick={() => navigate('/expenses/from-books')}>
+                    {t('books.title')}
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>

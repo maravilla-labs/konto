@@ -19,6 +19,7 @@ use konto_api::dto::invoice::CreateInvoiceFromTimeEntriesRequest;
 use konto_api::dto::dashboard_charts::*;
 use konto_api::dto::email_template::*;
 use konto_api::dto::expense::*;
+use konto_api::dto::expense_books::*;
 use konto_api::dto::expense_correction::*;
 use konto_api::dto::expense_payment::*;
 use konto_api::dto::dunning::*;
@@ -173,6 +174,11 @@ use utoipa::{Modify, OpenApi};
         expense_handler::approve_expense,
         expense_handler::pay_expense,
         expense_handler::cancel_expense,
+        expense_books_handler::list_unrecorded,
+        expense_books_handler::preview_records,
+        expense_books_handler::create_records,
+        expense_books_handler::book_payments,
+        expense_books_handler::link_book_payment,
         expense_correction_handler::preview_correction,
         expense_correction_handler::correct_expense,
         expense_correction_handler::correction_history,
@@ -412,7 +418,8 @@ use utoipa::{Modify, OpenApi};
             EmailTemplateResponse, UpdateEmailTemplateRequest,
             EmailTemplatePreviewResponse,
             ExpenseResponse, ExpenseDetailResponse,
-            CreateExpenseRequest, PayExpenseRequest, CorrectExpenseRequest, konto_api::handlers::open_item_handler::MarkFiledRequest, konto_api::handlers::open_item_handler::DecideOldFeeRequest, CorrectionHistory, CorrectionHistoryEntry,
+            CreateExpenseRequest, PayExpenseRequest, RecordBookingsPreview, RecordBookingsRequest, BookingChoice, RecordBookingsPlan, PlannedRecord, RecordedBookings, LinkBookPaymentRequest,
+        CorrectExpenseRequest, konto_api::handlers::open_item_handler::MarkFiledRequest, konto_api::handlers::open_item_handler::DecideOldFeeRequest, CorrectionHistory, CorrectionHistoryEntry,
             ExpenseCategoryResponse, CreateExpenseCategoryRequest,
             UpdateExpenseCategoryRequest,
             ContactTagResponse, CreateContactTagRequest,

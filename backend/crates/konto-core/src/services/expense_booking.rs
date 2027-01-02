@@ -195,9 +195,10 @@ pub(super) async fn payment_lines(
     actual_base_amount: Option<Decimal>,
 ) -> Result<Vec<JournalLineInput>, AppError> {
     let payables = find_account_by_number(db, PAYABLES).await?;
-    let cleared = match &exp.journal_entry_id {
-        Some(entry_id) => journal_line::Entity::find()
-            .filter(journal_line::Column::JournalEntryId.eq(entry_id))
+    let booked_in = super::books_state::booking_entries(db, exp).await?;
+    let cleared = match exp.journal_entry_id {
+        Some(_) => journal_line::Entity::find()
+            .filter(journal_line::Column::JournalEntryId.is_in(booked_in))
             .filter(journal_line::Column::AccountId.eq(&payables.id))
             .all(db)
             .await

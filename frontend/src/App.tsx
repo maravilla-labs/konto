@@ -48,6 +48,7 @@ import { DocumentEditPage } from '@/pages/DocumentEditPage';
 import { ExpensesPage } from '@/pages/ExpensesPage';
 import { ExpenseCreatePage } from '@/pages/ExpenseCreatePage';
 import { ExpensePaymentsPage } from '@/pages/ExpensePaymentsPage';
+import { ExpenseFromBooksPage } from '@/pages/ExpenseFromBooksPage';
 import { ExpenseDetailPage } from '@/pages/ExpenseDetailPage';
 import { ExpenseEditPage } from '@/pages/ExpenseEditPage';
 import { ExpenseCategoriesPage } from '@/pages/settings/ExpenseCategoriesPage';
@@ -181,6 +182,7 @@ function AppRoutes() {
           <Route path="/expenses" element={<ExpensesPage />} />
           <Route path="/expenses/new" element={<ExpenseCreatePage />} />
           <Route path="/expenses/payments" element={<ExpensePaymentsPage />} />
+          <Route path="/expenses/from-books" element={<ExpenseFromBooksPage />} />
           <Route path="/expenses/:id" element={<ExpenseDetailPage />} />
           <Route path="/expenses/:id/edit" element={<ExpenseEditPage />} />
           <Route path="/documents" element={<ExperimentalGuard><DocumentsPage /></ExperimentalGuard>} />

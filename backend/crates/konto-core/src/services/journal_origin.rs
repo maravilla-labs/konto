@@ -1,6 +1,6 @@
 //! What a journal entry was made from, so its receipt can be found.
 use konto_common::error::AppError;
-use konto_db::entities::{credit_note, expense, invoice, invoice_payment, payroll_run};
+use konto_db::entities::{credit_note, expense, expense_book_link, invoice, invoice_payment, payroll_run};
 use sea_orm::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,7 +22,9 @@ pub async fn find(db: &DatabaseConnection, entry_id: &str) -> Result<Vec<Origin>
         found.push(Origin { kind, label: label.unwrap_or_else(|| id.clone()), id });
     };
 
-    let of_entry = Condition::any().add(expense::Column::JournalEntryId.eq(entry_id)).add(expense::Column::PaymentJournalEntryId.eq(entry_id));
+    let linked = expense_book_link::Entity::find_by_id(entry_id).one(db).await.map_err(db_err)?;
+    let of_entry = Condition::any().add(expense::Column::JournalEntryId.eq(entry_id)).add(expense::Column::PaymentJournalEntryId.eq(entry_id))
+        .add(expense::Column::Id.is_in(linked.map(|l| l.expense_id)));
     for e in expense::Entity::find().filter(of_entry).all(db).await.map_err(db_err)? {
         add("expense", e.id, Some(format!("{} {}", e.expense_number.unwrap_or_default(), e.description).trim().to_string()));
     }

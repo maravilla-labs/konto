@@ -51,6 +51,8 @@ pub struct Model {
     pub approved_iban: Option<String>,
     // The day the supplier's bill arrived (added in migration 000136)
     pub bill_received_on: Option<Date>,
+    /// Made from bookings that existed: Konto booked nothing for it (migration 000140).
+    pub from_books: bool,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

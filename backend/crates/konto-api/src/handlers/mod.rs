@@ -26,6 +26,7 @@ pub mod dashboard_charts_handler;
 pub mod expense_handler;
 pub mod open_item_handler;
 pub mod expense_correction_handler;
+pub mod expense_books_handler;
 pub mod expense_payment_handler;
 pub mod expense_category_handler;
 pub mod contact_tag_handler;

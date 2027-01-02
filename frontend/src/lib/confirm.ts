@@ -4,6 +4,9 @@
  */
 export interface ConfirmRequest {
   message: string;
+  /** Without these it asks whether to delete. */
+  title?: string;
+  action?: string;
   resolve: (confirmed: boolean) => void;
 }
 
@@ -19,6 +22,12 @@ function set(next: ConfirmRequest | null) {
 export function confirmDelete(message: string): Promise<boolean> {
   current?.resolve(false);
   return new Promise((resolve) => set({ message, resolve }));
+}
+
+/** Ask before anything else that has consequences. */
+export function confirmAction(title: string, message: string, action: string): Promise<boolean> {
+  current?.resolve(false);
+  return new Promise((resolve) => set({ title, message, action, resolve }));
 }
 
 export function answerConfirm(confirmed: boolean) {

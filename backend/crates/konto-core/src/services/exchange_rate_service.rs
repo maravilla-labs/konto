@@ -3,7 +3,7 @@ use konto_common::error::AppError;
 use konto_db::entities::{currency, exchange_rate};
 use konto_db::repository::exchange_rate_repo::ExchangeRateRepo;
 use rust_decimal::Decimal;
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
+use sea_orm::{ConnectionTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 use uuid::Uuid;
 
 pub struct ExchangeRateService;
@@ -30,7 +30,7 @@ impl ExchangeRateService {
     }
 
     pub async fn get_latest(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         from_currency_id: &str,
         to_currency_id: &str,
         as_of_date: Option<NaiveDate>,
@@ -42,7 +42,7 @@ impl ExchangeRateService {
     }
 
     /// The company's ledger currency.
-    pub async fn base_currency(db: &DatabaseConnection) -> Result<currency::Model, AppError> {
+    pub async fn base_currency(db: &impl ConnectionTrait) -> Result<currency::Model, AppError> {
         currency::Entity::find()
             .filter(currency::Column::IsPrimary.eq(true))
             .one(db)
@@ -54,7 +54,7 @@ impl ExchangeRateService {
     /// Ledger units per unit of `currency_id` on `date`. `None` when no
     /// conversion is needed.
     pub async fn rate_to_base(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         currency_id: Option<&str>,
         date: NaiveDate,
     ) -> Result<Option<Decimal>, AppError> {

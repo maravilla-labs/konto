@@ -49,6 +49,8 @@ pub struct Model {
     pub payment_reference: Option<String>,
     // IBAN to be paid as it was at approval (added in migration 000101)
     pub approved_iban: Option<String>,
+    // The day the supplier's bill arrived (added in migration 000136)
+    pub bill_received_on: Option<Date>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

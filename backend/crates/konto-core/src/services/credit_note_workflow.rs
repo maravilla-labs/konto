@@ -1,11 +1,11 @@
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::CreditNoteStatus;
-use konto_db::entities::{account, credit_note};
+use konto_db::entities::{account, credit_note, invoice};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::credit_note_repo::CreditNoteRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 
 use super::credit_note_service::CreditNoteService;
 use super::exchange_rate_service::ExchangeRateService;
@@ -77,9 +77,23 @@ pub async fn issue(
     model.journal_entry_id = Set(Some(entry.id));
     model.updated_at = Set(now);
 
-    CreditNoteRepo::update(db, model)
+    let saved = CreditNoteRepo::update(db, model)
         .await
-        .map_err(|e| AppError::Database(e.to_string()))
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    settle_invoice(db, saved.invoice_id.as_deref()).await?;
+    Ok(saved)
+}
+
+/// The invoice's status follows what its credit notes now cover.
+pub async fn settle_invoice(db: &DatabaseConnection, invoice_id: Option<&str>) -> Result<(), AppError> {
+    let Some(id) = invoice_id else { return Ok(()) };
+    let _settling = super::settling_lock::lock_settling().await;
+    let inv = InvoiceService::get_invoice_model(db, id).await?;
+    if matches!(inv.status.as_str(), "sent" | "overdue" | "partial" | "credited") {
+        let entry = inv.payment_journal_entry_id.clone();
+        super::invoice_payments::settle(db, inv, entry).await?;
+    }
+    Ok(())
 }
 
 /// Transition issued → applied.
@@ -111,6 +125,7 @@ pub async fn cancel(
     id: &str,
     user_id: &str,
 ) -> Result<credit_note::Model, AppError> {
+    let settling = super::settling_lock::lock_settling().await;
     let cn = CreditNoteService::get_model(db, id).await?;
     if cn.status != CreditNoteStatus::Issued.as_str() && cn.status != CreditNoteStatus::Draft.as_str() {
         return Err(AppError::Validation(
@@ -128,9 +143,32 @@ pub async fn cancel(
         tracing::info!(credit_note_id = %id, action = "cancelled", "Credit note cancelled");
     model.updated_at = Set(now);
 
-    CreditNoteRepo::update(db, model)
+    let saved = CreditNoteRepo::update(db, model)
         .await
-        .map_err(|e| AppError::Database(e.to_string()))
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    drop(settling);
+    settle_invoice(db, saved.invoice_id.as_deref()).await?;
+    Ok(saved)
+}
+
+/// Unpaid invoices that credit notes already cover in part or in full, as after
+/// an update: with what they still have open.
+pub async fn affected_invoices(
+    db: &DatabaseConnection,
+) -> Result<Vec<(invoice::Model, super::invoice_balance::Balance)>, AppError> {
+    let unpaid = invoice::Entity::find()
+        .filter(invoice::Column::Status.is_in(["sent", "overdue", "partial"]))
+        .all(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    let mut found = Vec::new();
+    for inv in unpaid {
+        let state = super::invoice_balance::balance(db, &inv).await?;
+        if !state.credited.is_zero() {
+            found.push((inv, state));
+        }
+    }
+    Ok(found)
 }
 
 /// The rate of the invoice it corrects, so that both cancel out, else the rate of

@@ -60,7 +60,8 @@ export interface CreateProject {
   owner_id?: string;
 }
 
-export type UpdateProject = Partial<CreateProject> & { status?: string; sub_status_id?: string };
+/** `null` empties a field; what is left out stays. */
+export type UpdateProject = { [K in keyof CreateProject]?: CreateProject[K] | null } & { status?: string; sub_status_id?: string | null };
 
 export interface TimeEntry {
   id: string;

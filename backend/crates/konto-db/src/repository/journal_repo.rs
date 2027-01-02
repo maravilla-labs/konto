@@ -9,7 +9,7 @@ pub struct JournalRepo;
 impl JournalRepo {
     #[allow(clippy::too_many_arguments)]
     pub async fn find_entries_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         search: Option<&str>,
@@ -81,14 +81,14 @@ impl JournalRepo {
     }
 
     pub async fn find_entry_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<journal_entry::Model>, DbErr> {
         JournalEntryEntity::find_by_id(id).one(db).await
     }
 
     pub async fn find_lines_by_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         entry_id: &str,
     ) -> Result<Vec<journal_line::Model>, DbErr> {
         JournalLineEntity::find()
@@ -98,21 +98,21 @@ impl JournalRepo {
     }
 
     pub async fn create_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         entry: journal_entry::ActiveModel,
     ) -> Result<journal_entry::Model, DbErr> {
         entry.insert(db).await
     }
 
     pub async fn create_line(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         line: journal_line::ActiveModel,
     ) -> Result<journal_line::Model, DbErr> {
         line.insert(db).await
     }
 
     pub async fn find_all_by_status(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         status: &str,
     ) -> Result<Vec<journal_entry::Model>, DbErr> {
         JournalEntryEntity::find()
@@ -122,7 +122,7 @@ impl JournalRepo {
     }
 
     pub async fn update_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         entry: journal_entry::ActiveModel,
     ) -> Result<journal_entry::Model, DbErr> {
         entry.update(db).await
@@ -130,7 +130,7 @@ impl JournalRepo {
 
     /// Find journal entries by exact reference string.
     pub async fn find_entries_by_reference(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         reference: &str,
     ) -> Result<Vec<journal_entry::Model>, DbErr> {
         JournalEntryEntity::find()
@@ -140,7 +140,7 @@ impl JournalRepo {
     }
 
     pub async fn update_line(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         line: journal_line::ActiveModel,
     ) -> Result<journal_line::Model, DbErr> {
         line.update(db).await

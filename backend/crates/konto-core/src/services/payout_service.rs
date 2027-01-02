@@ -17,6 +17,7 @@ impl PayoutService {
         db: &DatabaseConnection,
         payroll_run_id: &str,
     ) -> Result<Vec<payout_entry::Model>, AppError> {
+        let _settling = super::settling_lock::lock_settling().await;
         let run = PayrollRunRepo::find_by_id(db, payroll_run_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -27,6 +28,14 @@ impl PayoutService {
                 "Cannot generate payouts for run with status '{}'. Must be 'approved' or 'paid'.",
                 run.status
             )));
+        }
+
+        // New entries would be open again, and somebody would be paid twice.
+        let existing = PayoutEntryRepo::find_by_run_id(db, payroll_run_id)
+            .await
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if existing.iter().any(|entry| entry.status == ExpenseStatus::Paid.as_str()) {
+            return Err(AppError::Conflict("Some payouts of this run are already marked as paid".into()));
         }
 
         // Delete existing payout entries for this run
@@ -98,6 +107,7 @@ impl PayoutService {
         db: &DatabaseConnection,
         entry_id: &str,
     ) -> Result<payout_entry::Model, AppError> {
+        let _settling = super::settling_lock::lock_settling().await;
         let entry = PayoutEntryRepo::find_by_id(db, entry_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
@@ -122,6 +132,7 @@ impl PayoutService {
         db: &DatabaseConnection,
         run_id: &str,
     ) -> Result<(), AppError> {
+        let _settling = super::settling_lock::lock_settling().await;
         let entries = PayoutEntryRepo::find_by_run_id(db, run_id)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;

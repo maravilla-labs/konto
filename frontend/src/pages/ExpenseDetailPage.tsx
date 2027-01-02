@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import { useState, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,8 +18,12 @@ import { ReceiptFile } from '@/components/expenses/ReceiptFile';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import {
-  Pencil, CheckCircle, CreditCard, XCircle, Trash2, Upload,
+  Pencil, CheckCircle, CreditCard, XCircle, Trash2, Upload, Wrench,
 } from 'lucide-react';
+import { CorrectExpenseDialog } from '@/components/expenses/CorrectExpenseDialog';
+import { CorrectionHistory } from '@/components/expenses/CorrectionHistory';
+import { useCorrectionHistory } from '@/hooks/useExpenseCorrections';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   pending: 'secondary',
@@ -43,6 +47,11 @@ export function ExpenseDetailPage() {
   const { t } = useI18n();
   const { data: currencies } = useCurrencies();
   const [payOpen, setPayOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [correcting, setCorrecting] = useState(params.has('correct'));
+  const { data: history } = useCorrectionHistory(id!, canKeepBooks);
+  const open = Number(history?.open_difference ?? 0);
+  const correctable = canKeepBooks && (data?.status === 'approved' || data?.status === 'paid') && data.expense_type === 'single';
   const currency = currencies?.find((c) => c.id === data?.currency_id)?.code ?? '';
 
   if (isLoading) {
@@ -161,6 +170,16 @@ export function ExpenseDetailPage() {
               </Button>
             </>
           )}
+          {correctable && (
+            <Button variant="outline" size="sm" onClick={() => setCorrecting(true)}>
+              <Wrench className="mr-1 h-3.5 w-3.5" /> {t('correct.button')}
+            </Button>
+          )}
+          {canKeepBooks && data.status === 'paid' && open !== 0 && (
+            <Button size="sm" onClick={() => setPayOpen(true)}>
+              <CreditCard className="mr-1 h-3.5 w-3.5" /> {t('correct.pay_difference')}
+            </Button>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -195,6 +214,7 @@ export function ExpenseDetailPage() {
           </InfoCard>
         )}
         {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
+        {data.bill_received_on && <InfoCard label={t('expenses.bill_received_on')}>{data.bill_received_on}</InfoCard>}
         {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
       </div>
 
@@ -246,6 +266,17 @@ export function ExpenseDetailPage() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      <FiledNotice date={data.expense_date} received={data.bill_received_on} bill />
+      {history && <CorrectionHistory history={history} currency={currency} />}
+
+      {correcting && correctable && (
+        <CorrectExpenseDialog
+          expense={data}
+          suggestedTotal={params.get('correct')}
+          onClose={() => { setCorrecting(false); setParams({}, { replace: true }); }}
+        />
       )}
 
       <PayExpenseDialog

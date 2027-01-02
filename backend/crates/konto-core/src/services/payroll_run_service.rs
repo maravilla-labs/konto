@@ -13,6 +13,9 @@ use super::journal_service::{JournalLineInput, JournalService};
 use super::payroll_calculation::calculate_payroll_line;
 use super::payroll_settings_service::PayrollSettingsService;
 
+/// Text of the line that takes the salaries from the bank.
+pub(super) const PAYOUT_LINE: &str = "Lohnauszahlung";
+
 pub struct PayrollRunService;
 
 impl PayrollRunService {
@@ -375,7 +378,7 @@ fn build_payroll_journal_lines(lines: &[payroll_run_line::Model]) -> Vec<Journal
 
     if !sq.is_zero() { j.push(jl("acct-2279", z, sq, "Quellensteuer")); }
 
-    if !sp.is_zero() { j.push(jl("acct-1020", z, sp, "Lohnauszahlung")); }
+    if !sp.is_zero() { j.push(jl("acct-1020", z, sp, PAYOUT_LINE)); }
 
     j
 }

@@ -8,6 +8,9 @@ pub struct InvoicePaymentResponse {
     pub invoice_id: String,
     #[schema(value_type = String)]
     pub amount: Decimal,
+    /// Reminder fees paid with it, beside the amount.
+    #[schema(value_type = String)]
+    pub fee_amount: Decimal,
     pub payment_date: String,
     pub payment_method: Option<String>,
     pub reference: Option<String>,
@@ -37,6 +40,7 @@ impl From<konto_db::entities::invoice_payment::Model> for InvoicePaymentResponse
             id: m.id,
             invoice_id: m.invoice_id,
             amount: m.amount,
+            fee_amount: m.fee_amount,
             payment_date: m.payment_date.to_string(),
             payment_method: m.payment_method,
             reference: m.reference,

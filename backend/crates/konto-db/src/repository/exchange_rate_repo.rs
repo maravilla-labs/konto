@@ -6,7 +6,7 @@ pub struct ExchangeRateRepo;
 
 impl ExchangeRateRepo {
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
     ) -> Result<(Vec<exchange_rate::Model>, u64), DbErr> {
@@ -20,14 +20,14 @@ impl ExchangeRateRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<exchange_rate::Model>, DbErr> {
         ExchangeRateEntity::find_by_id(id).one(db).await
     }
 
     pub async fn find_latest(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         from_currency_id: &str,
         to_currency_id: &str,
         as_of_date: Option<chrono::NaiveDate>,
@@ -45,20 +45,20 @@ impl ExchangeRateRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: ActiveModel,
     ) -> Result<exchange_rate::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: ActiveModel,
     ) -> Result<exchange_rate::Model, DbErr> {
         model.update(db).await
     }
 
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<DeleteResult, DbErr> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<DeleteResult, DbErr> {
         ExchangeRateEntity::delete_by_id(id).exec(db).await
     }
 }

@@ -6,7 +6,7 @@ pub struct InvoicePaymentRepo;
 
 impl InvoicePaymentRepo {
     pub async fn find_by_invoice(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         invoice_id: &str,
     ) -> Result<Vec<invoice_payment::Model>, DbErr> {
         InvoicePaymentEntity::find()
@@ -17,7 +17,7 @@ impl InvoicePaymentRepo {
     }
 
     pub async fn sum_by_invoice(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         invoice_id: &str,
     ) -> Result<rust_decimal::Decimal, DbErr> {
         use sea_orm::sea_query::Expr;
@@ -33,7 +33,7 @@ impl InvoicePaymentRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: invoice_payment::ActiveModel,
     ) -> Result<invoice_payment::Model, DbErr> {
         model.insert(db).await

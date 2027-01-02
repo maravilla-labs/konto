@@ -2350,6 +2350,7 @@ dependencies = [
  "base64",
  "chrono",
  "konto-core",
+ "percent-encoding",
  "reqwest",
  "rust_decimal",
  "serde",
@@ -2491,6 +2492,7 @@ name = "konto-server"
 version = "0.1.0-beta.12"
 dependencies = [
  "axum",
+ "base64",
  "chrono",
  "dotenvy",
  "konto-api",
@@ -2501,6 +2503,7 @@ dependencies = [
  "konto-db",
  "konto-migration",
  "reqwest",
+ "rust_decimal",
  "sea-orm",
  "sea-orm-migration",
  "serde",
@@ -2513,6 +2516,7 @@ dependencies = [
  "utoipa",
  "utoipa-swagger-ui",
  "uuid",
+ "zip 2.4.2",
 ]
 
 [[package]]

@@ -2,10 +2,17 @@
 //! Protocol). The desktop app and the server share it; they differ in how a call
 //! arrives and in what a [`Desk`] can do.
 
+mod act;
+mod answer;
 pub mod api;
+mod arguments;
 mod attachments;
+pub mod catalogue;
 mod checks;
+mod with_file;
 pub mod file;
+mod filed;
+mod journal_vat;
 pub mod protocol;
 pub mod run;
 pub mod tools;

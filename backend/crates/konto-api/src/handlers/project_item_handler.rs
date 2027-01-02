@@ -175,7 +175,7 @@ pub async fn delete_project_item(
 }
 
 #[utoipa::path(
-    post, path = "/api/v1/project-items/{id}/reorder",
+    put, path = "/api/v1/project-items/{id}/reorder",
     request_body = ReorderProjectItemRequest,
     responses((status = 200, body = ProjectItemResponse)),
     security(("bearer" = []))

@@ -23,6 +23,7 @@ import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { useI18n } from '@/i18n';
 import type { Contact } from '@/types/contacts';
+import { VatCheckPanel } from '@/components/expenses/VatCheckPanel';
 
 const statusTabs: { label: string; value: string | undefined }[] = [
   { label: 'All', value: undefined },
@@ -109,6 +110,8 @@ export function ExpensesPage() {
           {t('expenses.subtitle', 'Manage supplier bills and expenses')}
         </Badge>
       </StickyToolbar>
+
+      <VatCheckPanel />
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex flex-wrap gap-1">

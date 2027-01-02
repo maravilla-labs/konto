@@ -221,7 +221,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
         data: {
           date: editForm.date,
           actual_minutes: minutes,
-          description: editForm.description || undefined,
+          description: editForm.description || null,
         },
       },
       {

@@ -1,13 +1,13 @@
 use chrono::NaiveDate;
 use konto_common::enums::JournalStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_rate};
+use konto_db::entities::{account, company_setting, journal_entry, journal_line, vat_prior_correction, vat_rate};
 use rust_decimal::{Decimal, RoundingStrategy};
 use sea_orm::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::report_service::ReportService;
-use super::report_types::{VatReport, VatReportEntry};
+use super::report_types::{PriorCorrection, VatReport, VatReportEntry};
 
 /// Round to centimes, half away from zero (kaufmännisch).
 pub(super) fn round_centimes(value: Decimal) -> Decimal {
@@ -18,7 +18,7 @@ pub(super) fn round_centimes(value: Decimal) -> Decimal {
 pub(super) const ACQUISITION: &str = "acquisition";
 
 /// Purchases sit on asset (1xxx) and expense accounts; everything else is a sale.
-fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
+pub(super) fn is_purchase(rate: &vat_rate::Model, acct: &account::Model) -> bool {
     rate.vat_type == "input"
         || rate.vat_category == ACQUISITION
         || matches!(acct.account_type.as_str(), "asset" | "expense")
@@ -50,10 +50,27 @@ impl ReportService {
             .map(|v| (v.id.clone(), v))
             .collect();
 
+        // Entries of returns already handed in are listed on their own, unless
+        // they count on a later day (a bill received after the return).
+        let noted = vat_prior_correction::Entity::find().all(db).await.map_err(db_err)?;
+        let here = |day: NaiveDate| from_date <= day && day <= to_date;
+        let moved: Vec<&str> = noted.iter()
+            .filter(|c| c.counted_on.is_some_and(here))
+            .map(|c| c.journal_entry_id.as_str())
+            .collect();
+        let filed: HashSet<&str> = noted.iter()
+            .filter(|c| !c.counted_on.is_some_and(here))
+            .map(|c| c.journal_entry_id.as_str())
+            .collect();
+
         let rows: Vec<(journal_line::Model, Option<account::Model>)> = journal_line::Entity::find()
             .inner_join(journal_entry::Entity)
             .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.between(from_date, to_date))
+            .filter(
+                Condition::any()
+                    .add(journal_entry::Column::Date.between(from_date, to_date))
+                    .add(journal_entry::Column::Id.is_in(moved)),
+            )
             .filter(journal_line::Column::VatRateId.is_not_null())
             .find_also_related(account::Entity)
             .all(db)
@@ -72,6 +89,9 @@ impl ReportService {
                 continue;
             };
             let debit = line.debit_amount - line.credit_amount;
+            if filed.contains(line.journal_entry_id.as_str()) {
+                continue;
+            }
             let (bucket, amount) = if !is_purchase(rate, acct) {
                 (&mut sales, -debit)
             } else if is_material(acct) {
@@ -124,6 +144,16 @@ impl ReportService {
         let acquisition_tax: Decimal = acquisition_entries.iter().map(|e| e.vat_amount).sum();
         let total_input_taxable: Decimal = input_entries.iter().map(|e| e.taxable_amount).sum();
 
+        let supplies = |categories: &[&str]| -> Decimal {
+            output_entries.iter()
+                .filter(|e| categories.contains(&e.vat_category.as_str()))
+                .map(|e| e.taxable_amount)
+                .sum()
+        };
+        let supplies_to_foreign = supplies(&["zero_export"]);
+        // A reverse charge supply is one whose place is the recipient's, abroad.
+        let supplies_abroad = supplies(&["zero_abroad", "zero_reverse_charge"]);
+
         let mut report = VatReport {
             vat_method: vat_method.to_string(),
             total_output_taxable,
@@ -139,9 +169,29 @@ impl ReportService {
             flat_rate_vat_owed: None,
             collected_vat: None,
             saldo_ertrag: None,
+            prior_corrections: Self::prior_corrections(db, &noted, (from_date, to_date), vat_method, &rates)
+                .await?
+                .into_iter()
+                .filter_map(|((period_from, period_to, kind, id), amount)| {
+                    let rate = rates.get(&id)?;
+                    Some(PriorCorrection {
+                        period_from,
+                        period_to,
+                        kind: kind.into(),
+                        vat_code: rate.code.clone(),
+                        rate: rate.rate,
+                        taxable_amount: amount,
+                        vat_amount: round_centimes(amount * rate.rate / Decimal::ONE_HUNDRED),
+                    })
+                })
+                .filter(|c| !c.taxable_amount.is_zero())
+                .collect(),
             output_entries,
             input_entries,
             acquisition_entries,
+            supplies_to_foreign,
+            supplies_abroad,
+            without_code: super::vat_uncoded::without_code(db, from_date, to_date).await?,
         };
 
         // Net tax rate method (Saldosteuersatz): a fixed percentage of taxed

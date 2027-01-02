@@ -27,6 +27,7 @@ pub struct CreateTimesheetRequest {
 pub struct UpdateTimesheetRequest {
     pub period_start: Option<String>,
     pub period_end: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub notes: Option<Option<String>>,
 }
 

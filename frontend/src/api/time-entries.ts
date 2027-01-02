@@ -14,12 +14,12 @@ export interface CreateTimeEntry {
 }
 
 export interface UpdateTimeEntry {
-  project_id?: string;
-  task_id?: string;
-  activity_type_id?: string;
+  project_id?: string | null;
+  task_id?: string | null;
+  activity_type_id?: string | null;
   date?: string;
   actual_minutes?: number;
-  description?: string;
+  description?: string | null;
   quantity?: number | null;
 }
 

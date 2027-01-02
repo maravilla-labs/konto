@@ -25,9 +25,12 @@ pub struct CreateAccountRequest {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateAccountRequest {
     pub name: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub description: Option<Option<String>>,
     pub is_active: Option<bool>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub parent_id: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub currency_id: Option<Option<String>>,
 }
 

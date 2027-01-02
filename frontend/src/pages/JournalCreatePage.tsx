@@ -11,6 +11,7 @@ import { Plus, Trash2, Check, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import type { CreateJournalLine } from '@/types/journal';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 interface GridLine {
   account_id: string;
@@ -111,6 +112,7 @@ export function JournalCreatePage() {
             <div>
               <Label>Date</Label>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <FiledNotice date={date} />
             </div>
             <div>
               <Label>Description</Label>

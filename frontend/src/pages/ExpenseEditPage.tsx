@@ -18,6 +18,7 @@ import { ExpenseVatSelect } from '@/components/expenses/ExpenseVatSelect';
 import { useAccess } from '@/hooks/useAccess';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { BillReceivedField, FiledNotice } from '@/components/vat/FiledReturns';
 
 export function ExpenseEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -42,6 +43,7 @@ export function ExpenseEditPage() {
     vat_rate_id: '',
     expense_date: '',
     due_date: '',
+    bill_received_on: '',
     project_id: '',
     payee_iban: '',
     payment_reference: '',
@@ -58,6 +60,7 @@ export function ExpenseEditPage() {
         vat_rate_id: data.vat_rate_id ?? '',
         expense_date: data.expense_date,
         due_date: data.due_date ?? '',
+        bill_received_on: data.bill_received_on ?? '',
         project_id: data.project_id ?? '',
         payee_iban: data.payee_iban ?? '',
         payment_reference: data.payment_reference ?? '',
@@ -92,6 +95,7 @@ export function ExpenseEditPage() {
           vat_rate_id: form.vat_rate_id || undefined,
           expense_date: form.expense_date,
           due_date: form.due_date || undefined,
+          bill_received_on: form.bill_received_on || undefined,
           project_id: form.project_id || undefined,
           payee_iban: form.payee_iban,
           payment_reference: form.payment_reference,
@@ -197,6 +201,8 @@ export function ExpenseEditPage() {
               </div>
             </div>
 
+            <FiledNotice date={form.expense_date} received={form.bill_received_on} bill />
+
             <div className="grid gap-4 sm:grid-cols-3">
               <ExpenseVatSelect
                 value={form.vat_rate_id}
@@ -210,6 +216,7 @@ export function ExpenseEditPage() {
                   onChange={(e) => setForm({ ...form, due_date: e.target.value })}
                 />
               </div>
+              <BillReceivedField value={form.bill_received_on} onChange={(v) => setForm({ ...form, bill_received_on: v })} />
               <div>
                 <Label>Project (optional)</Label>
                 <Select

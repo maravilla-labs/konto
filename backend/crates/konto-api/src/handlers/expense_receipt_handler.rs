@@ -6,11 +6,10 @@ use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_receipt_service::ExpenseReceiptService;
-use konto_db::repository::expense_receipt_repo::ExpenseReceiptRepo;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::middleware::upload::validate_document_upload;
+use crate::files::{disposition, uploaded};
 use crate::state::AppState;
 
 use super::expense_handler::check_own_expense;
@@ -23,10 +22,7 @@ async fn check_own_receipt(
     pending: bool,
 ) -> Result<(), AppError> {
     let missing = || AppError::NotFound("Receipt not found".to_string());
-    let receipt = ExpenseReceiptRepo::find_by_id(&state.db, id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?
-        .ok_or_else(missing)?;
+    let receipt = ExpenseReceiptService::find(&state.db, id).await?;
     match check_own_expense(state, claims, &receipt.expense_id, pending).await {
         Err(AppError::NotFound(_)) => Err(missing()),
         other => other,
@@ -58,6 +54,12 @@ impl From<konto_db::entities::expense_receipt::Model> for ExpenseReceiptResponse
     }
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/expenses/{id}/receipts",
+    responses((status = 200, body = Vec<ExpenseReceiptResponse>)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn list_receipts(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -69,6 +71,13 @@ pub async fn list_receipts(
     Ok(Json(data))
 }
 
+/// Multipart form with the field `file`, up to 10 MB.
+#[utoipa::path(
+    post, path = "/api/v1/expenses/{id}/receipts",
+    responses((status = 200, body = ExpenseReceiptResponse)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn upload_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -76,28 +85,15 @@ pub async fn upload_receipt(
     mut multipart: Multipart,
 ) -> Result<Json<ExpenseReceiptResponse>, AppError> {
     check_own_expense(&state, &claims, &expense_id, true).await?;
-    let field = multipart
-        .next_field()
-        .await
-        .map_err(|e| AppError::Validation(format!("Invalid upload: {e}")))?
-        .ok_or_else(|| AppError::Validation("No file provided".to_string()))?;
-
-    let file_name = field.file_name().unwrap_or("receipt").to_string();
-    let mime_type = field.content_type().unwrap_or("application/octet-stream").to_string();
-    let data = field
-        .bytes()
-        .await
-        .map_err(|e| AppError::Validation(format!("Failed to read file: {e}")))?;
-
-    validate_document_upload(&file_name, &mime_type, &data)?;
+    let file = uploaded(&mut multipart).await?;
 
     let receipt = ExpenseReceiptService::upload(
         &state.db,
         state.storage.as_ref(),
         &expense_id,
-        &file_name,
-        &data,
-        &mime_type,
+        &file.name,
+        &file.data,
+        file.mime,
     )
     .await?;
 
@@ -110,6 +106,12 @@ pub async fn upload_receipt(
     Ok(Json(ExpenseReceiptResponse::from(receipt)))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/expenses/receipts/{id}/download",
+    responses((status = 200, content_type = "application/octet-stream")),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn download_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -124,13 +126,19 @@ pub async fn download_receipt(
             (header::CONTENT_TYPE, receipt.mime_type),
             (
                 header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{}\"", receipt.file_name),
+                disposition("attachment", &receipt.file_name),
             ),
         ],
         data,
     ))
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/expenses/receipts/{id}",
+    responses((status = 204)),
+    security(("bearer" = [])),
+    tag = "expenses"
+)]
 pub async fn delete_receipt(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,

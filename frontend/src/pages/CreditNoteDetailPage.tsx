@@ -22,6 +22,7 @@ import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
 import { creditNotesApi } from '@/api/credit-notes';
 import { Pencil, CheckCircle, XCircle, Trash2, Download, Stamp } from 'lucide-react';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary',
@@ -169,6 +170,8 @@ export function CreditNoteDetailPage() {
           </InfoCard>
         )}
       </div>
+
+      <FiledNotice date={data.issue_date} />
 
       {data.notes && (
         <Card>

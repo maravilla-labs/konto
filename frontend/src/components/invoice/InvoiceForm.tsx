@@ -33,6 +33,8 @@ import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
+import { AbroadCodeHint } from '@/components/invoice/AbroadCodeHint';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 // Re-export types for backward compatibility
 export type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
@@ -230,6 +232,16 @@ export function InvoiceForm({
               {resolvedVatMode && resolvedVatMode !== 'normal' && (
                 <VatModeBanner vatMode={resolvedVatMode} />
               )}
+              <AbroadCodeHint
+                vatMode={resolvedVatMode}
+                rates={vatRates}
+                used={form.lines.map((l) => l.vat_rate_id || defaultVatRateId)}
+                onUse={(from, to) => setForm({
+                  ...form,
+                  default_vat_rate_id: from.includes(defaultVatRateId) ? to : form.default_vat_rate_id,
+                  lines: form.lines.map((l) => (from.includes(l.vat_rate_id) ? { ...l, vat_rate_id: to } : l)),
+                })}
+              />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label>{t('common.project', 'Project')} ({t('common.optional', 'optional')})</Label>
@@ -270,6 +282,7 @@ export function InvoiceForm({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <FiledNotice date={form.issue_date} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label>{t('common.issue_date', 'Issue Date')}</Label>

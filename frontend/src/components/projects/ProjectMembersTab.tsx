@@ -61,9 +61,9 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
         projectId,
         memberId: editMember.id,
         data: {
-          rate_function_id: editForm.rate_function_id || undefined,
-          hourly_rate: editForm.hourly_rate ? Number(editForm.hourly_rate) : undefined,
-          role_label: editForm.role_label || undefined,
+          rate_function_id: editForm.rate_function_id || null,
+          hourly_rate: editForm.hourly_rate ? Number(editForm.hourly_rate) : null,
+          role_label: editForm.role_label || null,
         },
       },
       {

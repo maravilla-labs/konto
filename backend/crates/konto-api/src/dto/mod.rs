@@ -23,6 +23,7 @@ pub mod email_template;
 pub mod contact_tag;
 pub mod contact_person;
 pub mod expense;
+pub mod expense_correction;
 pub mod expense_payment;
 pub mod dunning;
 pub mod bank_transaction;
@@ -50,3 +51,18 @@ pub mod project_budget;
 pub mod project_sub_status;
 pub mod setup;
 pub mod currency_exchange;
+
+/// A field that may be emptied: left out it stays as it is, `null` or an empty
+/// text empties it.
+pub(crate) fn nullable<'de, D, T>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    use serde::Deserialize;
+    let value = serde_json::Value::deserialize(deserializer)?;
+    if value.is_null() || value == "" {
+        return Ok(Some(None));
+    }
+    T::deserialize(value).map(|value| Some(Some(value))).map_err(serde::de::Error::custom)
+}

@@ -39,6 +39,7 @@ pub struct UpdateTemplateRequest {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TemplateListParams {
     #[param(default = 1, minimum = 1)]
     pub page: Option<u64>,

@@ -8,11 +8,12 @@ use konto_core::services::audit_service::AuditService;
 use konto_core::services::project_document_service::ProjectDocumentService;
 
 use crate::dto::project_document::ProjectDocumentResponse;
-use crate::middleware::upload::validate_document_upload;
+use crate::middleware::upload::validate_document;
+use crate::files::{clean_name, disposition};
 use crate::state::AppState;
 
 #[utoipa::path(
-    get, path = "/api/v1/projects/{project_id}/documents",
+    get, path = "/api/v1/projects/{project_id}/files",
     responses((status = 200, body = Vec<ProjectDocumentResponse>))
 )]
 pub async fn list_project_files(
@@ -26,7 +27,7 @@ pub async fn list_project_files(
 }
 
 #[utoipa::path(
-    post, path = "/api/v1/projects/{project_id}/documents",
+    post, path = "/api/v1/projects/{project_id}/files",
     responses((status = 201, body = ProjectDocumentResponse))
 )]
 pub async fn upload_project_file(
@@ -36,7 +37,6 @@ pub async fn upload_project_file(
     mut multipart: Multipart,
 ) -> Result<Json<ProjectDocumentResponse>, AppError> {
     let mut file_name = String::new();
-    let mut mime_type = String::from("application/octet-stream");
     let mut data = Vec::new();
     let mut project_item_id: Option<String> = None;
 
@@ -51,10 +51,6 @@ pub async fn upload_project_file(
                 file_name = field
                     .file_name()
                     .unwrap_or("document")
-                    .to_string();
-                mime_type = field
-                    .content_type()
-                    .unwrap_or("application/octet-stream")
                     .to_string();
                 data = field
                     .bytes()
@@ -79,7 +75,8 @@ pub async fn upload_project_file(
         return Err(AppError::Validation("No file provided".to_string()));
     }
 
-    validate_document_upload(&file_name, &mime_type, &data)?;
+    let file_name = clean_name(&file_name);
+    let mime_type = validate_document(&file_name, &data)?;
 
     let doc = ProjectDocumentService::upload(
         &state.db,
@@ -87,7 +84,7 @@ pub async fn upload_project_file(
         &project_id,
         project_item_id.as_deref(),
         &file_name,
-        &mime_type,
+        mime_type,
         &data,
         Some(&claims.sub),
     )
@@ -108,7 +105,7 @@ pub async fn upload_project_file(
 }
 
 #[utoipa::path(
-    get, path = "/api/v1/project-documents/{id}/download",
+    get, path = "/api/v1/project-files/{id}/download",
     responses((status = 200))
 )]
 pub async fn download_project_file(
@@ -127,7 +124,7 @@ pub async fn download_project_file(
             (header::CONTENT_TYPE, content_type),
             (
                 header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{}\"", doc.file_name),
+                disposition("attachment", &doc.file_name),
             ),
         ],
         data,
@@ -135,7 +132,7 @@ pub async fn download_project_file(
 }
 
 #[utoipa::path(
-    delete, path = "/api/v1/project-documents/{id}",
+    delete, path = "/api/v1/project-files/{id}",
     responses((status = 204))
 )]
 pub async fn delete_project_file(

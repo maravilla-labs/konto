@@ -10,6 +10,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::invoice_balance;
 use super::credit_note_workflow;
 use super::sales_booking::{round, vat_on};
 
@@ -82,12 +83,7 @@ impl CreditNoteService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
 
-        if let Some(ref inv_id) = invoice_id {
-            InvoiceRepo::find_by_id(db, inv_id)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?
-                .ok_or_else(|| AppError::NotFound("Invoice not found".into()))?;
-        }
+        let currency_id = invoice_balance::currency_of(db, invoice_id.as_deref(), currency_id).await?;
 
         let now = Utc::now().naive_utc();
         let cn_id = Uuid::new_v4().to_string();
@@ -159,6 +155,7 @@ impl CreditNoteService {
 
         let now = Utc::now().naive_utc();
         let computed = compute_lines(db, &line_inputs).await?;
+        let currency_id = invoice_balance::currency_of(db, invoice_id.as_deref(), currency_id).await?;
 
         CreditNoteRepo::delete_lines_by_credit_note(db, id)
             .await

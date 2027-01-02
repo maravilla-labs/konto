@@ -1,54 +1,61 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bankingApi } from '@/api/banking';
-import type { BankTransactionListParams, ManualMatchData, CreateJournalFromTx } from '@/types/bank-transaction';
+import type { BankTransactionListParams, ManualMatchData } from '@/types/bank-transaction';
 
-export function useBankTransactions(params?: BankTransactionListParams) {
+/** Matching pays invoices, expenses and salaries, and books entries. */
+const TOUCHED = [
+  'bank-transactions', 'invoices', 'invoice-payments', 'expenses', 'payroll-runs', 'payout-entries', 'journal', 'accounts',
+  'dashboard',
+];
+
+function useChange<Given, Answer>(change: (given: Given) => Promise<{ data: Answer }>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (given: Given) => change(given).then((r) => r.data),
+    // Also after a failure: somebody else may have matched it in the meantime.
+    onSettled: () => Promise.all(TOUCHED.map((key) => qc.invalidateQueries({ queryKey: [key] }))),
+  });
+}
+
+export function useBankTransactions(params?: BankTransactionListParams, enabled = true) {
   return useQuery({
     queryKey: ['bank-transactions', params],
     queryFn: () => bankingApi.listTransactions(params).then((r) => r.data),
+    enabled,
   });
 }
 
-export function useImportCamt053() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ bankAccountId, file }: { bankAccountId: string; file: File }) =>
-      bankingApi.importCamt053(bankAccountId, file).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bank-transactions'] }),
+export function useBankStatus() {
+  return useQuery({
+    queryKey: ['bank-transactions', 'status'],
+    queryFn: () => bankingApi.status().then((r) => r.data),
   });
 }
 
-export function useAutoMatch() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (bankAccountId: string) =>
-      bankingApi.autoMatch(bankAccountId).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bank-transactions'] }),
+/** What the open transactions of an account could be. */
+export function useBankSuggestions(bankAccountId: string, page: number, enabled = true) {
+  return useQuery({
+    queryKey: ['bank-transactions', 'suggestions', bankAccountId, page],
+    queryFn: () => bankingApi.suggestions(bankAccountId, page).then((r) => r.data),
+    enabled: enabled && !!bankAccountId,
   });
 }
 
-export function useManualMatch() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: ManualMatchData }) =>
-      bankingApi.manualMatch(id, data).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bank-transactions'] }),
+export function useOpenItems() {
+  return useQuery({
+    queryKey: ['bank-transactions', 'open-items'],
+    queryFn: () => bankingApi.openItems().then((r) => r.data),
   });
 }
 
-export function useCreateJournalFromTx() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: CreateJournalFromTx }) =>
-      bankingApi.createJournal(id, data).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bank-transactions'] }),
-  });
-}
+export const useImportStatement = () =>
+  useChange(({ file, bankAccountId }: { file: File; bankAccountId?: string }) => bankingApi.importStatement(file, bankAccountId));
 
-export function useIgnoreTransaction() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => bankingApi.ignore(id).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['bank-transactions'] }),
-  });
-}
+export const useAutoMatch = () => useChange((bankAccountId: string) => bankingApi.autoMatch(bankAccountId));
+
+export const useManualMatch = () =>
+  useChange(({ id, data }: { id: string; data: ManualMatchData }) => bankingApi.manualMatch(id, data));
+
+export const useIgnoreTransaction = () => useChange((id: string) => bankingApi.ignore(id));
+
+export const useUndoMatch = () => useChange((id: string) => bankingApi.undo(id));

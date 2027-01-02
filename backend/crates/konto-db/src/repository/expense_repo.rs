@@ -7,7 +7,7 @@ pub struct ExpenseRepo;
 impl ExpenseRepo {
     #[allow(clippy::too_many_arguments)]
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         status_filter: Option<&str>,
@@ -54,32 +54,32 @@ impl ExpenseRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<expense::Model>, DbErr> {
         ExpenseEntity::find_by_id(id).one(db).await
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: expense::ActiveModel,
     ) -> Result<expense::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: expense::ActiveModel,
     ) -> Result<expense::Model, DbErr> {
         model.update(db).await
     }
 
-    pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<DeleteResult, DbErr> {
+    pub async fn delete(db: &impl ConnectionTrait, id: &str) -> Result<DeleteResult, DbErr> {
         ExpenseEntity::delete_by_id(id).exec(db).await
     }
 
     pub async fn next_expense_number(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         year: i32,
     ) -> Result<String, DbErr> {
         let prefix = format!("EX-{year}-");

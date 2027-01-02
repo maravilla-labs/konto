@@ -71,30 +71,54 @@ pub struct CreateContactRequest {
 pub struct UpdateContactRequest {
     pub name1: Option<String>,
     pub contact_type: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub name2: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub salutation: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub title: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub email: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub email2: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub phone: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub phone2: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub mobile: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub fax: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub city: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub country: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub industry: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub language: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub notes: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub address: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub postal_code: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub website: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub vat_number: Option<Option<String>>,
     pub is_active: Option<bool>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub birthday: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub employee_count: Option<Option<i32>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub trade_register_number: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub salutation_form: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub customer_number: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub category: Option<Option<String>>,
     pub vat_mode: Option<String>,
     /// Blank removes the IBAN.

@@ -20,8 +20,10 @@ impl TimeEntryService {
         status: Option<&str>,
         billable: Option<bool>,
         user_id: Option<&str>,
+        period: (Option<NaiveDate>, Option<NaiveDate>),
+        search: Option<&str>,
     ) -> Result<(Vec<time_entry::Model>, u64), AppError> {
-        TimeEntryRepo::find_paginated(db, page, per_page, project_id, billed, status, billable, user_id)
+        TimeEntryRepo::find_paginated(db, page, per_page, project_id, billed, status, billable, user_id, period, search)
             .await
             .map_err(|e| AppError::Database(e.to_string()))
     }

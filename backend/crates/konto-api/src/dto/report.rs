@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct DateRangeParams {
     pub from_date: String,
     pub to_date: String,
@@ -10,12 +11,14 @@ pub struct DateRangeParams {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AsOfDateParams {
     pub as_of: Option<String>,
     pub format: Option<String>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LedgerParams {
     pub from_date: Option<String>,
     pub to_date: Option<String>,
@@ -119,6 +122,18 @@ pub struct VatReportResponse {
     pub collected_vat: Option<Decimal>,
     #[schema(value_type = Option<String>)]
     pub saldo_ertrag: Option<Decimal>,
+    /// Corrections of returns already handed in; in none of the figures above.
+    #[schema(value_type = Vec<Object>)]
+    pub prior_corrections: Vec<konto_core::services::report_types::PriorCorrection>,
+    /// Box 220 of the return: exports at 0 %.
+    #[schema(value_type = String)]
+    pub supplies_to_foreign: Decimal,
+    /// Box 221: supplies whose place is abroad.
+    #[schema(value_type = String)]
+    pub supplies_abroad: Decimal,
+    /// Sales revenue booked without a VAT code: missing from the return.
+    #[schema(value_type = Vec<Object>)]
+    pub without_code: Vec<konto_core::services::report_types::UncodedBooking>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

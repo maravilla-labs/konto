@@ -1,3 +1,4 @@
+import { AbroadAndUncoded } from '@/components/vat/AbroadAndUncoded';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useVatReport, useCreateVatPayment } from '@/hooks/useApi';
@@ -27,6 +28,7 @@ import { downloadCsv } from '@/lib/export';
 import { reportsApi } from '@/api/reports';
 import { Download, CreditCard, FileCode2, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { FiledMark, PriorCorrections } from '@/components/vat/FiledReturns';
 import { toast } from 'sonner';
 import type { VatReportEntry, ExportVatXmlRequest } from '@/types/report';
 
@@ -191,13 +193,8 @@ export function VatReportPage() {
         setXmlTotalConsideration((parseFloat(data.total_output_taxable) || 0).toFixed(2));
       }
       // 0% supplies are part of the total and deducted again on the form.
-      const sumCategory = (category: string) =>
-        data.output_entries
-          .filter((e) => e.vat_category === category)
-          .reduce((sum, e) => sum + (parseFloat(e.taxable_amount) || 0), 0)
-          .toFixed(2);
-      setXmlSuppliesForeign(sumCategory('zero_export'));
-      setXmlSuppliesAbroad(sumCategory('zero_reverse_charge'));
+      setXmlSuppliesForeign((parseFloat(data.supplies_to_foreign) || 0).toFixed(2));
+      setXmlSuppliesAbroad((parseFloat(data.supplies_abroad) || 0).toFixed(2));
     }
     setXmlOpen(true);
   }
@@ -335,6 +332,8 @@ export function VatReportPage() {
         </Button>
       </StickyToolbar>
 
+      <FiledMark from={from} to={to} />
+
       {isLoading ? (
         <Card>
           <CardContent className="space-y-2 p-4">
@@ -359,6 +358,8 @@ export function VatReportPage() {
               />
             </CardContent>
           </Card>
+
+          <AbroadAndUncoded report={data} />
 
           {data.acquisition_entries.length > 0 && (
             <Card>
@@ -440,6 +441,7 @@ export function VatReportPage() {
               </CardContent>
             </Card>
           )}
+          <PriorCorrections corrections={data.prior_corrections} />
         </>
       ) : (
         <Card>

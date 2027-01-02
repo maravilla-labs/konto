@@ -20,9 +20,8 @@ impl Books {
 
     /// Rates for sales and purchases look alike; the wrong one spoils the VAT report.
     pub async fn check_vat(&self, lines: Option<&Vec<Value>>, wanted: &str) -> Result<(), String> {
-        let rates = self.get("/vat-rates", &[]).await?;
-        let rates = rates.as_array().or(rates["data"].as_array()).cloned().unwrap_or_default();
-        for id in lines.into_iter().flatten().map(|line| &line["vat_rate_id"]).filter(|id| !id.is_null()) {
+        let rates = self.rows("/vat-rates", &[]).await?;
+        for id in lines.into_iter().flatten().map(|line| &line["vat_rate_id"]).filter(|id| !id.is_null() && *id != "") {
             if !rates.iter().any(|rate| rate["id"] == *id && rate["vat_type"] == wanted) {
                 return Err(format!("Nothing was done: {} is no VAT rate with vat_type {wanted}. See booking_options.", text(id)));
             }
@@ -41,8 +40,8 @@ impl Books {
 
     /// Without a currency, a payment into any account would count as foreign.
     async fn own_currency(&self) -> Result<Value, String> {
-        let all = self.get("/currencies", &[]).await?;
-        let own = all.as_array().into_iter().flatten().find(|currency| currency["is_primary"] == true);
+        let all = self.rows("/currencies", &[]).await?;
+        let own = all.iter().find(|currency| currency["is_primary"] == true);
         Ok(own.map_or(Value::Null, |currency| currency["id"].clone()))
     }
 

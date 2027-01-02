@@ -84,9 +84,8 @@ pub async fn get_invoice(
     Path(id): Path<String>,
 ) -> Result<Json<InvoiceDetailResponse>, AppError> {
     let detail = InvoiceService::get_by_id(&state.db, &id).await?;
-    let total = detail.invoice.total;
     let amount_paid = InvoiceService::amount_paid(&state.db, &id).await.unwrap_or_default();
-    let amount_remaining = (total - amount_paid).max(rust_decimal::Decimal::ZERO);
+    let amount_remaining = konto_core::services::invoice_balance::balance(&state.db, &detail.invoice).await?.open;
     let payments = InvoiceService::list_payments(&state.db, &id).await.unwrap_or_default();
 
     Ok(Json(InvoiceDetailResponse {

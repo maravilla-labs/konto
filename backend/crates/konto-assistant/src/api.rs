@@ -8,6 +8,10 @@ use crate::Desk;
 
 pub const SILENT: &str = "Konto did not answer. Look up whether the step was done before trying again.";
 
+/// The most rows the server gives at once.
+const PAGE: usize = 200;
+const MOST_PAGES: usize = 100;
+
 /// The books on screen, as one user.
 pub struct Books {
     pub http: reqwest::Client,
@@ -44,7 +48,8 @@ pub fn compact(value: Value) -> Value {
 
 impl Books {
     pub fn start(&self, method: Method, path: &str) -> reqwest::RequestBuilder {
-        self.http.request(method, format!("{}{path}", self.base)).bearer_auth(&self.token)
+        // So that the audit log can tell that a change came through an assistant.
+        self.http.request(method, format!("{}{path}", self.base)).bearer_auth(&self.token).header("x-konto-assistant", "1")
     }
 
     pub async fn request(&self, method: Method, path: &str, query: &Query<'_>, body: Option<Value>) -> Result<Value, String> {
@@ -72,6 +77,7 @@ impl Books {
             403 if reason == "This API key may only read" => {
                 "Not allowed: this assistant was only given permission to read. The user can connect it again and allow changes.".into()
             }
+            403 if reason.contains("administrator") => format!("Not allowed: {reason}"),
             403 => format!("Not allowed: the role of {} in Konto does not permit this.", self.user),
             code => format!("Konto refused this ({code}): {reason}"),
         })
@@ -79,6 +85,27 @@ impl Books {
 
     pub async fn get(&self, path: &str, query: &Query<'_>) -> Result<Value, String> {
         self.request(Method::GET, path, query, None).await
+    }
+
+    /// All rows of a list, whether the server gives it in pages or not.
+    pub async fn rows(&self, path: &str, query: &Query<'_>) -> Result<Vec<Value>, String> {
+        let mut all = vec![];
+        for page in 1..=MOST_PAGES {
+            let mut query = query.to_vec();
+            query.extend([("page", page.to_string()), ("per_page", PAGE.to_string())]);
+            match self.get(path, &query).await? {
+                Value::Array(rows) => return Ok(rows),
+                mut found => {
+                    let Value::Array(mut rows) = found["data"].take() else { return Ok(all) };
+                    let last = rows.len() < PAGE;
+                    all.append(&mut rows);
+                    if last {
+                        break;
+                    }
+                }
+            }
+        }
+        Ok(all)
     }
 
     pub async fn post(&self, path: &str, body: Value) -> Result<Value, String> {

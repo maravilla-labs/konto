@@ -26,10 +26,21 @@ pub struct JournalLineResponse {
     pub vat_rate_id: Option<String>,
 }
 
+/// What an entry was made from. Its receipt is there.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct JournalOriginResponse {
+    /// expense, invoice, credit_note or payroll_run
+    pub kind: String,
+    pub id: String,
+    pub label: String,
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub struct JournalDetailResponse {
     pub entry: JournalEntryResponse,
     pub lines: Vec<JournalLineResponse>,
+    /// Empty for an entry made by hand.
+    pub belongs_to: Vec<JournalOriginResponse>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

@@ -9,6 +9,9 @@ pub struct Model {
     pub invoice_id: String,
     #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
     pub amount: rust_decimal::Decimal,
+    /// Reminder fees paid with it, in the company's currency; not part of `amount`.
+    #[sea_orm(column_type = "Decimal(Some((15, 2)))")]
+    pub fee_amount: rust_decimal::Decimal,
     pub payment_date: chrono::NaiveDate,
     pub payment_method: Option<String>,
     pub reference: Option<String>,

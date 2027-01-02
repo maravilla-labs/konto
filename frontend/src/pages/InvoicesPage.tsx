@@ -22,9 +22,10 @@ import type { Contact } from '@/types/contacts';
 import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate, formatNumber } from '@/lib/locale';
+import { InvoiceReviewPanels } from '@/components/InvoiceReviewPanels';
 
 function getDunningBadge(status: string, dueDate: string) {
-  if (status !== 'sent' && status !== 'overdue') return null;
+  if (status !== 'sent' && status !== 'overdue' && status !== 'partial') return null;
   const due = new Date(dueDate);
   const now = new Date();
   const days = Math.floor((now.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
@@ -39,7 +40,9 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
   sent: 'default',
   paid: 'outline',
   overdue: 'destructive',
+  partial: 'default',
   cancelled: 'destructive',
+  credited: 'outline',
 };
 
 export function InvoicesPage() {
@@ -102,6 +105,8 @@ export function InvoicesPage() {
           {t('invoices.subtitle', 'Manage customer invoices')}
         </Badge>
       </StickyToolbar>
+
+      <InvoiceReviewPanels />
 
       <div className="flex flex-wrap gap-1 border-b pb-2">
         {statusTabs.map((tab) => (

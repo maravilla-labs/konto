@@ -7,7 +7,7 @@ pub struct BankTransactionRepo;
 
 impl BankTransactionRepo {
     pub async fn find_paginated(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         page: u64,
         per_page: u64,
         bank_account_id: Option<&str>,
@@ -30,14 +30,14 @@ impl BankTransactionRepo {
     }
 
     pub async fn find_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<Option<bank_transaction::Model>, DbErr> {
         BankTransactionEntity::find_by_id(id).one(db).await
     }
 
     pub async fn find_all_by_account(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         bank_account_id: &str,
     ) -> Result<Vec<bank_transaction::Model>, DbErr> {
         BankTransactionEntity::find()
@@ -47,7 +47,7 @@ impl BankTransactionRepo {
     }
 
     pub async fn find_unmatched_by_account(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         bank_account_id: &str,
     ) -> Result<Vec<bank_transaction::Model>, DbErr> {
         BankTransactionEntity::find()
@@ -59,14 +59,14 @@ impl BankTransactionRepo {
     }
 
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: bank_transaction::ActiveModel,
     ) -> Result<bank_transaction::Model, DbErr> {
         model.insert(db).await
     }
 
     pub async fn update(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         model: bank_transaction::ActiveModel,
     ) -> Result<bank_transaction::Model, DbErr> {
         model.update(db).await

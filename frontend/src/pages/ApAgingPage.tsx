@@ -1,3 +1,4 @@
+import { CurrencyTotals } from '@/components/CurrencyTotals';
 import { useMemo } from 'react';
 import { useApAging } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,6 +43,7 @@ export function ApAgingPage() {
         <Skeleton className="h-64 w-full" />
       ) : data ? (
         <div className="space-y-4">
+          <CurrencyTotals kind="payable" />
           {hasData && (
             <Card>
               <CardHeader className="pb-2">

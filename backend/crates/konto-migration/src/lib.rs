@@ -1,5 +1,7 @@
 pub use sea_orm_migration::prelude::*;
 
+pub use m20240101_000130_seed_reduced_input_vat::SQL as REDUCED_INPUT_VAT_SQL;
+pub use m20240101_000138_services_abroad::SQL as SERVICES_ABROAD_SQL;
 mod m20240101_000001_create_tables;
 mod m20240101_000002_create_accounting;
 mod m20240101_000003_create_contacts;
@@ -101,6 +103,16 @@ mod m20240101_000102_automatic_reminders;
 mod m20240101_000103_invoice_payments;
 mod m20240101_000104_email_provider;
 mod m20240101_000105_api_keys;
+mod m20240101_000108_bank_matches;
+mod m20240101_000130_seed_reduced_input_vat;
+mod m20240101_000131_expense_corrections;
+mod m20240101_000132_open_amounts;
+mod m20240101_000133_filed_vat_returns;
+mod m20240101_000134_old_reminder_fees;
+mod m20240101_000135_late_vat_entries;
+mod m20240101_000136_bill_received_on;
+mod m20240101_000137_one_counter_entry;
+mod m20240101_000138_services_abroad;
 
 pub struct Migrator;
 
@@ -209,6 +221,16 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000103_invoice_payments::Migration),
             Box::new(m20240101_000104_email_provider::Migration),
             Box::new(m20240101_000105_api_keys::Migration),
+            Box::new(m20240101_000108_bank_matches::Migration),
+            Box::new(m20240101_000130_seed_reduced_input_vat::Migration),
+            Box::new(m20240101_000131_expense_corrections::Migration),
+            Box::new(m20240101_000132_open_amounts::Migration),
+            Box::new(m20240101_000133_filed_vat_returns::Migration),
+            Box::new(m20240101_000134_old_reminder_fees::Migration),
+            Box::new(m20240101_000135_late_vat_entries::Migration),
+            Box::new(m20240101_000136_bill_received_on::Migration),
+            Box::new(m20240101_000137_one_counter_entry::Migration),
+            Box::new(m20240101_000138_services_abroad::Migration),
         ]
     }
 }

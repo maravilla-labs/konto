@@ -6,7 +6,7 @@ import {
 import { useI18n } from '@/i18n';
 import { answerConfirm, currentConfirm, subscribeConfirm } from '@/lib/confirm';
 
-/** Shows the question asked with `confirmDelete`. Mounted once in the app. */
+/** Shows the question asked with `confirmDelete` or `confirmAction`. Mounted once in the app. */
 export function ConfirmDialogHost() {
   const { t } = useI18n();
   const request = useSyncExternalStore(subscribeConfirm, currentConfirm);
@@ -15,13 +15,13 @@ export function ConfirmDialogHost() {
     <AlertDialog open onOpenChange={(open) => { if (!open) answerConfirm(false); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t('common.confirm_delete_title')}</AlertDialogTitle>
+          <AlertDialogTitle>{request.title ?? t('common.confirm_delete_title')}</AlertDialogTitle>
           <AlertDialogDescription>{request.message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => answerConfirm(true)}>
-            {t('common.delete')}
+          <AlertDialogAction variant={request.action ? 'default' : 'destructive'} onClick={() => answerConfirm(true)}>
+            {request.action ?? t('common.delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

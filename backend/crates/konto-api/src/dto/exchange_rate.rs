@@ -28,6 +28,7 @@ pub struct UpdateExchangeRateRequest {
     #[schema(value_type = Option<String>)]
     pub rate: Option<Decimal>,
     pub valid_date: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub source: Option<Option<String>>,
 }
 
@@ -37,6 +38,7 @@ pub struct FetchLatestRatesResponse {
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LatestRateQuery {
     pub from_currency_id: String,
     pub to_currency_id: String,

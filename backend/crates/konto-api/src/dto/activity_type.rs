@@ -26,6 +26,7 @@ pub struct UpdateActivityTypeRequest {
     pub is_active: bool,
     pub unit_type: Option<String>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub default_rate: Option<Option<Decimal>>,
 }
 

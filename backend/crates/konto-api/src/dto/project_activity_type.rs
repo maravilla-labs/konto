@@ -38,8 +38,10 @@ fn default_true() -> bool { true }
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateProjectActivityTypeRequest {
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub rate: Option<Option<Decimal>>,
     #[schema(value_type = Option<Option<String>>)]
+    #[serde(default, deserialize_with = "super::nullable")]
     pub budget_hours: Option<Option<Decimal>>,
     pub chargeable: Option<bool>,
 }

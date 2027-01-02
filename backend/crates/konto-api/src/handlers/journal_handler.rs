@@ -3,20 +3,22 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
-use konto_common::pagination::{PaginatedResponse, PaginationParams};
+use konto_common::pagination::PaginatedResponse;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
+use konto_core::services::journal_origin;
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use serde::Deserialize;
 
 use crate::dto::journal::{
-    BulkPostRequest, BulkPostResponse, CreateJournalEntryRequest, JournalDetailResponse,
+    BulkPostRequest, BulkPostResponse, CreateJournalEntryRequest, JournalDetailResponse, JournalOriginResponse,
     JournalEntryResponse, JournalLineResponse,
 };
 use crate::state::AppState;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct JournalQueryParams {
     pub page: Option<u64>,
     pub per_page: Option<u64>,
@@ -35,7 +37,7 @@ impl JournalQueryParams {
 
 #[utoipa::path(
     get, path = "/api/v1/journal",
-    params(PaginationParams),
+    params(JournalQueryParams),
     responses((status = 200, body = Vec<JournalEntryResponse>))
 )]
 pub async fn list_journal(
@@ -91,12 +93,17 @@ pub async fn get_journal_entry(
 ) -> Result<Json<JournalDetailResponse>, AppError> {
     let (entry, lines) = JournalService::get_by_id(&state.db, &id).await?;
 
+    let belongs_to = journal_origin::find(&state.db, &id).await?.into_iter()
+        .map(|o| JournalOriginResponse { kind: o.kind.into(), id: o.id, label: o.label })
+        .collect();
+
     Ok(Json(JournalDetailResponse {
         entry: JournalEntryResponse::from(entry),
         lines: lines
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to,
     }))
 }
 
@@ -143,6 +150,7 @@ pub async fn create_journal_entry(
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to: vec![],
     };
 
     let new_vals = serde_json::to_string(&resp).ok();
@@ -195,7 +203,7 @@ pub async fn reverse_journal_entry(
     Path(id): Path<String>,
 ) -> Result<Json<JournalDetailResponse>, AppError> {
     let (entry, lines) =
-        JournalService::reverse_entry(&state.db, &id, &claims.sub).await?;
+        JournalService::reverse_by_hand(&state.db, &id, &claims.sub).await?;
 
     AuditService::log(
         &state.db,
@@ -214,6 +222,7 @@ pub async fn reverse_journal_entry(
             .into_iter()
             .map(JournalLineResponse::from)
             .collect(),
+        belongs_to: vec![],
     }))
 }
 

@@ -32,10 +32,14 @@ import {
   Pencil, Send, CreditCard, XCircle, Trash2, Download, Mail,
   ReceiptText, Bell, Plus, Copy, Eye,
 } from 'lucide-react';
+import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
+import { OldFees } from '@/components/invoices/OldFees';
+import { useInvoiceBalance } from '@/hooks/useOpenItems';
+import { FiledNotice } from '@/components/vat/FiledReturns';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary', sent: 'default', partial: 'default',
-  paid: 'outline', overdue: 'destructive', cancelled: 'destructive',
+  paid: 'outline', credited: 'outline', overdue: 'destructive', cancelled: 'destructive',
 };
 
 export function InvoiceDetailPage() {
@@ -54,6 +58,7 @@ export function InvoiceDetailPage() {
   const sendReminder = useSendReminder();
   const { data: payments } = useInvoicePayments(id);
   const recordPayment = useRecordPayment();
+  const { data: balance } = useInvoiceBalance(id);
 
   const [reminderOpen, setReminderOpen] = useState(false);
   const [reminderLevelId, setReminderLevelId] = useState('');
@@ -74,7 +79,8 @@ export function InvoiceDetailPage() {
 
   const totalPaid = (payments ?? []).reduce((sum, p) => sum + parseFloat(p.amount), 0);
   const invoiceTotal = data ? parseFloat(data.total) : 0;
-  const remaining = Math.max(0, invoiceTotal - totalPaid);
+  const remaining = Number(balance?.open ?? Math.max(0, invoiceTotal - totalPaid));
+  const feeOpen = Number(balance?.fee_open ?? 0);
   const paidPercent = invoiceTotal > 0 ? Math.min(100, (totalPaid / invoiceTotal) * 100) : 0;
   const dateFormat = settings?.date_format ?? 'dd.MM.yyyy';
 
@@ -132,7 +138,7 @@ export function InvoiceDetailPage() {
       { invoiceId: id!, data: { dunning_level_id: reminderLevelId, send_email: true } },
       {
         onSuccess: () => { toast.success(t('invoice_dialogs.reminder.sent', 'Reminder sent')); setReminderOpen(false); },
-        onError: () => toast.error(t('invoice_dialogs.reminder.failed', 'Failed to send reminder')),
+        onError: (e) => toast.error(mailError(e, t('invoice_dialogs.reminder.failed', 'Failed to send reminder'))),
       },
     );
   }
@@ -254,6 +260,16 @@ export function InvoiceDetailPage() {
       },
       writes: true,
     });
+  } else if (feeOpen > 0) {
+    actions.push({
+      icon: <Plus className="h-4 w-4" />,
+      label: t('invoice_dialogs.record.action', 'Record Payment'),
+      onClick: () => {
+        setRecordForm({ ...recordForm, amount: feeOpen.toFixed(2) });
+        setRecordOpen(true);
+      },
+      writes: true,
+    });
   }
 
   // --- Build overflow items ---
@@ -273,7 +289,7 @@ export function InvoiceDetailPage() {
     },
   ];
 
-  if (status === 'sent' || status === 'overdue') {
+  if (status === 'sent' || status === 'overdue' || status === 'partial') {
     overflow.push({
       icon: <Bell className="h-4 w-4" />,
       label: t('invoice_dialogs.reminder.send', 'Send Reminder'),
@@ -282,7 +298,7 @@ export function InvoiceDetailPage() {
     });
   }
 
-  if (status === 'sent' || status === 'paid' || status === 'overdue') {
+  if (status === 'sent' || status === 'paid' || status === 'overdue' || status === 'partial') {
     overflow.push({
       icon: <ReceiptText className="h-4 w-4" />,
       label: t('nav.credit-notes', 'Credit Note'),
@@ -342,6 +358,10 @@ export function InvoiceDetailPage() {
           <span className="font-mono font-bold">{formatAmount(data.total)}</span>
         </InfoCard>
       </div>
+
+      <FiledNotice date={data.issue_date} />
+      <OldFees invoiceId={id} />
+      {balance && <InvoiceBalanceCard invoiceId={id!} balance={balance} />}
 
       {/* Payment progress */}
       {status !== 'draft' && (payments ?? []).length > 0 && (
@@ -458,7 +478,7 @@ export function InvoiceDetailPage() {
               <TableBody>
                 {(dunningHistory ?? []).map((d) => (
                   <TableRow key={d.id}>
-                    <TableCell><Badge variant="outline">{d.level_name}</Badge></TableCell>
+                    <TableCell><Badge variant="outline">{t('invoice_dialogs.reminder.level', 'Level')} {d.level_number}</Badge></TableCell>
                     <TableCell className="text-sm">{formatDate(d.sent_at.split(' ')[0], dateFormat)}</TableCell>
                     <TableCell className="font-mono text-sm">
                       {parseFloat(d.fee_amount) > 0 ? `CHF ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}

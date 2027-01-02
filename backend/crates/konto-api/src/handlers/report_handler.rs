@@ -218,6 +218,24 @@ pub async fn vat_report(
             .chain(report.input_entries)
             .chain(report.acquisition_entries)
             .map(map_entry)
+            .chain(report.prior_corrections.into_iter().map(|c| VatReportEntryResponse {
+                vat_type: format!("correction {} to {} ({})", c.period_from, c.period_to, c.kind),
+                vat_code: c.vat_code,
+                vat_name: String::new(),
+                rate: c.rate,
+                vat_category: String::new(),
+                taxable_amount: c.taxable_amount,
+                vat_amount: c.vat_amount,
+            }))
+            .chain(report.without_code.into_iter().map(|b| VatReportEntryResponse {
+                vat_type: format!("without VAT code, {}", b.date),
+                vat_code: String::new(),
+                vat_name: b.description,
+                rate: Decimal::ZERO,
+                vat_category: String::new(),
+                taxable_amount: b.amount,
+                vat_amount: Decimal::ZERO,
+            }))
             .collect();
         let csv_bytes = ExportService::to_csv(&all)?;
         return Ok(csv_response(csv_bytes, "vat-report.csv").into_response());
@@ -248,6 +266,10 @@ pub async fn vat_report(
         flat_rate_vat_owed: report.flat_rate_vat_owed,
         collected_vat: report.collected_vat,
         saldo_ertrag: report.saldo_ertrag,
+        prior_corrections: report.prior_corrections,
+        supplies_to_foreign: report.supplies_to_foreign,
+        supplies_abroad: report.supplies_abroad,
+        without_code: report.without_code,
     })
     .into_response())
 }
@@ -448,6 +470,13 @@ pub async fn export_vat_xml(
         }
     };
 
+    // Boxes 220 and 221 follow the VAT codes unless a figure is given.
+    let report = ReportService::vat_report(&state.db, from, to).await?;
+    let or_booked = |s: &Option<String>, booked: Decimal| match s.as_deref() {
+        Some(v) if !v.is_empty() => parse_dec(s),
+        _ => Ok(booked),
+    };
+
     let input = VatDeclarationInput {
         from_date: from,
         to_date: to,
@@ -456,8 +485,8 @@ pub async fn export_vat_xml(
         business_reference_id: body.business_reference_id,
         total_consideration: Decimal::from_str(&body.total_consideration)
             .map_err(|_| AppError::Validation("Invalid total_consideration".into()))?,
-        supplies_to_foreign: parse_dec(&body.supplies_to_foreign)?,
-        supplies_abroad: parse_dec(&body.supplies_abroad)?,
+        supplies_to_foreign: or_booked(&body.supplies_to_foreign, report.supplies_to_foreign)?,
+        supplies_abroad: or_booked(&body.supplies_abroad, report.supplies_abroad)?,
         transfer_notification: parse_dec(&body.transfer_notification)?,
         supplies_exempt: parse_dec(&body.supplies_exempt)?,
         reduction_of_consideration: parse_dec(&body.reduction_of_consideration)?,

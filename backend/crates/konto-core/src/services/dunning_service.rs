@@ -2,17 +2,21 @@ use chrono::Utc;
 use konto_common::error::AppError;
 use konto_common::enums::InvoiceStatus;
 use konto_db::entities::{dunning_entry, dunning_level, invoice};
-use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::dunning_repo::DunningRepo;
 use rust_decimal::Decimal;
 use sea_orm::{
     ColumnTrait, Condition, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
 };
-use uuid::Uuid;
 
-use super::journal_service::{JournalLineInput, JournalService};
+use super::dunning_pending;
+use super::invoice_balance::balance;
+use super::dunning_notice::remind;
+use super::invoice_payments::can_be_paid;
 
 pub struct DunningService;
+
+/// Statuses of invoices that still ask for money.
+const UNPAID: [InvoiceStatus; 3] = [InvoiceStatus::Sent, InvoiceStatus::Overdue, InvoiceStatus::Partial];
 
 #[derive(Debug, serde::Serialize)]
 pub struct DunningEntryDetail {
@@ -116,10 +120,8 @@ impl DunningService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Invoice not found".into()))?;
 
-        if inv.status != InvoiceStatus::Sent.as_str() {
-            return Err(AppError::BadRequest(
-                "Can only send reminders for sent (unpaid) invoices".into(),
-            ));
+        if !can_be_paid(&inv) {
+            return Err(AppError::BadRequest("Reminders are only for invoices that are not paid yet".into()));
         }
 
         let level = DunningRepo::find_level_by_id(db, dunning_level_id)
@@ -127,43 +129,16 @@ impl DunningService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Dunning level not found".into()))?;
 
-        let now = Utc::now().naive_utc();
-        let mut journal_entry_id: Option<String> = None;
-
-        // Create journal entry for fee if > 0
-        if level.fee_amount > Decimal::ZERO {
-            let je_id = Self::create_fee_journal(
-                db,
-                &inv,
-                level.fee_amount,
-                &format!("Dunning fee L{} for {}", level.level, inv.invoice_number.as_deref().unwrap_or("?")),
-                user_id,
-            )
-            .await?;
-            journal_entry_id = Some(je_id);
+        if let Some(why) = dunning_pending::held(db, &inv, &balance(db, &inv).await?).await? {
+            return Err(AppError::Refused {
+                code: if why == "nothing_open" { "reminder_nothing_open" } else { "reminder_unclear" },
+                message: match why {
+                    "nothing_open" => "Nothing of this invoice is open.".into(),
+                    _ => "A payment on the bank statement may be for this invoice. Match it first.".into(),
+                },
+            });
         }
-
-        // Send email if requested
-        let mut email_sent = false;
-        if send_email {
-            email_sent = Self::send_dunning_email(db, &inv, &level).await.is_ok();
-        }
-
-        let entry = dunning_entry::ActiveModel {
-            id: Set(Uuid::new_v4().to_string()),
-            invoice_id: Set(invoice_id.to_string()),
-            dunning_level_id: Set(dunning_level_id.to_string()),
-            sent_at: Set(now),
-            fee_amount: Set(level.fee_amount),
-            email_sent: Set(email_sent),
-            journal_entry_id: Set(journal_entry_id),
-            notes: Set(None),
-            created_at: Set(now),
-        };
-
-        DunningRepo::create_entry(db, entry)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
+        remind(db, &inv, &level, send_email, user_id, None).await
     }
 
     /// Run automated dunning: find overdue invoices, apply appropriate levels.
@@ -181,6 +156,7 @@ impl DunningService {
             });
         }
 
+        let all = Self::list_levels(db).await?;
         let today = chrono::Local::now().date_naive();
         let overdue_invoices = Self::get_overdue_invoices(db).await?;
 
@@ -188,66 +164,25 @@ impl DunningService {
         let mut errors = Vec::new();
 
         for inv in &overdue_invoices {
-            let days_overdue = (today - inv.due_date).num_days();
-
-            // Find the highest applicable level
-            let applicable_level = levels
-                .iter()
-                .filter(|l| i64::from(l.days_after_due) <= days_overdue)
-                .next_back();
-
-            let Some(level) = applicable_level else {
-                continue;
-            };
-
-            // Check if already dunned at this level
-            let latest = DunningRepo::find_latest_entry_for_invoice(db, &inv.id)
+            let history = DunningRepo::find_entries_by_invoice(db, &inv.id)
                 .await
                 .map_err(|e| AppError::Database(e.to_string()))?;
-
-            if latest.as_ref().is_some_and(|e| e.dunning_level_id == level.id) {
-                continue; // Already dunned at this level
-            }
-
-            let now = Utc::now().naive_utc();
-            let mut journal_entry_id: Option<String> = None;
-
-            if level.fee_amount > Decimal::ZERO {
-                match Self::create_fee_journal(
-                    db,
-                    inv,
-                    level.fee_amount,
-                    &format!("Dunning fee L{} for {}", level.level, inv.invoice_number.as_deref().unwrap_or("?")),
-                    None,
-                )
-                .await
-                {
-                    Ok(id) => journal_entry_id = Some(id),
-                    Err(e) => {
-                        errors.push(format!("Fee journal for {}: {e}", inv.id));
-                        continue;
-                    }
-                }
-            }
-
-            let email_sent = Self::send_dunning_email(db, inv, level).await.is_ok();
-
-            let entry = dunning_entry::ActiveModel {
-                id: Set(Uuid::new_v4().to_string()),
-                invoice_id: Set(inv.id.clone()),
-                dunning_level_id: Set(level.id.clone()),
-                sent_at: Set(now),
-                fee_amount: Set(level.fee_amount),
-                email_sent: Set(email_sent),
-                journal_entry_id: Set(journal_entry_id),
-                notes: Set(Some("Automated dunning run".to_string())),
-                created_at: Set(now),
+            let days_overdue = (today - inv.due_date).num_days();
+            let Some(level) = next_level(&levels, &reminded(&history, &all), days_overdue, today) else {
+                continue;
             };
-
-            match DunningRepo::create_entry(db, entry).await {
-                Ok(_) => sent += 1,
-                Err(e) => errors.push(format!("Entry for {}: {e}", inv.id)),
+            // Held back invoices are shown in the list instead.
+            if dunning_pending::held(db, inv, &balance(db, inv).await?).await?.is_some() {
+                continue;
             }
+            match remind(db, inv, level, true, None, Some("Automated dunning run")).await {
+                Ok(_) => sent += 1,
+                Err(e) => errors.push(format!("{}: {e}", inv.invoice_number.as_deref().unwrap_or(&inv.id))),
+            }
+        }
+
+        for error in &errors {
+            tracing::warn!("Reminder not sent: {error}");
         }
 
         Ok(DunningRunResult {
@@ -265,7 +200,7 @@ impl DunningService {
         invoice::Entity::find()
             .filter(
                 Condition::all()
-                    .add(invoice::Column::Status.eq(InvoiceStatus::Sent.as_str()))
+                    .add(invoice::Column::Status.is_in(UNPAID.map(|s| s.as_str())))
                     .add(invoice::Column::DueDate.lt(today)),
             )
             .order_by_asc(invoice::Column::DueDate)
@@ -273,129 +208,36 @@ impl DunningService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))
     }
-
-    /// Create journal entry for dunning fee: Debit Debitoren 1100, Credit Mahngebühren 8590
-    async fn create_fee_journal(
-        db: &DatabaseConnection,
-        invoice: &invoice::Model,
-        fee_amount: Decimal,
-        description: &str,
-        user_id: Option<&str>,
-    ) -> Result<String, AppError> {
-        // Look up accounts
-        let debitoren = AccountRepo::find_by_number(db, 1100)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::Internal("Account 1100 Debitoren not found".into()))?;
-
-        // Mahngebühren (dunning income) — use 8590 or fall back to 8000
-        let fee_account = AccountRepo::find_by_number(db, 8590)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-        let fee_account = match fee_account {
-            Some(a) => a,
-            None => AccountRepo::find_by_number(db, 8000)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?
-                .ok_or_else(|| {
-                    AppError::Internal("No fee income account found (8590 or 8000)".into())
-                })?,
-        };
-
-        let today = chrono::Local::now().date_naive();
-        let lines = vec![
-            JournalLineInput {
-                account_id: debitoren.id.clone(),
-                debit_amount: fee_amount,
-                credit_amount: Decimal::ZERO,
-                description: Some(description.to_string()),
-                vat_rate_id: None,
-            },
-            JournalLineInput {
-                account_id: fee_account.id.clone(),
-                debit_amount: Decimal::ZERO,
-                credit_amount: fee_amount,
-                description: Some(description.to_string()),
-                vat_rate_id: None,
-            },
-        ];
-
-        let (entry, _) = JournalService::create(
-            db,
-            today,
-            description,
-            invoice.invoice_number.clone(),
-            invoice.currency_id.clone(),
-            None,
-            user_id.map(|s| s.to_string()),
-            lines,
-        )
-        .await?;
-
-        // Auto-post the entry
-        JournalService::post_entry(db, &entry.id).await?;
-
-        Ok(entry.id)
-    }
-
-    /// Send email for a dunning entry using templates.
-    async fn send_dunning_email(
-        db: &DatabaseConnection,
-        invoice: &invoice::Model,
-        level: &dunning_level::Model,
-    ) -> Result<(), AppError> {
-        use konto_db::entities::contact;
-        use super::email_service::EmailService;
-        use super::settings_service::SettingsService;
-
-        let contact = contact::Entity::find_by_id(&invoice.contact_id)
-            .one(db)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
-
-        let email = contact.email.as_deref().unwrap_or_default();
-        if email.is_empty() {
-            return Err(AppError::BadRequest("Contact has no email address".into()));
-        }
-
-        let settings = SettingsService::get_or_create(db).await?;
-        let company_name = settings.trade_name.as_deref().unwrap_or(&settings.legal_name);
-
-        let subject = render_template(
-            &level.subject_template,
-            company_name,
-            &contact.name1,
-            invoice.invoice_number.as_deref().unwrap_or("—"),
-            &invoice.total.to_string(),
-            &invoice.due_date.to_string(),
-        );
-
-        let body = render_template(
-            &level.body_template,
-            company_name,
-            &contact.name1,
-            invoice.invoice_number.as_deref().unwrap_or("—"),
-            &invoice.total.to_string(),
-            &invoice.due_date.to_string(),
-        );
-
-        EmailService::send_email(db, email, &subject, &body, vec![]).await
-    }
 }
 
-fn render_template(
-    template: &str,
-    company_name: &str,
-    contact_name: &str,
-    invoice_number: &str,
-    amount: &str,
-    due_date: &str,
-) -> String {
-    template
-        .replace("{{company_name}}", company_name)
-        .replace("{{contact_name}}", contact_name)
-        .replace("{{invoice_number}}", invoice_number)
-        .replace("{{amount}}", amount)
-        .replace("{{due_date}}", due_date)
+/// Level, days after due and date of each reminder there was.
+pub(super) fn reminded(
+    history: &[dunning_entry::Model],
+    levels: &[dunning_level::Model],
+) -> Vec<(i32, i32, chrono::NaiveDate)> {
+    history
+        .iter()
+        .filter_map(|e| {
+            let level = levels.iter().find(|l| l.id == e.dunning_level_id)?;
+            Some((level.level, level.days_after_due, e.sent_at.date()))
+        })
+        .collect()
+}
+
+/// The level the automatic run sends next: one after the other, never a later
+/// one at once, and not before the time between the two levels has passed.
+/// `reminded` holds level, days after due and date of each reminder there was.
+pub(super) fn next_level<'a>(
+    active: &'a [dunning_level::Model],
+    reminded: &[(i32, i32, chrono::NaiveDate)],
+    days_overdue: i64,
+    today: chrono::NaiveDate,
+) -> Option<&'a dunning_level::Model> {
+    let last = reminded.iter().max_by_key(|(level, _, sent)| (*level, *sent));
+    let next = active.iter().filter(|l| last.is_none_or(|(level, ..)| l.level > *level)).min_by_key(|l| l.level)?;
+    if i64::from(next.days_after_due) > days_overdue {
+        return None;
+    }
+    let waited = last.is_none_or(|(_, days, sent)| (today - *sent).num_days() >= i64::from(next.days_after_due - days).max(1));
+    waited.then_some(next)
 }

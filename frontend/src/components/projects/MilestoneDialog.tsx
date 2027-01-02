@@ -72,9 +72,9 @@ export function MilestoneDialog({ projectId, milestone, open, onOpenChange }: Mi
 
     const payload = {
       name: form.name,
-      description: form.description || undefined,
+      description: form.description || null,
       target_date: form.target_date,
-      project_item_id: form.project_item_id || undefined,
+      project_item_id: form.project_item_id || null,
     };
 
     if (isEdit) {

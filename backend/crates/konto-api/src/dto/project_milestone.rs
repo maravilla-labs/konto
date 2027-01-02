@@ -26,8 +26,10 @@ pub struct CreateProjectMilestoneRequest {
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateProjectMilestoneRequest {
     pub name: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub description: Option<Option<String>>,
     pub target_date: Option<String>,
+    #[serde(default, deserialize_with = "super::nullable")]
     pub project_item_id: Option<Option<String>>,
 }
 

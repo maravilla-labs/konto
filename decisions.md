@@ -586,3 +586,112 @@
 ### TD-096: Assistants on the web reach a hosted Konto at `/mcp`
 - **Decision:** Every Konto server answers assistants at `POST /api/v1/mcp` with the same tools as the desktop app (crate `konto-assistant`). Each tool calls the API as the person who allowed the assistant, so roles apply unchanged. Whoever hosts Konto can put a public address with a sign-in (OAuth) in front of it; Maravilla Cloud does so at `/mcp`.
 - **Buttons:** Claude has a link that fills in name and address. ChatGPT has none for servers of one's own (checked December 2026), so its button copies the address, opens the plugins page and shows the steps. A true one-click button needs an entry in ChatGPT's directory.
+
+### TD-097: Assistants can use everything Konto can do
+- **Decision**: The common tasks are tools of their own. All other actions are in a catalogue: `find_actions` searches it and gives the exact arguments, and `read_action`, `add_action`, `change_action` and `final_action` run what it names. A list of two hundred tools would be too long for the assistants, and they would choose badly.
+- **Honest marks**: Each action has a kind, and only the tool for that kind runs it, so what a tool says about itself is true for everything it runs. Actions that send emails or fetch something from elsewhere are always tools of their own.
+- **Cannot drift apart**: `catalogue/schemas.json` is written from the API's own description. A test fails when the two differ (`UPDATE_ASSISTANT_SCHEMAS=1` writes it anew), when a route can neither be used by an assistant nor is listed with a reason in `catalogue/closed.json`, and when an action checks or takes over a field that its record does not have.
+- **Final steps**: Issuing, approving, paying and deleting name the recipient, total or name, which must match the books, wherever a record has one. The tools tell the assistant to ask the user first.
+- **Changes**: Many addresses of the API replace the whole record. For these the current record is read first and only the given fields change, so nothing is lost by not mentioning it.
+- **Closed**: Users, passwords, invitations and API keys, the settings of the mail server, the first setup, and imports over existing books. The desktop app works with the user's own sign-in and not with a key, so the catalogue itself leaves these out. Roles and read-only keys are enforced by the API as before.
+- **Status**: Active
+
+### TD-098: Bank Transactions Are Matched With Parts, and Every Match Can Be Undone
+- **Decision**: A table `bank_matches` remembers what each transaction was matched with: kind, record, signed amount, journal entry, payment and the status before. Undoing reverses exactly these entries and removes exactly these payments, in one database transaction. The rows stay and carry the time of undoing.
+- **Targets**: An invoice, an expense, a salary, a whole payroll run, an account, an entry that is in the journal already, or several of them. Less than the open amount pays an invoice in part. More is refused, unless an account for the difference is given; then the invoice or expense counts as paid in full.
+- **Salaries**: The payroll run has booked them, so matching only marks them as paid. If the money left another account than the run had credited, the amount moves between the two. Who may not change payroll cannot do so here either.
+- **Automatic**: Only incoming payments that are certain: by payment reference, or by amount together with the invoice number or the payer. The amount alone never counts, nor does anything that fits two invoices or that may be in the journal already.
+- **Already booked**: The entry behind a matched transaction cannot be reversed in the journal; the match has to be undone. A payment that was booked by hand is matched with its entry and not booked again.
+- **Matches from before**: They have no rows. They are undone only if it is clear which entry belongs to them, and otherwise refused.
+- **Import**: The IBAN in the file decides about the account. A file is imported as a whole or not at all, and is refused if opening balance and transactions do not give the closing balance. Payments booked as one sum are shown one by one. The balances are kept and compared with the ledger.
+- **Files from assistants**: By path in the desktop app, as text or Base64 if they are small, or as an address from the assistant's app. Such an address must be https and public; it is connected to as it was checked, without redirects, up to 10 MB and 30 seconds.
+- **Status**: Active
+
+### TD-099: Receipts, Vouchers and the Amount of an Expense
+- **Amounts**: An assistant gives the total of the receipt, VAT included, and it stays exactly as written; the VAT is taken out of it. The screens and the API take the amount without VAT unless `amount_includes_vat` is set.
+- **Files**: Assistants add the receipt while recording an expense or a journal entry. If the file fails, the record stays and the answer says so, so it is not recorded twice.
+- **One list**: Every receipt of an expense is in one list, whichever way it was added, including those that earlier versions kept apart.
+- **Back from the ledger**: A journal entry says what it was made from, so the receipt is found from the booking.
+- **Status**: Active
+
+### TD-100: Payment Reminders
+- **Which invoices**: Every issued invoice that is not paid in full: sent, overdue and partly paid. The email names what is still open.
+- **One level after the other**: The automatic run starts with the first level, however long an invoice is overdue, and waits the time between two levels before the next one.
+- **Sent first**: If an email cannot be sent, nothing is noted and no fee is booked, so it is tried again.
+- **Fee account**: 8590 or 8000 where the chart has them, else 3680 of the standard chart.
+- **Status**: Active
+
+### TD-101: Sums of Open Invoices and Bills
+- **Open amount**: Dashboard and aging reports count what is still to be paid, including partly paid invoices, not the invoice total.
+- **One currency**: Amounts in other currencies are counted in the company's currency at the rate they were booked with.
+- **Status**: Active
+
+### TD-102: Emptying a Field
+- **API**: In a change, a field left out stays as it is; `null` or an empty text empties it. This applies to every field that may be empty.
+- **Screens**: An emptied box is sent as `null`.
+- **Assistants**: An empty text empties a text field. A `null` counts as not given, because some assistants fill every argument.
+- **Status**: Active
+
+## TD-103: Correcting approved and paid expenses
+
+- The journal is never changed. The approval entry is countered by a new posted entry and booked again. Both stay
+  posted (not "reversed"), so a period that was already declared keeps what it showed.
+- Entries keep their dates. A closed fiscal year or a handed-in VAT return moves them to today. A person marks returns
+  as handed in; for an earlier quarter without a mark Konto asks.
+- VAT of a handed-in period is kept out of every figure of the return it is booked in and listed as "corrections for
+  earlier periods" (period, taxable amount, VAT), so nothing counts twice; a second correction or a cancellation only
+  adds the further difference. Source: ESTV, "MWST-Korrekturabrechnung" (read 2 Jan 2027): single returns are corrected
+  with the Korrekturabrechnung, online in the ESTV portal; ESTV, "MWST-Jahresabstimmung" (read 30 Dec 2026):
+  Berichtigungsabrechnung under Art. 72 MWSTG within 240 days after the business year. Konto names both and hands in
+  neither. The net tax rate method deducts no input tax, so only acquisition tax is affected there.
+- The audit log marks what came through an assistant ("(assistant)" after the action).
+- Anything with VAT posted into a handed-in period afterwards (late entry, invoice, credit note, journal, bank) is
+  kept apart in the same way, and taking back a declared entry (cancel, reverse) books a counter-entry today instead
+  of removing both. The list is shown in the return of the time Konto booked it. Forms and assistant answers say so.
+- A late supplier bill: under agreed consideration the input tax claim arises when the bill is received (MWSTG Art. 40,
+  consolidated text of 31 Mar 2025, read 2 Jan 2027). An expense has an optional "Bill received on" date. If its return
+  was handed in before that day and the return of that day is still open, the approval entry keeps its date but counts
+  in the figures of the day received (`vat_prior_corrections.counted_on`), as do later corrections and the
+  cancellation of it. Decided when posting, like the other late entries. Without the date, as before.
+  Konto has no setting for received consideration (the report goes by entry date), so nothing changes for that.
+- Paid expenses: a matched bank line decides what left the account. Without one the person says whether the bank paid
+  the corrected amount. What is left over stays on 2000 as a difference of the expense, is paid or matched later, and
+  never goes into a payment file.
+- Open items taken over without a booking and expense reports are not corrected here.
+
+
+## TD-104: Credit notes, reminder fees and the first automatic reminders
+
+- Issued credit notes linked to an invoice lower what is open, never below zero; the rest is shown as the customer's
+  credit. A fully covered invoice has the status `credited`, not `paid`. For credit notes from before, the status changes
+  only after somebody has looked at the list of affected invoices.
+- A reminder fee is open beside the invoice. A payment covers the invoice alone or both (same ledger currency). Waiving
+  books it back. The fee is consideration for the supply,
+  default interest (OR 104) and debt collection costs are not (ESTV, MWST-Info 04 "Steuerobjekt", section 3.8.2.3,
+  page dated 15 July 2013, read 30 Dec 2026). The text names no rate: following the invoice's rates, split in
+  proportion, is our reading.
+- Automatic reminders start after somebody has confirmed the list of overdue invoices once. No reminder goes out while an
+  unmatched incoming bank transaction may be for the invoice (amount, reference or number).
+- Fees booked before payments recorded them are "please check": in no open figure and no email until a person says
+  paid with the invoice (nothing booked), still open, or waive (booked back).
+- A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
+  templates are the company's own. No total across two currencies.
+
+## TD-105: An entry is taken back once
+
+- In a handed-in period the original entry stays posted, so "posted" alone no longer says that it counts.
+  `journal_reversal::in_effect` (posted, not taken back, not a counter-entry) is what every action on an entry asks:
+  reversing, Correct, paying, bank link, payout match, bank undo, waiving a reminder fee.
+- A reversal is one transaction under the settling lock, the marker is written before the counter-entry is posted, and
+  a unique index on `vat_prior_corrections.reverses` refuses a second one.
+- "Correct" notes the entry it replaces the same way; outside handed-in returns that marker counts on its own date.
+
+## TD-106: Boxes 220 and 221, and revenue without a VAT code
+
+- ESTV sample return, effective method (estv2.admin.ch/mwst/formulare/mwst-form-abr-muster-effektiv-de.pdf, read 2 Jan 2027):
+  220 "Von der Steuer befreite Leistungen (u.a. Exporte, Art. 23) ...", 221 "Leistungen im Ausland (Ort der Leistung im Ausland)".
+- New output code SA0 (`zero_abroad`) counts in 221, as does reverse charge (`zero_reverse_charge`, as before); EX0 stays 220.
+- An invoice abroad with an export code gets an offer to switch; Konto does not switch by itself.
+- Posted revenue of class 3 without a VAT code is listed on the report (`without_code`, as the German return does);
+  year-closing entries are left out.
+

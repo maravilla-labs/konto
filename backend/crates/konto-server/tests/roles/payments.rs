@@ -246,3 +246,26 @@ fn an_expense_is_paid_only_once() {
         }
     });
 }
+
+#[test]
+fn a_corrected_bill_is_not_put_into_a_second_payment_file() {
+    run(|| async {
+        let app = app().await;
+        let (bank, contact) = books(&app).await;
+        let id = approved_bill(&app, &contact).await;
+        assert_eq!(export(&app, &bank, &id, json!({})).await.0, StatusCode::OK);
+        let year = chrono::Datelike::year(&chrono::Local::now());
+        app.call(ADMIN, P, "/fiscal-years", Some(json!({ "name": year.to_string(),
+            "start_date": format!("{year}-01-01"), "end_date": format!("{year}-12-31") }))).await;
+        let path = format!("/expenses/{id}/correction");
+        let body = json!({ "amount": "77.70", "vat_return_filed": false });
+        let (status, preview) = app.call(ADMIN, P, &format!("{path}/preview"), Some(body.clone())).await;
+        assert_eq!(status, StatusCode::OK, "{preview}");
+        assert!(preview["warnings"].to_string().contains("payment_file"), "{preview}");
+        let (status, answer) = app.call(ADMIN, P, &path, Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let (status, answer) = export(&app, &bank, &id, json!({})).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+        assert!(answer["message"].as_str().unwrap().contains("earlier payment file"), "{answer}");
+    });
+}

@@ -7,7 +7,7 @@ use konto_db::repository::expense_category_repo::ExpenseCategoryRepo;
 use konto_db::repository::expense_repo::ExpenseRepo;
 use konto_db::repository::project_repo::ProjectRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, EntityTrait, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
 use super::expense_workflow;
@@ -29,7 +29,7 @@ pub enum ExpenseAmount {
 }
 
 impl ExpenseAmount {
-    fn given(self) -> Decimal {
+    pub(super) fn given(self) -> Decimal {
         match self {
             Self::Net(amount) | Self::Gross(amount) => amount,
         }
@@ -189,6 +189,7 @@ impl ExpenseService {
             approved_at: Set(None),
             rejected_reason: Set(None),
             payee_iban: Set(None),
+            bill_received_on: Set(None),
             payment_reference: Set(None),
         };
 
@@ -312,23 +313,8 @@ impl ExpenseService {
         expense_workflow::cancel_expense(db, id, user_id).await
     }
 
-    pub async fn upload_receipt(
-        db: &DatabaseConnection,
-        id: &str,
-        receipt_url: &str,
-    ) -> Result<expense::Model, AppError> {
-        let existing = Self::get_expense_model(db, id).await?;
-        let now = Utc::now().naive_utc();
-        let mut model: expense::ActiveModel = existing.into();
-        model.receipt_url = Set(Some(receipt_url.to_string()));
-        model.updated_at = Set(now);
-        ExpenseRepo::update(db, model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
-    }
-
     pub async fn get_expense_model(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<expense::Model, AppError> {
         ExpenseRepo::find_by_id(db, id)
@@ -338,8 +324,9 @@ impl ExpenseService {
     }
 }
 
-async fn compute_vat(
-    db: &DatabaseConnection,
+/// Amount and VAT of an expense.
+pub(super) async fn compute_vat(
+    db: &impl ConnectionTrait,
     amount: ExpenseAmount,
     vat_rate_id: Option<&str>,
 ) -> Result<(Decimal, Decimal), AppError> {

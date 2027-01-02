@@ -7,12 +7,12 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
 pub struct JournalService;
 
-#[derive(Debug, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Deserialize)]
 pub struct JournalLineInput {
     pub account_id: String,
     pub debit_amount: Decimal,
@@ -41,7 +41,7 @@ impl JournalService {
     }
 
     pub async fn get_by_id(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
@@ -58,7 +58,7 @@ impl JournalService {
 
     #[allow(clippy::too_many_arguments)]
     pub async fn create(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         date: chrono::NaiveDate,
         description: &str,
         reference: Option<String>,
@@ -170,7 +170,7 @@ impl JournalService {
     }
 
     pub async fn post_entry(
-        db: &DatabaseConnection,
+        db: &impl ConnectionTrait,
         id: &str,
     ) -> Result<journal_entry::Model, AppError> {
         let entry = JournalRepo::find_entry_by_id(db, id)
@@ -187,6 +187,7 @@ impl JournalService {
 
         // Validate posting date is in an open fiscal year
         validate_fiscal_year(db, entry.date).await?;
+        super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
 
         let mut model: journal_entry::ActiveModel = entry.into();
         model.status = Set(JournalStatus::Posted.to_string());
@@ -225,6 +226,7 @@ impl JournalService {
         let mut posted = 0u32;
         for entry in entries {
             validate_fiscal_year(db, entry.date).await?;
+            super::vat_filing::tag_late(db, &entry.id, entry.date).await?;
             let mut model: journal_entry::ActiveModel = entry.into();
             model.status = Set(JournalStatus::Posted.to_string());
             model.updated_at = Set(Utc::now().naive_utc());
@@ -236,85 +238,11 @@ impl JournalService {
 
         Ok(posted)
     }
-
-    pub async fn reverse_entry(
-        db: &DatabaseConnection,
-        id: &str,
-        user_id: &str,
-    ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
-        let entry = JournalRepo::find_entry_by_id(db, id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .ok_or_else(|| AppError::NotFound("Journal entry not found".to_string()))?;
-
-        if entry.status != JournalStatus::Posted.as_str() {
-            return Err(AppError::Validation(format!(
-                "Cannot reverse entry with status '{}'",
-                entry.status
-            )));
-        }
-
-        let original_lines = JournalRepo::find_lines_by_entry(db, id)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        // Create reversal lines (swap debits/credits)
-        let reversal_lines: Vec<JournalLineInput> = original_lines
-            .iter()
-            .map(|l| JournalLineInput {
-                account_id: l.account_id.clone(),
-                debit_amount: l.credit_amount,
-                credit_amount: l.debit_amount,
-                description: l.description.clone(),
-                vat_rate_id: l.vat_rate_id.clone(),
-            })
-            .collect();
-
-        // Create reversal entry
-        let rev_desc = format!("Reversal of: {}", entry.description);
-        let rev_ref = format!("REV-{}", entry.reference.as_deref().unwrap_or(&entry.id));
-        let rev_currency = entry.currency_id.clone();
-        let rev_rate = entry.exchange_rate;
-
-        let reversal = Self::create(
-            db,
-            entry.date,
-            &rev_desc,
-            Some(rev_ref),
-            rev_currency,
-            rev_rate,
-            Some(user_id.to_string()),
-            reversal_lines,
-        )
-        .await?;
-
-        // Mark original as reversed
-        let mut original_model: journal_entry::ActiveModel = entry.into();
-        original_model.status = Set(JournalStatus::Reversed.to_string());
-        tracing::info!(journal_id = %id, action = "reversed", "Journal entry reversed");
-        original_model.updated_at = Set(Utc::now().naive_utc());
-
-        JournalRepo::update_entry(db, original_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        // The pair cancels out on the same date, so both carry `reversed` and
-        // reports (which read `posted`) skip both. Left as a draft, posting the
-        // reversal later would subtract the amount a second time.
-        let (reversal_entry, reversal_lines) = reversal;
-        let mut reversal_model: journal_entry::ActiveModel = reversal_entry.into();
-        reversal_model.status = Set(JournalStatus::Reversed.to_string());
-        let reversal_entry = JournalRepo::update_entry(db, reversal_model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?;
-
-        Ok((reversal_entry, reversal_lines))
-    }
 }
 
 /// Validate that the given date falls within an open fiscal year.
-async fn validate_fiscal_year(
-    db: &DatabaseConnection,
+pub(super) async fn validate_fiscal_year(
+    db: &impl ConnectionTrait,
     date: chrono::NaiveDate,
 ) -> Result<(), AppError> {
     let (years, _) = FiscalYearRepo::find_paginated(db, 1, 100, None)

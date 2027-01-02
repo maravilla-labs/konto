@@ -1,17 +1,28 @@
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Upload, Wand2, ArrowRightLeft } from 'lucide-react';
-import { useI18n } from '@/i18n';
+import { ArrowRightLeft, Undo2, Upload, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useBankTransactions, useImportCamt053, useAutoMatch } from '@/hooks/useBankingApi';
-import { useBankAccounts } from '@/hooks/useSettingsApi';
+import { BankAccountSelect } from '@/components/banking/BankAccountSelect';
+import { BankAmount } from '@/components/banking/BankAmount';
+import { BankStatusBar } from '@/components/banking/BankStatusBar';
+import { MatchedWith } from '@/components/banking/MatchedWith';
+import { useUndo } from '@/components/banking/useUndo';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Pagination } from '@/components/ui/pagination';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useAccess } from '@/hooks/useAccess';
+import { useAutoMatch, useBankTransactions, useImportStatement } from '@/hooks/useBankingApi';
+import { useI18n } from '@/i18n';
+import { bankError } from '@/lib/bank-error';
+import { confirmAction } from '@/lib/confirm';
+import type { BankTransactionStatus } from '@/types/bank-transaction';
 
-const statusColors: Record<string, string> = {
+const PER_PAGE = 25;
+
+const STATUSES: Record<BankTransactionStatus, string> = {
   unmatched: 'bg-yellow-100 text-yellow-800',
   matched: 'bg-green-100 text-green-800',
   ignored: 'bg-gray-100 text-gray-800',
@@ -20,152 +31,128 @@ const statusColors: Record<string, string> = {
 export function BankingPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [bankAccountId, setBankAccountId] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const { canKeepBooks } = useAccess();
+  const [bankAccountId, setBankAccountId] = useState('');
+  const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  const { data: bankAccounts } = useBankAccounts();
-  const { data: txData, isLoading } = useBankTransactions({
+  const { data, isLoading } = useBankTransactions({
     page,
-    per_page: 25,
+    per_page: PER_PAGE,
     bank_account_id: bankAccountId || undefined,
-    status: statusFilter || undefined,
+    status: status || undefined,
   });
-  const importMut = useImportCamt053();
-  const autoMatchMut = useAutoMatch();
+  const importing = useImportStatement();
+  const matching = useAutoMatch();
+  const undo = useUndo();
+  const transactions = data?.data ?? [];
 
-  const transactions = txData?.data ?? [];
-  const total = txData?.total ?? 0;
-  const totalPages = Math.ceil(total / 25);
-
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !bankAccountId) {
-      toast.error('Please select a bank account first');
-      return;
-    }
+    e.target.value = '';
+    if (!file) return;
     try {
-      const result = await importMut.mutateAsync({ bankAccountId, file });
-      toast.success(
-        `${t('banking.imported')}: ${result.imported_count}`,
-        result.skipped_count > 0
-          ? { description: `${t('banking.already_imported')}: ${result.skipped_count}` }
-          : undefined,
-      );
-    } catch {
-      toast.error('Import failed');
+      const result = await importing.mutateAsync({ file, bankAccountId: bankAccountId || undefined });
+      const about = [
+        result.skipped_count > 0 && `${t('banking.already_imported')}: ${result.skipped_count}`,
+        result.statements.some((s) => s.opening_balance === null || s.closing_balance === null) && t('bank.no_balances'),
+      ].filter(Boolean).join('. ');
+      toast.success(`${t('banking.imported')}: ${result.imported_count}`, about ? { description: about } : undefined);
+    } catch (error) {
+      toast.error(bankError(error, t('bank.import_failed')));
     }
-    if (fileRef.current) fileRef.current.value = '';
   };
 
-  const handleAutoMatch = async () => {
-    if (!bankAccountId) {
-      toast.error('Please select a bank account first');
-      return;
-    }
+  const autoMatch = async () => {
+    if (!(await confirmAction(t('bank.auto'), t('bank.auto_question'), t('bank.auto')))) return;
     try {
-      const result = await autoMatchMut.mutateAsync(bankAccountId);
-      toast.success(`Matched ${result.matched_count}, ${result.unmatched_count} remaining`);
-    } catch {
-      toast.error('Auto-match failed');
+      const result = await matching.mutateAsync(bankAccountId);
+      toast.success(`${t('bank.auto_done')}: ${result.matched_count}. ${t('bank.auto_open')}: ${result.unmatched_count}`);
+    } catch (error) {
+      toast.error(bankError(error));
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Banking</h1>
-        <div className="flex gap-2">
-          <input type="file" ref={fileRef} accept=".xml" className="hidden" onChange={handleImport} />
-          <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={!bankAccountId}>
-            <Upload className="mr-2 h-4 w-4" /> Import CAMT.053
-          </Button>
-          <Button variant="outline" onClick={handleAutoMatch} disabled={!bankAccountId || autoMatchMut.isPending}>
-            <Wand2 className="mr-2 h-4 w-4" /> Auto-Match
-          </Button>
-          <Button onClick={() => navigate('/banking/reconcile')}>
-            <ArrowRightLeft className="mr-2 h-4 w-4" /> Reconcile
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">{t('bank.title')}</h1>
+        <div className="flex flex-wrap gap-2">
+          {canKeepBooks && (
+            <>
+              <input type="file" ref={fileRef} accept=".xml,.zip" className="hidden" onChange={importFile} />
+              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing.isPending} title={t('bank.import_hint')}>
+                <Upload className="mr-2 h-4 w-4" /> {t('bank.import')}
+              </Button>
+              <Button variant="outline" onClick={autoMatch} disabled={!bankAccountId || matching.isPending}>
+                <Wand2 className="mr-2 h-4 w-4" /> {t('bank.auto')}
+              </Button>
+            </>
+          )}
+          <Button onClick={() => navigate(`/banking/reconcile${bankAccountId ? `?account=${bankAccountId}` : ''}`)}>
+            <ArrowRightLeft className="mr-2 h-4 w-4" /> {t('bank.reconcile')}
           </Button>
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-        </CardHeader>
-        <CardContent className="flex gap-4">
-          <Select value={bankAccountId || 'all'} onValueChange={(v) => setBankAccountId(v === 'all' ? '' : v)}>
-            <SelectTrigger className="w-[250px]">
-              <SelectValue placeholder="All bank accounts" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All bank accounts</SelectItem>
-              {(bankAccounts ?? []).map((a: { id: string; name: string; iban: string }) => (
-                <SelectItem key={a.id} value={a.id}>{a.name} ({a.iban})</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter || 'all'} onValueChange={(v) => setStatusFilter(v === 'all' ? '' : v)}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="All statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="unmatched">Unmatched</SelectItem>
-              <SelectItem value="matched">Matched</SelectItem>
-              <SelectItem value="ignored">Ignored</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap gap-4">
+        <BankAccountSelect withAll value={bankAccountId} onChange={(id) => { setBankAccountId(id); setPage(1); }} />
+        <Select value={status || 'all'} onValueChange={(v) => { setStatus(v === 'all' ? '' : v); setPage(1); }}>
+          <SelectTrigger className="w-44" aria-label={t('bank.status')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('bank.all_statuses')}</SelectItem>
+            {Object.keys(STATUSES).map((s) => <SelectItem key={s} value={s}>{t(`bank.status_${s}`)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <BankStatusBar bankAccountId={bankAccountId} />
 
       <Card>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Counterparty</TableHead>
-                <TableHead>Reference</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('bank.date')}</TableHead>
+                <TableHead>{t('bank.text')}</TableHead>
+                <TableHead>{t('bank.other_side')}</TableHead>
+                <TableHead>{t('bank.reference')}</TableHead>
+                <TableHead className="text-right">{t('bank.amount')}</TableHead>
+                <TableHead>{t('bank.status')}</TableHead>
+                <TableHead>{t('bank.matched_with')}</TableHead>
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8">Loading...</TableCell></TableRow>
-              ) : transactions.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8">No transactions found</TableCell></TableRow>
-              ) : (
-                transactions.map((tx) => (
-                  <TableRow key={tx.id}>
-                    <TableCell className="whitespace-nowrap">{tx.transaction_date}</TableCell>
-                    <TableCell className="max-w-[250px] truncate">{tx.description}</TableCell>
-                    <TableCell>{tx.counterparty_name ?? '-'}</TableCell>
-                    <TableCell className="font-mono text-xs">{tx.reference ?? tx.bank_reference ?? '-'}</TableCell>
-                    <TableCell className={`text-right font-mono ${parseFloat(tx.amount) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {parseFloat(tx.amount).toLocaleString('de-CH', { minimumFractionDigits: 2 })} {tx.currency}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={statusColors[tx.status] ?? ''}>{tx.status}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))
+              {transactions.map((tx) => (
+                <TableRow key={tx.id}>
+                  <TableCell className="whitespace-nowrap">{tx.transaction_date}</TableCell>
+                  <TableCell className="max-w-[250px] truncate" title={tx.description}>{tx.description}</TableCell>
+                  <TableCell>{tx.counterparty_name ?? '-'}</TableCell>
+                  <TableCell className="font-mono text-xs">{tx.reference ?? tx.bank_reference ?? '-'}</TableCell>
+                  <TableCell className="text-right"><BankAmount amount={tx.amount} currency={tx.currency} /></TableCell>
+                  <TableCell><Badge className={STATUSES[tx.status]}>{t(`bank.status_${tx.status}`)}</Badge></TableCell>
+                  <TableCell><MatchedWith tx={tx} /></TableCell>
+                  <TableCell className="text-right">
+                    {canKeepBooks && tx.status !== 'unmatched' && (
+                      <Button size="sm" variant="ghost" onClick={() => undo(tx)}>
+                        <Undo2 className="mr-1 h-3 w-3" /> {t('bank.undo')}
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {transactions.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                    {t(isLoading ? 'bank.loading' : 'bank.none')}
+                  </TableCell>
+                </TableRow>
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
-
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="flex items-center px-3 text-sm">Page {page} of {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</Button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={Math.ceil((data?.total ?? 0) / PER_PAGE)} onPageChange={setPage} />
     </div>
   );
 }

@@ -1,0 +1,21 @@
+[
+  {"action": "find_documents", "tool": true, "kind": "read", "call": "GET /documents", "about": "Quotes, offers, statements of work (sow) and contracts.", "fields": {"status": {"enum": ["draft", "sent", "accepted", "signed", "rejected"]}, "doc_type": {"enum": ["quote", "offer", "sow", "contract"]}}},
+  {"action": "get_document", "kind": "read", "call": "GET /documents/{document_id}", "about": "One quote, offer, statement of work or contract with content and price lines."},
+  {"action": "create_document", "tool": true, "kind": "add", "call": "POST /documents", "special": "document",
+   "about": "Drafts a quote, offer, statement of work (sow) or contract with price lines. Without content_json the text comes from the template, or is just the letterhead, title and price table. Look at it with document_pdf. Nothing is sent. Prices are without VAT.",
+   "fields": {"doc_type": {"enum": ["quote", "offer", "sow", "contract"]}, "template_id": "From list_templates", "content_json": "JSON text like in get_document; leave out if unsure", "discount_pct": "Percent, default 0"}},
+  {"action": "update_document", "kind": "change", "call": "PUT /documents/{document_id}", "merge": "/documents/{document_id}", "about": "Changes a draft document. What is not given stays; lines, if given, replace all lines.",
+   "fields": {"doc_type": {"enum": ["quote", "offer", "sow", "contract"]}, "content_json": "JSON text like in get_document"}},
+  {"action": "document_pdf", "kind": "read", "call": "GET /documents/{document_id}/pdf", "about": "A quote, offer or contract as it is printed."},
+  {"action": "delete_document", "kind": "final", "call": "DELETE /documents/{document_id}", "check": {"read": "/documents/{document_id}", "args": {"title": "title"}}, "about": "Deletes a draft document."},
+  {"action": "mark_document_sent", "kind": "final", "call": "POST /documents/{document_id}/send", "check": {"read": "/documents/{document_id}", "args": {"title": "title", "total": "total"}}, "about": "Makes a draft final: gives it a number and the status sent, after which it cannot be changed. Konto does not email it: the user sends the PDF. Ask the user first."},
+  {"action": "accept_document", "kind": "final", "call": "POST /documents/{document_id}/accept", "check": {"read": "/documents/{document_id}", "args": {"title": "title"}}, "about": "Records that the customer accepted a quote or offer, or signed a contract. Cannot be undone."},
+  {"action": "reject_document", "kind": "final", "call": "POST /documents/{document_id}/reject", "check": {"read": "/documents/{document_id}", "args": {"title": "title"}}, "about": "Records that the customer declined a document. Cannot be undone."},
+  {"action": "convert_document", "kind": "add", "call": "POST /documents/{document_id}/convert", "about": "Makes a new draft from a document: a quote or offer becomes a sow, a sow becomes a contract.", "fields": {"target_type": {"enum": ["sow", "contract"]}}},
+  {"action": "list_templates", "kind": "read", "call": "GET /templates", "about": "Templates for documents.", "fields": {"template_type": {"enum": ["quote", "offer", "sow", "contract", "invoice"]}}},
+  {"action": "get_template", "kind": "read", "call": "GET /templates/{template_id}", "about": "One document template with its content."},
+  {"action": "create_template", "kind": "add", "call": "POST /templates", "about": "Creates a document template.", "fields": {"content_json": "JSON text like in get_template"}},
+  {"action": "duplicate_template", "kind": "add", "call": "POST /templates/{template_id}/duplicate", "about": "Copies a document template, for example to change the copy."},
+  {"action": "update_template", "kind": "change", "call": "PUT /templates/{template_id}", "merge": "/templates/{template_id}", "about": "Changes a document template. What is not given stays. Documents already made stay as they are.", "fields": {"content_json": "JSON text like in get_template"}},
+  {"action": "delete_template", "kind": "final", "call": "DELETE /templates/{template_id}", "check": {"read": "/templates/{template_id}", "args": {"name": "name"}}, "about": "Deletes a document template."}
+]

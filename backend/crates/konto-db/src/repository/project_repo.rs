@@ -58,6 +58,8 @@ impl TimeEntryRepo {
         status: Option<&str>,
         billable: Option<bool>,
         user_id: Option<&str>,
+        (from, to): (Option<chrono::NaiveDate>, Option<chrono::NaiveDate>),
+        search: Option<&str>,
     ) -> Result<(Vec<time_entry::Model>, u64), DbErr> {
         let mut query = TimeEntryEntity::find().order_by_desc(time_entry::Column::Date);
 
@@ -79,6 +81,15 @@ impl TimeEntryRepo {
 
         if let Some(uid) = user_id {
             query = query.filter(time_entry::Column::UserId.eq(uid));
+        }
+        if let Some(from) = from {
+            query = query.filter(time_entry::Column::Date.gte(from));
+        }
+        if let Some(to) = to {
+            query = query.filter(time_entry::Column::Date.lte(to));
+        }
+        if let Some(text) = search.filter(|text| !text.is_empty()) {
+            query = query.filter(time_entry::Column::Description.contains(text));
         }
 
         let paginator = query.paginate(db, per_page);

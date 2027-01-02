@@ -24,9 +24,9 @@ export interface CreateContactRelationshipRequest {
 }
 
 export interface UpdateContactRelationshipRequest {
-  role?: string;
-  position?: string;
-  department?: string;
-  is_primary?: boolean;
-  notes?: string;
+  role?: string | null;
+  position?: string | null;
+  department?: string | null;
+  is_primary?: boolean | null;
+  notes?: string | null;
 }

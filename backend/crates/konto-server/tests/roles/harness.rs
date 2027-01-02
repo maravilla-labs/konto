@@ -137,11 +137,26 @@ impl App {
         json["id"].as_str().unwrap().to_string()
     }
 
+    /// An open fiscal year for the assistants' tasks.
+    pub async fn create_year(&self) {
+        let year = json!({ "name": "2031", "start_date": "2031-01-01", "end_date": "2031-12-31" });
+        self.create(ADMIN, "/fiscal-years", year).await;
+    }
+
     pub async fn upload(&self, user: &str, path: &str, file: &str) -> (StatusCode, Value) {
-        let body = format!(
+        self.upload_bytes(user, path, file, b"%PDF-1.4 receipt").await
+    }
+
+    pub async fn upload_text(&self, user: &str, path: &str, file: &str, text: &str) -> (StatusCode, Value) {
+        self.upload_bytes(user, path, file, text.as_bytes()).await
+    }
+
+    pub async fn upload_bytes(&self, user: &str, path: &str, file: &str, data: &[u8]) -> (StatusCode, Value) {
+        let head = format!(
             "--X\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{file}\"\r\n\
-             Content-Type: application/pdf\r\n\r\n%PDF-1.4 receipt\r\n--X--\r\n"
+             Content-Type: application/pdf\r\n\r\n"
         );
+        let body = [head.as_bytes(), data, b"\r\n--X--\r\n"].concat();
         let request = Request::post(format!("/api/v1{path}"))
             .header(header::AUTHORIZATION, format!("Bearer {}", self.token(user)))
             .header(header::CONTENT_TYPE, "multipart/form-data; boundary=X")

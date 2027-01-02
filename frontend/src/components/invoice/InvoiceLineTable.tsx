@@ -1,3 +1,4 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -224,25 +225,18 @@ function LineRow({
         )}
         {accountOverrideOpen && (
           <div className="mt-1.5 max-w-[250px]">
-            <Select
-              value={line.account_id || '__default__'}
-              onValueChange={(v) => {
-                onUpdate(index, 'account_id', v === '__default__' ? '' : v);
+            <AccountPicker
+              value={line.account_id}
+              onChange={(v) => {
+                onUpdate(index, 'account_id', v);
                 setAccountOverrideOpen(false);
               }}
-            >
-              <SelectTrigger className="h-8 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
-                {accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {showAccountNumber(a.number)} {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              accounts={accounts}
+              emptyLabel={t('invoice_form.default_account', 'Default')}
+              aria-label={t('invoice_form.override_account', 'Override Account')}
+              className="h-8 text-xs"
+              autoFocus
+            />
           </div>
         )}
       </TableCell>

@@ -1,3 +1,4 @@
+import { EntryLink } from '@/components/journal/EntryLink';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/i18n';
 import type { BankMatch, BankTransaction } from '@/types/bank-transaction';
@@ -24,6 +25,10 @@ export function MatchedWith({ tx }: { tx: BankTransaction }) {
       {parts(tx).map((match, i) => {
         const to = address(match);
         const text = t(`bank.type_${match.kind}`);
+        // Matched with the books only: name the entry it is.
+        if (match.journal_entry_id && to?.startsWith('/journal/')) {
+          return <EntryLink key={i} id={match.journal_entry_id} label={text} />;
+        }
         return to
           ? <Link key={i} to={to} className="text-primary underline-offset-2 hover:underline">{text}</Link>
           : <span key={i}>{text}</span>;

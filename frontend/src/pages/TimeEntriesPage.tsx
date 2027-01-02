@@ -1,3 +1,4 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { failureText } from '@/api/client';
 import { InvoiceVatRateSelect } from '@/components/invoice/InvoiceVatRateSelect';
 import { isoDate } from '@/lib/date';
@@ -9,7 +10,6 @@ import {
   useDeleteTimeEntry,
   useProjects,
   useContacts,
-  useAccounts,
   useCreateInvoiceFromTimeEntries,
   useTransitionTimeEntry,
 } from '@/hooks/useApi';
@@ -64,7 +64,6 @@ import { useI18n } from '@/i18n';
 import { useSettings } from '@/hooks/useSettingsApi';
 import { formatDate } from '@/lib/locale';
 import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
-import { showAccountNumber } from '@/lib/books';
 
 export function TimeEntriesPage() {
   const { language, t } = useI18n();
@@ -77,7 +76,6 @@ export function TimeEntriesPage() {
   const { data, isLoading } = useTimeEntries({ page });
   const { data: projectsData } = useProjects({ per_page: 200 });
   const { data: contactsData } = useContacts({ per_page: 200 });
-  const { data: accountsData } = useAccounts({ per_page: 200 });
   const createEntry = useCreateTimeEntry();
   const updateEntry = useUpdateTimeEntry();
   const deleteEntry = useDeleteTimeEntry();
@@ -86,7 +84,6 @@ export function TimeEntriesPage() {
   const navigate = useNavigate();
   const projects = projectsData?.data ?? [];
   const contacts = contactsData?.data ?? [];
-  const accounts = accountsData?.data ?? [];
   const projectMap = new Map(projects.map(p => [p.id, p.name]));
   const dateFormat = settings?.date_format ?? 'dd.MM.yyyy';
 
@@ -361,14 +358,12 @@ export function TimeEntriesPage() {
             </div>
             <div>
               <Label>{t('time_entries.revenue_account', 'Revenue Account')}</Label>
-              <Select value={invoiceForm.account_id} onValueChange={(v) => setInvoiceForm({ ...invoiceForm, account_id: v })}>
-                <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
-                <SelectContent>
-                  {accounts.filter(a => a.account_class === 'revenue').map(a => (
-                    <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} — {a.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AccountPicker
+                value={invoiceForm.account_id}
+                onChange={(v) => setInvoiceForm({ ...invoiceForm, account_id: v })}
+                filter={(a) => a.account_class === 'revenue'}
+                aria-label={t('common.account', 'Account')}
+              />
             </div>
             <InvoiceVatRateSelect
               contactId={invoiceForm.contact_id}

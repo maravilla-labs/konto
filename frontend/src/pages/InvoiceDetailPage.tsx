@@ -1,3 +1,4 @@
+import { EntryLink } from '@/components/journal/EntryLink';
 import { invoiceErrorMessage } from '@/lib/invoice-errors';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
@@ -460,8 +461,8 @@ export function InvoiceDetailPage() {
         <Card>
           <CardHeader><CardTitle className="text-base">{t('invoices.linked_journal_entries', 'Linked Journal Entries')}</CardTitle></CardHeader>
           <CardContent className="space-y-1 text-sm">
-            {data.journal_entry_id && <p>{t('invoices.invoice_entry', 'Invoice Entry')}: <span className="font-mono">{data.journal_entry_id}</span></p>}
-            {data.payment_journal_entry_id && <p>{t('invoices.payment_entry', 'Payment Entry')}: <span className="font-mono">{data.payment_journal_entry_id}</span></p>}
+            {data.journal_entry_id && <EntryLink id={data.journal_entry_id} label={t('invoices.invoice_entry', 'Invoice Entry')} />}
+            {data.payment_journal_entry_id && <EntryLink id={data.payment_journal_entry_id} label={t('invoices.payment_entry', 'Payment Entry')} />}
           </CardContent>
         </Card>
       )}

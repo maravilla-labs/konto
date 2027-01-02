@@ -8,7 +8,6 @@ import {
   useTriggerRecurringInvoices,
   useContacts,
   useProjects,
-  useAccounts,
 } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,7 +58,6 @@ export function RecurringInvoicesPage() {
   });
   const contacts = useContacts({ per_page: 200 });
   const projects = useProjects({ per_page: 200 });
-  const accounts = useAccounts({ per_page: 500 });
   const createMut = useCreateRecurringInvoice();
   const updateMut = useUpdateRecurringInvoice();
   const deleteMut = useDeleteRecurringInvoice();
@@ -243,7 +241,6 @@ export function RecurringInvoicesPage() {
           company: c.name2,
         }))}
         projects={projects.data?.data ?? []}
-        accounts={accounts.data?.data ?? []}
       />
     </div>
   );

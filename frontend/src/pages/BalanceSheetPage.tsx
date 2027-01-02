@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useBalanceSheet } from '@/hooks/useApi';
@@ -60,9 +61,9 @@ export function BalanceSheetPage() {
         </div>
       ) : data ? (
         <div className="space-y-4">
-          <BSSection title={t('x.assets')} accounts={data.assets} compAccounts={comparing ? compData?.assets : undefined} comparing={comparing} />
-          <BSSection title={t('x.liabilities')} accounts={data.liabilities} compAccounts={comparing ? compData?.liabilities : undefined} comparing={comparing} />
-          <BSSection title={t('x.equity')} accounts={data.equity} compAccounts={comparing ? compData?.equity : undefined} comparing={comparing} />
+          <BSSection period={{ to: asOf }} title={t('x.assets')} accounts={data.assets} compAccounts={comparing ? compData?.assets : undefined} comparing={comparing} />
+          <BSSection period={{ to: asOf }} title={t('x.liabilities')} accounts={data.liabilities} compAccounts={comparing ? compData?.liabilities : undefined} comparing={comparing} />
+          <BSSection period={{ to: asOf }} title={t('x.equity')} accounts={data.equity} compAccounts={comparing ? compData?.equity : undefined} comparing={comparing} />
 
           <TotalCard label={t('x.total_assets')} current={data.total_assets} comp={compData?.total_assets} comparing={comparing} />
           <TotalCard label={t('x.total_liabilities_equity')} current={data.total_liabilities_equity}
@@ -75,7 +76,8 @@ export function BalanceSheetPage() {
   );
 }
 
-function BSSection({ title, accounts, compAccounts, comparing }: {
+function BSSection({ title, accounts, compAccounts, comparing, period }: {
+  period: { to: string };
   title: string; accounts: Acct[]; compAccounts?: Acct[]; comparing: boolean;
 }) {
   const { t } = useI18n();
@@ -100,8 +102,8 @@ function BSSection({ title, accounts, compAccounts, comparing }: {
           <TableBody>
             {compareAccounts(accounts, compAccounts).map(({ account: a, cur, prev, variance: v, percent }) => (
               <TableRow key={a.account_id}>
-                <TableCell className="font-mono text-sm text-muted-foreground">{showAccountNumber(a.account_number)}</TableCell>
-                <TableCell>{a.account_name}</TableCell>
+                <TableCell className="font-mono text-sm text-muted-foreground"><LedgerLink accountId={a.account_id} {...period}>{showAccountNumber(a.account_number)}</LedgerLink></TableCell>
+                <TableCell><LedgerLink accountId={a.account_id} {...period}>{a.account_name}</LedgerLink></TableCell>
                 <TableCell className="text-right font-mono text-sm">{formatAmount(cur)}</TableCell>
                 {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(prev)}</TableCell>}
                 {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v)}</TableCell>}

@@ -1072,3 +1072,11 @@ Sources checked on 2 January 2027.
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
 - A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.
 - The balance sheet and income statement previews of the annual report keep the German wording of the printed Swiss report in every language.
+
+## TD-150: One Account Picker, and the Ledger in the Address
+- Every place that takes a ledger account uses `AccountPicker`. It searches the number and the stored name without accents (number prefix before name); account names are not translated, so there is only the one to search. Bank account choices stay short lists.
+- It loads the accounts page by page, because the server gives at most 200 at once.
+- The ledger keeps account and period in the address (`account_id`, `from`, `to`). Links from balances that count from the first entry leave `from` empty; links from period reports pass the period.
+- Linked journal entries are named by posting number, date and description (`EntryLink`).
+- `npm test` runs the frontend tests with Node's own runner.
+- **Status**: Active

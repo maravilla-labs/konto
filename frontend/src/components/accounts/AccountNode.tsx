@@ -1,3 +1,4 @@
+import { ledgerPath } from '@/lib/ledger-link';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
@@ -59,14 +60,14 @@ export function AccountNode({
           <span className="w-5" />
         )}
         <Link
-          to={`/reports/account-ledger?account_id=${account.id}`}
+          to={ledgerPath(account.id)}
           className="font-mono text-sm text-muted-foreground hover:text-primary hover:underline"
         >
           {showAccountNumber(account.number)}
         </Link>
         <div className="min-w-0 flex-1">
           <Link
-            to={`/reports/account-ledger?account_id=${account.id}`}
+            to={ledgerPath(account.id)}
             className="text-sm font-medium hover:text-primary hover:underline"
           >
             {account.name}

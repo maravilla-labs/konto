@@ -1,3 +1,4 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n';
@@ -28,15 +29,15 @@ export function BookingFilters({ filter, data, onChange }: Props) {
           <option value="">{t('books.all_years')}</option>
           {data?.years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select
-          className={control}
-          aria-label={t('books.account')}
-          value={filter.account_id ?? ''}
-          onChange={(e) => set({ account_id: e.target.value || undefined })}
-        >
-          <option value="">{t('books.all_accounts')}</option>
-          {data?.accounts.map((a) => <option key={a.id} value={a.id}>{a.number} {a.name}</option>)}
-        </select>
+        <div className="w-full sm:w-64">
+          <AccountPicker
+            value={filter.account_id ?? ''}
+            onChange={(v) => set({ account_id: v || undefined })}
+            accounts={data?.accounts ?? []}
+            emptyLabel={t('books.all_accounts')}
+            aria-label={t('books.account')}
+          />
+        </div>
         <Label className="flex items-center gap-1.5">
           <Checkbox checked={!!filter.salaries} onCheckedChange={(salaries) => set({ salaries })} />
           {t('books.salaries')}

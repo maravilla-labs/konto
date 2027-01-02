@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useTrialBalance } from '@/hooks/useApi';
@@ -75,9 +76,11 @@ export function TrialBalancePage() {
                 {data.map((row) => (
                   <TableRow key={row.account_id}>
                     <TableCell className="font-mono text-sm text-muted-foreground">
-                      {showAccountNumber(row.account_number)}
+                      <LedgerLink accountId={row.account_id} to={asOf}>{showAccountNumber(row.account_number)}</LedgerLink>
                     </TableCell>
-                    <TableCell className="font-medium">{row.account_name}</TableCell>
+                    <TableCell className="font-medium">
+                      <LedgerLink accountId={row.account_id} to={asOf}>{row.account_name}</LedgerLink>
+                    </TableCell>
                     <TableCell className="hidden sm:table-cell text-muted-foreground">
                       {row.account_type}
                     </TableCell>

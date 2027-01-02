@@ -174,7 +174,7 @@ export function AnnualReportPage() {
 
             <TabsContent value="balance-sheet" className="mt-4">
               {balanceSheet ? (
-                <SwissBalanceSheetPreview data={balanceSheet} />
+                <SwissBalanceSheetPreview data={balanceSheet} to={selectedFy?.end_date} />
               ) : (
                 <Skeleton className="h-96 w-full" />
               )}
@@ -182,7 +182,7 @@ export function AnnualReportPage() {
 
             <TabsContent value="income-statement" className="mt-4">
               {incomeStatement ? (
-                <SwissIncomeStatementPreview data={incomeStatement} />
+                <SwissIncomeStatementPreview data={incomeStatement} period={{ from: selectedFy?.start_date, to: selectedFy?.end_date }} />
               ) : (
                 <Skeleton className="h-96 w-full" />
               )}

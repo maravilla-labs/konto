@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { SwissIncomeStatement } from '@/types/annual-report';
 
@@ -11,8 +12,10 @@ function formatChf(value: number): string {
 
 export function SwissIncomeStatementPreview({
   data,
+  period,
 }: {
   data: SwissIncomeStatement;
+  period: { from?: string; to?: string };
 }) {
   const st = data.subtotals;
 
@@ -46,7 +49,7 @@ export function SwissIncomeStatementPreview({
                     className="flex items-center justify-between border-b border-gray-100 px-3 py-1 text-sm"
                   >
                     <span className="text-muted-foreground">
-                      {acct.account_number} {acct.account_name}
+                      <LedgerLink accountId={acct.account_id} {...period}>{acct.account_number} {acct.account_name}</LedgerLink>
                     </span>
                     <span className="tabular-nums">{formatChf(acct.balance)}</span>
                   </div>

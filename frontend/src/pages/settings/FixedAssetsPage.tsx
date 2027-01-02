@@ -1,3 +1,4 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { failureText } from '@/api/client';
 import { statusLabel } from '@/lib/status';
 import { useState } from 'react';
@@ -21,13 +22,12 @@ import {
   useFixedAssets, useCreateFixedAsset, useUpdateFixedAsset, useDeleteFixedAsset,
   useDepreciationSchedule, useRunDepreciation,
 } from '@/hooks/useFixedAssets';
-import { useFiscalYears, useAccountTree } from '@/hooks/useApi';
+import { useFiscalYears } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Calendar, Play } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import type { FixedAsset } from '@/types/fixed-asset';
 import { confirmDelete } from '@/lib/confirm';
-import { showAccountNumber } from '@/lib/books';
 
 const defaultCreate = {
   name: '', description: '', account_id: '', depreciation_account_id: '',
@@ -39,7 +39,6 @@ export function FixedAssetsPage() {
   const { t } = useI18n();
   const { data: assets, isLoading } = useFixedAssets();
   const { data: fiscalYears } = useFiscalYears();
-  const { data: accounts } = useAccountTree();
   const createAsset = useCreateFixedAsset();
   const updateAsset = useUpdateFixedAsset();
   const deleteAsset = useDeleteFixedAsset();
@@ -57,16 +56,7 @@ export function FixedAssetsPage() {
   const [runOpen, setRunOpen] = useState(false);
   const [selectedFy, setSelectedFy] = useState('');
 
-  function flatAccounts(nodes: any[]): { id: string; number: string; name: string }[] {
-    const result: any[] = [];
-    for (const n of nodes) {
-      result.push({ id: n.id, number: n.number, name: n.name });
-      if (n.children) result.push(...flatAccounts(n.children));
-    }
-    return result;
-  }
 
-  const accountList = accounts ? flatAccounts(accounts) : [];
 
   function openEdit(a: FixedAsset) {
     setEditAsset(a);
@@ -222,17 +212,11 @@ export function FixedAssetsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{t('fixed_assets.asset_account')}</Label>
-                <Select value={createForm.account_id} onValueChange={(v) => setCreateForm({ ...createForm, account_id: v })}>
-                  <SelectTrigger><SelectValue placeholder={t('fixed_assets.select_account')} /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <AccountPicker value={createForm.account_id ?? ''} onChange={(v) => setCreateForm({ ...createForm, account_id: v })} aria-label={t('fixed_assets.asset_account')} />
               </div>
               <div>
                 <Label>{t('fixed_assets.depreciation_account')}</Label>
-                <Select value={createForm.depreciation_account_id} onValueChange={(v) => setCreateForm({ ...createForm, depreciation_account_id: v })}>
-                  <SelectTrigger><SelectValue placeholder={t('fixed_assets.select_account')} /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <AccountPicker value={createForm.depreciation_account_id ?? ''} onChange={(v) => setCreateForm({ ...createForm, depreciation_account_id: v })} aria-label={t('fixed_assets.depreciation_account')} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -273,17 +257,11 @@ export function FixedAssetsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>{t('fixed_assets.asset_account')}</Label>
-                <Select value={editForm.account_id ?? ''} onValueChange={(v) => setEditForm({ ...editForm, account_id: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <AccountPicker value={editForm.account_id ?? ''} onChange={(v) => setEditForm({ ...editForm, account_id: v })} aria-label={t('fixed_assets.asset_account')} />
               </div>
               <div>
                 <Label>{t('fixed_assets.depreciation_account')}</Label>
-                <Select value={editForm.depreciation_account_id ?? ''} onValueChange={(v) => setEditForm({ ...editForm, depreciation_account_id: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{accountList.map((a) => <SelectItem key={a.id} value={a.id}>{showAccountNumber(Number(a.number))} — {a.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <AccountPicker value={editForm.depreciation_account_id ?? ''} onChange={(v) => setEditForm({ ...editForm, depreciation_account_id: v })} aria-label={t('fixed_assets.depreciation_account')} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

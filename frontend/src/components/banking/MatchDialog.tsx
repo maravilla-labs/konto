@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { AccountSelect } from '@/components/ui/AccountSelect';
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -108,7 +108,7 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
           <TabsContent value={kind} className="space-y-3">
             {kind === 'account' ? (
               <>
-                <AccountSelect value={accountId} onChange={setAccountId} placeholder={t('bank.pick_account')} />
+                <AccountPicker value={accountId} onChange={setAccountId} placeholder={t('bank.pick_account')} />
                 <p className="text-xs text-muted-foreground">{t('bank.account_hint')}</p>
               </>
             ) : (
@@ -150,7 +150,7 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
             {canDiffer && (
               <div className="space-y-1">
                 <Label>{t('bank.difference_account')}</Label>
-                <AccountSelect value={differenceId} onChange={setDifferenceId} placeholder={t('bank.pick_account')} />
+                <AccountPicker value={differenceId} onChange={setDifferenceId} placeholder={t('bank.pick_account')} />
                 <p className="text-xs text-muted-foreground">{t('bank.difference_hint')}</p>
               </div>
             )}

@@ -1,16 +1,15 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { defaultAccountsApi } from '@/api/default-accounts';
-import { useAccounts } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 import type { DefaultAccount } from '@/types/default-account';
-import { isGermanCompany, showAccountNumber } from '@/lib/books';
+import { isGermanCompany } from '@/lib/books';
 
 const BALANCE = [
   'ar_account', 'ap_account', 'vat_payable', 'vat_receivable', 'retained_earnings',
@@ -35,8 +34,6 @@ export function DefaultAccountsPage() {
     queryKey: ['default-accounts'],
     queryFn: () => defaultAccountsApi.list().then((r) => r.data),
   });
-  const { data: accountsData } = useAccounts({ per_page: 500 });
-  const accounts = accountsData?.data ?? [];
 
   const [edits, setEdits] = useState<Record<string, string | null>>({});
   const [hasChanges, setHasChanges] = useState(false);
@@ -63,7 +60,7 @@ export function DefaultAccountsPage() {
   });
 
   function handleChange(key: string, value: string) {
-    const accountId = value === '__none__' ? null : value;
+    const accountId = value || null;
     setEdits((prev) => ({ ...prev, [key]: accountId }));
     setHasChanges(true);
   }
@@ -110,22 +107,13 @@ export function DefaultAccountsPage() {
                 return (
                   <div key={da.setting_key} className="grid gap-2 sm:grid-cols-[1fr_300px] sm:items-center">
                     <p className="text-sm font-medium">{t(`account_role.${da.setting_key}`)}</p>
-                    <Select
-                      value={edits[da.setting_key] ?? '__none__'}
-                      onValueChange={(v) => handleChange(da.setting_key, v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('accounts.choose')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none__">{t('common.none')}</SelectItem>
-                        {accounts.map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {showAccountNumber(a.number)} · {a.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <AccountPicker
+                      value={edits[da.setting_key] ?? ''}
+                      onChange={(v) => handleChange(da.setting_key, v)}
+                      emptyLabel={t('common.none')}
+                      placeholder={t('accounts.choose')}
+                      aria-label={t(`account_role.${da.setting_key}`)}
+                    />
                   </div>
                 );
               })}

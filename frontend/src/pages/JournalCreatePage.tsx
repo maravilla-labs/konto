@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AccountSelect } from '@/components/ui/AccountSelect';
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { Plus, Trash2, Check, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractErrorMessage, failureText } from '@/api/client';
@@ -150,7 +150,8 @@ export function JournalCreatePage() {
                 {lines.map((line, i) => (
                   <tr key={i} className="border-b">
                     <td className="px-1 py-1">
-                      <AccountSelect
+                      <AccountPicker
+                        aria-label={t('x.account')}
                         value={line.account_id}
                         onChange={(v) => updateLine(i, 'account_id', v)}
                         className="h-9 text-sm"

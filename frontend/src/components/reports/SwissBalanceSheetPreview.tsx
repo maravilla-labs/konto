@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { SwissBalanceSheet, GroupedSection } from '@/types/annual-report';
 
@@ -9,7 +10,7 @@ function formatChf(value: number): string {
   return value < 0 ? `-${result}` : result;
 }
 
-function SectionTable({ section }: { section: GroupedSection }) {
+function SectionTable({ section, period }: { section: GroupedSection; period: { to?: string } }) {
   return (
     <div className="mb-4">
       <div className="rounded bg-blue-50 px-3 py-1.5">
@@ -23,7 +24,7 @@ function SectionTable({ section }: { section: GroupedSection }) {
               className="flex items-center justify-between border-b border-gray-100 px-3 py-1 text-sm"
             >
               <span className="text-muted-foreground">
-                {acct.account_number} {acct.account_name}
+                <LedgerLink accountId={acct.account_id} {...period}>{acct.account_number} {acct.account_name}</LedgerLink>
               </span>
               <span className="tabular-nums">{formatChf(acct.balance)}</span>
             </div>
@@ -46,8 +47,10 @@ function SectionTable({ section }: { section: GroupedSection }) {
 
 export function SwissBalanceSheetPreview({
   data,
+  to,
 }: {
   data: SwissBalanceSheet;
+  to?: string;
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -57,7 +60,7 @@ export function SwissBalanceSheetPreview({
         </CardHeader>
         <CardContent className="space-y-2">
           {data.assets.map((section) => (
-            <SectionTable key={section.key} section={section} />
+            <SectionTable key={section.key} section={section} period={{ to }} />
           ))}
           <div className="flex items-center justify-between rounded bg-gray-100 px-3 py-2 text-base font-bold">
             <span>TOTAL AKTIVEN</span>
@@ -72,7 +75,7 @@ export function SwissBalanceSheetPreview({
         </CardHeader>
         <CardContent className="space-y-2">
           {data.liabilities.map((section) => (
-            <SectionTable key={section.key} section={section} />
+            <SectionTable key={section.key} section={section} period={{ to }} />
           ))}
           <div className="flex items-center justify-between rounded bg-gray-100 px-3 py-2 text-base font-bold">
             <span>TOTAL PASSIVEN</span>

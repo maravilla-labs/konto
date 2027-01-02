@@ -1,16 +1,15 @@
+import { AccountPicker, type PickableAccount } from '@/components/ui/AccountPicker';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { useAccounts, useCurrencies } from '@/hooks/useApi';
+import { useCurrencies } from '@/hooks/useApi';
 import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { useI18n } from '@/i18n';
 import type { PayExpenseData } from '@/types/expense';
-import { showAccountNumber } from '@/lib/books';
+
+const isMoney = (a: PickableAccount) => a.account_type === 'asset' && a.account_class === 'cash';
 
 export function PayExpenseDialog({ title, open, onOpenChange, currencyId, isPending, onConfirm }: {
   /** Said instead of "mark as paid", e.g. for a difference. */
@@ -25,13 +24,10 @@ export function PayExpenseDialog({ title, open, onOpenChange, currencyId, isPend
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [actual, setActual] = useState('');
-  const { data: accountsData } = useAccounts({ per_page: 500 });
   const { data: bankAccounts } = useBankAccounts();
   const { data: currencies } = useCurrencies();
 
-  const accounts = (accountsData?.data ?? []).filter(
-    (a) => a.account_type === 'asset' && a.account_class === 'cash',
-  );
+
   const base = (currencies ?? []).find((c) => c.is_primary);
   const paidFrom = (bankAccounts ?? []).find((b) => b.account_id === accountId)?.currency_id ?? base?.id;
   // The rate the bank used is only known from what left the account.
@@ -48,14 +44,13 @@ export function PayExpenseDialog({ title, open, onOpenChange, currencyId, isPend
           </div>
           <div>
             <Label>{t('expenses.pay_account')}</Label>
-            <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger><SelectValue placeholder={t('expenses.pay_account')} /></SelectTrigger>
-              <SelectContent>
-                {accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} — {a.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <AccountPicker
+              value={accountId}
+              onChange={setAccountId}
+              filter={isMoney}
+              placeholder={t('expenses.pay_account')}
+              aria-label={t('expenses.pay_account')}
+            />
           </div>
           {converts && (
             <div>

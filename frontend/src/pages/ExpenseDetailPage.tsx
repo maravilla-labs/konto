@@ -1,3 +1,4 @@
+import { EntryLink } from '@/components/journal/EntryLink';
 import { EInvoiceCard } from '@/components/expenses/EInvoiceCard';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
@@ -241,10 +242,10 @@ export function ExpenseDetailPage() {
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             {data.journal_entry_id && (
-              <p>{t('x.approval_entry')} <span className="font-mono">{data.journal_entry_id}</span></p>
+              <EntryLink id={data.journal_entry_id} label={t('x.approval_entry')} />
             )}
             {data.payment_journal_entry_id && (
-              <p>{t('x.payment_entry')} <span className="font-mono">{data.payment_journal_entry_id}</span></p>
+              <EntryLink id={data.payment_journal_entry_id} label={t('x.payment_entry')} />
             )}
           </CardContent>
         </Card>

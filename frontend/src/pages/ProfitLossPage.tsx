@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useProfitLoss } from '@/hooks/useApi';
@@ -82,9 +83,9 @@ export function ProfitLossPage() {
         </div>
       ) : data ? (
         <div className="space-y-4">
-          <PLSection title={t('x.revenue')} accounts={data.revenue} total={data.total_revenue}
+          <PLSection period={{ from, to }} title={t('x.revenue')} accounts={data.revenue} total={data.total_revenue}
             compAccounts={comparing ? compData?.revenue : undefined} compTotal={compData?.total_revenue} comparing={comparing} />
-          <PLSection title={t('x.expenses')} accounts={data.expenses} total={data.total_expenses}
+          <PLSection period={{ from, to }} title={t('x.expenses')} accounts={data.expenses} total={data.total_expenses}
             compAccounts={comparing ? compData?.expenses : undefined} compTotal={compData?.total_expenses} comparing={comparing} />
           <NetResultCard current={data.net_income} comparison={compData?.net_income} comparing={comparing} netNum={netNum} />
         </div>
@@ -95,7 +96,8 @@ export function ProfitLossPage() {
   );
 }
 
-function PLSection({ title, accounts, total, compAccounts, compTotal, comparing }: {
+function PLSection({ title, accounts, total, compAccounts, compTotal, comparing, period }: {
+  period: { from: string; to: string };
   title: string; accounts: Acct[]; total: string;
   compAccounts?: Acct[]; compTotal?: string; comparing: boolean;
 }) {
@@ -118,8 +120,8 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
           <TableBody>
             {compareAccounts(accounts, compAccounts).map(({ account: a, cur, prev, variance: v, percent }) => (
               <TableRow key={a.account_id}>
-                <TableCell className="font-mono text-sm text-muted-foreground">{showAccountNumber(a.account_number)}</TableCell>
-                <TableCell>{a.account_name}</TableCell>
+                <TableCell className="font-mono text-sm text-muted-foreground"><LedgerLink accountId={a.account_id} {...period}>{showAccountNumber(a.account_number)}</LedgerLink></TableCell>
+                <TableCell><LedgerLink accountId={a.account_id} {...period}>{a.account_name}</LedgerLink></TableCell>
                 <TableCell className="text-right font-mono text-sm">{formatAmount(cur)}</TableCell>
                 {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(prev)}</TableCell>}
                 {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(v)}</TableCell>}

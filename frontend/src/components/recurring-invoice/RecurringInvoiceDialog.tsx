@@ -1,3 +1,4 @@
+import { AccountPicker } from '@/components/ui/AccountPicker';
 import { isoDate } from '@/lib/date';
 import { useEffect, useState } from 'react';
 import {
@@ -18,7 +19,6 @@ import type {
 } from '@/types/recurring-invoice';
 import { SUPPORTED_LANGUAGES } from '@/lib/language';
 import { useI18n } from '@/i18n';
-import { showAccountNumber } from '@/lib/books';
 
 interface Props {
   open: boolean;
@@ -28,7 +28,6 @@ interface Props {
   isPending: boolean;
   contacts: Array<{ id: string; name?: string; company?: string }>;
   projects: Array<{ id: string; name: string }>;
-  accounts: Array<{ id: string; number: number; name: string }>;
 }
 
 const emptyLine = (): RecurringInvoiceLineTemplate => ({
@@ -36,7 +35,7 @@ const emptyLine = (): RecurringInvoiceLineTemplate => ({
 });
 
 export function RecurringInvoiceDialog({
-  open, onOpenChange, editing, onSave, isPending, contacts, projects, accounts,
+  open, onOpenChange, editing, onSave, isPending, contacts, projects,
 }: Props) {
   const { t } = useI18n();
   const frequencies: { value: RecurringFrequency; label: string }[] = [
@@ -250,7 +249,6 @@ export function RecurringInvoiceDialog({
 
           <LineItemsEditor
             lines={lines}
-            accounts={accounts}
             onUpdate={updateLine}
             onRemove={removeLine}
             onAdd={() => setLines((prev) => [...prev, emptyLine()])}
@@ -274,10 +272,9 @@ export function RecurringInvoiceDialog({
 }
 
 function LineItemsEditor({
-  lines, accounts, onUpdate, onRemove, onAdd,
+  lines, onUpdate, onRemove, onAdd,
 }: {
   lines: RecurringInvoiceLineTemplate[];
-  accounts: Array<{ id: string; number: number; name: string }>;
   onUpdate: (idx: number, partial: Partial<RecurringInvoiceLineTemplate>) => void;
   onRemove: (idx: number) => void;
   onAdd: () => void;
@@ -324,21 +321,12 @@ function LineItemsEditor({
             </div>
             <div className="col-span-3">
               {idx === 0 && <Label className="text-xs">{t('common.account', 'Account')}</Label>}
-              <Select
+              <AccountPicker
                 value={line.account_id}
-                onValueChange={(v) => onUpdate(idx, { account_id: v })}
-              >
-                <SelectTrigger className="text-xs">
-                  <SelectValue placeholder={t('common.account', 'Account')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {showAccountNumber(a.number)} {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => onUpdate(idx, { account_id: v })}
+                aria-label={t('common.account', 'Account')}
+                className="text-xs"
+              />
             </div>
             <div className="col-span-1">
               <Button

@@ -1,3 +1,4 @@
+import { AccountPicker, type PickableAccount } from '@/components/ui/AccountPicker';
 import { showAmount } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,12 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAccounts, useContacts, useInvoices } from '@/hooks/useApi';
+import { useContacts, useInvoices } from '@/hooks/useApi';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CreateCreditNoteLine } from '@/types/credit-note';
 import { useI18n } from '@/i18n';
 import { FiledNotice } from '@/components/vat/FiledReturns';
-import { showAccountNumber } from '@/lib/books';
 
 export interface CreditNoteFormData {
   contact_id: string;
@@ -66,7 +66,6 @@ export function CreditNoteForm({
 }: CreditNoteFormProps) {
   const { t } = useI18n();
   const { data: contactsData } = useContacts({ per_page: 200 });
-  const { data: accountsData } = useAccounts({ per_page: 500 });
   const { data: recentInvoices } = useInvoices({ per_page: 200 });
   // A credit note can correct every invoice that is not settled yet, and the one chosen already.
   const invoicesData = recentInvoices && {
@@ -74,9 +73,7 @@ export function CreditNoteForm({
     data: recentInvoices.data.filter((i) => ['sent', 'overdue', 'partial'].includes(i.status) || i.id === form.invoice_id),
   };
   const contacts = contactsData?.data ?? [];
-  const accounts = (accountsData?.data ?? []).filter(
-    (a) => a.account_type === 'revenue',
-  );
+
   const invoices = invoicesData?.data ?? [];
 
   function updateLine(index: number, field: keyof LineFormData, value: string) {
@@ -159,7 +156,6 @@ export function CreditNoteForm({
               key={i}
               line={line}
               index={i}
-              accounts={accounts}
               onUpdate={updateLine}
               onRemove={removeLine}
               canRemove={form.lines.length > 1}
@@ -200,10 +196,11 @@ export function CreditNoteForm({
   );
 }
 
+const isRevenue = (a: PickableAccount) => a.account_type === 'revenue';
+
 function LineItemRow({
   line,
   index,
-  accounts,
   onUpdate,
   onRemove,
   canRemove,
@@ -211,7 +208,6 @@ function LineItemRow({
 }: {
   line: LineFormData;
   index: number;
-  accounts: { id: string; number: number; name: string }[];
   onUpdate: (i: number, field: keyof LineFormData, value: string) => void;
   onRemove: (i: number) => void;
   canRemove: boolean;
@@ -247,17 +243,12 @@ function LineItemRow({
           />
         </div>
         <div>
-          <Select
+          <AccountPicker
             value={line.account_id}
-            onValueChange={(v) => onUpdate(index, 'account_id', v)}
-          >
-            <SelectTrigger className="w-full [&>span]:truncate"><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
-            <SelectContent>
-              {accounts.map((a) => (
-                <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} {a.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={(v) => onUpdate(index, 'account_id', v)}
+            filter={isRevenue}
+            aria-label={t('common.account', 'Account')}
+          />
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-sm">{showAmount(lineTotal)}</span>

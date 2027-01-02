@@ -1,3 +1,5 @@
+import { AccountPicker, type PickableAccount } from '@/components/ui/AccountPicker';
+import { useAllAccounts } from '@/hooks/useAllAccounts';
 import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,14 +13,11 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import {
   useExpenseCategories, useCreateExpenseCategory,
-  useUpdateExpenseCategory, useDeleteExpenseCategory, useAccounts,
+  useUpdateExpenseCategory, useDeleteExpenseCategory,
 } from '@/hooks/useApi';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
@@ -27,17 +26,16 @@ import { confirmDelete } from '@/lib/confirm';
 import { useI18n } from '@/i18n';
 import { showAccountNumber } from '@/lib/books';
 
+const isExpense = (a: PickableAccount) => ['material', 'expense'].includes(a.account_class ?? '');
+
 export function ExpenseCategoriesPage() {
   const { t } = useI18n();
   const { data: categories, isLoading } = useExpenseCategories();
-  const { data: accountsData } = useAccounts({ per_page: 500 });
+  const accounts = useAllAccounts().data ?? [];
   const createCategory = useCreateExpenseCategory();
   const updateCategory = useUpdateExpenseCategory();
   const deleteCategory = useDeleteExpenseCategory();
 
-  const expenseAccounts = (accountsData?.data ?? []).filter(
-    (a) => ['material', 'expense'].includes(a.account_class),
-  );
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editCat, setEditCat] = useState<ExpenseCategory | null>(null);
@@ -136,7 +134,7 @@ export function ExpenseCategoriesPage() {
               </TableHeader>
               <TableBody>
                 {list.map((c) => {
-                  const acct = expenseAccounts.find((a) => a.id === c.account_id);
+                  const acct = accounts.find((a) => a.id === c.account_id);
                   return (
                     <TableRow key={c.id}>
                       <TableCell className="font-medium">{c.name}</TableCell>
@@ -193,21 +191,14 @@ export function ExpenseCategoriesPage() {
             </div>
             <div>
               <Label>{t('x.linked_account_optional')}</Label>
-              <Select
+              <AccountPicker
                 value={createForm.account_id}
-                onValueChange={(v) => setCreateForm({ ...createForm, account_id: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t('x.select_expense_account')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {expenseAccounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {showAccountNumber(a.number)} — {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => setCreateForm({ ...createForm, account_id: v })}
+                filter={isExpense}
+                emptyLabel={t('common.none')}
+                placeholder={t('x.select_expense_account')}
+                aria-label={t('x.linked_account_optional')}
+              />
             </div>
             <Button
               onClick={handleCreate} className="w-full"
@@ -235,21 +226,14 @@ export function ExpenseCategoriesPage() {
             </div>
             <div>
               <Label>{t('x.linked_account_optional')}</Label>
-              <Select
+              <AccountPicker
                 value={editForm.account_id}
-                onValueChange={(v) => setEditForm({ ...editForm, account_id: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t('x.select_expense_account')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {expenseAccounts.map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {showAccountNumber(a.number)} — {a.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => setEditForm({ ...editForm, account_id: v })}
+                filter={isExpense}
+                emptyLabel={t('common.none')}
+                placeholder={t('x.select_expense_account')}
+                aria-label={t('x.linked_account_optional')}
+              />
             </div>
             <div className="flex items-center gap-2">
               <Switch

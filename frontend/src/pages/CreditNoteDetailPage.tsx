@@ -1,3 +1,4 @@
+import { EntryLink } from '@/components/journal/EntryLink';
 import { statusLabel } from '@/lib/status';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -277,7 +278,7 @@ export function CreditNoteDetailPage() {
             <CardTitle className="text-base">{t('x.linked_journal_entry')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
-            <p>{t('x.journal_entry')} <span className="font-mono">{data.journal_entry_id}</span></p>
+            <EntryLink id={data.journal_entry_id} label={t('x.journal_entry')} />
           </CardContent>
         </Card>
       )}

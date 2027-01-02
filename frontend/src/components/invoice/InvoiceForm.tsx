@@ -1,3 +1,5 @@
+import { AccountPicker, type PickableAccount } from '@/components/ui/AccountPicker';
+import { useAllAccounts } from '@/hooks/useAllAccounts';
 import { showAmount } from '@/lib/format';
 import { addDays } from '@/lib/date';
 import { useState, useEffect, useRef } from 'react';
@@ -15,7 +17,6 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  useAccounts,
   useContacts,
   useCurrencies,
   useDefaultAccounts,
@@ -38,7 +39,6 @@ import { VatModeBanner } from '@/components/contacts/VatModeBanner';
 import { AbroadCodeHint } from '@/components/invoice/AbroadCodeHint';
 import { FiledNotice } from '@/components/vat/FiledReturns';
 import { DeliveryDateFields } from './DeliveryDateFields';
-import { showAccountNumber } from '@/lib/books';
 
 // Re-export types for backward compatibility
 export type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
@@ -53,6 +53,8 @@ interface InvoiceFormProps {
   secondaryAction?: { label: string; onClick: () => void; isPending?: boolean };
 }
 
+const isRevenue = (a: PickableAccount) => a.account_type === 'revenue';
+
 export function InvoiceForm({
   form,
   setForm,
@@ -66,7 +68,7 @@ export function InvoiceForm({
 
   const { data: contactsData } = useContacts({ per_page: 200 });
   const { data: projectsData } = useProjects({ per_page: 200 });
-  const { data: accountsData } = useAccounts({ per_page: 500 });
+  const allAccounts = useAllAccounts().data;
   const { data: vatRatesData } = useVatRates();
   const { data: defaultAccountsData } = useDefaultAccounts();
   const { data: vatInfoData } = useContactVatInfo(form.contact_id || undefined);
@@ -83,7 +85,7 @@ export function InvoiceForm({
   const projects = form.contact_id
     ? allProjects.filter((p) => p.contact_id === form.contact_id || !p.contact_id)
     : allProjects;
-  const accounts = (accountsData?.data ?? []).filter((a) => a.account_type === 'revenue');
+  const accounts = (allAccounts ?? []).filter(isRevenue);
   const vatRates = vatRatesData ?? [];
   const defaultAccounts = defaultAccountsData ?? [];
   const resolvedVatMode = vatInfoData?.resolved_mode;
@@ -354,22 +356,13 @@ export function InvoiceForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label>{t('invoice_form.revenue_account', 'Revenue Account')}</Label>
-                  <Select
-                    value={form.default_account_id || defaultAccountId || '__default__'}
-                    onValueChange={(v) => setForm({ ...form, default_account_id: v === '__default__' ? '' : v })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__default__">{t('invoice_form.default_account', 'Default')}</SelectItem>
-                      {accounts.map((a) => (
-                        <SelectItem key={a.id} value={a.id}>
-                          {showAccountNumber(a.number)} {a.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <AccountPicker
+                    value={form.default_account_id || defaultAccountId}
+                    onChange={(v) => setForm({ ...form, default_account_id: v })}
+                    filter={isRevenue}
+                    emptyLabel={t('invoice_form.default_account', 'Default')}
+                    aria-label={t('common.account', 'Account')}
+                  />
                 </div>
                 <div>
                   <Label>{t('invoice_form.default_vat', 'Default VAT Rate')}</Label>

@@ -1,3 +1,4 @@
+import { LedgerLink } from '@/components/accounts/LedgerLink';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useRef } from 'react';
 import {
@@ -212,7 +213,7 @@ export function JournalDetailPage() {
               {lines.map((line) => (
                 <TableRow key={line.id}>
                   <TableCell className="font-mono text-sm">
-                    {resolveAccountName(line.account_id)}
+                    <LedgerLink accountId={line.account_id} to={entry.date}>{resolveAccountName(line.account_id)}</LedgerLink>
                   </TableCell>
                   <TableCell className="text-right font-mono">
                     {parseFloat(line.debit_amount) > 0

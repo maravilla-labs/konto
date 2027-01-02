@@ -39,6 +39,7 @@ pub mod bank_import_handler;
 pub mod bank_suggestion_handler;
 pub mod bank_transaction_handler;
 pub mod vat_rate_handler;
+pub mod zip_files;
 pub mod currency_handler;
 pub mod activity_type_handler;
 pub mod default_account_handler;

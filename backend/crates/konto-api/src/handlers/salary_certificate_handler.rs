@@ -3,6 +3,8 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::Json;
 use konto_common::error::AppError;
+
+use super::zip_files::zip_of;
 use konto_core::services::lohnausweis_service::{LohnausweisData, LohnausweisService};
 use konto_core::services::pdf_lohnausweis::PdfLohnausweisService;
 
@@ -60,7 +62,7 @@ pub async fn download_salary_certificates_zip(
     Path(year): Path<i32>,
 ) -> Result<impl IntoResponse, AppError> {
     let all = PdfLohnausweisService::generate_all(&state.db, year).await?;
-    let zip_bytes = create_zip(&all, "salary-certificate", year)?;
+    let zip_bytes = zip_of(&all, &format!("salary-certificate-{year}"))?;
     let filename = format!("salary-certificates-{year}.zip");
     Ok((
         [
@@ -72,32 +74,4 @@ pub async fn download_salary_certificates_zip(
         ],
         zip_bytes,
     ))
-}
-
-fn create_zip(
-    files: &[(String, Vec<u8>)],
-    prefix: &str,
-    year: i32,
-) -> Result<Vec<u8>, AppError> {
-    use std::io::{Cursor, Write};
-    use zip::write::SimpleFileOptions;
-    use zip::ZipWriter;
-
-    let buf = Cursor::new(Vec::new());
-    let mut zip = ZipWriter::new(buf);
-    let options = SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
-
-    for (name, pdf) in files {
-        let filename = format!("{prefix}-{year}-{name}.pdf");
-        zip.start_file(filename, options)
-            .map_err(|e| AppError::Internal(format!("ZIP error: {e}")))?;
-        zip.write_all(pdf)
-            .map_err(|e| AppError::Internal(format!("ZIP write error: {e}")))?;
-    }
-
-    let result = zip
-        .finish()
-        .map_err(|e| AppError::Internal(format!("ZIP finish error: {e}")))?;
-    Ok(result.into_inner())
 }

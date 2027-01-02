@@ -3,6 +3,8 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
+
+use super::zip_files::zip_of;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::employee_service::EmployeeService;
@@ -278,7 +280,7 @@ pub async fn download_payslips_zip(
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
     let all = PdfPayslipService::generate_all(&state.db, &id).await?;
-    let zip_bytes = create_zip(&all, &id)?;
+    let zip_bytes = zip_of(&all, &format!("payslip-{id}"))?;
     let filename = format!("payslips-{id}.zip");
     Ok((
         [
@@ -290,30 +292,6 @@ pub async fn download_payslips_zip(
         ],
         zip_bytes,
     ))
-}
-
-fn create_zip(files: &[(String, Vec<u8>)], run_id: &str) -> Result<Vec<u8>, AppError> {
-    use std::io::{Cursor, Write};
-    use zip::write::SimpleFileOptions;
-    use zip::ZipWriter;
-
-    let buf = Cursor::new(Vec::new());
-    let mut zip = ZipWriter::new(buf);
-    let options =
-        SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-
-    for (name, pdf) in files {
-        let filename = format!("payslip-{run_id}-{name}.pdf");
-        zip.start_file(filename, options)
-            .map_err(|e| AppError::Internal(format!("ZIP error: {e}")))?;
-        zip.write_all(pdf)
-            .map_err(|e| AppError::Internal(format!("ZIP write error: {e}")))?;
-    }
-
-    let result = zip
-        .finish()
-        .map_err(|e| AppError::Internal(format!("ZIP finish error: {e}")))?;
-    Ok(result.into_inner())
 }
 
 async fn resolve_employee_names(

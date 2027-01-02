@@ -86,7 +86,10 @@ pub async fn reports(db: &DatabaseConnection) -> String {
     add(&mut out, "cash flow", &flow);
     let monthly = CashFlowService::monthly_cash_flow(db, from, to).await.unwrap();
     add(&mut out, "cash flow by month", &monthly);
-    add(&mut out, "overview", &DashboardChartsService::overview(db, 2027).await.unwrap());
+    let mut overview = DashboardChartsService::overview(db, 2027).await.unwrap();
+    // The current calendar year is always offered, whatever the books hold.
+    overview.available_years.retain(|year| *year == 2027);
+    add(&mut out, "overview", &overview);
     for method in ["effective", "flat_rate"] {
         set_vat_method(db, method).await;
         let report = ReportService::vat_report(db, from, to).await.unwrap();

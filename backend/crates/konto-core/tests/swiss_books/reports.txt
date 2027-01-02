@@ -1373,8 +1373,7 @@
 == overview
 {
   "available_years": [
-    2027,
-    2026
+    2027
   ],
   "difference": "-2251.31",
   "months": [

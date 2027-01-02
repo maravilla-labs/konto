@@ -50,19 +50,32 @@ impl ReportService {
             .map(|v| (v.id.clone(), v))
             .collect();
 
+        // Entries of returns already handed in are listed on their own, unless
+        // they count on a later day (a bill received after the return).
+        let noted = vat_prior_correction::Entity::find().all(db).await.map_err(db_err)?;
+        let here = |day: NaiveDate| from_date <= day && day <= to_date;
+        let moved: Vec<&str> = noted.iter()
+            .filter(|c| c.counted_on.is_some_and(here))
+            .map(|c| c.journal_entry_id.as_str())
+            .collect();
+        let filed: HashSet<&str> = noted.iter()
+            .filter(|c| !c.counted_on.is_some_and(here))
+            .map(|c| c.journal_entry_id.as_str())
+            .collect();
+
         let rows: Vec<(journal_line::Model, Option<account::Model>)> = journal_line::Entity::find()
             .inner_join(journal_entry::Entity)
             .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
-            .filter(journal_entry::Column::Date.between(from_date, to_date))
+            .filter(
+                Condition::any()
+                    .add(journal_entry::Column::Date.between(from_date, to_date))
+                    .add(journal_entry::Column::Id.is_in(moved)),
+            )
             .filter(journal_line::Column::VatRateId.is_not_null())
             .find_also_related(account::Entity)
             .all(db)
             .await
             .map_err(db_err)?;
-
-        // Entries of returns already handed in are listed on their own.
-        let noted = vat_prior_correction::Entity::find().all(db).await.map_err(db_err)?;
-        let filed: HashSet<&str> = noted.iter().map(|c| c.journal_entry_id.as_str()).collect();
 
         // Signed net amounts: a credit note or refund sits on the opposite side
         // of the account and has to reduce the total, not add to it.

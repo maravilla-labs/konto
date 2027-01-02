@@ -13,7 +13,7 @@ use super::expense_correction_booking::{self as booking, filed_corrections, Book
 use super::expense_difference;
 use super::expense_service::{compute_vat, ExpenseAmount, ExpenseService};
 use super::journal_service::JournalService;
-use super::vat_filing;
+use super::{vat_filing, vat_received};
 
 pub use super::expense_correction_booking::Answers;
 
@@ -219,6 +219,11 @@ pub async fn apply(
         JournalService::post_entry(&txn, &made.id).await?;
         if let Some(period) = entry.corrects {
             vat_filing::remember(&txn, &made.id, period).await?;
+            match (entry.kind, old.journal_entry_id.as_deref()) {
+                ("reversal", Some(first)) => vat_received::follow(&txn, first, &made.id).await?,
+                ("booking", _) => vat_received::apply(&txn, &new, &made.id).await?,
+                _ => {}
+            }
         }
         match entry.kind {
             "booking" => approval = Some(made.id),

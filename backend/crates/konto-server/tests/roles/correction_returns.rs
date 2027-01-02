@@ -195,3 +195,47 @@ fn an_invoice_cancelled_after_its_return_was_handed_in_stays_declared() {
         assert_eq!(bank.balance("1100").await, dec("0"));
     });
 }
+
+/// MWSTG Art. 40: the input tax arises when the bill is received.
+#[test]
+fn a_bill_received_after_its_return_counts_when_it_arrived() {
+    run(|| async {
+        let (bank, _) = books().await;
+        let year = Local::now().year();
+        let today = Local::now().date_naive().to_string();
+        let (old, from) = (format!("{}-02-01", year - 1), format!("{}-01-01", year - 1));
+        let quarter = json!({ "from_date": from, "to_date": format!("{}-03-31", year - 1),
+            "filed_on": format!("{}-04-10", year - 1) });
+        post(&bank, "/vat-returns", quarter).await;
+        let total = async |y| dec(report(&bank, y).await["total_input_vat"].as_str().unwrap());
+        let body = |amount: &str, received: &str| json!({ "description": "Late bill", "amount": amount,
+            "currency_id": "cur-chf", "vat_rate_id": "vat-vm81", "expense_date": old, "bill_received_on": received });
+
+        // Arrived after the return was handed in: in the figures of that day.
+        let made = bank.me.ok("create_expense_draft", body("108.10", &today)).await;
+        assert!(made["vat_notice"].as_str().unwrap().contains("received after"), "{made}");
+        assert_eq!(made["bill_received_on"], today, "{made}");
+        let id = made["id"].as_str().unwrap();
+        post(&bank, &format!("/expenses/{id}/approve"), json!({})).await;
+        assert_eq!((total(year - 1).await, total(year).await), (dec("0"), dec("8.1")));
+        assert_eq!(apart(&bank).await, vec![]);
+
+        // Corrected, then cancelled: still in the figures it is entered in.
+        let path = format!("/expenses/{id}/correction");
+        let preview = post(&bank, &format!("{path}/preview"), json!({ "amount": "216.20" })).await;
+        assert_eq!(preview["filed_corrections"], json!([]), "{preview}");
+        post(&bank, &path, json!({ "amount": "216.20" })).await;
+        assert_eq!((total(year - 1).await, total(year).await), (dec("0"), dec("16.2")));
+        assert_eq!(apart(&bank).await, vec![]);
+        post(&bank, &format!("/expenses/{id}/cancel"), json!({})).await;
+        assert_eq!((total(year - 1).await, total(year).await), (dec("0"), dec("0")));
+        assert_eq!(apart(&bank).await, vec![]);
+        assert_eq!((bank.balance("1170").await, bank.balance("2000").await), (dec("0"), dec("0")));
+
+        // Arrived before it was handed in: a correction, as without the date.
+        let made = bank.me.ok("create_expense_draft", body("216.20", &old)).await;
+        post(&bank, &format!("/expenses/{}/approve", made["id"].as_str().unwrap()), json!({})).await;
+        assert_eq!((total(year - 1).await, total(year).await), (dec("0"), dec("0")));
+        assert_eq!(apart(&bank).await, vec![row(&from, "input", "200", "16.2")]);
+    });
+}

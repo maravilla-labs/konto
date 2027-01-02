@@ -13,6 +13,8 @@ pub struct Model {
     pub noted_on: chrono::NaiveDate,
     /// The entry this one takes back, which therefore cannot be reversed again.
     pub reverses: Option<String>,
+    /// Set if the entry counts in the figures of this day, not under corrections.
+    pub counted_on: Option<Date>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

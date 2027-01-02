@@ -90,6 +90,7 @@ async fn note(
         period_to: Set(period.1),
         noted_on: Set(chrono::Local::now().date_naive()),
         reverses: Set(reverses.map(str::to_string)),
+        counted_on: Set(None),
     }
     .insert(db)
     .await
@@ -133,7 +134,8 @@ pub(super) async fn taken_back(
     entry_id: &str,
     period: Period,
 ) -> Result<(), AppError> {
-    note(db, counter_id, period, Some(entry_id)).await
+    note(db, counter_id, period, Some(entry_id)).await?;
+    super::vat_received::follow(db, entry_id, counter_id).await
 }
 
 pub(super) async fn was_taken_back(db: &impl ConnectionTrait, entry_id: &str) -> Result<bool, AppError> {

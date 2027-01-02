@@ -214,6 +214,7 @@ export function ExpenseDetailPage() {
           </InfoCard>
         )}
         {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
+        {data.bill_received_on && <InfoCard label={t('expenses.bill_received_on')}>{data.bill_received_on}</InfoCard>}
         {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
       </div>
 
@@ -267,7 +268,7 @@ export function ExpenseDetailPage() {
         </Card>
       )}
 
-      <FiledNotice date={data.expense_date} bill />
+      <FiledNotice date={data.expense_date} received={data.bill_received_on} bill />
       {history && <CorrectionHistory history={history} currency={currency} />}
 
       {correcting && correctable && (

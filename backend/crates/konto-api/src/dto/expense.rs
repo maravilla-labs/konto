@@ -31,6 +31,7 @@ pub struct ExpenseResponse {
     pub created_by: Option<String>,
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
+    pub bill_received_on: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -63,6 +64,9 @@ pub struct CreateExpenseRequest {
     pub payee_iban: Option<String>,
     /// QR reference, creditor reference (RF) or message to the supplier.
     pub payment_reference: Option<String>,
+    /// The day the bill arrived (YYYY-MM-DD). If the VAT return of
+    /// `expense_date` was handed in before that, the input VAT counts on this day.
+    pub bill_received_on: Option<String>,
 }
 
 pub type UpdateExpenseRequest = CreateExpenseRequest;
@@ -155,6 +159,7 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
             created_by: m.created_by,
             payee_iban: m.payee_iban,
             payment_reference: m.payment_reference,
+            bill_received_on: m.bill_received_on.map(|d| d.to_string()),
         }
     }
 }

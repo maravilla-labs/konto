@@ -23,6 +23,7 @@
      "project_id": {"type": "string"},
      "payee_iban": {"type": "string", "description": "IBAN on the bill, if it differs from the supplier's"},
      "payment_reference": {"type": "string", "description": "Reference on the bill"},
+     "bill_received_on": {"type": "string", "description": "YYYY-MM-DD, the day the bill arrived. Only if the user says so; matters when the VAT return of expense_date was handed in before"},
      "another_one": {"type": "boolean", "description": "Only after the user said that it is not the expense Konto already has"},
      "path": {"type": "string", "description": "Full path of the receipt on this computer"},
      "content_base64": {"type": "string"}, "file_name": {"type": "string", "description": "Only with content_base64"}},

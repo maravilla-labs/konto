@@ -56,6 +56,7 @@ pub async fn approve_expense(
     .await?;
 
     JournalService::post_entry(db, &entry.id).await?;
+    super::vat_received::apply(db, &exp, &entry.id).await?;
 
     let now = Utc::now().naive_utc();
     let mut model: expense::ActiveModel = exp.into();

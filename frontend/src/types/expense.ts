@@ -23,6 +23,7 @@ export interface Expense {
   created_by: string | null;
   payee_iban: string | null;
   payment_reference: string | null;
+  bill_received_on: string | null;
   expense_type: ExpenseType;
   purpose: string | null;
   employee_id: string | null;
@@ -51,6 +52,7 @@ export interface CreateExpense {
   vat_rate_id?: string;
   expense_date: string;
   due_date?: string;
+  bill_received_on?: string;
   project_id?: string;
   payee_iban?: string;
   payment_reference?: string;

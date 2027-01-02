@@ -189,6 +189,7 @@ impl ExpenseService {
             approved_at: Set(None),
             rejected_reason: Set(None),
             payee_iban: Set(None),
+            bill_received_on: Set(None),
             payment_reference: Set(None),
         };
 

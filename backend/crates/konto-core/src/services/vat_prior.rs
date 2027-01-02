@@ -26,7 +26,7 @@ impl ReportService {
     ) -> Result<BTreeMap<Key, Decimal>, AppError> {
         let db_err = |e: DbErr| AppError::Database(e.to_string());
         let mut sums: BTreeMap<Key, Decimal> = Default::default();
-        for note in noted.iter().filter(|n| from <= n.noted_on && n.noted_on <= to) {
+        for note in noted.iter().filter(|n| n.counted_on.is_none() && from <= n.noted_on && n.noted_on <= to) {
             let rows = journal_line::Entity::find()
                 .inner_join(journal_entry::Entity)
                 .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))

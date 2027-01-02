@@ -648,9 +648,12 @@
 - Anything with VAT posted into a handed-in period afterwards (late entry, invoice, credit note, journal, bank) is
   kept apart in the same way, and taking back a declared entry (cancel, reverse) books a counter-entry today instead
   of removing both. The list is shown in the return of the time Konto booked it. Forms and assistant answers say so.
-- A late supplier bill is listed as a correction too, although the input tax claim arises when the bill is received
-  (MWSTG Art. 40, consolidated text of 31 Mar 2025, read 2 Jan 2027): Konto records no receipt date, so it says that
-  the person may claim it in the current return and does not move it.
+- A late supplier bill: under agreed consideration the input tax claim arises when the bill is received (MWSTG Art. 40,
+  consolidated text of 31 Mar 2025, read 2 Jan 2027). An expense has an optional "Bill received on" date. If its return
+  was handed in before that day and the return of that day is still open, the approval entry keeps its date but counts
+  in the figures of the day received (`vat_prior_corrections.counted_on`), as do later corrections and the
+  cancellation of it. Decided when posting, like the other late entries. Without the date, as before.
+  Konto has no setting for received consideration (the report goes by entry date), so nothing changes for that.
 - Paid expenses: a matched bank line decides what left the account. Without one the person says whether the bank paid
   the corrected amount. What is left over stays on 2000 as a difference of the expense, is paid or matched later, and
   never goes into a payment file.

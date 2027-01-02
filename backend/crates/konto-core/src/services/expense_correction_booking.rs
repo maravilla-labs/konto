@@ -13,6 +13,7 @@ use super::expense_booking;
 use super::expense_difference;
 use super::journal_service::{validate_fiscal_year, JournalLineInput, JournalService};
 use super::vat_filing::{self, Period};
+use super::vat_received;
 use super::vat_report::{round_centimes, ACQUISITION};
 
 fn db_err(e: DbErr) -> AppError {
@@ -42,6 +43,8 @@ pub struct Entry {
     pub exchange_rate: Option<Decimal>,
     /// The handed-in VAT return this entry corrects.
     pub corrects: Option<Period>,
+    /// Noted for that return, yet counts in the figures it is entered in.
+    pub counts_now: bool,
 }
 
 #[derive(Default)]
@@ -85,7 +88,7 @@ pub struct FiledCorrection {
 pub(super) async fn filed_corrections(db: &impl ConnectionTrait, booking: &Booking) -> Result<Vec<FiledCorrection>, AppError> {
     let mut found: Vec<FiledCorrection> = Vec::new();
     for entry in &booking.entries {
-        let Some((period_from, period_to)) = entry.corrects else { continue };
+        let Some((period_from, period_to)) = entry.corrects.filter(|_| !entry.counts_now) else { continue };
         for line in &entry.lines {
             let Some(id) = &line.vat_rate_id else { continue };
             let Some(rate) = counted_rate(db, id).await? else { continue };
@@ -195,9 +198,11 @@ pub(super) async fn plan(
             .collect();
         let date = date_for(db, entry.date, old_return.is_some(), &mut booking.warnings).await?;
         let rate = entry.exchange_rate;
-        booking.entries.push(Entry { kind: "reversal", date, lines: reversal, exchange_rate: rate, corrects: old_return });
+        let counts_now = vat_received::is_moved(db, entry_id).await?;
+        booking.entries.push(Entry { kind: "reversal", date, lines: reversal, exchange_rate: rate, corrects: old_return, counts_now });
         let date = date_for(db, new.expense_date, new_return.is_some(), &mut booking.warnings).await?;
-        booking.entries.push(Entry { kind: "booking", date, lines: wanted.clone(), exchange_rate, corrects: new_return });
+        let counts_now = vat_received::later_day(db, new).await?.is_some();
+        booking.entries.push(Entry { kind: "booking", date, lines: wanted.clone(), exchange_rate, corrects: new_return, counts_now });
     }
     if old.status == "paid" {
         payment(db, old, new, &booked, &wanted, answers, &mut booking).await?;
@@ -257,7 +262,7 @@ async fn payment(
             if !cleared.is_zero() || !bank_diff.is_zero() {
                 let lines = expense_booking::adjustment_lines(db, account, cleared, bank_diff, "Payment correction").await?;
                 let date = date_for(db, entry.date, false, &mut booking.warnings).await?;
-                booking.entries.push(Entry { kind: "payment", date, lines, exchange_rate: None, corrects: None });
+                booking.entries.push(Entry { kind: "payment", date, lines, exchange_rate: None, corrects: None, counts_now: false });
             }
         }
         // The difference stays open.

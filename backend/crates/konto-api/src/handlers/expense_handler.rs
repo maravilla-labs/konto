@@ -7,6 +7,7 @@ use konto_common::error::AppError;
 use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::vat_received;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
 use konto_core::services::expense_receipt_service::ExpenseReceiptService;
 use konto_core::services::expense_service::ExpenseService;
@@ -130,6 +131,7 @@ pub async fn create_expense(
     let amount = body.expense_amount();
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
+    let received = body.bill_received_on.as_deref().filter(|d| !d.is_empty()).map(parse_date).transpose()?;
 
     // Employees have no access to contacts, so they cannot name one.
     let contact_id = body.contact_id.filter(|_| claims.own_records_only().is_none());
@@ -154,6 +156,7 @@ pub async fn create_expense(
     let exp = ExpensePaymentService::set_details(
         &state.db, &exp.id, iban.as_deref(), reference.as_deref(),
     ).await?;
+    let exp = vat_received::set(&state.db, &exp.id, received).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
     let new_vals = serde_json::to_string(&resp).ok();
@@ -180,6 +183,7 @@ pub async fn update_expense(
     let amount = body.expense_amount();
     let expense_date = parse_date(&body.expense_date)?;
     let due_date = body.due_date.as_deref().map(parse_date).transpose()?;
+    let received = body.bill_received_on.as_deref().filter(|d| !d.is_empty()).map(parse_date).transpose()?;
 
     check_own_expense(&state, &claims, &id, true).await?;
     let old = ExpenseService::get_expense_model(&state.db, &id).await?;
@@ -207,6 +211,7 @@ pub async fn update_expense(
     let exp = ExpensePaymentService::set_details(
         &state.db, &exp.id, iban.as_deref(), reference.as_deref(),
     ).await?;
+    let exp = vat_received::set(&state.db, &exp.id, received).await?;
 
     let resp = ExpenseResponse::from(exp.clone());
     let old_vals = serde_json::to_string(&ExpenseResponse::from(old)).ok();

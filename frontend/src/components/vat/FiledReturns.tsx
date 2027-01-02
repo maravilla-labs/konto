@@ -1,3 +1,4 @@
+import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -105,16 +106,31 @@ export function PriorCorrections({ corrections }: { corrections: PriorCorrection
 }
 
 /** Before a document dated in a handed-in period is saved, booked or cancelled. */
-export function FiledNotice({ date, bill }: { date?: string; bill?: boolean }) {
+export function FiledNotice({ date, bill, received }: { date?: string; bill?: boolean; received?: string | null }) {
   const { t } = useI18n();
   const { data } = useQuery({
     queryKey: ['vat-returns'],
     queryFn: () => client.get<Filed[]>('/vat-returns').then((r) => r.data),
   });
-  if (!date || !data?.some((r) => r.from_date <= date && date <= r.to_date)) return null;
+  const filed = data?.find((r) => date && r.from_date <= date && date <= r.to_date);
+  if (!filed) return null;
+  if (received && received > filed.filed_on) {
+    return <p className="text-sm text-muted-foreground">{t('correct.filed_received_later')}</p>;
+  }
   return (
     <p className="text-sm text-amber-700 dark:text-amber-400">
       {t('correct.filed_notice')} {bill && t('correct.filed_late_bill')}
     </p>
+  );
+}
+
+/** The day a supplier bill arrived: decides which return its input tax counts in. */
+export function BillReceivedField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <Label htmlFor="bill-received">{t('expenses.bill_received_on')}</Label>
+      <Input id="bill-received" type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
   );
 }

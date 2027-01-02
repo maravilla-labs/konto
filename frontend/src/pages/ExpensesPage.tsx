@@ -1,4 +1,4 @@
-import { EInvoiceImportButton } from '@/components/expense/EInvoiceImportButton';
+import { EInvoiceImportButton } from '@/components/expenses/EInvoiceImportButton';
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useExpenses, useExpenseCategories, useContacts } from '@/hooks/useApi';

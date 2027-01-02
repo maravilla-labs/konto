@@ -6,18 +6,17 @@ use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
-use konto_core::services::public_files;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
+use konto_core::services::expense_receipt_service::ExpenseReceiptService;
 use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::export_service::ExportService;
-use std::path::Path as StdPath;
-use uuid::Uuid;
 
 use crate::dto::expense::{
     ApproveExpenseRequest, CreateExpenseRequest, ExpenseDetailResponse, ExpenseListParams,
     ExpenseResponse, PayExpenseRequest, UpdateExpenseRequest,
 };
+use crate::files::{disposition, uploaded};
 use crate::state::AppState;
 
 /// Employees reach only expenses they recorded; with `pending`, only before
@@ -229,7 +228,12 @@ pub async fn delete_expense(
     Path(id): Path<String>,
 ) -> Result<(), AppError> {
     check_own_expense(&state, &claims, &id, true).await?;
+    let receipts = ExpenseReceiptService::list_by_expense(&state.db, &id).await?;
     ExpenseService::delete(&state.db, &id).await?;
+    for receipt in receipts {
+        // The rows went with the expense; a file left over does no harm.
+        let _ = state.storage.delete(&receipt.storage_key).await;
+    }
 
     AuditService::log(
         &state.db, Some(&claims.sub), "delete", "expense",
@@ -317,6 +321,7 @@ pub async fn cancel_expense(
     Ok(Json(resp))
 }
 
+/// Adds a receipt like `/receipts`, but answers with the expense.
 #[utoipa::path(
     post, path = "/api/v1/expenses/{id}/receipt",
     responses((status = 200, body = ExpenseResponse)),
@@ -329,43 +334,18 @@ pub async fn upload_receipt(
     mut multipart: Multipart,
 ) -> Result<Json<ExpenseResponse>, AppError> {
     check_own_expense(&state, &claims, &id, true).await?;
-    let field = multipart
-        .next_field()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Failed to read multipart: {e}")))?
-        .ok_or_else(|| AppError::BadRequest("No file uploaded".into()))?;
-
-    let file_name = field
-        .file_name()
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| "receipt.pdf".to_string());
-
-    let data = field
-        .bytes()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Failed to read file data: {e}")))?;
-
-    let ext = extension(&file_name);
-    if content_type(&ext).is_none() {
-        return Err(AppError::Validation("Receipts can be PDF or image files".into()));
-    }
-    let stored_name = format!("{}.{ext}", Uuid::new_v4());
-    state.storage.upload(&format!("receipts/{stored_name}"), &data, "").await?;
-
-    let receipt_url = format!("/uploads/receipts/{stored_name}");
-    let exp = ExpenseService::upload_receipt(&state.db, &id, &receipt_url).await?;
-
-    let resp = ExpenseResponse::from(exp.clone());
-    AuditService::log(
-        &state.db, Some(&claims.sub), "upload_receipt", "expense",
-        Some(&id), None, Some(&format!("{{\"receipt_url\":\"{receipt_url}\"}}")),
+    let file = uploaded(&mut multipart).await?;
+    let receipt = ExpenseReceiptService::upload(
+        &state.db, state.storage.as_ref(), &id, &file.name, &file.data, file.mime,
     ).await?;
-
-    Ok(Json(resp))
+    AuditService::log(
+        &state.db, Some(&claims.sub), "create", "expense_receipt", Some(&receipt.id), None, None,
+    ).await?;
+    Ok(Json(ExpenseResponse::from(ExpenseService::get_expense_model(&state.db, &id).await?)))
 }
 
-/// The receipt file of an expense. Always sent as a download, so an uploaded
-/// HTML file cannot run as a page of this application.
+/// The newest receipt of an expense. Always sent as a download, so an uploaded
+/// file cannot run as a page of this application.
 #[utoipa::path(
     get, path = "/api/v1/expenses/{id}/receipt",
     responses((status = 200, description = "Receipt file"), (status = 404)),
@@ -377,43 +357,16 @@ pub async fn get_receipt(
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {
     check_own_expense(&state, &claims, &id, false).await?;
-    let missing = || AppError::NotFound("Receipt not found".to_string());
-
-    let url = ExpenseService::get_expense_model(&state.db, &id).await?.receipt_url;
-    let url = url.ok_or_else(missing)?;
-    let name = StdPath::new(&url).file_name().and_then(|n| n.to_str()).ok_or_else(missing)?;
-    // Receipts from before they were kept in the (encrypted) storage.
-    let data = match state.storage.download(&format!("receipts/{name}")).await {
-        Ok(data) => data,
-        Err(_) => public_files::read(&StdPath::new(public_files::DIR).join("receipts").join(name))
-            .map_err(|_| missing())?,
-    };
-
-    let content_type = content_type(&extension(name)).unwrap_or("application/octet-stream");
+    let newest = ExpenseReceiptService::list_by_expense(&state.db, &id).await?.pop()
+        .ok_or_else(|| AppError::NotFound("Receipt not found".to_string()))?;
+    let (receipt, data) = ExpenseReceiptService::download(&state.db, state.storage.as_ref(), &newest.id).await?;
     Ok((
         [
-            (header::CONTENT_TYPE, content_type),
-            (header::CONTENT_DISPOSITION, "attachment"),
+            (header::CONTENT_TYPE, receipt.mime_type),
+            (header::CONTENT_DISPOSITION, disposition("attachment", &receipt.file_name)),
         ],
         data,
     ))
-}
-
-fn extension(file_name: &str) -> String {
-    file_name.rsplit_once('.').map(|(_, ext)| ext.to_lowercase()).unwrap_or_default()
-}
-
-/// The types accepted as receipts.
-fn content_type(ext: &str) -> Option<&'static str> {
-    Some(match ext {
-        "pdf" => "application/pdf",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "heic" => "image/heic",
-        _ => return None,
-    })
 }
 
 fn parse_date(s: &str) -> Result<chrono::NaiveDate, AppError> {

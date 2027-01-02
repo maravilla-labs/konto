@@ -9,6 +9,7 @@ const ALLOWED_DOCUMENT_TYPES: &[(&str, &[&str])] = &[
     ("image/jpeg", &["jpg", "jpeg"]),
     ("image/gif", &["gif"]),
     ("image/webp", &["webp"]),
+    ("image/heic", &["heic"]),
     (
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         &["xlsx"],
@@ -29,6 +30,16 @@ pub fn validate_document_upload(
     data: &[u8],
 ) -> Result<(), AppError> {
     validate_upload(file_name, mime_type, data, MAX_ATTACHMENT_SIZE, ALLOWED_DOCUMENT_TYPES)
+}
+
+/// The type of a document, by its ending and content. What the sender says about
+/// it does not count: programs often send no type or a wrong one.
+pub fn validate_document(file_name: &str, data: &[u8]) -> Result<&'static str, AppError> {
+    let ext = file_name.rsplit('.').next().unwrap_or("").to_lowercase();
+    let mime = ALLOWED_DOCUMENT_TYPES.iter().find(|(_, exts)| exts.contains(&ext.as_str())).map(|(mime, _)| *mime)
+        .ok_or_else(|| AppError::Validation(format!("Files ending in '{ext}' are not allowed")))?;
+    validate_upload(file_name, mime, data, MAX_ATTACHMENT_SIZE, ALLOWED_DOCUMENT_TYPES)?;
+    Ok(mime)
 }
 
 pub fn image_extension(file_name: &str, data: &[u8]) -> Result<String, AppError> {
@@ -94,7 +105,9 @@ fn validate_magic_bytes(mime_type: &str, data: &[u8]) -> Result<(), AppError> {
         "image/webp" => data.len() >= 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP",
         "image/gif" => data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a"),
         "application/pdf" => data.starts_with(b"%PDF"),
-        // text/*, xlsx: no reliable magic check
+        "image/heic" => data.len() >= 12 && &data[4..8] == b"ftyp",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => data.starts_with(b"PK\x03\x04"),
+        // text/*: no reliable magic check
         _ => return Ok(()),
     };
     if !valid {

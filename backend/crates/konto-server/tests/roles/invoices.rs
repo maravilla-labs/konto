@@ -149,3 +149,28 @@ fn every_entity_has_its_table() {
         assert!(missing.is_empty(), "no migration creates {missing:?}");
     });
 }
+
+#[test]
+fn a_booked_expense_keeps_every_receipt() {
+    run(|| async {
+        let app = app().await;
+        app.create_year().await;
+        let mut booked = expense();
+        booked["expense_date"] = "2031-01-10".into();
+        let id = app.create(ADMIN, "/expenses", booked).await;
+        let path = format!("/expenses/{id}");
+        assert_eq!(app.upload(ADMIN, &format!("{path}/receipt"), "first.pdf").await.0, StatusCode::OK);
+        assert_eq!(app.status(ADMIN, Method::POST, &format!("{path}/approve")).await, StatusCode::OK);
+
+        // Neither way of uploading replaces what is there.
+        for (kind, file) in [("receipt", "second.pdf"), ("receipts", "../../third.pdf")] {
+            assert_eq!(app.upload(ADMIN, &format!("{path}/{kind}"), file).await.0, StatusCode::OK);
+        }
+        let (_, list) = app.call(ADMIN, Method::GET, &format!("{path}/receipts"), None).await;
+        let names: Vec<_> = list.as_array().unwrap().iter().map(|r| r["file_name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["first.pdf", "second.pdf", "third.pdf"]);
+        assert!(app.status(ADMIN, Method::DELETE, &path).await.is_client_error());
+        let (_, list) = app.call(ADMIN, Method::GET, &format!("{path}/receipts"), None).await;
+        assert_eq!(list.as_array().unwrap().len(), 3);
+    });
+}

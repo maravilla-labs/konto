@@ -28,7 +28,7 @@ pub async fn receive_einvoice(
         .await
         .map_err(unreadable)?
         .ok_or_else(|| AppError::Validation("No file uploaded".into()))?;
-    let name = field.file_name().unwrap_or("invoice.xml").to_string();
+    let name = crate::files::clean_name(field.file_name().unwrap_or("invoice.xml"));
     let data = field.bytes().await.map_err(unreadable)?;
     let received = receive::receive(&state.db, state.storage.as_ref(), &name, &data, &claims.sub).await?;
     AuditService::log(

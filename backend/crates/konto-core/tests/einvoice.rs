@@ -4,6 +4,7 @@
 
 use konto_core::auth::jwt::JwtService;
 use konto_core::services::einvoice::{self, receive::receive};
+use konto_core::services::expense_receipt_service::ExpenseReceiptService;
 use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::fiscal_year_service::FiscalYearService;
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
@@ -101,6 +102,12 @@ async fn an_einvoice_becomes_an_expense_with_each_rate() {
     )
     .await;
     assert_eq!(booked, ["1401 3.50", "1406 19.00", "3300 -172.50", "6300 50.00", "6300 100.00"]);
+    // Booked in German books, its files stay; the expense cannot go either.
+    let files = ExpenseReceiptService::list_by_expense(&db, &received.expense_id).await.unwrap();
+    assert!(ExpenseReceiptService::delete(&db, &storage, &files[0].id).await.is_err());
+    assert!(ExpenseService::delete(&db, &received.expense_id).await.is_err());
+    ExpenseReceiptService::upload(&db, &storage, &received.expense_id, "more.pdf", b"%PDF-1.4", "application/pdf").await.unwrap();
+    assert_eq!(ExpenseReceiptService::list_by_expense(&db, &received.expense_id).await.unwrap().len(), 2);
     let found = einvoice::receive::of_expense(&db, &storage, &received.expense_id).await.unwrap().unwrap();
     assert_eq!(found.number, "RE-77");
     std::fs::remove_dir_all(folder).ok();

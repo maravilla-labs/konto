@@ -1,6 +1,6 @@
-import { EInvoiceCard } from '@/components/expense/EInvoiceCard';
+import { EInvoiceCard } from '@/components/expenses/EInvoiceCard';
 import { isAxiosError } from 'axios';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,18 +8,18 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useExpense, useApproveExpense, usePayExpense, useCancelExpense,
-  useDeleteExpense, useUploadReceipt, useCurrencies,
+  useDeleteExpense, useCurrencies,
 } from '@/hooks/useApi';
 import { PayExpenseDialog } from '@/components/expenses/PayExpenseDialog';
 import type { PayExpenseData } from '@/types/expense';
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
-import { ReceiptFile } from '@/components/expenses/ReceiptFile';
+import { ReceiptList } from '@/components/expenses/ReceiptList';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import {
-  Pencil, CheckCircle, CreditCard, XCircle, Trash2, Upload,
+  Pencil, CheckCircle, CreditCard, XCircle, Trash2,
 } from 'lucide-react';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -38,8 +38,6 @@ export function ExpenseDetailPage() {
   const payExpense = usePayExpense();
   const cancelExpense = useCancelExpense();
   const deleteExpense = useDeleteExpense();
-  const uploadReceipt = useUploadReceipt();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { t } = useI18n();
   const { data: currencies } = useCurrencies();
@@ -93,19 +91,6 @@ export function ExpenseDetailPage() {
       onSuccess: () => { toast.success('Expense deleted'); navigate('/expenses'); },
       onError: () => toast.error('Failed to delete expense'),
     });
-  }
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      uploadReceipt.mutate(
-        { id: id!, file },
-        {
-          onSuccess: () => toast.success('Receipt uploaded'),
-          onError: () => toast.error('Failed to upload receipt'),
-        },
-      );
-    }
   }
 
   return (
@@ -162,13 +147,6 @@ export function ExpenseDetailPage() {
               </Button>
             </>
           )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,.pdf"
-            className="hidden"
-            onChange={handleFileChange}
-          />
         </div>
       </div>
 
@@ -210,30 +188,8 @@ export function ExpenseDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Receipt</CardTitle>
-          {canChangeReceipt && (
-            <Button
-              variant="outline" size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadReceipt.isPending}
-            >
-              <Upload className="mr-1 h-3.5 w-3.5" />
-              {data.receipt_url ? 'Replace Receipt' : 'Upload Receipt'}
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          {data.receipt_url ? (
-            <ReceiptFile expenseId={data.id} url={data.receipt_url} />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No receipt uploaded yet. Click "Upload Receipt" to attach one.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <ReceiptList expenseId={data.id} canAdd={canChangeReceipt}
+        canRemove={canChangeReceipt && data.status === 'pending'} />
 
       {(data.journal_entry_id || data.payment_journal_entry_id) && (
         <Card>

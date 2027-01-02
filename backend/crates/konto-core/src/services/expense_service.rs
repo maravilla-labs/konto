@@ -299,21 +299,6 @@ impl ExpenseService {
         expense_workflow::cancel_expense(db, id, user_id).await
     }
 
-    pub async fn upload_receipt(
-        db: &DatabaseConnection,
-        id: &str,
-        receipt_url: &str,
-    ) -> Result<expense::Model, AppError> {
-        let existing = Self::get_expense_model(db, id).await?;
-        let now = Utc::now().naive_utc();
-        let mut model: expense::ActiveModel = existing.into();
-        model.receipt_url = Set(Some(receipt_url.to_string()));
-        model.updated_at = Set(now);
-        ExpenseRepo::update(db, model)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))
-    }
-
     pub async fn get_expense_model(
         db: &DatabaseConnection,
         id: &str,

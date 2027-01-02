@@ -23,7 +23,7 @@
    "description": "Shows the user the invoice exactly as it will be printed, drafts included. Use it before issuing one.",
    "properties": {"invoice_id": {"type": "string"}}, "required": ["invoice_id"]},
   {"name": "report", "calls": ["GET /reports/trial-balance", "GET /reports/balance-sheet", "GET /reports/profit-loss", "GET /reports/vat", "GET /reports/cash-flow", "GET /reports/ar-aging", "GET /reports/ap-aging"], "title": "Report", "kind": "read",
-   "description": "An accounting report. trial_balance and balance_sheet take as_of; profit_loss, vat and cash_flow need from_date and to_date; receivables and payables (open items by age) take no dates.",
+   "description": "An accounting report. trial_balance and balance_sheet take as_of; profit_loss, vat and cash_flow need from_date and to_date; receivables and payables (open items by age) take no dates. In vat, supplies_to_foreign is box 220, supplies_abroad box 221, and without_code is sales revenue without a VAT code: it is missing from the return, so tell the user.",
    "properties": {"report": {"type": "string", "enum": ["trial_balance", "balance_sheet", "profit_loss", "vat", "cash_flow", "receivables", "payables"]},
      "as_of": {"type": "string", "description": "YYYY-MM-DD"}, "from_date": {"type": "string", "description": "YYYY-MM-DD"}, "to_date": {"type": "string", "description": "YYYY-MM-DD"}},
    "required": ["report"]},

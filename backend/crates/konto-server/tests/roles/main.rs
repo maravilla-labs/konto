@@ -18,6 +18,7 @@ mod invoices;
 mod correction;
 mod correction_returns;
 mod reversal;
+mod vat_abroad;
 mod journal_vat;
 mod mcp;
 mod open_items;

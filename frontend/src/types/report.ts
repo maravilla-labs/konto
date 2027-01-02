@@ -72,6 +72,9 @@ export interface VatReportResponse {
   collected_vat?: string | null;
   saldo_ertrag?: string | null;
   prior_corrections: import('@/components/vat/FiledReturns').PriorCorrection[];
+  supplies_to_foreign: string;
+  supplies_abroad: string;
+  without_code: { entry_id: string; date: string; description: string; amount: string }[];
 }
 
 export interface VatPaymentResponse {

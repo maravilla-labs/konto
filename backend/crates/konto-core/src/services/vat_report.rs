@@ -144,6 +144,16 @@ impl ReportService {
         let acquisition_tax: Decimal = acquisition_entries.iter().map(|e| e.vat_amount).sum();
         let total_input_taxable: Decimal = input_entries.iter().map(|e| e.taxable_amount).sum();
 
+        let supplies = |categories: &[&str]| -> Decimal {
+            output_entries.iter()
+                .filter(|e| categories.contains(&e.vat_category.as_str()))
+                .map(|e| e.taxable_amount)
+                .sum()
+        };
+        let supplies_to_foreign = supplies(&["zero_export"]);
+        // A reverse charge supply is one whose place is the recipient's, abroad.
+        let supplies_abroad = supplies(&["zero_abroad", "zero_reverse_charge"]);
+
         let mut report = VatReport {
             vat_method: vat_method.to_string(),
             total_output_taxable,
@@ -179,6 +189,9 @@ impl ReportService {
             output_entries,
             input_entries,
             acquisition_entries,
+            supplies_to_foreign,
+            supplies_abroad,
+            without_code: super::vat_uncoded::without_code(db, from_date, to_date).await?,
         };
 
         // Net tax rate method (Saldosteuersatz): a fixed percentage of taxed

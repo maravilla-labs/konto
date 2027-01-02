@@ -48,6 +48,7 @@ pub mod expense_difference;
 pub mod invoice_balance;
 pub mod vat_filing;
 pub mod vat_received;
+mod vat_uncoded;
 mod vat_prior;
 pub mod reminder_fee_old;
 pub mod dunning_pending;

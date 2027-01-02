@@ -9,7 +9,7 @@
      "language": {"type": "string", "enum": ["de", "en", "fr", "it"]}},
    "required": ["contact_type", "name1"]},
   {"name": "create_invoice_draft", "calls": ["POST /invoices"], "title": "Draft an invoice", "kind": "draft",
-   "description": "Creates a draft. Nothing is booked, numbered or sent. Show it with preview_invoice afterwards.",
+   "description": "Creates a draft. Nothing is booked, numbered or sent. Show it with preview_invoice afterwards. For a customer abroad billed at 0 %: exported goods take the zero_export code (box 220), services whose place is abroad the zero_abroad code (box 221). Ask the user which it is.",
    "properties": "invoice", "required": ["contact_id", "issue_date", "due_date", "lines"]},
   {"name": "update_invoice_draft", "calls": ["PUT /invoices/{}"], "title": "Change a draft invoice", "kind": "replace",
    "description": "Replaces the whole content of a draft: give every field and line again, not only what changes. Issued invoices cannot be changed.",

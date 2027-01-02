@@ -125,6 +125,15 @@ pub struct VatReportResponse {
     /// Corrections of returns already handed in; in none of the figures above.
     #[schema(value_type = Vec<Object>)]
     pub prior_corrections: Vec<konto_core::services::report_types::PriorCorrection>,
+    /// Box 220 of the return: exports at 0 %.
+    #[schema(value_type = String)]
+    pub supplies_to_foreign: Decimal,
+    /// Box 221: supplies whose place is abroad.
+    #[schema(value_type = String)]
+    pub supplies_abroad: Decimal,
+    /// Sales revenue booked without a VAT code: missing from the return.
+    #[schema(value_type = Vec<Object>)]
+    pub without_code: Vec<konto_core::services::report_types::UncodedBooking>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]

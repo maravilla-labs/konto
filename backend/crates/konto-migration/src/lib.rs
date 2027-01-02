@@ -1,6 +1,7 @@
 pub use sea_orm_migration::prelude::*;
 
 pub use m20240101_000130_seed_reduced_input_vat::SQL as REDUCED_INPUT_VAT_SQL;
+pub use m20240101_000138_services_abroad::SQL as SERVICES_ABROAD_SQL;
 mod m20240101_000001_create_tables;
 mod m20240101_000002_create_accounting;
 mod m20240101_000003_create_contacts;
@@ -111,6 +112,7 @@ mod m20240101_000134_old_reminder_fees;
 mod m20240101_000135_late_vat_entries;
 mod m20240101_000136_bill_received_on;
 mod m20240101_000137_one_counter_entry;
+mod m20240101_000138_services_abroad;
 
 pub struct Migrator;
 
@@ -228,6 +230,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000135_late_vat_entries::Migration),
             Box::new(m20240101_000136_bill_received_on::Migration),
             Box::new(m20240101_000137_one_counter_entry::Migration),
+            Box::new(m20240101_000138_services_abroad::Migration),
         ]
     }
 }

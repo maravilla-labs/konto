@@ -1,3 +1,4 @@
+import { AbroadAndUncoded } from '@/components/vat/AbroadAndUncoded';
 import { isoDate } from '@/lib/date';
 import { useState, useMemo } from 'react';
 import { useVatReport, useCreateVatPayment } from '@/hooks/useApi';
@@ -192,13 +193,8 @@ export function VatReportPage() {
         setXmlTotalConsideration((parseFloat(data.total_output_taxable) || 0).toFixed(2));
       }
       // 0% supplies are part of the total and deducted again on the form.
-      const sumCategory = (category: string) =>
-        data.output_entries
-          .filter((e) => e.vat_category === category)
-          .reduce((sum, e) => sum + (parseFloat(e.taxable_amount) || 0), 0)
-          .toFixed(2);
-      setXmlSuppliesForeign(sumCategory('zero_export'));
-      setXmlSuppliesAbroad(sumCategory('zero_reverse_charge'));
+      setXmlSuppliesForeign((parseFloat(data.supplies_to_foreign) || 0).toFixed(2));
+      setXmlSuppliesAbroad((parseFloat(data.supplies_abroad) || 0).toFixed(2));
     }
     setXmlOpen(true);
   }
@@ -362,6 +358,8 @@ export function VatReportPage() {
               />
             </CardContent>
           </Card>
+
+          <AbroadAndUncoded report={data} />
 
           {data.acquisition_entries.length > 0 && (
             <Card>

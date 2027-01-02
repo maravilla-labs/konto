@@ -83,6 +83,21 @@ pub struct VatReport {
     /// Corrections of returns already handed in, booked in this period and left
     /// out of every figure above.
     pub prior_corrections: Vec<PriorCorrection>,
+    /// Box 220: exports and other exempt supplies at 0 %.
+    pub supplies_to_foreign: Decimal,
+    /// Box 221: supplies whose place is abroad.
+    pub supplies_abroad: Decimal,
+    /// Sales revenue booked without a VAT code; it is in no figure above.
+    pub without_code: Vec<UncodedBooking>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct UncodedBooking {
+    pub entry_id: String,
+    pub date: chrono::NaiveDate,
+    pub description: String,
+    /// Positive is revenue, negative takes revenue back.
+    pub amount: Decimal,
 }
 
 #[derive(Debug, Serialize, Clone)]

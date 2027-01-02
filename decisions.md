@@ -685,3 +685,13 @@
 - A reversal is one transaction under the settling lock, the marker is written before the counter-entry is posted, and
   a unique index on `vat_prior_corrections.reverses` refuses a second one.
 - "Correct" notes the entry it replaces the same way; outside handed-in returns that marker counts on its own date.
+
+## TD-106: Boxes 220 and 221, and revenue without a VAT code
+
+- ESTV sample return, effective method (estv2.admin.ch/mwst/formulare/mwst-form-abr-muster-effektiv-de.pdf, read 2 Jan 2027):
+  220 "Von der Steuer befreite Leistungen (u.a. Exporte, Art. 23) ...", 221 "Leistungen im Ausland (Ort der Leistung im Ausland)".
+- New output code SA0 (`zero_abroad`) counts in 221, as does reverse charge (`zero_reverse_charge`, as before); EX0 stays 220.
+- An invoice abroad with an export code gets an offer to switch; Konto does not switch by itself.
+- Posted revenue of class 3 without a VAT code is listed on the report (`without_code`, as the German return does);
+  year-closing entries are left out.
+

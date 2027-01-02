@@ -8,7 +8,6 @@ use konto_common::error::AppError;
 use konto_common::enums::{InvoiceStatus, TimeEntryStatus};
 use konto_core::services::german_invoice;
 use konto_core::services::issued_document_service::{self, Document};
-use konto_core::services::pdf_common::{company_money, currency_of, date};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
@@ -314,82 +313,16 @@ pub async fn email_invoice(
         ));
     }
 
-    let invoice_number = detail
-        .invoice
-        .invoice_number
-        .as_deref()
-        .unwrap_or("DRAFT");
-
-    // Build template variables
-    let settings = konto_core::services::settings_service::SettingsService::get_or_create(&state.db).await?;
-    let company_name = settings.trade_name.clone().unwrap_or_else(|| settings.legal_name.clone());
-
-    let template_language = konto_core::services::language::normalize_or_default(
-        detail
-            .invoice
-            .language
-            .as_deref()
-            .or(detail.contact_language.as_deref()),
-        &settings.ui_language,
-    );
-
-    let mut vars = std::collections::HashMap::new();
-    vars.insert("company_name".into(), company_name);
-    vars.insert("contact_name".into(), detail.contact_name.unwrap_or_default());
-    vars.insert("contact_email".into(), contact_email.clone());
-    vars.insert("invoice_number".into(), invoice_number.to_string());
-    vars.insert("amount".into(), company_money(&settings, detail.invoice.total));
-    vars.insert("currency".into(), currency_of(&state.db, detail.invoice.currency_id.as_deref()).await?.code);
-    vars.insert("due_date".into(), date(detail.invoice.due_date));
-    vars.insert("today".into(), date(chrono::Local::now().date_naive()));
-    vars.insert("invoice_date".into(), date(detail.invoice.issue_date));
-
-    // Try to render from email template; fall back to hardcoded
-    let (subject, body) = match konto_core::services::email_template_service::EmailTemplateService::render(
-        &state.db, "invoice_send", &template_language, &vars,
-    ).await {
-        Ok(rendered) => rendered,
-        Err(_) => {
-            let (s, b) = match template_language.as_str() {
-                "de" => (
-                    format!("Rechnung {invoice_number}"),
-                    format!(
-                        "Guten Tag,\n\nim Anhang finden Sie die Rechnung {invoice_number}.\n\nFreundliche Gruesse"
-                    ),
-                ),
-                "fr" => (
-                    format!("Facture {invoice_number}"),
-                    format!(
-                        "Bonjour,\n\nVeuillez trouver en piece jointe la facture {invoice_number}.\n\nCordialement"
-                    ),
-                ),
-                "it" => (
-                    format!("Fattura {invoice_number}"),
-                    format!(
-                        "Buongiorno,\n\nIn allegato trova la fattura {invoice_number}.\n\nCordiali saluti"
-                    ),
-                ),
-                _ => (
-                    format!("Invoice {invoice_number}"),
-                    format!(
-                        "Dear Customer,\n\nPlease find attached invoice {invoice_number}.\n\nBest regards"
-                    ),
-                ),
-            };
-            (s, b)
-        }
-    };
+    let mail = konto_core::services::invoice_mail::compose(&state.db, &id).await?;
 
     let draft = detail.invoice.status == InvoiceStatus::Draft.as_str();
     let pdf_bytes = issued_document_service::pdf(&state.db, Document::Invoice, &id, draft).await?;
-    let filename = format!("{invoice_number}.pdf");
-
     konto_core::services::email_service::EmailService::send_email(
         &state.db,
         &contact_email,
-        &subject,
-        &body,
-        vec![(&filename, &pdf_bytes)],
+        &mail.subject,
+        &mail.body,
+        vec![(&mail.filename, &pdf_bytes)],
     )
     .await?;
 

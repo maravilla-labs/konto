@@ -10,6 +10,7 @@ import { EMAIL_MESSAGES } from './email';
 import { OPEN_ITEM_MESSAGES } from './openItems';
 import { RATE_MESSAGES } from './rates';
 import { REPORT_MESSAGES } from './reports';
+import { TEST_MAIL_MESSAGES } from './test-mail';
 import { PAYROLL_MESSAGES } from './payroll';
 import { LEAVE_MESSAGES } from './leave';
 import { PAYROLL_FIELD_MESSAGES } from './payroll-fields';
@@ -31,6 +32,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...OPEN_ITEM_MESSAGES.en,
     ...RATE_MESSAGES.en,
     ...REPORT_MESSAGES.en,
+    ...TEST_MAIL_MESSAGES.en,
     'journal.reverse_failed': 'The entry could not be reversed.',
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
@@ -1418,6 +1420,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...OPEN_ITEM_MESSAGES.de,
     ...RATE_MESSAGES.de,
     ...REPORT_MESSAGES.de,
+    ...TEST_MAIL_MESSAGES.de,
     'journal.reverse_failed': 'Die Buchung konnte nicht storniert werden.',
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
@@ -2804,6 +2807,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...OPEN_ITEM_MESSAGES.fr,
     ...RATE_MESSAGES.fr,
     ...REPORT_MESSAGES.fr,
+    ...TEST_MAIL_MESSAGES.fr,
     'journal.reverse_failed': 'L’écriture n’a pas pu être extournée.',
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
@@ -4190,6 +4194,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...OPEN_ITEM_MESSAGES.it,
     ...RATE_MESSAGES.it,
     ...REPORT_MESSAGES.it,
+    ...TEST_MAIL_MESSAGES.it,
     'journal.reverse_failed': 'Impossibile stornare la registrazione.',
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,

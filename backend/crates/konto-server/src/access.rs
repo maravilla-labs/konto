@@ -206,6 +206,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/invoices/{id}/xrechnung",
         "/api/v1/invoices/{id}/preview",
         "/api/v1/invoices/{id}/send",
+        "/api/v1/invoices/{id}/test-email",
         "/api/v1/journal",
         "/api/v1/journal/attachments/{id}",
         "/api/v1/journal/attachments/{id}/download",

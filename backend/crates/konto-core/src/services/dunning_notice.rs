@@ -71,6 +71,21 @@ async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning
     if email.is_empty() {
         return Err(AppError::Refused { code: "mail_no_address", message: "The contact has no email address".into() });
     }
+    let (subject, body) = compose(db, invoice, level).await?;
+    EmailService::send_email(db, email, &subject, &body, vec![]).await
+}
+
+/// Subject and text of the reminder of this level.
+pub(super) async fn compose(
+    db: &DatabaseConnection,
+    invoice: &invoice::Model,
+    level: &dunning_level::Model,
+) -> Result<(String, String), AppError> {
+    let contact = contact::Entity::find_by_id(&invoice.contact_id)
+        .one(db)
+        .await
+        .map_err(db_err)?
+        .ok_or_else(|| AppError::NotFound("Contact not found".into()))?;
     let currency = match &invoice.currency_id {
         Some(id) => currency::Entity::find_by_id(id).one(db).await.map_err(db_err)?.map(|c| c.code),
         None => None,
@@ -101,7 +116,7 @@ async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning
         let language = invoice.language.as_deref().or(contact.language.as_deref()).unwrap_or(&settings.ui_language);
         body.push_str(&amounts(language, (&currency, owed), (&base, fee)));
     }
-    EmailService::send_email(db, email, &fill(&level.subject_template), &body, vec![]).await
+    Ok((fill(&level.subject_template), body))
 }
 
 /// Open invoice amount, fee and, in one currency, what both make together.

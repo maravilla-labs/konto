@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 
 use super::email_service::{EmailService, NewSettings, HIDDEN};
 use super::mail_fakes::{mail_server, provider, BASE};
+use super::invoice_service::{InvoiceService, LineInput};
 
 async fn books() -> DatabaseConnection {
     let db = Database::connect("sqlite::memory:").await.unwrap();
@@ -265,4 +266,50 @@ async fn a_key_stays_with_its_provider() {
     assert_eq!(code(save("smtp", "", HIDDEN).await), "mail_secret_needed");
     assert_eq!(code(save("brevo", "", "xsmtpsib-1").await), "mail_smtp_key");
     assert!(matches!(save("other", "", "x").await, Err(AppError::BadRequest(_))));
+}
+
+#[tokio::test]
+async fn a_test_email_goes_to_one_address_and_changes_nothing() {
+    use konto_db::entities::{contact, invoice};
+    use sea_orm::{ActiveModelTrait, ConnectionTrait, EntityTrait, Set};
+
+    let db = with("resend").await;
+    let seen = provider(vec![(200, json!({ "id": "1" }))]).await;
+    let now = chrono::Utc::now().naive_utc();
+    contact::ActiveModel {
+        id: Set("client".into()),
+        contact_type: Set("company".into()),
+        name1: Set("Invented Ltd".into()),
+        email: Set(Some("customer@example.org".into())),
+        is_active: Set(true),
+        created_at: Set(now),
+        updated_at: Set(now),
+        ..Default::default()
+    }
+    .insert(&db)
+    .await
+    .unwrap();
+    db.execute_unprepared("DELETE FROM fiscal_years").await.unwrap();
+    let day = |d| chrono::NaiveDate::from_ymd_opt(2027, 1, d).unwrap();
+    let line = LineInput {
+        description: "Work".into(),
+        quantity: 1.into(),
+        unit_price: 100.into(),
+        vat_rate_id: None,
+        account_id: None,
+        discount_percent: None,
+    };
+    let id = InvoiceService::create(&db, "client", None, day(5), day(25), None, None, None, None, vec![line], None, None, None, None, None)
+        .await
+        .unwrap()
+        .id;
+    let before = invoice::Entity::find_by_id(&id).one(&db).await.unwrap();
+
+    super::test_mail::send(&db, &id, None, "me@example.com", "mail-test-user").await.unwrap();
+
+    let request = seen.lock().unwrap().join("");
+    assert!(request.contains("me@example.com") && request.contains("[TEST] ") && request.contains("DRAFT.pdf"));
+    assert!(!request.contains("\"bcc\"") && !request.contains("\"cc\""), "no copies");
+    assert!(!request.contains("\"to\":[\"customer"), "not to the customer");
+    assert_eq!(invoice::Entity::find_by_id(&id).one(&db).await.unwrap(), before);
 }

@@ -1108,3 +1108,12 @@ figures are not changed.
 ## TD-203: Open Items Explain Their Difference to the Ledger
 - **Decision**: The receivables and payables screens compare the list with the ledger account and name the difference by cause: bookings without a document, open documents without a booking, documents booked with another amount.
 - **Status**: Active
+
+## TD-204: A test email of a document goes to one address and changes nothing
+
+Invoices and reminders can be sent to the signed-in user, or one other address,
+composed by the same code as the customer's email and marked as test. No blind
+copy is added, nothing is booked or recorded on the invoice, and each user has
+10 tests an hour and 3 different addresses a day (kept in memory, so a restart
+resets it). Assistants can send only to the user's own address. Draft invoice
+PDFs carry a draft watermark. Credit notes have no email, so no test.

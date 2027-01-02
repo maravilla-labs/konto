@@ -228,6 +228,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/invoices/{id}/pdf", get(invoice_handler::download_invoice_pdf))
         .route("/api/v1/invoices/{id}/preview", get(invoice_preview_handler::preview_invoice))
         .route("/api/v1/invoices/{id}/email", post(invoice_handler::email_invoice))
+        .route("/api/v1/invoices/{id}/test-email", post(test_mail_handler::send_invoice_test))
         .route("/api/v1/invoices/{id}/duplicate", post(invoice_handler::duplicate_invoice))
         .route("/api/v1/invoices/{id}/payments", get(invoice_handler::list_payments).post(invoice_handler::record_payment))
         .route("/api/v1/invoices/{id}/dunning", get(dunning_handler::get_invoice_dunning_history).post(dunning_handler::send_reminder))

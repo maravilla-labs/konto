@@ -66,7 +66,7 @@ fn an_assistant_works_as_the_person_who_let_it_in() {
         let note = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
         assert_eq!(accountant.send(note).await.0, StatusCode::ACCEPTED);
         let list = accountant.send(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).await.1;
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 83);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 84);
         assert!(!list.to_string().contains("on this computer"));
 
         let contact = json!({ "contact_type": "company", "name1": "Example GmbH" });

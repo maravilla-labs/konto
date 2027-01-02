@@ -89,6 +89,14 @@ pub async fn keep_issued(db: &DatabaseConnection, kind: Document, id: &str) {
     }
 }
 
+/// The PDF as it would be handed out, keeping nothing.
+pub async fn pdf_unkept(db: &DatabaseConnection, kind: Document, id: &str) -> Result<Vec<u8>, AppError> {
+    match stored(db, kind, id).await? {
+        Some(document) => Ok(document.pdf),
+        None => kind.draw(db, id).await,
+    }
+}
+
 /// The PDF to hand out. `draft` documents are always made from current data.
 pub async fn pdf(
     db: &DatabaseConnection,

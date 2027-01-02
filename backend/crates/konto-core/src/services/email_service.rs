@@ -123,6 +123,20 @@ impl EmailService {
         Self::deliver(&settings, &email, own).await
     }
 
+    /// Like `send_email`, to this one address: no blind copy goes anywhere.
+    pub async fn send_without_copy(
+        db: &DatabaseConnection,
+        to: &str,
+        subject: &str,
+        body: &str,
+        attachments: Vec<(&str, &[u8])>,
+    ) -> Result<(), AppError> {
+        let (mut settings, own) = Self::sender(db).await?;
+        settings.bcc_email = None;
+        let email = Email { to, subject, body, attachments: &attachments };
+        Self::deliver(&settings, &email, own).await
+    }
+
     async fn deliver(settings: &email_setting::Model, email: &Email<'_>, own: bool) -> Result<(), AppError> {
         match Provider::parse(&settings.provider)? {
             Provider::Smtp => mail_smtp::send(settings, email, own).await.map_err(|e| match e {

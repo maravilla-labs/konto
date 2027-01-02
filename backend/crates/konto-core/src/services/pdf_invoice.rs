@@ -168,8 +168,9 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         _ => {}
     }
 
+    let mark = if inv.status == "draft" { draft_mark(&language) } else { String::new() };
     let source = format!(
-        r##"{head}
+        r##"{mark}{head}
 {intro}{table}
 #v(4mm)
 {totals}
@@ -192,6 +193,17 @@ fn build(data: &PdfData) -> Result<(String, Files), AppError> {
         closing = paragraph(inv.footer_text.as_deref()),
     );
     Ok((source, files))
+}
+
+/// A draft must not be mistaken for the invoice.
+fn draft_mark(language: &str) -> String {
+    let word = match language.get(..2).unwrap_or("en") {
+        "de" => "ENTWURF",
+        "fr" => "BROUILLON",
+        "it" => "BOZZA",
+        _ => "DRAFT",
+    };
+    format!("#set page(background: rotate(-45deg, text(90pt, fill: rgb(\"#00000022\"))[{word}]))\n")
 }
 
 fn paragraph(markdown: Option<&str>) -> String {

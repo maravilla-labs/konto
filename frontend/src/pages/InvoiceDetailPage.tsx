@@ -25,6 +25,7 @@ import { invoicesApi } from '@/api/invoices';
 import { useEmailInvoice } from '@/hooks/useEmailApi';
 import { mailError } from '@/lib/mail-error';
 import { ReminderDialog, MarkPaidDialog, RecordPaymentDialog } from '@/components/invoices/InvoiceDialogs';
+import { TestMailDialog } from '@/components/invoices/TestMailDialog';
 import { PdfPreviewDialog } from '@/components/invoice/PdfPreviewDialog';
 import { saveFile } from '@/lib/native';
 import { isGermanCompany } from '@/lib/books';
@@ -72,6 +73,7 @@ export function InvoiceDetailPage() {
   const { data: balance } = useInvoiceBalance(id);
 
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [testOpen, setTestOpen] = useState(false);
   const [reminderLevelId, setReminderLevelId] = useState('');
   const [payOpen, setPayOpen] = useState(false);
   const [payDate, setPayDate] = useState(isoDate());
@@ -297,6 +299,12 @@ export function InvoiceDetailPage() {
       icon: <Mail className="h-4 w-4" />,
       label: t('common.email', 'Email'),
       onClick: onEmail,
+      writes: true,
+    },
+    {
+      icon: <Mail className="h-4 w-4" />,
+      label: t('testmail.action', 'Send a test to myself'),
+      onClick: () => setTestOpen(true),
       writes: true,
     },
     {
@@ -533,6 +541,10 @@ export function InvoiceDetailPage() {
         onOpenChange={setPdfOpen}
         invoiceId={id!}
         invoiceNumber={data.invoice_number ?? undefined}
+      />
+      <TestMailDialog
+        open={testOpen} onOpenChange={setTestOpen} invoiceId={id!}
+        levels={data.status === 'draft' ? [] : dunningLevels ?? []}
       />
       <ReminderDialog
         open={reminderOpen} onOpenChange={setReminderOpen}

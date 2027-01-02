@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::expense_correction_booking::{self as booking, filed_corrections, Booking, FiledCorrection};
 use super::expense_difference;
+use super::expense_foreign;
 use super::expense_service::{compute_vat, ExpenseAmount, ExpenseService};
 use super::journal_service::JournalService;
 use super::{vat_filing, vat_received};
@@ -238,11 +239,14 @@ pub async fn apply(
             "booking" => format!("Correction of expense {number}"),
             _ => format!("Correction of the payment of {number}"),
         };
-        let (made, _) = JournalService::create(
+        let (made, lines) = JournalService::create(
             &txn, entry.date, &title, Some(format!("COR-{number}")), currency, entry.exchange_rate,
             Some(user_id.to_string()), entry.lines,
         )
         .await?;
+        if let Some((account, change)) = &entry.foreign {
+            expense_foreign::note(&txn, &lines, account, *change).await?;
+        }
         JournalService::post_entry(&txn, &made.id).await?;
         if let Some(period) = entry.corrects {
             vat_filing::remember(&txn, &made.id, period).await?;

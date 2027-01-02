@@ -6,4 +6,5 @@ pub mod mcp;
 pub mod openapi;
 pub mod router;
 pub mod startup;
+pub mod swiss_only;
 pub mod uploads;

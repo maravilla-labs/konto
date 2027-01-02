@@ -31,6 +31,7 @@ impl ImportService {
         file_data: Vec<u8>,
         created_by: Option<String>,
     ) -> Result<import_job::Model, AppError> {
+        refuse_journal_in_german_books(db, import_type).await?;
         let now = Utc::now().naive_utc();
 
         let model = import_job::ActiveModel {
@@ -62,6 +63,7 @@ impl ImportService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Import job not found".to_string()))?;
+        refuse_journal_in_german_books(db, &job.import_type).await?;
 
         let data = &job.file_data;
         let preview = match job.import_type.as_str() {
@@ -96,6 +98,7 @@ impl ImportService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Import job not found".to_string()))?;
+        refuse_journal_in_german_books(db, &job.import_type).await?;
 
         if job.status != ImportStatus::Previewed.as_str() && job.status != ImportStatus::Uploaded.as_str() {
             return Err(AppError::BadRequest("Import already executed or failed".to_string()));
@@ -129,6 +132,17 @@ impl ImportService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))
     }
+}
+
+/// The journal of bexio is numbered like the Swiss chart.
+async fn refuse_journal_in_german_books(db: &DatabaseConnection, import_type: &str) -> Result<(), AppError> {
+    if import_type == "journal" && ChartKind::of(db).await?.is_german() {
+        return Err(AppError::Refused {
+            code: "swiss_only",
+            message: "The bexio journal is for Swiss books and cannot be imported into German books.".into(),
+        });
+    }
+    Ok(())
 }
 
 fn preview_rows<T: serde::Serialize>(rows: Vec<T>) -> serde_json::Value {

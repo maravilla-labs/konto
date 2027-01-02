@@ -1026,10 +1026,24 @@ Applies to companies with a German chart; Swiss books behave as before.
 **Why:** One check in front of every route cannot forget a new route, and the database switch catches a reading request that would write. The switch alone would turn reading into errors.
 While read-only, no official exchange rate is fetched, and a document German books would keep on first download is handed out without being kept.
 
-### TD-143: Ceilings Count for the Year, Approval Checks the Figures
+## TD-143: Expenses paid from a foreign-currency account
+- **Noted on the line**: Paying such an expense, or a difference, notes the account's own amount on its line, where
+  Konto knows it: the account is in the expense's currency, or a bank statement showed it.
+- **Corrections**: They move that amount with the books. Where it cannot be known, the correction is refused. Payments
+  booked before carry no amount, and their corrections add none: nothing already booked changes.
+- **Later corrections**: They count what earlier corrections and differences already moved on the account.
+
+## TD-144: Payroll and the bexio journal are refused in German books
+- **Server**: One check over the payroll and salary certificate routes (`konto-server/src/swiss_only.rs`), so screens,
+  API keys and assistant tools get the same refusal (`swiss_only`). The bexio journal import is refused where it is
+  uploaded, previewed and run.
+- **Readable**: Leave and one's own list of payslips can still be listed; in German books they are empty.
+
+## TD-145: Ceilings Count for the Year, Approval Checks the Figures
 Sources checked on 2 January 2027.
 - **Ceilings of ALV and UVG**: A month takes a twelfth of the yearly ceiling only while that gives the same as counting the year so far. Otherwise the year counts: salaries that vary, back pay, and a corrected month are settled with the next salary, also downwards when pay is taken back ([leaflet 2.08, no. 5 and 6](https://www.ahv-iv.ch/p/2.08.d), [WBB 2039](https://sozialversicherungen.admin.ch/de/d/6923/download)).
 - **Correcting a month that later months followed**: The correction settles the year up to the last approved month, as no later salary may follow. Approved months stay as they are.
 - **Approval**: The run is calculated once more. If a figure or how it came about differs, for example because an earlier month was approved or corrected since, or employee data or rates changed, approval is refused until the run is calculated again.
+- **Order of months**: An earlier month is not approved once a later month of the year is approved with salary for one of the same people. That later month counted the earlier one as paid with the usual salary, and its 13th salary, ceilings and allowance cannot be settled backwards. What differs is entered as a correction of an approved month.
 - **Bank matching**: The account the wages were booked from comes from the entries the run made at approval, found by their ids: the salary entry, and the entry kept on each settled correction (`payroll_corrections.journal_entry_id`). Reference, date and text are not used, as anyone who may book can copy them. Two accounts among them are refused.
 - **Status**: Active

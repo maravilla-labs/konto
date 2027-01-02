@@ -30,5 +30,6 @@ mod routes;
 mod schemas;
 mod session;
 mod settings;
+mod swiss_only;
 mod swiss_today;
 mod users;

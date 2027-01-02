@@ -10,6 +10,7 @@ use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 
 use super::document_rate::{self, Rate};
 use super::expense_booking;
+use super::expense_foreign;
 use super::expense_payee::{find_payee, iban_to_pay, iban_unconfirmed};
 use super::expense_service::ExpenseService;
 use super::iban::normalize_iban;
@@ -98,7 +99,7 @@ pub async fn pay_expense(
     // Until the status is written, so nothing is booked twice.
     let _settling = super::settling_lock::lock_settling().await;
     let txn = db.begin().await.map_err(|e| AppError::Database(e.to_string()))?;
-    let paid = book_payment(&txn, id, payment_account_id, payment_date, actual_base_amount, user_id).await?;
+    let paid = book_payment(&txn, id, payment_account_id, payment_date, actual_base_amount, None, user_id).await?;
     txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
     Ok(paid)
 }
@@ -110,6 +111,8 @@ pub(super) async fn book_payment(
     payment_account_id: &str,
     payment_date: NaiveDate,
     actual_base_amount: Option<Decimal>,
+    // What a bank statement shows in the account's currency.
+    seen: Option<Decimal>,
     user_id: &str,
 ) -> Result<expense::Model, AppError> {
     let exp = ExpenseService::get_expense_model(db, id).await?;
@@ -123,7 +126,7 @@ pub(super) async fn book_payment(
     }
     if exp.status == ExpenseStatus::Paid.as_str() {
         // Only the difference a correction left open.
-        super::expense_difference::settle(db, &exp, payment_account_id, payment_date, actual_base_amount, user_id).await?;
+        super::expense_difference::settle(db, &exp, payment_account_id, payment_date, actual_base_amount, seen, user_id).await?;
         return Ok(exp);
     }
     if exp.status != ExpenseStatus::Approved.as_str() {
@@ -148,7 +151,7 @@ pub(super) async fn book_payment(
     let exp_num = exp.expense_number.as_deref().unwrap_or(&exp.id);
     let description = format!("Payment for {exp_num}");
 
-    let (entry, _) = JournalService::create(
+    let (entry, lines) = JournalService::create(
         db,
         payment_date,
         &description,
@@ -160,6 +163,9 @@ pub(super) async fn book_payment(
     )
     .await?;
 
+    if let Some(amount) = expense_foreign::leaving(db, &exp, payment_account_id, exp.total, seen).await? {
+        expense_foreign::note(db, &lines, payment_account_id, -amount).await?;
+    }
     JournalService::post_entry(db, &entry.id).await?;
 
     let now = Utc::now().naive_utc();

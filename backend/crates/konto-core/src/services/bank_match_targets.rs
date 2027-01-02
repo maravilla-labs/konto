@@ -166,14 +166,14 @@ impl Context<'_> {
         };
         if !difference.is_zero() {
             let (row, entry) = expense_difference::settle(
-                self.db, &exp, &self.ledger, self.tx.transaction_date, actual, self.user,
+                self.db, &exp, &self.ledger, self.tx.transaction_date, actual, Some(taken.abs()), self.user,
             )
             .await?;
             let booked = self.booked("expense", part, taken, Some(entry));
             return Ok(Booked { payment_id: Some(row), ..booked });
         }
         let paid = expense_workflow::book_payment(
-            self.db, &exp.id, &self.ledger, self.tx.transaction_date, actual, self.user,
+            self.db, &exp.id, &self.ledger, self.tx.transaction_date, actual, Some(taken.abs()), self.user,
         )
         .await?;
         Ok(self.booked("expense", part, taken, paid.payment_journal_entry_id))

@@ -65,6 +65,7 @@ pub mod books_state;
 pub mod expense_correction;
 mod expense_correction_booking;
 pub mod expense_difference;
+mod expense_foreign;
 pub mod invoice_balance;
 pub mod vat_filing;
 pub mod vat_received;

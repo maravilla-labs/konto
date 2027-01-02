@@ -1,3 +1,4 @@
+import { useBankAccounts } from '@/hooks/useSettingsApi';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRightLeft, Undo2, Upload, Wand2 } from 'lucide-react';
@@ -33,6 +34,9 @@ export function BankingPage() {
   const navigate = useNavigate();
   const { canKeepBooks } = useAccess();
   const [bankAccountId, setBankAccountId] = useState('');
+  // With a single bank account there is nothing to choose before matching.
+  const { data: bankAccounts } = useBankAccounts();
+  const matchAccountId = bankAccountId || (bankAccounts?.length === 1 ? bankAccounts[0].id : '');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -66,7 +70,7 @@ export function BankingPage() {
   const autoMatch = async () => {
     if (!(await confirmAction(t('bank.auto'), t('bank.auto_question'), t('bank.auto')))) return;
     try {
-      const result = await matching.mutateAsync(bankAccountId);
+      const result = await matching.mutateAsync(matchAccountId);
       toast.success(`${t('bank.auto_done')}: ${result.matched_count}. ${t('bank.auto_open')}: ${result.unmatched_count}`);
     } catch (error) {
       toast.error(bankError(error));
@@ -84,7 +88,7 @@ export function BankingPage() {
               <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing.isPending} title={t('bank.import_hint')}>
                 <Upload className="mr-2 h-4 w-4" /> {t('bank.import')}
               </Button>
-              <Button variant="outline" onClick={autoMatch} disabled={!bankAccountId || matching.isPending}>
+              <Button variant="outline" onClick={autoMatch} disabled={!matchAccountId || matching.isPending}>
                 <Wand2 className="mr-2 h-4 w-4" /> {t('bank.auto')}
               </Button>
             </>

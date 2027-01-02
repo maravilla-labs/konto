@@ -1,5 +1,6 @@
 [
   {"action": "find_journal_entries", "tool": true, "kind": "read", "call": "GET /journal", "about": "Journal entries by text and date, with id and status (draft, posted, reversed).", "fields": {"sort_by": {"enum": ["date", "description", "reference", "status"]}, "sort_order": {"enum": ["asc", "desc"]}}},
+  {"action": "entries_reversed_twice", "kind": "read", "call": "GET /journal/reversed-twice", "about": "Entries an earlier version reversed twice, if any. Nothing is changed by itself."},
   {"action": "get_journal_entry", "tool": true, "kind": "read", "call": "GET /journal/{entry_id}", "about": "One journal entry with its lines."},
   {"action": "reverse_journal_entry", "tool": true, "kind": "final", "call": "POST /journal/{entry_id}/reverse", "check": {"read": "/journal/{entry_id}", "args": {"description": "entry/description"}},
    "about": "Takes back a posted entry with an opposite one on the same date, which must be in an open fiscal year. Entries that came from an invoice, credit note or expense must be cancelled there instead, or both sides no longer agree. Ask the user first."},

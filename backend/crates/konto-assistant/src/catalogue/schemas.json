@@ -104,6 +104,7 @@
 "GET /journal": {"answer":"list","query":{"properties":{"date_from":{"type":"string"},"date_to":{"type":"string"},"format":{"type":"string"},"page":{"type":"integer"},"per_page":{"type":"integer"},"search":{"type":"string"},"sort_by":{"type":"string"},"sort_order":{"type":"string"}},"required":[]}},
 "GET /journal/attachments/{}/download": {},
 "GET /journal/attachments/{}/preview": {},
+"GET /journal/reversed-twice": {},
 "GET /journal/{}": {},
 "GET /journal/{}/attachments": {"answer":"list"},
 "GET /payroll-runs": {"answer":"list"},

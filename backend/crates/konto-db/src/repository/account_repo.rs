@@ -12,7 +12,7 @@ impl AccountRepo {
             .await
     }
 
-    pub async fn find_by_id(db: &DatabaseConnection, id: &str) -> Result<Option<account::Model>, DbErr> {
+    pub async fn find_by_id<C: ConnectionTrait>(db: &C, id: &str) -> Result<Option<account::Model>, DbErr> {
         AccountEntity::find_by_id(id).one(db).await
     }
 

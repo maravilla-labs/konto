@@ -142,6 +142,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/contacts/{id}/time-entries", get(contact_sub_handler::list_contact_time_entries))
         // Journal
         .route("/api/v1/journal", get(journal_handler::list_journal).post(journal_handler::create_journal_entry))
+        .route("/api/v1/journal/reversed-twice", get(journal_handler::reversed_twice_entries))
         .route("/api/v1/journal/bulk-post", post(journal_handler::bulk_post_journal))
         .route("/api/v1/journal/{id}", get(journal_handler::get_journal_entry))
         .route("/api/v1/journal/{id}/post", post(journal_handler::post_journal_entry))

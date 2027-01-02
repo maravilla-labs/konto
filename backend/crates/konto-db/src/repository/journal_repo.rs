@@ -80,15 +80,15 @@ impl JournalRepo {
         Ok((items, total))
     }
 
-    pub async fn find_entry_by_id(
-        db: &DatabaseConnection,
+    pub async fn find_entry_by_id<C: ConnectionTrait>(
+        db: &C,
         id: &str,
     ) -> Result<Option<journal_entry::Model>, DbErr> {
         JournalEntryEntity::find_by_id(id).one(db).await
     }
 
-    pub async fn find_lines_by_entry(
-        db: &DatabaseConnection,
+    pub async fn find_lines_by_entry<C: ConnectionTrait>(
+        db: &C,
         entry_id: &str,
     ) -> Result<Vec<journal_line::Model>, DbErr> {
         JournalLineEntity::find()
@@ -97,15 +97,15 @@ impl JournalRepo {
             .await
     }
 
-    pub async fn create_entry(
-        db: &DatabaseConnection,
+    pub async fn create_entry<C: ConnectionTrait>(
+        db: &C,
         entry: journal_entry::ActiveModel,
     ) -> Result<journal_entry::Model, DbErr> {
         entry.insert(db).await
     }
 
-    pub async fn create_line(
-        db: &DatabaseConnection,
+    pub async fn create_line<C: ConnectionTrait>(
+        db: &C,
         line: journal_line::ActiveModel,
     ) -> Result<journal_line::Model, DbErr> {
         line.insert(db).await
@@ -121,8 +121,8 @@ impl JournalRepo {
             .await
     }
 
-    pub async fn update_entry(
-        db: &DatabaseConnection,
+    pub async fn update_entry<C: ConnectionTrait>(
+        db: &C,
         entry: journal_entry::ActiveModel,
     ) -> Result<journal_entry::Model, DbErr> {
         entry.update(db).await

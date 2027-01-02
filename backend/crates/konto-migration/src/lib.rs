@@ -113,6 +113,7 @@ mod m20240101_000123_company_register;
 mod m20240101_000124_proper_books;
 mod m20240101_000125_vat_return;
 mod m20240101_000126_expense_vat;
+mod m20240101_000127_one_reversal;
 
 pub struct Migrator;
 
@@ -231,6 +232,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000124_proper_books::Migration),
             Box::new(m20240101_000125_vat_return::Migration),
             Box::new(m20240101_000126_expense_vat::Migration),
+            Box::new(m20240101_000127_one_reversal::Migration),
         ]
     }
 }

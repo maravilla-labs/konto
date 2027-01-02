@@ -80,6 +80,7 @@ use utoipa::{Modify, OpenApi};
         journal_handler::create_journal_entry,
         journal_handler::post_journal_entry,
         journal_handler::reverse_journal_entry,
+        journal_handler::reversed_twice_entries,
         project_handler::list_projects,
         project_handler::create_project,
         project_handler::get_project,

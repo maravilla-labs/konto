@@ -714,3 +714,11 @@ Applies to companies with a German chart; Swiss books behave as before.
 - Unknown suppliers become contacts. An IBAN that differs from the contact's is
   warned about; approval still confirms the IBAN.
 - Not checked against the EN 16931 rules: a receiver has to book what arrived.
+
+## TD-128: One reversal per entry
+
+- Checking, writing and posting a reversal happen in one transaction, and a
+  unique index on `reverses_id` refuses a second one.
+- Books that already hold two reversals of an entry get a trigger instead; both
+  stay. The journal names such entries. Versions before `reverses_id` existed are
+  judged by the reference and text of the reversals.

@@ -7,7 +7,7 @@ use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::books_service;
@@ -70,7 +70,7 @@ impl JournalService {
         lines: Vec<JournalLineInput>,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
         books_service::ensure_unlocked(db, date).await?;
-        Self::write(db, date, description, reference, currency_id, exchange_rate, created_by, lines).await
+        Self::write(db, date, description, reference, currency_id, exchange_rate, created_by, None, lines).await
     }
 
     /// The year's closing entry is dated its last day, locked or not.
@@ -83,7 +83,7 @@ impl JournalService {
         lines: Vec<JournalLineInput>,
     ) -> Result<(), AppError> {
         let user = Some(user_id.to_string());
-        let (entry, _) = Self::write(db, date, description, Some(reference), None, None, user, lines).await?;
+        let (entry, _) = Self::write(db, date, description, Some(reference), None, None, user, None, lines).await?;
         let mut model: journal_entry::ActiveModel = entry.into();
         model.status = Set(JournalStatus::Posted.to_string());
         JournalRepo::update_entry(db, model)
@@ -93,14 +93,15 @@ impl JournalService {
     }
 
     #[allow(clippy::too_many_arguments)]
-    async fn write(
-        db: &DatabaseConnection,
+    pub(super) async fn write<C: ConnectionTrait>(
+        db: &C,
         date: chrono::NaiveDate,
         description: &str,
         reference: Option<String>,
         currency_id: Option<String>,
         exchange_rate: Option<Decimal>,
         created_by: Option<String>,
+        reverses_id: Option<String>,
         lines: Vec<JournalLineInput>,
     ) -> Result<(journal_entry::Model, Vec<journal_line::Model>), AppError> {
         // Validate debit = credit
@@ -163,7 +164,7 @@ impl JournalService {
             posting_number: Set(None),
             posted_at: Set(None),
             posted_by: Set(None),
-            reverses_id: Set(None),
+            reverses_id: Set(reverses_id),
         };
 
         let entry = JournalRepo::create_entry(db, entry_model)
@@ -217,8 +218,8 @@ impl JournalService {
     }
 
     /// Posts and notes who did; without a user it is whoever wrote the entry.
-    pub async fn post_entry_as(
-        db: &DatabaseConnection,
+    pub async fn post_entry_as<C: ConnectionTrait>(
+        db: &C,
         id: &str,
         user_id: Option<&str>,
     ) -> Result<journal_entry::Model, AppError> {
@@ -293,8 +294,8 @@ impl JournalService {
 }
 
 /// Validate that the given date falls within an open fiscal year.
-async fn validate_fiscal_year(
-    db: &DatabaseConnection,
+async fn validate_fiscal_year<C: ConnectionTrait>(
+    db: &C,
     date: chrono::NaiveDate,
 ) -> Result<(), AppError> {
     let (years, _) = FiscalYearRepo::find_paginated(db, 1, 100, None)

@@ -7,6 +7,7 @@ use konto_common::pagination::PaginatedResponse;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::export_service::ExportService;
+use konto_core::services::journal_reversal::{reversed_twice, ReversedTwice};
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use serde::Deserialize;
 
@@ -184,6 +185,14 @@ pub async fn post_journal_entry(
     .await?;
 
     Ok(Json(JournalEntryResponse::from(entry)))
+}
+
+/// Entries an earlier version reversed twice.
+#[utoipa::path(get, path = "/api/v1/journal/reversed-twice", responses((status = 200)))]
+pub async fn reversed_twice_entries(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ReversedTwice>>, AppError> {
+    Ok(Json(reversed_twice(&state.db).await?))
 }
 
 #[utoipa::path(

@@ -139,6 +139,11 @@ async fn german_books_keep_what_was_booked() {
     assert!(db.execute_unprepared("UPDATE company_settings SET books_locked_until = NULL").await.is_err());
 
     // Both sides of a reversal stay; a locked one is reversed in an open day.
+    let today = chrono::Local::now().date_naive();
+    if today.year() != YEAR {
+        let (from, to) = (NaiveDate::from_ymd_opt(today.year(), 1, 1), NaiveDate::from_ymd_opt(today.year(), 12, 31));
+        FiscalYearService::create(&db, "today", from.unwrap(), to.unwrap()).await.unwrap();
+    }
     let (reversal, _) = JournalService::reverse_entry(&db, &first, "anna").await.unwrap();
     let (original, _) = JournalService::get_by_id(&db, &first).await.unwrap();
     assert_eq!((original.status.as_str(), reversal.status.as_str()), ("posted", "posted"));

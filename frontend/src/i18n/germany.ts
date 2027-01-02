@@ -89,6 +89,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.einvoice_iban_differs': 'The IBAN differs from the one stored for this supplier. Check it with the supplier before paying.',
     'germany.error_einvoice_credit_note': 'This is a credit note. Book it by hand.',
     'germany.error_einvoice_known': 'This invoice of the supplier is already entered.',
+    'germany.reversed_twice': 'These entries were reversed more than once. Nothing was changed; check them and correct with a new entry if the amounts are off.',
   },
   de: {
     'germany.country': 'Deutschland (in Entwicklung)',
@@ -177,6 +178,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.einvoice_iban_differs': 'Die IBAN weicht von der beim Lieferanten gespeicherten ab. Prüfen Sie sie vor der Zahlung beim Lieferanten.',
     'germany.error_einvoice_credit_note': 'Das ist eine Gutschrift. Buchen Sie sie von Hand.',
     'germany.error_einvoice_known': 'Diese Rechnung des Lieferanten ist schon erfasst.',
+    'germany.reversed_twice': 'Diese Buchungen wurden mehrmals storniert. Nichts wurde geändert; prüfen Sie sie und korrigieren Sie mit einer neuen Buchung, falls die Beträge nicht stimmen.',
   },
   fr: {
     'germany.country': 'Allemagne (en développement)',
@@ -265,6 +267,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.einvoice_iban_differs': 'L’IBAN diffère de celui enregistré pour ce fournisseur. Vérifiez-le auprès de lui avant de payer.',
     'germany.error_einvoice_credit_note': 'C’est un avoir. Comptabilisez-le à la main.',
     'germany.error_einvoice_known': 'Cette facture du fournisseur est déjà saisie.',
+    'germany.reversed_twice': 'Ces écritures ont été contre-passées plusieurs fois. Rien n’a été modifié ; vérifiez-les et corrigez par une nouvelle écriture si les montants sont faux.',
   },
   it: {
     'germany.country': 'Germania (in sviluppo)',
@@ -353,5 +356,6 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.einvoice_iban_differs': 'L’IBAN differisce da quello salvato per questo fornitore. Verificatelo con il fornitore prima di pagare.',
     'germany.error_einvoice_credit_note': 'È una nota di credito. Registratela a mano.',
     'germany.error_einvoice_known': 'Questa fattura del fornitore è già registrata.',
+    'germany.reversed_twice': 'Queste registrazioni sono state stornate più volte. Nulla è stato modificato; controllatele e correggete con una nuova registrazione se gli importi non tornano.',
   },
 };

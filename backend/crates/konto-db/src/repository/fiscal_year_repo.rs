@@ -6,8 +6,8 @@ use crate::entities::fiscal_year::{self, ActiveModel, Entity as FiscalYearEntity
 pub struct FiscalYearRepo;
 
 impl FiscalYearRepo {
-    pub async fn find_paginated(
-        db: &DatabaseConnection,
+    pub async fn find_paginated<C: ConnectionTrait>(
+        db: &C,
         page: u64,
         per_page: u64,
         search: Option<&str>,

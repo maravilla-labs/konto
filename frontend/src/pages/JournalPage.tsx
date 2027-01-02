@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/table';
 import { Plus, CheckCircle, CheckCircle2, Undo2, Download, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useI18n } from '@/i18n';
+import { ReversedTwiceNotice } from '@/components/ReversedTwiceNotice';
 import { toast } from 'sonner';
 import { downloadCsv } from '@/lib/export';
 import { useCallback, useState } from 'react';
@@ -158,6 +159,7 @@ export function JournalPage() {
           {data && data.total > 0 && ` (${data.total})`}
         </Badge>
       </StickyToolbar>
+      <ReversedTwiceNotice />
 
       {/* Bulk Post Confirmation */}
       <AlertDialog open={bulkPostOpen} onOpenChange={setBulkPostOpen}>

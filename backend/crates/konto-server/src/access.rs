@@ -145,6 +145,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/journal/attachments/{id}/download",
         "/api/v1/journal/attachments/{id}/preview",
         "/api/v1/journal/bulk-post",
+        "/api/v1/journal/reversed-twice",
         "/api/v1/journal/{id}",
         "/api/v1/journal/{id}/attachments",
         "/api/v1/journal/{id}/post",

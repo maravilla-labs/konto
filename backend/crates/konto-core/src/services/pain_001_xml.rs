@@ -5,11 +5,12 @@ use konto_common::error::AppError;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use quick_xml::Writer;
 use rust_decimal::Decimal;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use super::iban::{is_valid_iban, normalize_iban};
 use super::pain_001_payment::{clean_bic, is_valid_bic, Party, Payment, Remittance};
-use super::pain_001_text::{reference_text, sps_text};
+use super::pain_001_text::{sps_text, unique_reference};
 use super::qr_bill::is_qr_iban;
 
 pub struct Debtor {
@@ -74,6 +75,7 @@ pub fn write_pain_001(debtor: &Debtor, batch: &Batch) -> Result<Pain001File, App
     x.close("InitgPty")?;
     x.close("GrpHdr")?;
 
+    let mut taken = HashSet::new();
     for currency in ["CHF", "EUR"] {
         let group: Vec<&Payment> = batch.payments.iter().filter(|p| p.currency == currency).collect();
         if group.is_empty() {
@@ -107,7 +109,7 @@ pub fn write_pain_001(debtor: &Debtor, batch: &Batch) -> Result<Pain001File, App
             }
         }
         for payment in group {
-            x.payment(payment)?;
+            x.payment(payment, &unique_reference(&payment.end_to_end_id, &mut taken))?;
         }
         x.close("PmtInf")?;
     }
@@ -185,11 +187,11 @@ impl Xml {
         self.close(tag)
     }
 
-    fn payment(&mut self, p: &Payment) -> Result<(), AppError> {
+    fn payment(&mut self, p: &Payment, end_to_end_id: &str) -> Result<(), AppError> {
         self.open("CdtTrfTxInf")?;
         self.open("PmtId")?;
         self.leaf("InstrId", &new_id())?;
-        self.leaf("EndToEndId", &reference_text(&p.end_to_end_id))?;
+        self.leaf("EndToEndId", end_to_end_id)?;
         self.close("PmtId")?;
         if p.is_sepa() {
             self.nested(&["PmtTpInf", "SvcLvl", "Cd"], "SEPA")?;

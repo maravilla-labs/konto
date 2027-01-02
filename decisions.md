@@ -1053,6 +1053,11 @@ Sources checked on 2 January 2027.
 - **Payments**: A payment recorded or marked by hand has no undo of its own. Reversing its booking is that undo: the invoice or expense opens again in the same transaction.
 - **Status**: Active
 
+## TD-147: Every Payment Has Its Own Identification
+- **Salaries**: The reference of a payout, sent as `EndToEndId`, ends in the first characters of the employee's id, so two people with one surname differ: `LOHN-2027-01-Muster-1a2b3c4d`.
+- **Every file**: The writer numbers an `EndToEndId` it has written already (`-2`). This covers payouts generated before.
+- **Status**: Active
+
 ## Screen texts and refusals
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
 - A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.

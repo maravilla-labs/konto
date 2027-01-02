@@ -291,8 +291,40 @@ async fn the_payroll_file_is_valid() {
         check_schema(&xml, "payroll");
         let xml = String::from_utf8(xml).unwrap();
         assert!(xml.contains(expected), "{xml}");
-        assert!(xml.contains("<EndToEndId>LOHN-2027-01-Mueller-Beispiel-Muste<"), "{xml}");
+        assert!(xml.contains("<EndToEndId>LOHN-2027-01-Mueller-Beisp-e1<"), "{xml}");
         assert!(xml.contains(&total), "{xml}");
         assert!(!(xml.contains("ClrSysMmbId") && xml.contains("BICFI")), "{xml}");
     }
+}
+
+fn end_to_end_ids(xml: &str) -> Vec<&str> {
+    xml.split("<EndToEndId>").skip(1).filter_map(|part| part.split('<').next()).collect()
+}
+
+#[tokio::test]
+async fn two_people_with_one_surname_get_their_own_identification() {
+    let db = setup().await;
+    // Ids as Konto makes them: what tells them apart is in the first eight characters.
+    for id in ["1a2b3c4d-0000-4000-8000-000000000001", "5e6f7a8b-0000-4000-8000-000000000002"] {
+        employee(&db, id, "Muster").await;
+    }
+    let run = PayrollRunService::create(&db, 1, 2027).await.unwrap().id;
+    PayrollRunService::calculate(&db, &run).await.unwrap();
+    exec(&db, "UPDATE payroll_runs SET status = 'approved'").await;
+    exec(&db, "UPDATE payroll_settings SET payment_bank_account_id = 'bank'").await;
+    let entries = PayoutService::generate_payouts(&db, &run).await.unwrap();
+    let stored: Vec<&str> = entries.iter().map(|e| e.payment_reference.as_str()).collect();
+    assert_ne!(stored[0], stored[1]);
+    let xml = String::from_utf8(Pain001Service::generate(&db, &run).await.unwrap()).unwrap();
+    let mut written = end_to_end_ids(&xml);
+    written.sort();
+    assert_eq!(written, ["LOHN-2027-01-Muster-1a2b3c4d", "LOHN-2027-01-Muster-5e6f7a8b"]);
+
+    // Payouts made before carry one identification twice: the file numbers them.
+    exec(&db, "UPDATE payout_entries SET payment_reference = 'LOHN-2027-01-Muster'").await;
+    let xml = Pain001Service::generate(&db, &run).await.unwrap();
+    check_schema(&xml, "same-name");
+    let xml = String::from_utf8(xml).unwrap();
+    assert_eq!(end_to_end_ids(&xml), ["LOHN-2027-01-Muster", "LOHN-2027-01-Muster-2"]);
+
 }

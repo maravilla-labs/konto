@@ -1,5 +1,7 @@
 //! Character sets of the Swiss Payment Standards 2026, chapters 3.1 and 3.2.
 
+use std::collections::HashSet;
+
 /// Text in the permitted characters: common typographic ones are replaced, others
 /// become `?`, line breaks and repeated blanks one blank. Cut to `max` characters.
 pub fn sps_text(text: &str, max: usize) -> String {
@@ -49,6 +51,22 @@ pub fn reference_text(text: &str) -> String {
     }
     let out: String = out.trim().chars().take(35).collect();
     if out.trim().is_empty() { "NOTPROVIDED".into() } else { out.trim_end().to_string() }
+}
+
+/// `reference_text`, and numbered when an earlier payment of the file has it
+/// already: the bank reports each payment back under its own identification.
+pub fn unique_reference(text: &str, taken: &mut HashSet<String>) -> String {
+    let base = reference_text(text);
+    let mut id = base.clone();
+    for n in 2.. {
+        if taken.insert(id.to_lowercase()) {
+            break;
+        }
+        let suffix = format!("-{n}");
+        let kept: String = base.chars().take(35 - suffix.len()).collect();
+        id = format!("{}{suffix}", kept.trim_end());
+    }
+    id
 }
 
 #[cfg(test)]

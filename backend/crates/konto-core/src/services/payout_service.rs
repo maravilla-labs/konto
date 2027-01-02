@@ -10,6 +10,8 @@ use konto_db::repository::payout_entry_repo::PayoutEntryRepo;
 use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
+use super::pain_001_text::reference_text;
+
 pub struct PayoutService;
 
 impl PayoutService {
@@ -62,10 +64,13 @@ impl PayoutService {
                 .map_err(|e| AppError::Database(e.to_string()))?
                 .ok_or_else(|| AppError::NotFound(format!("Employee {} not found", line.employee_id)))?;
 
-            let payment_reference = format!(
-                "LOHN-{:04}-{:02}-{}",
-                run.period_year, run.period_month, employee.last_name
-            );
+            // Two people may share a name, so a part of the person's id tells them apart.
+            let person: String = employee.id.chars().filter(char::is_ascii_alphanumeric).take(8).collect();
+            let name: String = reference_text(&employee.last_name).chars().take(13).collect();
+            let payment_reference = reference_text(&format!(
+                "LOHN-{:04}-{:02}-{}-{person}",
+                run.period_year, run.period_month, name.trim_end()
+            ));
 
             let model = payout_entry::ActiveModel {
                 id: Set(Uuid::new_v4().to_string()),

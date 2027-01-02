@@ -82,8 +82,10 @@ export function PayrollRunDetailPage() {
       onError: (error: unknown) => {
         // The server's words for a run that has to be calculated again.
         const data = (error as { response?: { data?: unknown } }).response?.data;
-        const stale = JSON.stringify(data ?? '').includes('no longer matches the figures');
-        toast.error(t(stale ? 'payroll.approve_stale' : 'payroll.approve_failed'));
+        const said = JSON.stringify(data ?? '');
+        if (said.includes('no longer matches the figures')) toast.error(t('payroll.approve_stale'));
+        else if (said.includes('later month of this year')) toast.error(t('payroll.approve_later_approved'));
+        else toast.error(t('payroll.approve_failed'));
       },
     });
   }

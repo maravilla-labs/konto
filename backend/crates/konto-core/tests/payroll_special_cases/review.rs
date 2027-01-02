@@ -7,6 +7,7 @@ use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use konto_core::services::lohnausweis_service::LohnausweisService;
 use konto_core::services::payout_service::PayoutService;
 use konto_core::services::payroll_correction::PayrollCorrectionService as Corrections;
+use konto_core::services::payroll_run_approve::LATER_APPROVED;
 use konto_core::services::payroll_run_calculate::STALE;
 use konto_core::services::payroll_run_service::PayrollRunService;
 use konto_core::services::payroll_settings_service::PayrollSettingsService;
@@ -194,4 +195,15 @@ async fn imitate_correction_entry(books: &Books, run: &str) {
     .await
     .unwrap();
     JournalService::post_entry(&books.db, &entry.id).await.unwrap();
+}
+
+#[tokio::test]
+async fn an_earlier_month_is_not_approved_after_a_later_one() {
+    let books = Books::new().await;
+    books.person("A", "1990-05-10", "6000", "").await;
+    books.months(1..=10).await;
+    let (november, _) = books.calculate(11).await;
+    books.month(12).await;
+    let error = PayrollRunService::approve(&books.db, &november, "user").await.unwrap_err();
+    assert!(error.to_string().contains(LATER_APPROVED), "{error}");
 }

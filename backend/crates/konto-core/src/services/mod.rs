@@ -136,7 +136,7 @@ pub mod payroll_basis;
 mod payroll_back_pay;
 pub mod payroll_debt;
 pub mod payroll_debt_repayment;
-mod payroll_run_approve;
+pub mod payroll_run_approve;
 mod payroll_payout_account;
 pub mod payroll_run_calculate;
 pub mod payroll_amounts;

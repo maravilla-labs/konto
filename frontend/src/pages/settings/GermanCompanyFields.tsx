@@ -24,8 +24,8 @@ export function GermanCompanyFields({ form, set, setOnPayment }: {
       ))}
       <div>
         <div className="flex items-center gap-3">
-          <Switch checked={form.vat_on_payment ?? false} onCheckedChange={setOnPayment} />
-          <Label>{t('germany.vat_on_payment')}</Label>
+          <Switch id="vat-on-payment" checked={form.vat_on_payment ?? false} onCheckedChange={setOnPayment} />
+          <Label htmlFor="vat-on-payment">{t('germany.vat_on_payment')}</Label>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{t('germany.vat_on_payment_hint')}</p>
       </div>

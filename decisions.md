@@ -586,3 +586,8 @@
 ### TD-096: Assistants on the web reach a hosted Konto at `/mcp`
 - **Decision:** Every Konto server answers assistants at `POST /api/v1/mcp` with the same tools as the desktop app (crate `konto-assistant`). Each tool calls the API as the person who allowed the assistant, so roles apply unchanged. Whoever hosts Konto can put a public address with a sign-in (OAuth) in front of it; Maravilla Cloud does so at `/mcp`.
 - **Buttons:** Claude has a link that fills in name and address. ChatGPT has none for servers of one's own (checked December 2026), so its button copies the address, opens the plugins page and shows the steps. A true one-click button needs an entry in ChatGPT's directory.
+
+### TD-097: A Konto Can Be Made Read-only
+**Decision:** Whoever runs `konto-server` for others can call `access::make_read_only()`. It holds for the whole process: every request that changes something is refused with 403, for sign-ins, API keys, assistant tools and the desktop app alike. Reading, downloads and exports (also the two POSTs in `READ_ONLY_POSTS`) and revoking an API key stay. The caller does not start the schedulers, so no invoices, reminders or overdue marks appear by themselves. Opening the settings or an annual report for the first time may still create its empty record.
+**Why:** One check in front of every route cannot forget a new route. A read-only database connection would also stop those first-time reads.
+

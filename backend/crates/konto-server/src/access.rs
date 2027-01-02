@@ -16,8 +16,24 @@ use konto_common::enums::UserRole;
 use konto_common::error::AppError;
 use konto_core::auth::rbac::Area;
 use konto_core::services::api_key_service::KeyAccess;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::key_access::key_allows;
+use crate::key_access::{key_allows, ASSISTANTS};
+
+static READ_ONLY: AtomicBool = AtomicBool::new(false);
+
+/// From now on nobody changes the books of this process, whatever their role.
+/// For whoever runs Konto for others; do not start the schedulers then either,
+/// they do not ask. Taking an API key away stays possible.
+pub fn make_read_only() {
+    READ_ONLY.store(true, Ordering::Relaxed);
+}
+
+/// Assistants arrive with a POST; what they do then comes in as requests of
+/// its own and is checked like any other. A leaked key can still be revoked.
+fn while_read_only(method: &Method, path: &str) -> bool {
+    is_read(method, path) || path == ASSISTANTS || (method == Method::DELETE && path == "/api/v1/api-keys/{id}")
+}
 
 pub const ROUTES: &[(Area, &[&str])] = &[
     (Area::Public, &[
@@ -315,6 +331,9 @@ pub async fn enforce_access(request: Request, next: Next) -> Result<Response, Ap
     let claims = get_claims(&request)?;
     let path = request.extensions().get::<MatchedPath>().map_or("", MatchedPath::as_str);
 
+    if READ_ONLY.load(Ordering::Relaxed) && !while_read_only(request.method(), path) {
+        return Err(AppError::Forbidden("This Konto is read-only".to_string()));
+    }
     if let Some(key) = request.extensions().get::<KeyAccess>() {
         key_allows(*key, request.method(), path)?;
     }

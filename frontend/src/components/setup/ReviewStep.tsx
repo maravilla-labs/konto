@@ -151,7 +151,10 @@ export function ReviewStep({ data, onGoToStep, onComplete, isSubmitting, error }
             label={t('setup.address', 'Address')}
             value={[data.company.street, `${data.company.postal_code} ${data.company.city}`.trim()].filter(Boolean).join(', ')}
           />
-          <Row label={t('setup.country', 'Country')} value={data.company.country} />
+          <Row
+            label={t('setup.country', 'Country')}
+            value={new Intl.DisplayNames([language], { type: 'region' }).of(data.company.country) ?? data.company.country}
+          />
           <Row label={t('setup.legal_entity_type', 'Entity Type')} value={data.company.legal_entity_type} />
         </Section>
 

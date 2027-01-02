@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 
 const LANGUAGES: { code: SupportedLanguage; flag: string; name: string; native: string }[] = [
   { code: 'en', flag: '🇬🇧', name: 'English', native: 'English' },
-  { code: 'de', flag: '🇨🇭', name: 'Deutsch', native: 'Swiss German' },
+  { code: 'de', flag: '🇨🇭', name: 'Deutsch', native: 'German' },
   { code: 'fr', flag: '🇫🇷', name: 'Français', native: 'French' },
   { code: 'it', flag: '🇮🇹', name: 'Italiano', native: 'Italian' },
 ];

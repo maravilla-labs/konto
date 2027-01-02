@@ -2,6 +2,8 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'x.add_zone_header': 'Add header',
+    'x.add_zone_footer': 'Add footer',
     'x.choose_project': 'Choose a project',
     'status.draft': 'Draft',
     'status.sent': 'Sent',
@@ -44,6 +46,8 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Swiss Franc',
   },
   de: {
+    'x.add_zone_header': 'Kopfzeile hinzufügen',
+    'x.add_zone_footer': 'Fusszeile hinzufügen',
     'x.choose_project': 'Projekt wählen',
     'status.draft': 'Entwurf',
     'status.sent': 'Versendet',
@@ -86,6 +90,8 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Schweizer Franken',
   },
   fr: {
+    'x.add_zone_header': 'Ajouter un en-tête',
+    'x.add_zone_footer': 'Ajouter un pied de page',
     'x.choose_project': 'Choisir un projet',
     'status.draft': 'Brouillon',
     'status.sent': 'Envoyé',
@@ -128,6 +134,8 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Franc suisse',
   },
   it: {
+    'x.add_zone_header': 'Aggiungi intestazione',
+    'x.add_zone_footer': 'Aggiungi piè di pagina',
     'x.choose_project': 'Scegli un progetto',
     'status.draft': 'Bozza',
     'status.sent': 'Inviato',

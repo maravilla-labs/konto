@@ -90,7 +90,7 @@ export function HeaderFooterEditor({
           onClick={addBlock}
           className="text-gray-400 hover:text-gray-600 text-xs"
         >
-          {t('x.add')} {t(`x.zone_${zone}`)}
+          {t(`x.add_zone_${zone}`)}
         </button>
       )}
     </div>

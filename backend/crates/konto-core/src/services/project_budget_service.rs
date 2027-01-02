@@ -1,3 +1,4 @@
+use super::open_sums;
 use chrono::Datelike;
 use konto_common::error::AppError;
 use konto_common::enums::InvoiceStatus;
@@ -94,7 +95,10 @@ impl ProjectBudgetService {
             .all(db)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?;
-        let invoiced_amount: Decimal = invoices.iter().map(|i| i.total).sum();
+        let mut invoiced_amount = Decimal::ZERO;
+        for i in &invoices {
+            invoiced_amount += open_sums::in_base(db, i.total, i.journal_entry_id.as_deref(), i.currency_id.as_deref(), i.issue_date).await?;
+        }
 
         // Build rate lookup: activity_type_id → effective rate (project override > default)
         let pats = project_activity_type::Entity::find()

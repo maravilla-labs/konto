@@ -22,6 +22,10 @@ pub struct CompanySettingsResponse {
     pub logo_url: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: String,
+    /// Whose rules the books follow.
+    pub jurisdiction: String,
+    /// Official rate for foreign amounts: `daily` or `monthly`.
+    pub exchange_rate_method: String,
     pub number_format: String,
     pub ui_language: String,
     pub fiscal_year_start_month: i32,
@@ -64,6 +68,8 @@ pub struct UpdateCompanySettingsRequest {
     pub register_number: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: Option<String>,
+    /// A text: `daily` or `monthly`; kept when left out.
+    pub exchange_rate_method: Option<String>,
     pub number_format: Option<String>,
     pub ui_language: Option<String>,
     pub fiscal_year_start_month: Option<i32>,
@@ -135,6 +141,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             postal_code: m.postal_code,
             city: m.city,
             country: m.country,
+            jurisdiction: m.jurisdiction,
             email: m.email,
             phone: m.phone,
             website: m.website,
@@ -145,6 +152,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             logo_url: m.logo_url,
             default_currency_id: m.default_currency_id,
             date_format: m.date_format,
+            exchange_rate_method: m.exchange_rate_method.unwrap_or_else(|| "daily".into()),
             number_format: m.number_format,
             ui_language: m.ui_language,
             fiscal_year_start_month: m.fiscal_year_start_month,

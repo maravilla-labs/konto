@@ -2,6 +2,8 @@ export type ExpenseStatus = 'pending' | 'approved' | 'paid' | 'cancelled' | 'sub
 export type ExpenseType = 'single' | 'report';
 
 export interface Expense {
+  /** The rate it is booked at, if in another currency than the books. */
+  exchange_rate?: string;
   id: string;
   expense_number: string | null;
   contact_id: string | null;

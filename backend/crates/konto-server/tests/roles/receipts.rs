@@ -170,7 +170,7 @@ fn foreign_money_is_booked_as_the_bank_took_it() {
         let me = &bank.me;
         let options = me.ok("booking_options", json!({})).await;
         let eur = id(options["currencies"].as_array().unwrap().iter().find(|c| c["code"] == "EUR").unwrap());
-        bank.app.create(ADMIN, "/exchange-rates", json!({ "from_currency_id": eur, "to_currency_id": "cur-chf", "rate": "0.95", "valid_date": "2031-01-01" })).await;
+        bank.app.create(ADMIN, "/exchange-rates", json!({ "from_currency_id": eur, "to_currency_id": "cur-chf", "rate": "0.95", "valid_date": "2031-01-31" })).await;
         let draft = json!({ "description": "Hotel", "amount": "100", "currency_id": eur, "expense_date": "2031-02-01",
             "content_base64": receipt("hotel"), "file_name": "hotel.pdf" });
         let expense = id(&me.ok("create_expense_draft", draft).await);

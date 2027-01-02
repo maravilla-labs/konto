@@ -149,6 +149,17 @@ async fn reverse(db: &impl ConnectionTrait, id: &str, user_id: &str) -> Result<W
     )
     .await?;
 
+    // Each reversal line takes back the same amount in the foreign currency,
+    // also where the entry had no single rate.
+    let (counter, mut lines) = reversal;
+    for (line, original) in lines.iter_mut().zip(&original_lines) {
+        let mut model: journal_line::ActiveModel = line.clone().into();
+        model.currency_amount = Set(original.currency_amount);
+        model.base_currency_amount = Set(original.base_currency_amount);
+        *line = JournalRepo::update_line(db, model).await.map_err(database)?;
+    }
+    let reversal = (counter, lines);
+
     if let Some(period) = filed {
         // The marker first: the database takes one counter-entry per entry.
         let (counter, lines) = reversal;

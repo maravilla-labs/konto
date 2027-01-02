@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCreateCreditNote, useIssueCreditNote, useInvoice } from '@/hooks/useApi';
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import {
   CreditNoteForm,
   emptyLine,
@@ -23,6 +24,7 @@ export function CreditNoteCreatePage() {
 
   const createCreditNote = useCreateCreditNote();
   const issueCreditNote = useIssueCreditNote();
+  const { isForeign } = useCurrencyCode();
   const { data: invoiceData } = useInvoice(invoiceId ?? undefined);
 
   const [form, setForm] = useState<CreditNoteFormData>({
@@ -82,7 +84,11 @@ export function CreditNoteCreatePage() {
       },
       {
         onSuccess: (res) => {
-          issueCreditNote.mutate(res.data.id, {
+          if (isForeign(res.data.currency_id)) {
+            navigate(`/credit-notes/${res.data.id}`, { state: { issue: true } });
+            return;
+          }
+          issueCreditNote.mutate({ id: res.data.id }, {
             onSuccess: () => {
               toast.success('Credit note created and issued');
               navigate(`/credit-notes/${res.data.id}`);

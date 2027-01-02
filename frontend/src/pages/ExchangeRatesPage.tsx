@@ -44,8 +44,12 @@ import {
 } from '@/components/ui/table';
 import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { RateMethod } from '@/components/rates/RateMethod';
+import { useI18n } from '@/i18n';
+import { extractErrorMessage } from '@/api/client';
 
 export function ExchangeRatesPage() {
+  const { t } = useI18n();
   const { data, isLoading } = useExchangeRates();
   const { data: currenciesData } = useCurrencies();
   const createRate = useCreateExchangeRate();
@@ -66,8 +70,8 @@ export function ExchangeRatesPage() {
 
   function handleFetchFromEcb() {
     fetchFromEcb.mutate(undefined, {
-      onSuccess: (res) => toast.success(`Fetched ${res.data.rates_upserted} rate(s) from the ECB`),
-      onError: () => toast.error('Failed to fetch rates from the ECB'),
+      onSuccess: (res) => toast.success(`${t('rates.fetched')} (${res.data.rates_upserted})`),
+      onError: (error) => toast.error(extractErrorMessage(error)),
     });
   }
 
@@ -113,7 +117,7 @@ export function ExchangeRatesPage() {
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={handleFetchFromEcb} disabled={fetchFromEcb.isPending}>
-            <RefreshCw className="mr-1 h-4 w-4" /> Fetch Latest from ECB
+            <RefreshCw className="mr-1 h-4 w-4" /> {t('rates.fetch')}
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -189,6 +193,7 @@ export function ExchangeRatesPage() {
         </div>
       </div>
 
+      <RateMethod />
       <Card>
         <CardContent className="p-0">
           {isLoading ? (

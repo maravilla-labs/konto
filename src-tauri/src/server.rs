@@ -319,6 +319,8 @@ async fn start_server(app_data_dir: &Path, dek: Dek) -> Result<(u16, Server), St
         cors_origin: "tauri://localhost,http://tauri.localhost,https://tauri.localhost,http://localhost:5173".to_string(),
     };
 
+    // Rates of other currencies may be asked from the official source.
+    konto_core::services::official_rates::enable();
     let state = startup::build_state(&config, storage, db)
         .await
         .map_err(|e| format!("Failed to run database migrations: {e}"))?;

@@ -9,7 +9,7 @@ use super::expense_difference;
 use super::bank_reconciliation_service::{db_err, Context, Part};
 use super::expense_service::ExpenseService;
 use super::expense_workflow;
-use super::exchange_rate_service::ExchangeRateService;
+use super::document_rate;
 use super::invoice_payments::{self, Payment};
 use super::invoice_service::InvoiceService;
 use super::invoice_workflow::{currency_or_base, original_invoice_exchange_rate};
@@ -41,7 +41,7 @@ fn too_different(paid: Decimal, expected: Decimal, code: &str) -> AppError {
         code: "bank_currency_difference",
         message: format!(
             "Nothing was booked: {paid:.2} {code} was paid, but {expected:.2} {code} is open at the known exchange \
-             rate. Check that this is the right one. A part payment in another currency must be recorded by hand first."
+             rate. Check that this is the right one. For a part payment, say how much of the invoice it settles (settles)."
         ),
     }
 }
@@ -101,14 +101,20 @@ impl Context<'_> {
             }
             (amount, amount, None)
         } else {
-            // Converted on the way: the whole open amount is paid with what arrived.
+            // Converted on the way: what is settled is paid with what arrived.
+            let settles = part.settles.unwrap_or(open);
+            if settles <= Decimal::ZERO || settles > open || settles != settles.round_dp(2) {
+                return Err(AppError::Validation(format!(
+                    "Nothing was booked: only {open:.2} of this invoice is open, not {settles:.2}."
+                )));
+            }
             let taken = part.amount.unwrap_or(rest);
             let rate = original_invoice_exchange_rate(self.db, &inv).await?.unwrap_or(Decimal::ONE);
-            let (paid, expected) = (self.in_base(taken), (open * rate).round_dp(2));
+            let (paid, expected) = (self.in_base(taken)?, (settles * rate).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
-            (open, taken, Some(paid))
+            (settles, taken, Some(paid))
         };
         let payment = Payment {
             amount: cleared,
@@ -149,8 +155,10 @@ impl Context<'_> {
             (total, None)
         } else {
             let taken = part.amount.unwrap_or(rest);
-            let rate = ExchangeRateService::rate_to_base(self.db, Some(&exp.currency_id), exp.expense_date).await?;
-            let (paid, expected) = (self.in_base(taken), (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
+            // The rate it stands in the books at.
+            let entry = exp.journal_entry_id.as_deref();
+            let rate = document_rate::booked(self.db, entry, Some(&exp.currency_id), exp.expense_date).await?;
+            let (paid, expected) = (self.in_base(taken)?, (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
@@ -181,7 +189,7 @@ impl Context<'_> {
             return Err(AppError::Validation("This journal entry is already matched with another bank transaction.".into()));
         }
         let moved = moved(&lines, &self.ledger);
-        let (whole, fits) = (self.tx.amount, self.in_base(self.tx.amount));
+        let (whole, fits) = (self.tx.amount, self.in_base(self.tx.amount)?);
         let fits = if self.rate.is_some() { close_enough(moved, fits) } else { moved == fits };
         if !fits {
             return Err(AppError::Validation(format!(

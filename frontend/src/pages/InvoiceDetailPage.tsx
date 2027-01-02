@@ -1,6 +1,6 @@
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,6 +36,9 @@ import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
 import { OldFees } from '@/components/invoices/OldFees';
 import { useInvoiceBalance } from '@/hooks/useOpenItems';
 import { FiledNotice } from '@/components/vat/FiledReturns';
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
+import { DocumentRateDialog } from '@/components/rates/DocumentRateDialog';
+import { BookedRate } from '@/components/rates/BookedRate';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   draft: 'secondary', sent: 'default', partial: 'default',
@@ -47,6 +50,9 @@ export function InvoiceDetailPage() {
   const { data: settings } = useSettings();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { code: currencyCode, base: baseCurrency, isForeign } = useCurrencyCode();
+  // Coming from "Save & issue" with another currency, the rate is asked at once.
+  const [rateOpen, setRateOpen] = useState(Boolean((useLocation().state as { issue?: boolean } | null)?.issue));
   const { data, isLoading } = useInvoice(id);
   const sendInvoice = useSendInvoice();
   const payInvoice = usePayInvoice();
@@ -101,11 +107,18 @@ export function InvoiceDetailPage() {
 
   // --- Handlers ---
 
-  function handleSend() {
-    sendInvoice.mutate(id!, {
-      onSuccess: () => toast.success(t('invoices.sent', 'Invoice sent')),
+  const currency = currencyCode(data.currency_id);
+
+  function issue(rate?: string) {
+    sendInvoice.mutate({ id: id!, rate }, {
+      onSuccess: () => { toast.success(t('invoices.issued')); setRateOpen(false); },
       onError: (err) => toast.error(extractErrorMessage(err)),
     });
+  }
+
+  function handleSend() {
+    if (isForeign(data?.currency_id)) setRateOpen(true);
+    else issue();
   }
 
   function handlePay() {
@@ -235,7 +248,7 @@ export function InvoiceDetailPage() {
     });
     actions.push({
       icon: <Send className="h-4 w-4" />,
-      label: t('status.sent', 'Send'),
+      label: t('invoices.issue'),
       onClick: handleSend,
       primary: true,
       writes: true,
@@ -352,12 +365,20 @@ export function InvoiceDetailPage() {
         <InfoCard label={t('common.issue_date', 'Issue Date')}>{formatDate(data.issue_date, dateFormat)}</InfoCard>
         <InfoCard label={t('common.due_date', 'Due Date')}>{formatDate(data.due_date, dateFormat)}</InfoCard>
         <InfoCard label={t('invoice_form.subtotal', 'Subtotal')}>
-          <span className="font-mono">{formatAmount(data.subtotal)}</span>
+          <span className="font-mono">{currency} {formatAmount(data.subtotal)}</span>
         </InfoCard>
         <InfoCard label={t('common.total', 'Total')}>
-          <span className="font-mono font-bold">{formatAmount(data.total)}</span>
+          <span className="font-mono font-bold">{currency} {formatAmount(data.total)}</span>
         </InfoCard>
       </div>
+      <BookedRate currencyId={data.currency_id} rate={data.exchange_rate} total={data.total} />
+      {rateOpen && status === 'draft' && isForeign(data.currency_id) && (
+        <DocumentRateDialog
+          currencyId={data.currency_id!} date={data.issue_date} amount={data.total}
+          action={t('invoices.issue')} pending={sendInvoice.isPending}
+          onConfirm={issue} onClose={() => setRateOpen(false)}
+        />
+      )}
 
       <FiledNotice date={data.issue_date} />
       <OldFees invoiceId={id} />
@@ -389,7 +410,7 @@ export function InvoiceDetailPage() {
       )}
 
       {/* Line items */}
-      <LineItemsTable data={data} t={t} />
+      <LineItemsTable data={data} currency={currency} t={t} />
 
       {/* Footer text */}
       {data.footer_text && (
@@ -441,7 +462,7 @@ export function InvoiceDetailPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('common.date', 'Date')}</TableHead>
-                  <TableHead className="text-right">{t('invoices.amount', 'Amount')}</TableHead>
+                  <TableHead className="text-right">{t('invoices.amount', 'Amount')} ({currency})</TableHead>
                   <TableHead className="hidden sm:table-cell">{t('invoices.method', 'Method')}</TableHead>
                   <TableHead className="hidden sm:table-cell">{t('invoices.reference', 'Reference')}</TableHead>
                 </TableRow>
@@ -481,7 +502,7 @@ export function InvoiceDetailPage() {
                     <TableCell><Badge variant="outline">{t('invoice_dialogs.reminder.level', 'Level')} {d.level_number}</Badge></TableCell>
                     <TableCell className="text-sm">{formatDate(d.sent_at.split(' ')[0], dateFormat)}</TableCell>
                     <TableCell className="font-mono text-sm">
-                      {parseFloat(d.fee_amount) > 0 ? `CHF ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}
+                      {parseFloat(d.fee_amount) > 0 ? `${baseCurrency} ${parseFloat(d.fee_amount).toFixed(2)}` : '—'}
                     </TableCell>
                     <TableCell className="hidden sm:table-cell text-sm">{d.email_sent ? t('common.yes', 'Yes') : t('common.no', 'No')}</TableCell>
                   </TableRow>
@@ -539,8 +560,10 @@ function InfoCard({ label, children }: { label: string; children: React.ReactNod
 
 function LineItemsTable({
   data,
+  currency,
   t,
 }: {
+  currency: string;
   data: { lines: Array<{ id: string; position: number; description: string; quantity: string; unit_price: string; vat_amount: string; line_total: string }>; subtotal: string; vat_amount: string; total: string };
   t: (key: string, fallback?: string) => string;
 }) {
@@ -582,7 +605,7 @@ function LineItemsTable({
             </TableRow>
             <TableRow className="bg-muted/50 font-bold">
               <TableCell colSpan={5} className="text-right">{t('common.total', 'Total')}</TableCell>
-              <TableCell className="text-right font-mono text-sm">{formatAmount(data.total)}</TableCell>
+              <TableCell className="text-right font-mono text-sm">{currency} {formatAmount(data.total)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>

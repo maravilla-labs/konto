@@ -33,7 +33,7 @@ pub async fn update_settings(
     Extension(claims): Extension<Claims>,
     Json(body): Json<UpdateCompanySettingsRequest>,
 ) -> Result<Json<CompanySettingsResponse>, AppError> {
-    let settings = SettingsService::update(
+    let mut settings = SettingsService::update(
         &state.db,
         &body.legal_name,
         body.trade_name,
@@ -72,6 +72,9 @@ pub async fn update_settings(
         body.employee_number_min_length,
     )
     .await?;
+    if let Some(method) = &body.exchange_rate_method {
+        settings = SettingsService::set_exchange_rate_method(&state.db, method).await?;
+    }
 
     let resp = CompanySettingsResponse::from(settings.clone());
     let new_vals = serde_json::to_string(&resp).ok();

@@ -1,3 +1,5 @@
+use crate::dto::document_rate::{RateRequest, WithRate};
+use super::booked_rate;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
@@ -65,14 +67,15 @@ pub async fn list_credit_notes(
 pub async fn get_credit_note(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> Result<Json<CreditNoteDetailResponse>, AppError> {
+) -> Result<Json<WithRate<CreditNoteDetailResponse>>, AppError> {
     let detail = CreditNoteService::get_by_id(&state.db, &id).await?;
-    Ok(Json(CreditNoteDetailResponse {
+    let rate = booked_rate(&state.db, detail.credit_note.journal_entry_id.as_deref()).await?;
+    Ok(Json(WithRate::booked(CreditNoteDetailResponse {
         credit_note: CreditNoteResponse::from(detail.credit_note),
         lines: detail.lines.into_iter().map(CreditNoteLineResponse::from).collect(),
         contact_name: detail.contact_name,
         invoice_number: detail.invoice_number,
-    }))
+    }, rate)))
 }
 
 #[utoipa::path(
@@ -167,17 +170,20 @@ pub async fn delete_credit_note(
 
 #[utoipa::path(
     post, path = "/api/v1/credit-notes/{id}/issue",
-    responses((status = 200, body = CreditNoteResponse)),
+    request_body = RateRequest,
+    responses((status = 200, body = WithRate<CreditNoteResponse>)),
     security(("bearer" = []))
 )]
 pub async fn issue_credit_note(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
-) -> Result<Json<CreditNoteResponse>, AppError> {
-    let cn = CreditNoteService::issue(&state.db, &id, &claims.sub).await?;
+    body: Option<Json<RateRequest>>,
+) -> Result<Json<WithRate<CreditNoteResponse>>, AppError> {
+    let given = body.and_then(|Json(b)| b.exchange_rate);
+    let (cn, rate) = CreditNoteService::issue_at(&state.db, &id, given, &claims.sub).await?;
 
-    let resp = CreditNoteResponse::from(cn.clone());
+    let resp = WithRate::new(CreditNoteResponse::from(cn), rate);
     AuditService::log(
         &state.db, Some(&claims.sub), "issue", "credit_note",
         Some(&id), None, serde_json::to_string(&resp).ok().as_deref(),

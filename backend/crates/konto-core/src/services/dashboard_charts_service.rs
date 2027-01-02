@@ -244,8 +244,25 @@ impl DashboardChartsService {
         for inv in invoices {
             let entry = buckets.entry(inv.status.clone()).or_insert((0, Decimal::ZERO));
             entry.0 += 1;
-            let rate = ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
-            entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2);
+            // What is booked keeps its rate; a draft takes what is known, if anything.
+            let booked = match &inv.journal_entry_id {
+                Some(id) => konto_db::entities::journal_entry::Entity::find_by_id(id)
+                    .one(db)
+                    .await
+                    .map_err(|e| AppError::Database(e.to_string()))?
+                    .and_then(|e| e.exchange_rate),
+                None => None,
+            };
+            let rate = match booked {
+                Some(rate) => Ok(Some(rate)),
+                None => ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await,
+            };
+            // A foreign amount without a rate is counted, but not added one for one.
+            match rate {
+                Ok(rate) => entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2),
+                Err(AppError::NotFound(_)) => {}
+                Err(other) => return Err(other),
+            }
         }
 
         let order = [InvoiceStatus::Draft.as_str(), InvoiceStatus::Sent.as_str(), InvoiceStatus::Overdue.as_str(), InvoiceStatus::Partial.as_str(), InvoiceStatus::Paid.as_str(), InvoiceStatus::Credited.as_str(), InvoiceStatus::Cancelled.as_str()];

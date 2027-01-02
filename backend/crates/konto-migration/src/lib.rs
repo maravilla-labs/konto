@@ -113,6 +113,7 @@ mod m20240101_000135_late_vat_entries;
 mod m20240101_000136_bill_received_on;
 mod m20240101_000137_one_counter_entry;
 mod m20240101_000138_services_abroad;
+mod m20240101_000150_exchange_rate_method;
 
 pub struct Migrator;
 
@@ -231,6 +232,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000136_bill_received_on::Migration),
             Box::new(m20240101_000137_one_counter_entry::Migration),
             Box::new(m20240101_000138_services_abroad::Migration),
+            Box::new(m20240101_000150_exchange_rate_method::Migration),
         ]
     }
 }

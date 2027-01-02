@@ -242,6 +242,7 @@ impl SetupService {
                 legal_entity_type: Set(input.legal_entity_type),
                 audit_optout: Set(true),
                 automatic_reminders: Set(input.automatic_reminders),
+                exchange_rate_method: Set(None),
                 project_number_auto: Set(false),
                 project_number_prefix: Set("P-".to_string()),
                 project_number_restart_yearly: Set(false),

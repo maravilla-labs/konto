@@ -99,6 +99,7 @@ use utoipa::{Modify, OpenApi};
         fiscal_year_handler::close_fiscal_year,
         exchange_rate_handler::list_exchange_rates,
         exchange_rate_handler::get_latest_rate,
+        exchange_rate_handler::rate_for_date,
         exchange_rate_handler::fetch_latest_rates,
         exchange_rate_handler::get_exchange_rate,
         exchange_rate_handler::create_exchange_rate,

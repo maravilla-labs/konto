@@ -49,6 +49,7 @@ impl SettingsService {
             legal_entity_type: Set(Some("GmbH".to_string())),
             audit_optout: Set(true),
             automatic_reminders: Set(None),
+            exchange_rate_method: Set(None),
             project_number_auto: Set(false),
             project_number_prefix: Set("P-".to_string()),
             project_number_restart_yearly: Set(false),
@@ -179,6 +180,17 @@ impl SettingsService {
         model.updated_at = Set(Utc::now().naive_utc());
         SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))?;
         Ok(())
+    }
+
+    /// `daily` or `monthly`. Art. 45 MWSTV: keep it for at least a tax period.
+    pub async fn set_exchange_rate_method(db: &DatabaseConnection, method: &str) -> Result<company_setting::Model, AppError> {
+        if !matches!(method, "daily" | "monthly") {
+            return Err(AppError::Validation("The exchange rate method is daily or monthly".into()));
+        }
+        let mut model: company_setting::ActiveModel = Self::get_or_create(db).await?.into();
+        model.exchange_rate_method = Set(Some(method.to_string()));
+        model.updated_at = Set(Utc::now().naive_utc());
+        SettingsRepo::update(db, model).await.map_err(|e| AppError::Database(e.to_string()))
     }
 
     pub async fn update_logo_url(

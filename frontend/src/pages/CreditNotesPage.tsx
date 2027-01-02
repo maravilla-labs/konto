@@ -1,3 +1,4 @@
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
@@ -38,6 +39,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 };
 
 export function CreditNotesPage() {
+  const { code: currencyCode } = useCurrencyCode();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -136,7 +138,7 @@ export function CreditNotesPage() {
                       {cn.issue_date}
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm font-medium">
-                      {formatAmount(cn.total)}
+                      {currencyCode(cn.currency_id)} {formatAmount(cn.total)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant[cn.status] ?? 'outline'}>

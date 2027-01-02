@@ -30,8 +30,8 @@ export const invoicesApi = {
     return client.delete(`/invoices/${id}`);
   },
 
-  send(id: string) {
-    return client.post<Invoice>(`/invoices/${id}/send`);
+  send(id: string, exchangeRate?: string) {
+    return client.post<Invoice>(`/invoices/${id}/send`, exchangeRate ? { exchange_rate: exchangeRate } : undefined);
   },
 
   pay(id: string, data: PayInvoiceData) {

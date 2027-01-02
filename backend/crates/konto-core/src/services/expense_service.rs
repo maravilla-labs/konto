@@ -212,6 +212,8 @@ impl ExpenseService {
         due_date: Option<chrono::NaiveDate>,
         project_id: Option<String>,
     ) -> Result<expense::Model, AppError> {
+        // Not while it is being booked.
+        let _guard = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(
@@ -270,6 +272,8 @@ impl ExpenseService {
     }
 
     pub async fn delete(db: &DatabaseConnection, id: &str) -> Result<(), AppError> {
+        // Not while it is being booked.
+        let _guard = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(
@@ -288,7 +292,19 @@ impl ExpenseService {
         seen_iban: Option<&str>,
         user_id: &str,
     ) -> Result<expense::Model, AppError> {
-        expense_workflow::approve_expense(db, id, seen_iban, user_id).await
+        Ok(expense_workflow::approve_expense(db, id, seen_iban, None, user_id).await?.0)
+    }
+
+    /// Like `approve`, with a rate chosen for another currency, and saying which
+    /// rate was booked.
+    pub async fn approve_at(
+        db: &DatabaseConnection,
+        id: &str,
+        seen_iban: Option<&str>,
+        rate: Option<Decimal>,
+        user_id: &str,
+    ) -> Result<(expense::Model, Option<super::document_rate::Rate>), AppError> {
+        expense_workflow::approve_expense(db, id, seen_iban, rate, user_id).await
     }
 
     pub async fn pay(

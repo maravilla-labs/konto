@@ -220,7 +220,10 @@ async fn generate_single(
     .await?;
 
     if let Some(user_id) = rec.created_by.as_ref().filter(|_| rec.auto_send) {
-        let _ = InvoiceService::send_invoice(db, &inv.id, user_id).await;
+        // It stays a draft, for a person to send.
+        if let Err(e) = InvoiceService::send_invoice(db, &inv.id, user_id).await {
+            tracing::warn!("Recurring invoice {} was made but not sent: {e}", inv.id);
+        }
     }
 
     let next = calc_next_run_date(rec.next_run_date, &rec.frequency, rec.interval_days);

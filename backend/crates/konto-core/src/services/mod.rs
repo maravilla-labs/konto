@@ -111,6 +111,7 @@ pub mod payout_service;
 pub mod pain_001_service;
 pub mod pain_001_xml;
 pub mod open_sums;
+pub mod official_rates;
 pub mod pain_001_payment;
 mod pain_001_text;
 pub mod iban;
@@ -123,6 +124,7 @@ pub mod setup_fiscal_year;
 pub mod setup_service;
 pub mod vat_resolution_service;
 pub mod currency_exchange_service;
+pub mod document_rate;
 pub mod ecb_rate_service;
 mod logo;
 #[cfg(test)]
@@ -138,4 +140,6 @@ pub mod provided_mail;
 pub mod public_files;
 mod numbering_lock;
 mod settling_lock;
+#[cfg(test)]
+mod document_lock_tests;
 mod vat_report;

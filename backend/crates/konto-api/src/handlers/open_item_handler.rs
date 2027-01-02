@@ -3,6 +3,7 @@
 use axum::extract::{Path, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
+use konto_core::services::exchange_rate_service::ExchangeRateService;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::invoice_balance::{balance, Balance};
@@ -49,14 +50,18 @@ pub async fn confirm_reminders(
 #[utoipa::path(get, path = "/api/v1/credit-notes/affected-invoices", responses((status = 200)), security(("bearer" = [])))]
 pub async fn affected_invoices(State(state): State<AppState>) -> Result<Json<Value>, AppError> {
     let found = credit_note_workflow::affected_invoices(&state.db).await?;
-    let rows: Vec<Value> = found.into_iter().map(|(invoice, balance)| json!({
-        "invoice_id": invoice.id,
-        "invoice_number": invoice.invoice_number,
-        "status": invoice.status,
-        "total": balance.total,
-        "credited": balance.credited,
-        "open": balance.open,
-    })).collect();
+    let mut rows = Vec::new();
+    for (invoice, balance) in found {
+        rows.push(json!({
+            "invoice_id": invoice.id,
+            "invoice_number": invoice.invoice_number,
+            "status": invoice.status,
+            "currency": ExchangeRateService::code_of(&state.db, invoice.currency_id.as_deref()).await?,
+            "total": balance.total,
+            "credited": balance.credited,
+            "open": balance.open,
+        }));
+    }
     Ok(Json(json!(rows)))
 }
 

@@ -16,3 +16,14 @@ export interface CreateExchangeRate {
   valid_date: string;
   source?: string;
 }
+
+export interface RateForDate {
+  needed: boolean;
+  currency: string | null;
+  base_currency: string | null;
+  rate: string | null;
+  rate_date: string | null;
+  source: string | null;
+  outdated_rate: string | null;
+  outdated_date: string | null;
+}

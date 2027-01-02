@@ -9,6 +9,8 @@ use sea_orm::{DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::default_account_service::DefaultAccountService;
+use super::document_rate;
+use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::{JournalLineInput, JournalService};
 
 pub struct CurrencyExchangeService;
@@ -24,11 +26,10 @@ impl CurrencyExchangeService {
             .map_err(|e| AppError::Database(e.to_string()))
     }
 
-    /// Record a transfer of funds between two bank accounts of different currencies
-    /// at the real rate the bank actually gave (i.e. `to_amount`, the base-currency
-    /// value received) — this is the point at which FX gain/loss is realized, per
-    /// OR Art. 957a: money just sitting in a matching-currency account carries no
-    /// gain/loss, only an actual conversion does.
+    /// Record a transfer between two of the company's bank accounts. `from_amount`
+    /// left the one, `to_amount` arrived in the other, each in that account's
+    /// currency. A gain or loss is realized when money arrives in the books
+    /// currency; otherwise it keeps the value it left with.
     #[allow(clippy::too_many_arguments)]
     pub async fn record_transfer(
         db: &DatabaseConnection,
@@ -47,7 +48,7 @@ impl CurrencyExchangeService {
         }
         if from_bank_account_id == to_bank_account_id {
             return Err(AppError::Validation(
-                "Source and destination bank account must differ".to_string(),
+                "Source and destination accounts must differ".to_string(),
             ));
         }
 
@@ -69,22 +70,22 @@ impl CurrencyExchangeService {
             .clone()
             .ok_or_else(|| AppError::Validation("Destination bank account has no linked ledger account".to_string()))?;
 
-        // Weighted-average base-currency cost of the funds leaving the source
-        // account, derived from its own FX-annotated journal history — no
-        // separate running-balance column needed.
-        let avg_rate = CurrencyExchangeRepo::weighted_average_rate(db, &from_gl, date)
-            .await
-            .map_err(|e| AppError::Database(e.to_string()))?
-            .unwrap_or(Decimal::ONE);
-        let book_value_removed = (from_amount * avg_rate).round_dp(2);
-        let diff = (to_amount - book_value_removed).round_dp(2);
+        let base = ExchangeRateService::base_currency(db).await?.id;
+        let from_currency = from_account.currency_id.clone().unwrap_or_else(|| base.clone());
+        let to_currency = to_account.currency_id.clone().unwrap_or_else(|| base.clone());
+        let book_value_removed = match from_currency == base {
+            true => from_amount,
+            false => book_value(db, &from_gl, &from_currency, from_amount, date).await?,
+        };
+        let received = if to_currency == base { to_amount } else { book_value_removed };
+        let diff = (received - book_value_removed).round_dp(2);
 
         let description = format!("Currency exchange: {} → {}", from_account.name, to_account.name);
 
         let mut lines = vec![
             JournalLineInput {
                 account_id: to_gl.clone(),
-                debit_amount: to_amount,
+                debit_amount: received,
                 credit_amount: Decimal::ZERO,
                 description: Some(description.clone()),
                 vat_rate_id: None,
@@ -124,15 +125,17 @@ impl CurrencyExchangeService {
             });
         }
 
-        // The two bank legs use different rates (source: historical weighted-average,
-        // destination: today's actual transfer) — not a single entry-level rate, so
-        // skip the automatic uniform derivation and annotate the source leg directly.
+        // The two legs are not at one rate, so each says its own foreign amount.
+        let currency_id = match from_currency == base {
+            true => to_currency.clone(),
+            false => from_currency.clone(),
+        };
         let (entry, created_lines) = JournalService::create(
             db,
             date,
             &description,
             None,
-            from_account.currency_id.clone(),
+            Some(currency_id),
             None,
             Some(user_id.to_string()),
             lines,
@@ -141,13 +144,22 @@ impl CurrencyExchangeService {
 
         JournalService::post_entry(db, &entry.id).await?;
 
-        if let Some(from_line) = created_lines.iter().find(|l| l.account_id == from_gl) {
-            let mut model: konto_db::entities::journal_line::ActiveModel = from_line.clone().into();
-            model.currency_amount = Set(Some(from_amount));
-            model.base_currency_amount = Set(Some(book_value_removed));
-            JournalRepo::update_line(db, model)
-                .await
-                .map_err(|e| AppError::Database(e.to_string()))?;
+        let legs = [
+            (&from_gl, &from_currency, from_amount, book_value_removed),
+            (&to_gl, &to_currency, to_amount, received),
+        ];
+        for (gl, currency, amount, value) in legs {
+            if *currency == base {
+                continue;
+            }
+            if let Some(line) = created_lines.iter().find(|l| l.account_id == *gl) {
+                let mut model: konto_db::entities::journal_line::ActiveModel = line.clone().into();
+                model.currency_amount = Set(Some(amount));
+                model.base_currency_amount = Set(Some(value));
+                JournalRepo::update_line(db, model)
+                    .await
+                    .map_err(|e| AppError::Database(e.to_string()))?;
+            }
         }
 
         let now = Utc::now().naive_utc();
@@ -168,4 +180,26 @@ impl CurrencyExchangeService {
             .await
             .map_err(|e| AppError::Database(e.to_string()))
     }
+}
+
+/// What `amount` of a foreign account stands at in the books: its share of the
+/// booked value. Money the books know no rate for takes the rate of the day.
+async fn book_value(
+    db: &DatabaseConnection,
+    ledger: &str,
+    currency_id: &str,
+    amount: Decimal,
+    date: NaiveDate,
+) -> Result<Decimal, AppError> {
+    let (held, value) = CurrencyExchangeRepo::foreign_balance(db, ledger, date)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    let known = held.max(Decimal::ZERO).min(amount);
+    let mut removed = if known.is_zero() { Decimal::ZERO } else { (value * known / held).round_dp(2) };
+    let rest = amount - known;
+    if !rest.is_zero() {
+        let rate = document_rate::resolve(db, Some(currency_id), date, None).await?;
+        removed += (rest * rate.map_or(Decimal::ONE, |r| r.rate)).round_dp(2);
+    }
+    Ok(removed)
 }

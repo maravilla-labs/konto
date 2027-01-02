@@ -1,3 +1,4 @@
+use rust_decimal::Decimal;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
@@ -59,16 +60,16 @@ async fn answer(state: &AppState, tx: bank_transaction::Model) -> Result<BankTra
     all.pop().ok_or_else(|| AppError::NotFound("Transaction not found".into()))
 }
 
-fn part(kind: &Option<String>, id: &Option<String>) -> Option<Part> {
-    Some(Part { kind: kind.clone()?, target_id: id.clone()?, amount: None })
+fn part(kind: &Option<String>, id: &Option<String>, settles: Option<Decimal>) -> Option<Part> {
+    Some(Part { kind: kind.clone()?, target_id: id.clone()?, amount: None, settles })
 }
 
 fn request(item: &ManualMatchRequest, claims: &Claims) -> MatchRequest {
     let several = item.parts.iter().map(|p| Part {
-        kind: p.target_type.clone(), target_id: p.target_id.clone(), amount: p.amount,
+        kind: p.target_type.clone(), target_id: p.target_id.clone(), amount: p.amount, settles: p.settles,
     });
     MatchRequest {
-        parts: part(&item.target_type, &item.target_id).into_iter().chain(several).collect(),
+        parts: part(&item.target_type, &item.target_id, item.settles).into_iter().chain(several).collect(),
         difference_account_id: item.difference_account_id.clone(),
         may_change_payroll: may_change_payroll(claims),
     }
@@ -127,6 +128,7 @@ pub async fn reconcile(
             ignore(&state, &claims, &id).await
         } else {
             let request = ManualMatchRequest {
+                settles: None,
                 target_type: item.target_type,
                 target_id: item.target_id,
                 parts: item.parts,
@@ -166,6 +168,7 @@ pub async fn create_journal_from_tx(
         &state.db, &id, &body.debit_account_id, &body.credit_account_id,
     ).await?;
     let request = ManualMatchRequest {
+        settles: None,
         target_type: Some("account".into()), target_id: Some(account), ..ManualMatchRequest::default()
     };
     let tx = match_one(&state, &claims, &id, &request).await?;

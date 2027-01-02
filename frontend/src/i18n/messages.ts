@@ -6,6 +6,7 @@ import { CLOUD_MESSAGES } from './cloud';
 import { CORRECTION_MESSAGES } from './corrections';
 import { EMAIL_MESSAGES } from './email';
 import { OPEN_ITEM_MESSAGES } from './openItems';
+import { RATE_MESSAGES } from './rates';
 import { USER_MESSAGES } from './users';
 import type { SupportedLanguage } from '@/lib/language';
 
@@ -17,6 +18,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...BANK_MESSAGES.en,
     ...CORRECTION_MESSAGES.en,
     ...OPEN_ITEM_MESSAGES.en,
+    ...RATE_MESSAGES.en,
     'journal.reverse_failed': 'The entry could not be reversed.',
     ...CLOUD_MESSAGES.en, ...host.messages?.en,
     ...USER_MESSAGES.en,
@@ -371,8 +373,6 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'invoice_form.default_vat': 'Default VAT Rate',
     'invoice_form.bank_account': 'Bank Account',
     'invoice_form.currency': 'Currency',
-    'invoice_form.rate_preview': 'Booking rate: {rate} (as of {date}) — manage in Settings › Exchange Rates',
-    'invoice_form.rate_missing': 'No exchange rate found for this currency — add one in Settings › Exchange Rates before sending',
     'invoice_form.payment_slip': 'Payment Slip',
     'invoice_form.qr_reference': 'QR-Referenz',
     'invoice_form.iso_reference': 'ISO 11649 (SCOR)',
@@ -1394,6 +1394,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...BANK_MESSAGES.de,
     ...CORRECTION_MESSAGES.de,
     ...OPEN_ITEM_MESSAGES.de,
+    ...RATE_MESSAGES.de,
     'journal.reverse_failed': 'Die Buchung konnte nicht storniert werden.',
     ...CLOUD_MESSAGES.de, ...host.messages?.de,
     ...USER_MESSAGES.de,
@@ -1748,8 +1749,6 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'invoice_form.default_vat': 'Standard-MwSt',
     'invoice_form.bank_account': 'Bankkonto',
     'invoice_form.currency': 'Währung',
-    'invoice_form.rate_preview': 'Buchungskurs: {rate} (per {date}) — verwaltbar unter Einstellungen › Wechselkurse',
-    'invoice_form.rate_missing': 'Kein Wechselkurs für diese Währung gefunden — bitte unter Einstellungen › Wechselkurse erfassen',
     'invoice_form.payment_slip': 'Einzahlungsschein',
     'invoice_form.qr_reference': 'QR-Referenz',
     'invoice_form.iso_reference': 'ISO 11649 (SCOR)',
@@ -2770,6 +2769,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...BANK_MESSAGES.fr,
     ...CORRECTION_MESSAGES.fr,
     ...OPEN_ITEM_MESSAGES.fr,
+    ...RATE_MESSAGES.fr,
     'journal.reverse_failed': 'L’écriture n’a pas pu être extournée.',
     ...CLOUD_MESSAGES.fr, ...host.messages?.fr,
     ...USER_MESSAGES.fr,
@@ -3124,8 +3124,6 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'invoice_form.default_vat': 'Taux TVA par defaut',
     'invoice_form.bank_account': 'Compte bancaire',
     'invoice_form.currency': 'Devise',
-    'invoice_form.rate_preview': 'Taux de comptabilisation : {rate} (au {date}) — gerer dans Parametres › Taux de change',
-    'invoice_form.rate_missing': 'Aucun taux de change trouve pour cette devise — ajoutez-en un dans Parametres › Taux de change avant l’envoi',
     'invoice_form.payment_slip': 'Bulletin de versement',
     'invoice_form.qr_reference': 'QR-Reference',
     'invoice_form.iso_reference': 'ISO 11649 (SCOR)',
@@ -4146,6 +4144,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     ...BANK_MESSAGES.it,
     ...CORRECTION_MESSAGES.it,
     ...OPEN_ITEM_MESSAGES.it,
+    ...RATE_MESSAGES.it,
     'journal.reverse_failed': 'Impossibile stornare la registrazione.',
     ...CLOUD_MESSAGES.it, ...host.messages?.it,
     ...USER_MESSAGES.it,
@@ -4500,8 +4499,6 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'invoice_form.default_vat': 'Aliquota IVA predefinita',
     'invoice_form.bank_account': 'Conto bancario',
     'invoice_form.currency': 'Valuta',
-    'invoice_form.rate_preview': 'Tasso di registrazione: {rate} (al {date}) — gestibile in Impostazioni › Tassi di cambio',
-    'invoice_form.rate_missing': 'Nessun tasso di cambio trovato per questa valuta — aggiungine uno in Impostazioni › Tassi di cambio prima dell’invio',
     'invoice_form.payment_slip': 'Polizza di versamento',
     'invoice_form.qr_reference': 'QR-Referenza',
     'invoice_form.iso_reference': 'ISO 11649 (SCOR)',

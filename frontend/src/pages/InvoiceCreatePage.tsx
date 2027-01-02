@@ -2,6 +2,7 @@ import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useCreateInvoice, useSendInvoice } from '@/hooks/useApi';
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import {
   InvoiceForm,
   toCreateLines,
@@ -30,6 +31,7 @@ export function InvoiceCreatePage() {
   const [searchParams] = useSearchParams();
   const createInvoice = useCreateInvoice();
   const sendInvoice = useSendInvoice();
+  const { isForeign } = useCurrencyCode();
 
   const [form, setForm] = useState<InvoiceFormData>({
     contact_id: searchParams.get('contact_id') ?? '',
@@ -80,9 +82,13 @@ export function InvoiceCreatePage() {
   function handleSaveAndSend() {
     createInvoice.mutate(buildPayload(), {
       onSuccess: (res) => {
-        sendInvoice.mutate(res.data.id, {
+        if (isForeign(res.data.currency_id)) {
+          navigate(`/invoices/${res.data.id}`, { state: { issue: true } });
+          return;
+        }
+        sendInvoice.mutate({ id: res.data.id }, {
           onSuccess: () => {
-            toast.success(t('invoice_form.created_and_sent', 'Invoice created and sent'));
+            toast.success(t('invoices.issued'));
             navigate(`/invoices/${res.data.id}`);
           },
           onError: () => {
@@ -113,7 +119,7 @@ export function InvoiceCreatePage() {
         isPending={createInvoice.isPending}
         submitLabel={t('invoice_form.save_draft', 'Save as Draft')}
         secondaryAction={{
-          label: t('invoice_form.save_and_send', 'Save & Send'),
+          label: t('invoices.create_and_issue'),
           onClick: handleSaveAndSend,
           isPending: createInvoice.isPending || sendInvoice.isPending,
         }}

@@ -36,6 +36,8 @@ export interface ManualMatchData {
   target_type: MatchTarget;
   target_id: string;
   difference_account_id?: string;
+  /** The part of an invoice in another currency that this pays, in its currency. */
+  settles?: string;
 }
 
 export interface BankSuggestion {

@@ -5,11 +5,11 @@ use konto_db::entities::{account, bank_account, invoice, invoice_line};
 use konto_db::repository::account_repo::AccountRepo;
 use konto_db::repository::bank_account_repo::BankAccountRepo;
 use konto_db::repository::invoice_repo::InvoiceRepo;
-use konto_db::repository::journal_repo::JournalRepo;
 use rust_decimal::Decimal;
 use sea_orm::{TransactionTrait, ConnectionTrait, DatabaseConnection, Set};
 
 use super::default_account_service::DefaultAccountService;
+use super::document_rate::{self, Rate};
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_service::InvoiceService;
 use super::journal_service::{JournalLineInput, JournalService};
@@ -21,17 +21,28 @@ pub use super::invoice_payments::{amount_paid, list_payments, record_payment};
 pub const OPEN_ITEM_REFERENCE: &str = "OPENITEM-";
 
 /// Transition draft → sent: assign invoice number and create journal entry.
+/// `given` is a rate chosen by a person for an invoice in another currency.
 pub async fn send_invoice(
     db: &DatabaseConnection,
     id: &str,
+    given: Option<Decimal>,
     user_id: &str,
-) -> Result<invoice::Model, AppError> {
+) -> Result<(invoice::Model, Option<Rate>), AppError> {
+    // Before the numbering lock: this may ask for the official rate.
+    let draft = InvoiceService::get_invoice_model(db, id).await?;
+    let rate = match draft.status == InvoiceStatus::Draft.as_str() {
+        true => document_rate::resolve(db, draft.currency_id.as_deref(), draft.issue_date, given).await?,
+        false => None,
+    };
     let _numbering = super::numbering_lock::lock_numbering().await;
     let inv = InvoiceService::get_invoice_model(db, id).await?;
     if inv.status != InvoiceStatus::Draft.as_str() {
         return Err(AppError::Validation(
             "Only draft invoices can be sent".to_string(),
         ));
+    }
+    if (&inv.currency_id, inv.issue_date) != (&draft.currency_id, draft.issue_date) {
+        return Err(AppError::Conflict("The invoice was changed meanwhile. Check it and issue it again".into()));
     }
 
     let lines = InvoiceRepo::find_lines_by_invoice(db, id)
@@ -44,11 +55,8 @@ pub async fn send_invoice(
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-    // If the invoice is in a foreign currency, resolve the rate to the base
-    // (primary) currency as of the issue date; same-currency invoices are
-    // unaffected (exchange_rate stays None, booked at face value as before).
-    let exchange_rate =
-        ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
+    // `None` in the books currency, which is booked at face value.
+    let exchange_rate = rate.as_ref().map(|r| r.rate);
 
     // Create journal entry: Debit 1100 (Debitoren), Credit revenue + VAT
     let journal_lines = build_send_journal_lines(db, &inv, &lines, exchange_rate).await?;
@@ -79,8 +87,8 @@ pub async fn send_invoice(
     let result = InvoiceRepo::update(db, model)
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
-    tracing::info!(invoice_id = %id, action = "sent", "Invoice sent");
-    Ok(result)
+    tracing::info!(invoice_id = %id, action = "sent", rate = ?rate, "Invoice sent");
+    Ok((result, rate))
 }
 
 /// Transition sent → paid
@@ -227,13 +235,7 @@ pub(super) async fn original_invoice_exchange_rate(
     db: &impl ConnectionTrait,
     inv: &invoice::Model,
 ) -> Result<Option<Decimal>, AppError> {
-    let Some(entry_id) = inv.journal_entry_id.as_deref() else {
-        return Ok(None);
-    };
-    let entry = JournalRepo::find_entry_by_id(db, entry_id)
-        .await
-        .map_err(|e| AppError::Database(e.to_string()))?;
-    Ok(entry.and_then(|e| e.exchange_rate))
+    document_rate::booked(db, inv.journal_entry_id.as_deref(), inv.currency_id.as_deref(), inv.issue_date).await
 }
 
 /// A bank account or invoice without a currency is in the ledger currency.

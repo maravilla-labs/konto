@@ -112,6 +112,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/credit-notes/affected-invoices/{id}/settle",
         "/api/v1/exchange-rates",
         "/api/v1/exchange-rates/fetch-latest",
+        "/api/v1/exchange-rates/for-date",
         "/api/v1/exchange-rates/latest",
         "/api/v1/exchange-rates/{id}",
         "/api/v1/expense-categories",

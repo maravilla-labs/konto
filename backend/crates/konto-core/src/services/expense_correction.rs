@@ -142,7 +142,18 @@ async fn plan(
     Ok((old, new, booking))
 }
 
+/// A changed date or currency needs the rate of that day: fetch it before.
+async fn fetch_rate(db: &DatabaseConnection, id: &str, change: &Change) -> Result<(), AppError> {
+    let old = super::expense_service::ExpenseService::get_expense_model(db, id).await?;
+    let new = changed(db, &old, change).await?;
+    if old.currency_id != new.currency_id || old.expense_date != new.expense_date {
+        super::document_rate::ensure(db, Some(&new.currency_id), new.expense_date).await?;
+    }
+    Ok(())
+}
+
 pub async fn preview(db: &DatabaseConnection, id: &str, change: &Change) -> Result<Preview, AppError> {
+    fetch_rate(db, id, change).await?;
     let (old, new, booking) = plan(db, id, change).await?;
     let mut entries = Vec::new();
     for entry in &booking.entries {
@@ -190,6 +201,7 @@ pub async fn apply(
     change: &Change,
     user_id: &str,
 ) -> Result<(expense::Model, Values, Values), AppError> {
+    fetch_rate(db, id, change).await?;
     let _matching = super::settling_lock::lock_matching().await;
     let _settling = super::settling_lock::lock_settling().await;
     let txn = db.begin().await.map_err(db_err)?;

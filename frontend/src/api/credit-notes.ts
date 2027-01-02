@@ -29,8 +29,8 @@ export const creditNotesApi = {
     return client.delete(`/credit-notes/${id}`);
   },
 
-  issue(id: string) {
-    return client.post<CreditNote>(`/credit-notes/${id}/issue`);
+  issue(id: string, exchangeRate?: string) {
+    return client.post<CreditNote>(`/credit-notes/${id}/issue`, exchangeRate ? { exchange_rate: exchangeRate } : undefined);
   },
 
   apply(id: string) {

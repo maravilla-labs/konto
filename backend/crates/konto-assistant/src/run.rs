@@ -225,7 +225,11 @@ impl Books {
             "issue_invoice" => {
                 let invoice = self.expect(given, "recipient", "contact_name").await?;
                 self.expect_total(given, &invoice["total"])?;
-                self.post(&format!("/invoices/{}/send", id("invoice_id")), json!({})).await?
+                let body = match &given["exchange_rate"] {
+                    Value::Null => json!({}),
+                    rate => json!({ "exchange_rate": rate }),
+                };
+                self.post(&format!("/invoices/{}/send", id("invoice_id")), body).await?
             }
             "email_invoice" => {
                 let invoice = self.expect(given, "to", "contact_email").await?;

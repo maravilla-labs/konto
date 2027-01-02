@@ -4,8 +4,10 @@ use konto_common::error::AppError;
 use konto_common::pagination::{PaginatedResponse, PaginationParams};
 use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
+use konto_core::services::document_rate;
 use konto_core::services::exchange_rate_service::ExchangeRateService;
 
+use crate::dto::document_rate::{RateForDateQuery, RateForDateResponse};
 use crate::dto::exchange_rate::{
     CreateExchangeRateRequest, ExchangeRateResponse, FetchLatestRatesResponse, LatestRateQuery,
     UpdateExchangeRateRequest,
@@ -83,6 +85,24 @@ pub async fn get_latest_rate(
     Ok(Json(ExchangeRateResponse::from(rate)))
 }
 
+/// The rate a document of this date would be booked at.
+#[utoipa::path(
+    get, path = "/api/v1/exchange-rates/for-date",
+    params(RateForDateQuery),
+    responses((status = 200, body = RateForDateResponse)),
+    security(("bearer" = []))
+)]
+pub async fn rate_for_date(
+    State(state): State<AppState>,
+    Query(query): Query<RateForDateQuery>,
+) -> Result<Json<RateForDateResponse>, AppError> {
+    let date = chrono::NaiveDate::parse_from_str(&query.date, "%Y-%m-%d")
+        .map_err(|_| AppError::Validation("Invalid date".to_string()))?;
+    let currency = resolve_currency_id(&state.db, &query.currency_id).await?;
+    let found = document_rate::lookup(&state.db, Some(&currency), date).await?;
+    Ok(Json(RateForDateResponse::from(found)))
+}
+
 #[utoipa::path(
     get, path = "/api/v1/exchange-rates/{id}",
     responses((status = 200, body = ExchangeRateResponse))
@@ -144,7 +164,7 @@ pub async fn fetch_latest_rates(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<FetchLatestRatesResponse>, AppError> {
-    let count = konto_core::services::ecb_rate_service::EcbRateService::fetch_latest(&state.db).await?;
+    let (count, source) = konto_core::services::ecb_rate_service::fetch_latest(&state.db).await?;
 
     AuditService::log(
         &state.db,
@@ -153,7 +173,7 @@ pub async fn fetch_latest_rates(
         "exchange_rate",
         None,
         None,
-        Some(&format!("{{\"source\":\"ECB\",\"rates_upserted\":{count}}}")),
+        Some(&format!("{{\"source\":\"{source}\",\"rates_upserted\":{count}}}")),
     )
     .await?;
 

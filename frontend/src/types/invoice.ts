@@ -1,6 +1,8 @@
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'partial' | 'credited' | 'cancelled';
 
 export interface Invoice {
+  /** The rate it is booked at, if in another currency than the books. */
+  exchange_rate?: string;
   id: string;
   invoice_number: string | null;
   contact_id: string;

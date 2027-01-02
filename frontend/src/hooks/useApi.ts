@@ -334,15 +334,6 @@ export function useDeleteExchangeRate() {
 }
 
 /** Latest applicable rate for a currency pair as of a given date; disabled until both currencies differ and are known. */
-export function useLatestExchangeRate(fromCurrencyId?: string, toCurrencyId?: string, asOfDate?: string) {
-  return useQuery({
-    queryKey: ['exchange-rates', 'latest', fromCurrencyId, toCurrencyId, asOfDate],
-    queryFn: () => exchangeRatesApi.getLatest(fromCurrencyId!, toCurrencyId!, asOfDate).then((r) => r.data),
-    enabled: !!fromCurrencyId && !!toCurrencyId && fromCurrencyId !== toCurrencyId,
-    retry: false,
-  });
-}
-
 export function useFetchLatestRatesFromEcb() {
   const qc = useQueryClient();
   return useMutation({
@@ -499,7 +490,7 @@ export function useDeleteInvoice() {
 export function useSendInvoice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => invoicesApi.send(id),
+    mutationFn: ({ id, rate }: { id: string; rate?: string }) => invoicesApi.send(id, rate),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['invoices'] }),
   });
 }
@@ -659,7 +650,7 @@ export function useDeleteCreditNote() {
 export function useIssueCreditNote() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => creditNotesApi.issue(id),
+    mutationFn: ({ id, rate }: { id: string; rate?: string }) => creditNotesApi.issue(id, rate),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['credit-notes'] }),
   });
 }
@@ -792,8 +783,8 @@ export function useDeleteExpense() {
 export function useApproveExpense() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payToIban }: { id: string; payToIban: string | null }) =>
-      expensesApi.approve(id, payToIban),
+    mutationFn: ({ id, payToIban, rate }: { id: string; payToIban: string | null; rate?: string }) =>
+      expensesApi.approve(id, payToIban, rate),
     onSettled: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
   });
 }

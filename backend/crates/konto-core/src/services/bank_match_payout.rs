@@ -63,7 +63,7 @@ impl Context<'_> {
             let before = all.len();
             for entry in PayoutEntryRepo::find_by_run_id(self.db, &part.target_id).await.map_err(db_err)? {
                 if entry.amount > Decimal::ZERO && !is_matched(self.db, &entry.id).await? {
-                    all.push(Part { kind: "payout".into(), target_id: entry.id, amount: None });
+                    all.push(Part { kind: "payout".into(), target_id: entry.id, ..Part::default() });
                 }
             }
             if all.len() == before {
@@ -79,7 +79,7 @@ impl Context<'_> {
         if self.incoming() {
             return Err(AppError::Validation("Nothing was booked: money that came in cannot pay a salary.".into()));
         }
-        if self.rate.is_some() {
+        if self.bank.currency_id.as_deref().is_some_and(|c| c != self.base.id) {
             return Err(AppError::Validation(format!("Salaries can only be matched on an account in {}.", self.base.code)));
         }
         let entry = payout(self.db, &part.target_id).await?;

@@ -2,6 +2,7 @@ pub mod api_key;
 pub mod auth;
 pub mod account;
 pub mod contact;
+pub mod document_rate;
 pub mod exchange_rate;
 pub mod fiscal_year;
 pub mod journal;

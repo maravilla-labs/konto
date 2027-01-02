@@ -743,7 +743,7 @@ Books kept elsewhere have purchases in the journal but nothing on the Expenses p
 Sources checked on 30 December 2026.
 - **Nothing changes by itself**: Approved runs are never calculated again. A whole month without a 13th salary and before the reference age gives the same amounts as before; `payroll_unchanged.rs` compares lines, bookings, payslips and certificates with results stored before the change.
 - **Explanations**: Each new payroll line stores how it came about (`payroll_run_lines.details`): paid and insured days, 13th salary, allowance, ceilings, and codes of notices for the user. Later months read the year so far from it. Lines from before have none and count as whole months.
-- **Days**: Every month has 30 days of insurance; the last day of any month counts as the 30th ([ESTV Kreisschreiben 45, 6.6](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf), [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d)).
+- **Days**: Every month has 30 days of insurance; the 31st counts as the 30th, and the 28th and 29th of February do for who leaves, also in a leap year (the examples of [ESTV Kreisschreiben 45, 6.6](https://www.estv.admin.ch/dam/de/sd-web/I3YyTvU3ThVA/dbst-ks-2019-1-045-d-de.pdf); see also [leaflet 2.08](https://www.ahv-iv.ch/p/2.08.d)).
 - **Salary for part of a month**: The law does not say how. Default is days of 30, as the insurances count. A company can choose calendar days or working days (Monday to Friday, public holidays included) per year.
 - **Ceilings of ALV and UVG**: They are yearly, 1/360 per day of employment ([AVIG Art. 3](https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/de), [AVIV Art. 2](https://www.fedlex.admin.ch/eli/cc/1983/1205_1205_1205/de), [UVV Art. 22 and 115](https://www.fedlex.admin.ch/eli/cc/1983/38_38_38/de)). A year of like months keeps the monthly twelfth. From the first part month or 13th salary on, the ceiling is worked out for the year so far. Months of employment without a run in Konto count with the usual salary, with a notice when that matters. The UVV asks for a proportion without saying how to count; Konto counts as for ALV.
 - **BVG**: The salary of a whole year counts, also for who joins or leaves, with the 13th salary if Konto pays it ([BVG Art. 2, 7, 8, 10](https://www.fedlex.admin.ch/eli/cc/1983/797_797_797/de)). The contribution for part of a month is left to the pension fund's rules: by days, or a whole month from 16 days on. No contribution is taken from the 13th salary itself, because the yearly salary already contains it.
@@ -1038,6 +1038,15 @@ While read-only, no official exchange rate is fetched, and a document German boo
   API keys and assistant tools get the same refusal (`swiss_only`). The bexio journal import is refused where it is
   uploaded, previewed and run.
 - **Readable**: Leave and one's own list of payslips can still be listed; in German books they are empty.
+
+## TD-145: Ceilings Count for the Year, Approval Checks the Figures
+Sources checked on 2 January 2027.
+- **Ceilings of ALV and UVG**: A month takes a twelfth of the yearly ceiling only while that gives the same as counting the year so far. Otherwise the year counts: salaries that vary, back pay, and a corrected month are settled with the next salary, also downwards when pay is taken back ([leaflet 2.08, no. 5 and 6](https://www.ahv-iv.ch/p/2.08.d), [WBB 2039](https://sozialversicherungen.admin.ch/de/d/6923/download)).
+- **Correcting a month that later months followed**: The correction settles the year up to the last approved month, as no later salary may follow. Approved months stay as they are.
+- **Approval**: The run is calculated once more. If a figure or how it came about differs, for example because an earlier month was approved or corrected since, or employee data or rates changed, approval is refused until the run is calculated again.
+- **Order of months**: An earlier month is not approved once a later month of the year is approved with salary for one of the same people. That later month counted the earlier one as paid with the usual salary, and its 13th salary, ceilings and allowance cannot be settled backwards. What differs is entered as a correction of an approved month.
+- **Bank matching**: The account the wages were booked from comes from the entries the run made at approval, found by their ids: the salary entry, and the entry kept on each settled correction (`payroll_corrections.journal_entry_id`). Reference, date and text are not used, as anyone who may book can copy them. Two accounts among them are refused.
+- **Status**: Active
 
 ## Screen texts and refusals
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.

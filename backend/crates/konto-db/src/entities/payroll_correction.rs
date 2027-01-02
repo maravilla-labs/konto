@@ -25,6 +25,8 @@ pub struct Model {
     pub basis: String,
     /// The run whose salary settles it. Empty while open.
     pub settled_run_id: Option<String>,
+    /// The journal entry it was booked with when the run was approved.
+    pub journal_entry_id: Option<String>,
     pub created_by: String,
     pub created_at: chrono::NaiveDateTime,
 }

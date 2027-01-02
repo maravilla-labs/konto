@@ -44,6 +44,8 @@ pub(super) async fn lines(
 
 /// A journal entry to be written.
 pub(super) struct Entry {
+    /// The corrected month, as year and month. Empty for the salary entry.
+    pub corrects: Option<(i32, i32)>,
     pub description: String,
     pub reference: String,
     pub lines: Vec<JournalLineInput>,
@@ -56,10 +58,10 @@ pub(super) async fn corrections(
     split: &Split,
 ) -> Result<Vec<Entry>, AppError> {
     let pay_from = payment_ledger_account(db, run.period_year).await?;
-    let mut months: Vec<(String, Vec<JournalLineInput>)> = split
+    let mut months: Vec<((i32, i32), Vec<JournalLineInput>)> = split
         .months
         .iter()
-        .map(|((year, month), lines)| (format!("{month:02}/{year}"), build(lines, &pay_from, true)))
+        .map(|(key, lines)| (*key, build(lines, &pay_from, true)))
         .collect();
     if let Some((_, last)) = months.last_mut() {
         // What the salary and the corrections together leave the employees owing.
@@ -67,10 +69,12 @@ pub(super) async fn corrections(
         last.push(jl(&pay_from, Decimal::ZERO, split.owed, PAYOUT_LINE));
     }
     let mut entries = vec![];
-    for (month, lines) in months {
+    for (key, lines) in months {
+        let month = format!("{:02}/{}", key.1, key.0);
         let lines = resolve(db, lines).await?;
         if !lines.is_empty() {
             entries.push(Entry {
+                corrects: Some(key),
                 description: format!("Payroll correction {month}"),
                 reference: format!("PAYROLL-CORR-{month}"),
                 lines,

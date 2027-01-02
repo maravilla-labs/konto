@@ -61,6 +61,9 @@ impl EarlierLine {
 #[derive(Debug, Clone, Default)]
 pub struct YearSoFar {
     pub lines: BTreeMap<i32, EarlierLine>,
+    /// Approved later months. Only a correction sets them: its month then settles
+    /// the ceilings for the whole year, as no later salary may follow.
+    pub later: BTreeMap<i32, EarlierLine>,
     /// All unpaid leave of the employee, of any year.
     pub leaves: Vec<employee_leave::Model>,
     /// Salary of earlier years paid with this month, which counts for the
@@ -77,6 +80,11 @@ impl YearSoFar {
         first: NaiveDate,
     ) -> Option<(MonthPart, LeaveMonth)> {
         month_with_leave(first, employee, settings, &self.leaves)
+    }
+
+    /// Where month `of` belongs when `month` is calculated.
+    pub(super) fn months(&mut self, of: i32, month: i32) -> &mut BTreeMap<i32, EarlierLine> {
+        if of < month { &mut self.lines } else { &mut self.later }
     }
 
     /// Part months and 13th salaries make the ceilings count for the year.
@@ -143,14 +151,15 @@ impl YearSoFar {
             return InsuredSalary { salary, days, limit, basis };
         }
         let (mut salaries, mut all_days, mut insured) = (salary, days, Decimal::ZERO);
-        for line in self.lines.values() {
+        for line in self.lines.values().chain(self.later.values()) {
             let earlier = of(&line.details);
             salaries += earlier.salary;
             all_days += earlier.days;
             insured += earlier.basis;
         }
         let limit = ceiling * Decimal::from(all_days) / Decimal::from(360) - insured;
-        let basis = (salaries - insured).min(limit).max(Decimal::ZERO);
+        // Negative when pay was taken back: what was insured too much comes off again.
+        let basis = (salaries - insured).min(limit);
         InsuredSalary { salary, days, limit: limit.max(Decimal::ZERO), basis }
     }
 }

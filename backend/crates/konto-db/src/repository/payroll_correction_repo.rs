@@ -25,14 +25,26 @@ impl PayrollCorrectionRepo {
     }
 
     /// True when the open correction is now settled by this run.
-    pub async fn settle(db: &impl ConnectionTrait, id: &str, run_id: &str) -> Result<bool, DbErr> {
+    pub async fn settle(
+        db: &impl ConnectionTrait,
+        id: &str,
+        run_id: &str,
+        entry_id: Option<&str>,
+    ) -> Result<bool, DbErr> {
         let result = Entity::update_many()
             .col_expr(Column::SettledRunId, sea_query::Expr::value(run_id))
+            .col_expr(Column::JournalEntryId, sea_query::Expr::value(entry_id.map(str::to_string)))
             .filter(Column::Id.eq(id))
             .filter(Column::SettledRunId.is_null())
             .exec(db)
             .await?;
         Ok(result.rows_affected == 1)
+    }
+
+    /// The journal entries of the corrections a run settled.
+    pub async fn entries_of_run(db: &impl ConnectionTrait, run_id: &str) -> Result<Vec<String>, DbErr> {
+        let settled = Entity::find().filter(Column::SettledRunId.eq(run_id)).all(db).await?;
+        Ok(settled.into_iter().filter_map(|c| c.journal_entry_id).collect())
     }
 
     /// True when it was still open and is gone.

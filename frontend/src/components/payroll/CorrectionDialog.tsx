@@ -110,7 +110,7 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
           <div key={row.employee_id} className="space-y-2 rounded-lg border p-3 text-sm">
             <p className="font-medium">{row.employee_name}</p>
             <div className="overflow-x-auto">
-              <table className="w-full font-mono text-[11px] sm:text-xs [&_td+td]:pl-2 [&_th+th]:pl-2">
+              <table className="w-full font-mono text-[11px] sm:text-xs [&_td+td]:pl-1 [&_th+th]:pl-1 sm:[&_td+td]:pl-2 sm:[&_th+th]:pl-2">
                 <thead>
                   <tr className="text-muted-foreground">
                     <th />

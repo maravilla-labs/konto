@@ -31,6 +31,7 @@ import { InvoiceLineTable } from './InvoiceLineTable';
 import { TimeEntryImportDialog } from './TimeEntryImportDialog';
 import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
+import { useDefaultVatRate } from './useDefaultVatRate';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
 import { RatePreview } from '@/components/rates/RatePreview';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
@@ -101,10 +102,7 @@ export function InvoiceForm({
   const defaultAccountId = form.default_account_id || revenueDefault?.account_id || '';
 
   const activeVatRates = vatRates.filter((v) => v.is_active && v.vat_category !== 'acquisition');
-  const normalVatRate = activeVatRates.find((v) => v.vat_type === 'normal');
-  // German books name a rate for customers at home; Swiss books do not.
-  const homeVatRateId = resolvedVatMode === 'normal' ? vatInfoData?.default_vat_rate_id : null;
-  const defaultVatRateId = form.default_vat_rate_id || homeVatRateId || normalVatRate?.id || '';
+  const defaultVatRateId = useDefaultVatRate(form.default_vat_rate_id, form.contact_id);
 
   const totals = computeLineTotals(form.lines, vatRates, defaultVatRateId);
 

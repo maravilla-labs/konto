@@ -1,3 +1,4 @@
+import { useDefaultVatRate } from '@/components/invoice/useDefaultVatRate';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -80,6 +81,8 @@ export function InvoiceEditPage() {
     }
   }, [data, language]);
 
+  const defaultVatRateId = useDefaultVatRate(form.default_vat_rate_id, form.contact_id);
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -116,7 +119,7 @@ export function InvoiceEditPage() {
           footer_text: form.footer_text || undefined,
           contact_person_id: form.contact_person_id || undefined,
           bank_account_id: form.bank_account_id || undefined,
-          lines: toCreateLines(form.lines, form.default_vat_rate_id, form.default_account_id),
+          lines: toCreateLines(form.lines, defaultVatRateId, form.default_account_id),
         },
       },
       {

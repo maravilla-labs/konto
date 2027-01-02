@@ -1,3 +1,4 @@
+import { useDefaultVatRate } from '@/components/invoice/useDefaultVatRate';
 import { invoiceErrorMessage } from '@/lib/invoice-errors';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
@@ -54,6 +55,8 @@ export function InvoiceCreatePage() {
     lines: [emptyLine()],
   });
 
+  const defaultVatRateId = useDefaultVatRate(form.default_vat_rate_id, form.contact_id);
+
   function buildPayload() {
     return {
       contact_id: form.contact_id,
@@ -70,7 +73,7 @@ export function InvoiceCreatePage() {
       footer_text: form.footer_text || undefined,
       contact_person_id: form.contact_person_id || undefined,
       bank_account_id: form.bank_account_id || undefined,
-      lines: toCreateLines(form.lines, form.default_vat_rate_id, form.default_account_id),
+      lines: toCreateLines(form.lines, defaultVatRateId, form.default_account_id),
     };
   }
 

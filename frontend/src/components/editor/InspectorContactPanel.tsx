@@ -1,5 +1,6 @@
 import type { Block, ContactInfoData } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
 
 interface Contact {
   id: string;
@@ -39,6 +40,7 @@ export function InspectorContactPanel({
   templateMode,
   contacts,
 }: InspectorContactPanelProps) {
+  const { t } = useI18n();
   const data = block.data as ContactInfoData;
 
   function handleContactChange(contactId: string) {
@@ -62,17 +64,17 @@ export function InspectorContactPanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono">contact_info</span>
       </Field>
 
-      <Field label="Contact">
+      <Field label={t('x.contact')}>
         <select
           value={data.contactId}
           onChange={(e) => handleContactChange(e.target.value)}
           className="w-full border rounded px-2 py-1 text-sm"
         >
-          <option value="">Select contact...</option>
+          <option value="">{t('x.select_contact')}</option>
           {contacts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}{c.company ? ` (${c.company})` : ''}
@@ -82,7 +84,7 @@ export function InspectorContactPanel({
       </Field>
 
       {selectedContact && data.lines.length > 0 && (
-        <Field label="Preview">
+        <Field label={t('x.preview')}>
           <div className="rounded border bg-gray-50 p-2 text-xs space-y-0.5">
             {data.lines.map((line, i) => (
               <div key={i} className="text-gray-700">{line}</div>
@@ -93,7 +95,7 @@ export function InspectorContactPanel({
 
       {!selectedContact && data.contactId && (
         <p className="text-xs text-amber-600">
-          Contact not found. It may have been deleted.
+          {t('x.contact_not_found_it_may_have_been_delet')}
         </p>
       )}
 

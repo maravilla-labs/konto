@@ -92,14 +92,14 @@ export function JournalPage() {
 
   function handlePost(id: string) {
     postJournal.mutate(id, {
-      onSuccess: () => toast.success('Entry posted'),
-      onError: () => toast.error('Failed to post entry'),
+      onSuccess: () => toast.success(t('x.entry_posted')),
+      onError: () => toast.error(t('x.failed_to_post_entry')),
     });
   }
 
   function handleReverse(id: string) {
     reverseJournal.mutate(id, {
-      onSuccess: () => toast.success('Entry reversed'),
+      onSuccess: () => toast.success(t('x.entry_reversed')),
       onError: (error) => toast.error(bankError(error, t('journal.reverse_failed'))),
     });
   }
@@ -180,7 +180,7 @@ export function JournalPage() {
 
       <div className="flex gap-3">
         <div>
-          <Label className="text-xs">From</Label>
+          <Label className="text-xs">{t('x.from')}</Label>
           <Input
             type="date"
             value={dateFrom}
@@ -189,7 +189,7 @@ export function JournalPage() {
           />
         </div>
         <div>
-          <Label className="text-xs">To</Label>
+          <Label className="text-xs">{t('x.to')}</Label>
           <Input
             type="date"
             value={dateTo}
@@ -204,7 +204,7 @@ export function JournalPage() {
               size="sm"
               onClick={() => updateParams({ from: undefined, to: undefined, page: '1' })}
             >
-              Clear
+              {t('x.clear')}
             </Button>
           </div>
         )}
@@ -227,7 +227,7 @@ export function JournalPage() {
                     onClick={() => handleSort('date')}
                   >
                     <span className="inline-flex items-center">
-                      Date
+                      {t('x.date')}
                       <SortIcon field="date" active={sortBy} order={sortOrder} />
                     </span>
                   </TableHead>
@@ -236,7 +236,7 @@ export function JournalPage() {
                     onClick={() => handleSort('reference')}
                   >
                     <span className="inline-flex items-center">
-                      Reference
+                      {t('x.reference')}
                       <SortIcon field="reference" active={sortBy} order={sortOrder} />
                     </span>
                   </TableHead>
@@ -245,7 +245,7 @@ export function JournalPage() {
                     onClick={() => handleSort('description')}
                   >
                     <span className="inline-flex items-center">
-                      Description
+                      {t('x.description')}
                       <SortIcon field="description" active={sortBy} order={sortOrder} />
                     </span>
                   </TableHead>
@@ -254,7 +254,7 @@ export function JournalPage() {
                     onClick={() => handleSort('status')}
                   >
                     <span className="inline-flex items-center">
-                      Status
+                      {t('x.status')}
                       <SortIcon field="status" active={sortBy} order={sortOrder} />
                     </span>
                   </TableHead>
@@ -299,7 +299,7 @@ export function JournalPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No journal entries found.
+              {t('x.no_journal_entries_found')}
             </p>
           )}
         </CardContent>
@@ -317,23 +317,24 @@ export function JournalPage() {
 }
 
 function PostButton({ onPost }: { onPost: () => void }) {
+  const { t } = useI18n();
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" title="Post entry">
+        <Button variant="ghost" size="icon" title={t('x.post_entry_2')}>
           <CheckCircle className="h-4 w-4 text-green-600" />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Post Entry?</AlertDialogTitle>
+          <AlertDialogTitle>{t('x.post_entry')}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will finalize the journal entry. It cannot be edited after posting.
+            {t('x.this_will_finalize_the_journal_entry_it_')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onPost}>Post</AlertDialogAction>
+          <AlertDialogCancel>{t('x.cancel')}</AlertDialogCancel>
+          <AlertDialogAction onClick={onPost}>{t('x.post')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -341,23 +342,24 @@ function PostButton({ onPost }: { onPost: () => void }) {
 }
 
 function ReverseButton({ onReverse }: { onReverse: () => void }) {
+  const { t } = useI18n();
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" title="Reverse entry">
+        <Button variant="ghost" size="icon" title={t('x.reverse_entry_2')}>
           <Undo2 className="h-4 w-4 text-red-600" />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Reverse Entry?</AlertDialogTitle>
+          <AlertDialogTitle>{t('x.reverse_entry')}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will create a reversing entry. The original will be marked as reversed.
+            {t('x.this_will_create_a_reversing_entry_the_o')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onReverse}>Reverse</AlertDialogAction>
+          <AlertDialogCancel>{t('x.cancel')}</AlertDialogCancel>
+          <AlertDialogAction onClick={onReverse}>{t('x.reverse')}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

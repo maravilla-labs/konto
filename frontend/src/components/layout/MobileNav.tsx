@@ -18,23 +18,24 @@ import {
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { canOpen } from '@/lib/access';
+import { translate } from '@/i18n/translate';
 
 const primaryItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/accounts', label: 'Accounts', icon: BookOpen },
-  { to: '/contacts', label: 'Contacts', icon: Users },
-  { to: '/journal', label: 'Journal', icon: FileText },
+  { to: '/dashboard', get label() { return translate('x.dashboard'); }, icon: LayoutDashboard },
+  { to: '/accounts', get label() { return translate('x.accounts'); }, icon: BookOpen },
+  { to: '/contacts', get label() { return translate('x.contacts'); }, icon: Users },
+  { to: '/journal', get label() { return translate('x.journal'); }, icon: FileText },
 ];
 
 const moreItems = [
-  { to: '/projects', label: 'Projects', icon: FolderKanban },
-  { to: '/time-entries', label: 'Time Entries', icon: Clock },
-  { to: '/timesheets', label: 'Timesheets', icon: CalendarCheck },
-  { to: '/expenses', label: 'Expenses', icon: Wallet },
-  { to: '/import', label: 'Import', icon: Upload },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/settings/fiscal-years', label: 'Fiscal Years', icon: Settings },
-  { to: '/settings/exchange-rates', label: 'Exchange Rates', icon: Settings },
+  { to: '/projects', get label() { return translate('x.projects'); }, icon: FolderKanban },
+  { to: '/time-entries', get label() { return translate('x.time_entries'); }, icon: Clock },
+  { to: '/timesheets', get label() { return translate('x.timesheets'); }, icon: CalendarCheck },
+  { to: '/expenses', get label() { return translate('x.expenses'); }, icon: Wallet },
+  { to: '/import', get label() { return translate('x.import'); }, icon: Upload },
+  { to: '/reports', get label() { return translate('x.reports'); }, icon: BarChart3 },
+  { to: '/settings/fiscal-years', get label() { return translate('x.fiscal_years'); }, icon: Settings },
+  { to: '/settings/exchange-rates', get label() { return translate('x.exchange_rates'); }, icon: Settings },
 ];
 
 export function MobileNav() {

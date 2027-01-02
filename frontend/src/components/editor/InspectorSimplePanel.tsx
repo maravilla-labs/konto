@@ -1,5 +1,6 @@
 import type { Block, SpacerData, PlaceholderData } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
 
 interface InspectorSimplePanelProps {
   block: Block;
@@ -12,9 +13,10 @@ export function InspectorSimplePanel({
   onChange,
   templateMode,
 }: InspectorSimplePanelProps) {
+  const { t } = useI18n();
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono capitalize">{block.type}</span>
       </Field>
 
@@ -27,7 +29,7 @@ export function InspectorSimplePanel({
       )}
 
       {block.type === 'divider' && (
-        <p className="text-xs text-gray-500">Horizontal divider line</p>
+        <p className="text-xs text-gray-500">{t('x.horizontal_divider_line')}</p>
       )}
 
       <InspectorCommon block={block} onChange={onChange} templateMode={templateMode} />
@@ -42,10 +44,11 @@ function SpacerControls({
   block: Block;
   onChange: (block: Block) => void;
 }) {
+  const { t } = useI18n();
   const data = block.data as SpacerData;
 
   return (
-    <Field label="Height (px)">
+    <Field label={t('x.height_px')}>
       <input
         type="number"
         value={data.height}
@@ -69,10 +72,11 @@ function PlaceholderControls({
   block: Block;
   onChange: (block: Block) => void;
 }) {
+  const { t } = useI18n();
   const data = block.data as PlaceholderData;
 
   return (
-    <Field label="Variable Name">
+    <Field label={t('x.variable_name')}>
       <input
         type="text"
         value={data.variable}

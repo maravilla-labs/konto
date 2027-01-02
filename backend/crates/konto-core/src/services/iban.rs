@@ -29,7 +29,7 @@ pub fn parse_optional_iban(iban: &str) -> Result<Option<String>, AppError> {
     } else if is_valid_iban(&iban) {
         Ok(Some(iban))
     } else {
-        Err(AppError::Validation(format!("{iban} is not a valid IBAN")))
+        Err(AppError::Refused { code: "iban_invalid", message: format!("{iban} is not a valid IBAN") })
     }
 }
 

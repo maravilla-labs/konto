@@ -70,7 +70,7 @@ export function ExpenseDetailPage() {
   }
 
   if (!data) {
-    return <p className="text-center text-muted-foreground">Expense not found.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.expense_not_found')}</p>;
   }
 
   const canChangeReceipt = isEmployee ? data.status === 'pending' : canWrite;
@@ -94,7 +94,7 @@ export function ExpenseDetailPage() {
     payExpense.mutate(
       { id: id!, data: payment },
       {
-        onSuccess: () => { toast.success('Expense marked as paid'); setPayOpen(false); },
+        onSuccess: () => { toast.success(t('x.expense_marked_as_paid')); setPayOpen(false); },
         onError: (err) => toast.error(extractErrorMessage(err)),
       },
     );
@@ -102,15 +102,15 @@ export function ExpenseDetailPage() {
 
   function handleCancel() {
     cancelExpense.mutate(id!, {
-      onSuccess: () => toast.success('Expense cancelled'),
+      onSuccess: () => toast.success(t('x.expense_cancelled')),
       onError: (err) => toast.error(extractErrorMessage(err)),
     });
   }
 
   function handleDelete() {
     deleteExpense.mutate(id!, {
-      onSuccess: () => { toast.success('Expense deleted'); navigate('/expenses'); },
-      onError: () => toast.error('Failed to delete expense'),
+      onSuccess: () => { toast.success(t('x.expense_deleted')); navigate('/expenses'); },
+      onError: () => toast.error(t('x.failed_to_delete_expense')),
     });
   }
 
@@ -119,10 +119,10 @@ export function ExpenseDetailPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">
-            Expense {data.expense_number ?? '—'}
+            {t('x.expense')} {data.expense_number ?? '—'}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {data.contact_name ?? 'No supplier'}
+            {data.contact_name ?? t('x.no_supplier')}
             {data.project_name && ` — ${data.project_name}`}
           </p>
         </div>
@@ -131,26 +131,26 @@ export function ExpenseDetailPage() {
             <>
               <Button asChild variant="outline" size="sm">
                 <Link to={`/expenses/${id}/edit`}>
-                  <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                  <Pencil className="mr-1 h-3.5 w-3.5" /> {t('x.edit')}
                 </Link>
               </Button>
               {canKeepBooks && (
                 <Button size="sm" onClick={handleApprove} disabled={approveExpense.isPending}>
-                  <CheckCircle className="mr-1 h-3.5 w-3.5" /> Approve
+                  <CheckCircle className="mr-1 h-3.5 w-3.5" /> {t('x.approve')}
                 </Button>
               )}
               <Button
                 variant="destructive" size="sm"
                 onClick={handleDelete} disabled={deleteExpense.isPending}
               >
-                <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+                <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('x.delete')}
               </Button>
               {canKeepBooks && (
                 <Button
                   variant="outline" size="sm"
                   onClick={handleCancel} disabled={cancelExpense.isPending}
                 >
-                  <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
                 </Button>
               )}
             </>
@@ -158,14 +158,14 @@ export function ExpenseDetailPage() {
           {canKeepBooks && data.status === 'approved' && (
             <>
               <Button size="sm" onClick={() => setPayOpen(true)}>
-                <CreditCard className="mr-1 h-3.5 w-3.5" /> Mark Paid
+                <CreditCard className="mr-1 h-3.5 w-3.5" /> {t('x.mark_paid')}
               </Button>
               {!data.from_books && (
                 <Button
                   variant="destructive" size="sm"
                   onClick={handleCancel} disabled={cancelExpense.isPending}
                 >
-                  <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
                 </Button>
               )}
             </>
@@ -188,21 +188,21 @@ export function ExpenseDetailPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoCard label="Status">
+        <InfoCard label={t('x.status')}>
           <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
         </InfoCard>
-        <InfoCard label="Category">{data.category_name ?? '—'}</InfoCard>
-        <InfoCard label="Expense Date">{data.expense_date}</InfoCard>
-        <InfoCard label="Total">
+        <InfoCard label={t('x.category')}>{data.category_name ?? '—'}</InfoCard>
+        <InfoCard label={t('x.expense_date')}>{data.expense_date}</InfoCard>
+        <InfoCard label={t('x.total')}>
           <span className="font-mono font-bold">{currency} {formatAmount(data.total)}</span>
         </InfoCard>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoCard label="Net Amount">
+        <InfoCard label={t('x.net_amount')}>
           <span className="font-mono">{currency} {formatAmount(data.amount)}</span>
         </InfoCard>
-        <InfoCard label="VAT">
+        <InfoCard label={t('x.vat')}>
           <span className="font-mono">{currency} {formatAmount(data.vat_amount)}</span>
         </InfoCard>
         {data.pay_to_iban && (
@@ -210,9 +210,9 @@ export function ExpenseDetailPage() {
             <span className="break-all font-mono text-sm">{data.pay_to_iban}</span>
           </InfoCard>
         )}
-        {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
+        {data.due_date && <InfoCard label={t('x.due_date')}>{data.due_date}</InfoCard>}
         {data.bill_received_on && <InfoCard label={t('expenses.bill_received_on')}>{data.bill_received_on}</InfoCard>}
-        {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
+        {data.project_name && <InfoCard label={t('x.project')}>{data.project_name}</InfoCard>}
       </div>
 
       {data.iban_check && data.pay_to_iban && (
@@ -223,7 +223,7 @@ export function ExpenseDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Description</CardTitle>
+          <CardTitle className="text-base">{t('x.description')}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="whitespace-pre-wrap text-sm">{data.description}</p>
@@ -236,14 +236,14 @@ export function ExpenseDetailPage() {
       {(data.journal_entry_id || data.payment_journal_entry_id) && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Linked Journal Entries</CardTitle>
+            <CardTitle className="text-base">{t('x.linked_journal_entries')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             {data.journal_entry_id && (
-              <p>Approval Entry: <span className="font-mono">{data.journal_entry_id}</span></p>
+              <p>{t('x.approval_entry')} <span className="font-mono">{data.journal_entry_id}</span></p>
             )}
             {data.payment_journal_entry_id && (
-              <p>Payment Entry: <span className="font-mono">{data.payment_journal_entry_id}</span></p>
+              <p>{t('x.payment_entry')} <span className="font-mono">{data.payment_journal_entry_id}</span></p>
             )}
           </CardContent>
         </Card>

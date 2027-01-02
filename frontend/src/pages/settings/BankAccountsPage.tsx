@@ -84,22 +84,22 @@ export function BankAccountsPage() {
       updateAccount.mutate(
         { id: editId, data: form },
         {
-          onSuccess: () => { toast.success('Bank account updated'); setDialogOpen(false); },
-          onError: () => toast.error('Failed to update'),
+          onSuccess: () => { toast.success(t('x.bank_account_updated')); setDialogOpen(false); },
+          onError: () => toast.error(t('x.failed_to_update')),
         },
       );
     } else {
       createAccount.mutate(form, {
-        onSuccess: () => { toast.success('Bank account created'); setDialogOpen(false); },
-        onError: () => toast.error('Failed to create'),
+        onSuccess: () => { toast.success(t('x.bank_account_created')); setDialogOpen(false); },
+        onError: () => toast.error(t('x.failed_to_create')),
       });
     }
   }
 
   function handleDelete(id: string) {
     deleteAccount.mutate(id, {
-      onSuccess: () => toast.success('Bank account deleted'),
-      onError: () => toast.error('Failed to delete'),
+      onSuccess: () => toast.success(t('x.bank_account_deleted')),
+      onError: () => toast.error(t('x.failed_to_delete')),
     });
   }
 
@@ -125,11 +125,11 @@ export function BankAccountsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Bank</TableHead>
+                  <TableHead>{t('x.name')}</TableHead>
+                  <TableHead>{t('x.bank')}</TableHead>
                   <TableHead className="hidden sm:table-cell">IBAN</TableHead>
-                  <TableHead>Default</TableHead>
-                  <TableHead className="w-24">Actions</TableHead>
+                  <TableHead>{t('x.default_2')}</TableHead>
+                  <TableHead className="w-24">{t('x.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -142,10 +142,10 @@ export function BankAccountsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
-                        {a.is_default && <Badge variant="outline">Default</Badge>}
+                        {a.is_default && <Badge variant="outline">{t('x.default_2')}</Badge>}
                         {a.qr_iban && (
                           <Badge variant="secondary" className="gap-1">
-                            <QrCode className="h-3 w-3" /> QR
+                            <QrCode className="h-3 w-3" /> {t('x.qr')}
                           </Badge>
                         )}
                       </div>
@@ -166,7 +166,7 @@ export function BankAccountsPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No bank accounts yet.
+              {t('x.no_bank_accounts_yet')}
             </p>
           )}
         </CardContent>
@@ -175,16 +175,16 @@ export function BankAccountsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editId ? 'Edit Bank Account' : 'New Bank Account'}</DialogTitle>
+            <DialogTitle>{editId ? t('x.edit_bank_account') : t('x.new_bank_account')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Main Account" />
+              <Label>{t('x.name')}</Label>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('x.e_g_main_account')} />
             </div>
             <div>
-              <Label>Bank Name</Label>
-              <Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} placeholder="e.g. UBS" />
+              <Label>{t('x.bank_name')}</Label>
+              <Input value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} placeholder={t('x.e_g_ubs')} />
             </div>
             <div>
               <Label>IBAN</Label>
@@ -192,7 +192,7 @@ export function BankAccountsPage() {
             </div>
             <div>
               <Label>BIC/SWIFT</Label>
-              <Input value={form.bic ?? ''} onChange={(e) => setForm({ ...form, bic: e.target.value })} placeholder="Optional" />
+              <Input value={form.bic ?? ''} onChange={(e) => setForm({ ...form, bic: e.target.value })} placeholder={t('x.optional')} />
             </div>
             <div>
               <Label>{t('bank_accounts.currency', 'Currency')}</Label>
@@ -219,15 +219,15 @@ export function BankAccountsPage() {
                 placeholder="CH44 3015 7..."
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Optional. Obtain from your bank (IID 30000–31999). Enables QR-Referenz on payment slips.
+                {t('x.optional_obtain_from_your_bank_iid_30000')}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox checked={form.is_default ?? false} onCheckedChange={(v) => setForm({ ...form, is_default: v })} />
-              <Label className="mb-0">Default account</Label>
+              <Label className="mb-0">{t('x.default_account')}</Label>
             </div>
             <Button onClick={handleSave} className="w-full" disabled={createAccount.isPending || updateAccount.isPending}>
-              {editId ? 'Update' : 'Create'}
+              {editId ? t('x.update') : t('x.create')}
             </Button>
           </div>
         </DialogContent>

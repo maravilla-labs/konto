@@ -46,8 +46,8 @@ export function VatRatesPage() {
     createRate.mutate(
       { ...createForm, valid_from: createForm.valid_from || undefined, valid_to: createForm.valid_to || undefined },
       {
-        onSuccess: () => { toast.success('VAT rate created'); setCreateOpen(false); setCreateForm({ code: '', name: '', rate: 0, vat_type: 'output', valid_from: '', valid_to: '' }); },
-        onError: () => toast.error('Failed to create VAT rate'),
+        onSuccess: () => { toast.success(t('x.vat_rate_created')); setCreateOpen(false); setCreateForm({ code: '', name: '', rate: 0, vat_type: 'output', valid_from: '', valid_to: '' }); },
+        onError: () => toast.error(t('x.failed_to_create_vat_rate')),
       },
     );
   }
@@ -57,16 +57,16 @@ export function VatRatesPage() {
     updateRate.mutate(
       { id: editRate.id, data: { ...editForm, valid_from: editForm.valid_from || undefined, valid_to: editForm.valid_to || undefined } },
       {
-        onSuccess: () => { toast.success('VAT rate updated'); setEditRate(null); },
-        onError: () => toast.error('Failed to update'),
+        onSuccess: () => { toast.success(t('x.vat_rate_updated')); setEditRate(null); },
+        onError: () => toast.error(t('x.failed_to_update')),
       },
     );
   }
 
   function handleDeactivate(id: string) {
     deactivateRate.mutate(id, {
-      onSuccess: () => toast.success('VAT rate deactivated'),
-      onError: () => toast.error('Failed to deactivate'),
+      onSuccess: () => toast.success(t('x.vat_rate_deactivated')),
+      onError: () => toast.error(t('x.failed_to_deactivate')),
     });
   }
 
@@ -77,10 +77,10 @@ export function VatRatesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">{t('nav.settings-vat-rates')}</h2>
-          <p className="text-sm text-muted-foreground">Manage VAT / tax rate codes</p>
+          <p className="text-sm text-muted-foreground">{t('x.manage_vat_tax_rate_codes')}</p>
         </div>
         <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-1 h-4 w-4" /> Add VAT Rate
+          <Plus className="mr-1 h-4 w-4" /> {t('x.add_vat_rate')}
         </Button>
       </div>
 
@@ -98,8 +98,8 @@ export function VatRatesPage() {
                   <TableHead>{t('vat.name')}</TableHead>
                   <TableHead className="text-right">{t('vat.rate')} (%)</TableHead>
                   <TableHead>{t('vat.type')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">Valid From</TableHead>
-                  <TableHead className="hidden sm:table-cell">Valid To</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.valid_from')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.valid_to')}</TableHead>
                   <TableHead>{t('common.status')}</TableHead>
                   <TableHead className="w-24">{t('common.actions')}</TableHead>
                 </TableRow>
@@ -119,16 +119,16 @@ export function VatRatesPage() {
                     <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{r.valid_to ?? '—'}</TableCell>
                     <TableCell>
                       <Badge variant={r.is_active ? 'default' : 'secondary'}>
-                        {r.is_active ? 'Active' : 'Inactive'}
+                        {r.is_active ? t('x.active') : t('x.inactive')}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(r)} title="Edit">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(r)} title={t('x.edit')}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                         {r.is_active && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeactivate(r.id)} title="Deactivate">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeactivate(r.id)} title={t('x.deactivate')}>
                             <XCircle className="h-3.5 w-3.5" />
                           </Button>
                         )}
@@ -139,7 +139,7 @@ export function VatRatesPage() {
               </TableBody>
             </Table>
           ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">No VAT rates configured.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('x.no_vat_rates_configured')}</p>
           )}
         </CardContent>
       </Card>
@@ -147,13 +147,13 @@ export function VatRatesPage() {
       {/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>New VAT Rate</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('x.new_vat_rate')}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><Label>{t('vat.code')}</Label><Input value={createForm.code} onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })} placeholder="e.g. UN77" /></div>
+              <div><Label>{t('vat.code')}</Label><Input value={createForm.code} onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })} placeholder={t('x.e_g_un77')} /></div>
               <div><Label>{t('vat.rate')} (%)</Label><Input type="number" step="0.01" value={createForm.rate} onChange={(e) => setCreateForm({ ...createForm, rate: parseFloat(e.target.value) || 0 })} /></div>
             </div>
-            <div><Label>{t('vat.name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder="e.g. Umsatzsteuer 7.7%" /></div>
+            <div><Label>{t('vat.name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('x.e_g_umsatzsteuer_7_7')} /></div>
             <div>
               <Label>{t('vat.type')}</Label>
               <Select value={createForm.vat_type} onValueChange={(v) => setCreateForm({ ...createForm, vat_type: v })}>
@@ -165,8 +165,8 @@ export function VatRatesPage() {
               </Select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><Label>Valid From</Label><Input type="date" value={createForm.valid_from} onChange={(e) => setCreateForm({ ...createForm, valid_from: e.target.value })} /></div>
-              <div><Label>Valid To</Label><Input type="date" value={createForm.valid_to} onChange={(e) => setCreateForm({ ...createForm, valid_to: e.target.value })} /></div>
+              <div><Label>{t('x.valid_from')}</Label><Input type="date" value={createForm.valid_from} onChange={(e) => setCreateForm({ ...createForm, valid_from: e.target.value })} /></div>
+              <div><Label>{t('x.valid_to')}</Label><Input type="date" value={createForm.valid_to} onChange={(e) => setCreateForm({ ...createForm, valid_to: e.target.value })} /></div>
             </div>
             <Button onClick={handleCreate} className="w-full" disabled={createRate.isPending || !createForm.code || !createForm.name}>{t('common.create')}</Button>
           </div>
@@ -176,7 +176,7 @@ export function VatRatesPage() {
       {/* Edit Dialog */}
       <Dialog open={!!editRate} onOpenChange={(open) => !open && setEditRate(null)}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Edit VAT Rate: {editRate?.code}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('x.edit_vat_rate')} {editRate?.code}</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div><Label>{t('vat.code')}</Label><Input value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value })} /></div>
@@ -194,12 +194,12 @@ export function VatRatesPage() {
               </Select>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><Label>Valid From</Label><Input type="date" value={editForm.valid_from} onChange={(e) => setEditForm({ ...editForm, valid_from: e.target.value })} /></div>
-              <div><Label>Valid To</Label><Input type="date" value={editForm.valid_to} onChange={(e) => setEditForm({ ...editForm, valid_to: e.target.value })} /></div>
+              <div><Label>{t('x.valid_from')}</Label><Input type="date" value={editForm.valid_from} onChange={(e) => setEditForm({ ...editForm, valid_from: e.target.value })} /></div>
+              <div><Label>{t('x.valid_to')}</Label><Input type="date" value={editForm.valid_to} onChange={(e) => setEditForm({ ...editForm, valid_to: e.target.value })} /></div>
             </div>
             <div className="flex items-center gap-2">
               <Switch checked={editForm.is_active} onCheckedChange={(v) => setEditForm({ ...editForm, is_active: v })} />
-              <Label>Active</Label>
+              <Label>{t('x.active')}</Label>
             </div>
             <Button onClick={handleUpdate} className="w-full" disabled={updateRate.isPending}>{t('common.update')}</Button>
           </div>

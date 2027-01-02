@@ -1047,3 +1047,8 @@ Sources checked on 2 January 2027.
 - **Order of months**: An earlier month is not approved once a later month of the year is approved with salary for one of the same people. That later month counted the earlier one as paid with the usual salary, and its 13th salary, ceilings and allowance cannot be settled backwards. What differs is entered as a correction of an approved month.
 - **Bank matching**: The account the wages were booked from comes from the entries the run made at approval, found by their ids: the salary entry, and the entry kept on each settled correction (`payroll_corrections.journal_entry_id`). Reference, date and text are not used, as anyone who may book can copy them. Two accounts among them are refused.
 - **Status**: Active
+
+## Screen texts and refusals
+- Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
+- A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.
+- The balance sheet and income statement previews of the annual report keep the German wording of the printed Swiss report in every language.

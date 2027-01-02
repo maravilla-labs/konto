@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Block, PageSetup, ViewMode } from '../../lib/editor/types';
 import { PAGE_W, PAGE_H } from '../../lib/editor/types';
 import { paginate } from '../../lib/editor/pagination';
+import { useI18n } from '@/i18n';
 
 interface PageRendererProps {
   blocks: Block[];
@@ -32,6 +33,7 @@ export function PageRenderer({
   viewMode,
   zoom,
 }: PageRendererProps) {
+  const { t } = useI18n();
   const layout = useMemo(
     () => paginate(blocks, blockHeights, pageSetup),
     [blocks, blockHeights, pageSetup],
@@ -101,7 +103,7 @@ export function PageRenderer({
 
           {/* Page number */}
           <div className="absolute bottom-4 right-6 text-xs text-gray-400">
-            Page {pageIdx + 1} / {layout.pages.length}
+            {t('x.page')} {pageIdx + 1} / {layout.pages.length}
           </div>
         </div>
       ))}

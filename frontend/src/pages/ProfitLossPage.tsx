@@ -14,6 +14,8 @@ import { compareAccounts, type AccountBalance as Acct } from '@/lib/compare-acco
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 import { showAccountNumber } from '@/lib/books';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 function firstOfMonth(): string {
   const d = new Date();
@@ -26,6 +28,7 @@ function lastOfMonth(): string {
 }
 
 export function ProfitLossPage() {
+  const { t } = useI18n();
   const [from, setFrom] = useState(firstOfMonth());
   const [to, setTo] = useState(lastOfMonth());
   const [compFrom, setCompFrom] = useState('');
@@ -45,30 +48,30 @@ export function ProfitLossPage() {
   };
 
   const actions: ToolbarAction[] = [
-    { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
+    { icon: <RefreshCw className="h-4 w-4" />, label: t('x.generate'), onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
   ];
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
-    { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/profit-loss', { from_date: from, to_date: to }) },
+    { icon: <Download className="h-4 w-4" />, label: t('x.export_csv'), onClick: () => downloadCsv('/reports/profit-loss', { from_date: from, to_date: to }) },
   ], [from, to]);
 
   return (
     <div className="space-y-4">
       <StickyToolbar actions={actions} overflow={overflow}>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">From</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.from')}</Label>
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 text-sm w-36" />
         </div>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">To</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.to')}</Label>
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 text-sm w-36" />
         </div>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">Compare From</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.compare_from')}</Label>
           <Input type="date" value={compFrom} onChange={(e) => setCompFrom(e.target.value)} className="h-8 text-sm w-36" />
         </div>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">Compare To</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.compare_to_2')}</Label>
           <Input type="date" value={compTo} onChange={(e) => setCompTo(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
@@ -79,14 +82,14 @@ export function ProfitLossPage() {
         </div>
       ) : data ? (
         <div className="space-y-4">
-          <PLSection title="Revenue" accounts={data.revenue} total={data.total_revenue}
+          <PLSection title={t('x.revenue')} accounts={data.revenue} total={data.total_revenue}
             compAccounts={comparing ? compData?.revenue : undefined} compTotal={compData?.total_revenue} comparing={comparing} />
-          <PLSection title="Expenses" accounts={data.expenses} total={data.total_expenses}
+          <PLSection title={t('x.expenses')} accounts={data.expenses} total={data.total_expenses}
             compAccounts={comparing ? compData?.expenses : undefined} compTotal={compData?.total_expenses} comparing={comparing} />
           <NetResultCard current={data.net_income} comparison={compData?.net_income} comparing={comparing} netNum={netNum} />
         </div>
       ) : (
-        <Card><CardContent className="py-8"><p className="text-center text-sm text-muted-foreground">Click &quot;Generate&quot; to view profit &amp; loss.</p></CardContent></Card>
+        <Card><CardContent className="py-8"><p className="text-center text-sm text-muted-foreground">{t('x.click_generate_to_view_profit_loss')}</p></CardContent></Card>
       )}
     </div>
   );
@@ -96,6 +99,7 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
   title: string; accounts: Acct[]; total: string;
   compAccounts?: Acct[]; compTotal?: string; comparing: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-base">{title}</CardTitle></CardHeader>
@@ -103,11 +107,11 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Acct #</TableHead>
-              <TableHead>Account</TableHead>
-              <TableHead className="text-right">Current</TableHead>
-              {comparing && <TableHead className="text-right">Comparison</TableHead>}
-              {comparing && <TableHead className="text-right">Variance</TableHead>}
+              <TableHead className="w-20">{t('x.acct')}</TableHead>
+              <TableHead>{t('x.account')}</TableHead>
+              <TableHead className="text-right">{t('x.current')}</TableHead>
+              {comparing && <TableHead className="text-right">{t('x.comparison')}</TableHead>}
+              {comparing && <TableHead className="text-right">{t('x.variance')}</TableHead>}
               {comparing && <TableHead className="text-right">%</TableHead>}
             </TableRow>
           </TableHeader>
@@ -122,7 +126,7 @@ function PLSection({ title, accounts, total, compAccounts, compTotal, comparing 
                 {comparing && <TableCell className={`text-right font-mono text-sm ${v >= 0 ? 'text-green-600' : 'text-red-600'}`}>{percent.toFixed(1)}%</TableCell>}
               </TableRow>
             ))}
-            <TotalRow label={`Total ${title}`} current={total} comp={compTotal} comparing={comparing} />
+            <TotalRow label={translate('x.total_of').replace('{name}', title)} current={total} comp={compTotal} comparing={comparing} />
           </TableBody>
         </Table>
       </CardContent>
@@ -145,12 +149,13 @@ function TotalRow({ label, current, comp, comparing }: { label: string; current:
 }
 
 function NetResultCard({ current, comparison, comparing, netNum }: { current: string; comparison?: string; comparing: boolean; netNum: number }) {
+  const { t } = useI18n();
   const compNum = parseFloat(comparison ?? '0');
   const variance = netNum - compNum;
   return (
     <Card>
       <CardContent className="flex items-center justify-between py-4">
-        <span className="text-lg font-semibold">Net Result</span>
+        <span className="text-lg font-semibold">{t('x.net_result')}</span>
         <div className="flex items-center gap-6">
           <span className={`font-mono text-lg font-bold ${netNum >= 0 ? 'text-green-600' : 'text-red-600'}`}>{formatAmount(current)}</span>
           {comparing && (

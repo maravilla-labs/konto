@@ -12,6 +12,7 @@ import {
 import { useTimeEntries, useProjectActivityTypes } from '@/hooks/useApi';
 import { useI18n } from '@/i18n';
 import type { LineFormData } from './InvoiceFormTypes';
+import { translate } from '@/i18n/translate';
 
 interface TimeEntryImportDialogProps {
   open: boolean;
@@ -108,7 +109,7 @@ export function TimeEntryImportDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="py-8 text-center text-muted-foreground">Loading...</div>
+          <div className="py-8 text-center text-muted-foreground">{t('x.loading')}</div>
         ) : entries.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
             {t('invoice_form.no_unbilled_entries', 'No unbilled time entries found for this project.')}
@@ -141,7 +142,7 @@ export function TimeEntryImportDialog({
                     </td>
                     <td className="p-2">{entry.date}</td>
                     <td className="p-2 max-w-xs truncate">
-                      {entry.description || `${entry.actual_minutes} min`}
+                      {entry.description || `${entry.actual_minutes} ${translate('x.min_short')}`}
                     </td>
                     <td className="p-2 text-right font-mono">
                       {(entry.actual_minutes / 60).toFixed(1)}h

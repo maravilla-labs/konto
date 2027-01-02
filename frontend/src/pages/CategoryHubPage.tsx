@@ -4,6 +4,7 @@ import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useNavigation } from '@/hooks/useNavigation';
 import type { NavCategory, NavItem } from '@/lib/navigation';
+import { useI18n } from '@/i18n';
 
 interface CategoryHubPageProps {
   category: NavCategory;
@@ -85,31 +86,34 @@ function HubCard({ title, icon: Icon, links }: { title: string; icon: LucideIcon
 }
 
 export function SalesHubPage() {
+  const { t } = useI18n();
   return (
     <CategoryHubPage
       category="Sales"
-      title="Sales"
-      description="Overview of invoices, credit notes, and sales documents."
+      title={t('x.sales')}
+      description={t('x.overview_of_invoices_credit_notes_and_sa')}
     />
   );
 }
 
 export function FinanceHubPage() {
+  const { t } = useI18n();
   return (
     <CategoryHubPage
       category="Finance"
-      title="Finance"
-      description="Overview of accounts, journal entries, expenses, and banking."
+      title={t('x.finance')}
+      description={t('x.overview_of_accounts_journal_entries_exp')}
     />
   );
 }
 
 export function CrmHubPage() {
+  const { t } = useI18n();
   return (
     <CategoryHubPage
       category="CRM"
       title="CRM"
-      description="Overview of contacts, projects, and time tracking."
+      description={t('x.overview_of_contacts_projects_and_time_t')}
     />
   );
 }

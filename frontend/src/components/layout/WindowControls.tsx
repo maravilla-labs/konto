@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Window as TauriWindow } from '@tauri-apps/api/window';
+import { useI18n } from '@/i18n';
 
 /** Cached Tauri window reference (resolved once, reused everywhere). */
 let cachedWindow: TauriWindow | null = null;
@@ -181,6 +182,7 @@ export function useFullscreenSync() {
 }
 
 export function MacTrafficLights() {
+  const { t } = useI18n();
   const { isFullscreen, minimize, toggleFullscreen, close } = useTauriWindow();
   const [hovered, setHovered] = useState(false);
 
@@ -196,7 +198,7 @@ export function MacTrafficLights() {
       <button
         onClick={close}
         className="group flex h-3 w-3 items-center justify-center rounded-full bg-[#FF5F57] transition-colors hover:brightness-90"
-        aria-label="Close"
+        aria-label={t('x.close')}
       >
         {hovered && (
           <svg width="6" height="6" viewBox="0 0 6 6" stroke="#4D0000" strokeWidth="1.2" fill="none">
@@ -208,7 +210,7 @@ export function MacTrafficLights() {
       <button
         onClick={minimize}
         className="group flex h-3 w-3 items-center justify-center rounded-full bg-[#FEBC2E] transition-colors hover:brightness-90"
-        aria-label="Minimize"
+        aria-label={t('x.minimize')}
       >
         {hovered && (
           <svg width="6" height="2" viewBox="0 0 6 2" stroke="#995700" strokeWidth="1.2" fill="none">
@@ -219,7 +221,7 @@ export function MacTrafficLights() {
       <button
         onClick={toggleFullscreen}
         className="group flex h-3 w-3 items-center justify-center rounded-full bg-[#28C840] transition-colors hover:brightness-90"
-        aria-label="Fullscreen"
+        aria-label={t('x.fullscreen')}
       >
         {hovered && (
           <svg width="6" height="6" viewBox="0 0 8 8" fill="none">
@@ -235,6 +237,7 @@ export function MacTrafficLights() {
 }
 
 export function WinControls() {
+  const { t } = useI18n();
   const { isMaximized, isFullscreen, minimize, toggleMaximize, close } = useTauriWindow();
 
   if (isFullscreen) return null;
@@ -244,7 +247,7 @@ export function WinControls() {
       <button
         onClick={minimize}
         className="inline-flex h-8 w-11 items-center justify-center text-muted-foreground hover:bg-accent"
-        aria-label="Minimize"
+        aria-label={t('x.minimize')}
       >
         <svg width="10" height="1" viewBox="0 0 10 1" fill="currentColor">
           <rect width="10" height="1" />
@@ -253,7 +256,7 @@ export function WinControls() {
       <button
         onClick={toggleMaximize}
         className="inline-flex h-8 w-11 items-center justify-center text-muted-foreground hover:bg-accent"
-        aria-label={isMaximized ? 'Restore' : 'Maximize'}
+        aria-label={isMaximized ? t('x.restore') : t('x.maximize')}
       >
         {isMaximized ? (
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1">
@@ -269,7 +272,7 @@ export function WinControls() {
       <button
         onClick={close}
         className="inline-flex h-8 w-11 items-center justify-center text-muted-foreground hover:bg-destructive hover:text-white"
-        aria-label="Close"
+        aria-label={t('x.close')}
       >
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
           <line x1="0" y1="0" x2="10" y2="10" />

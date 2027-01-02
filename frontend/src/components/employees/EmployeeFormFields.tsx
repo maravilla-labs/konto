@@ -50,7 +50,7 @@ export function EmployeeFormFields({ form, setForm, t, showStatus }: {
             </Select>
           </div>
           <div><Label>{t('employees.nationality')}</Label><Input value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} /></div>
-          <div><Label>{t('employees.canton')}</Label><Input value={form.canton} onChange={(e) => setForm({ ...form, canton: e.target.value })} placeholder="e.g. BS" /></div>
+          <div><Label>{t('employees.canton')}</Label><Input value={form.canton} onChange={(e) => setForm({ ...form, canton: e.target.value })} placeholder={t('x.e_g_bs')} /></div>
           <div>
             <Label>{t('employees.marital_status')}</Label>
             <Select value={form.marital_status} onValueChange={(v) => setForm({ ...form, marital_status: v })}>

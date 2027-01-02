@@ -1,6 +1,8 @@
 import type { Block, SignatureBlockData, SignatureParty } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
 import { Plus, Trash2 } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 interface InspectorSignaturePanelProps {
   block: Block;
@@ -15,8 +17,8 @@ function emptyParty(): SignatureParty {
     location: '',
     date: '',
     lines: [
-      { label: 'Name:', value: '' },
-      { label: 'Title:', value: '' },
+      { label: translate('x.name_2'), value: '' },
+      { label: translate('x.title_2'), value: '' },
     ],
   };
 }
@@ -26,6 +28,7 @@ export function InspectorSignaturePanel({
   onChange,
   templateMode,
 }: InspectorSignaturePanelProps) {
+  const { t } = useI18n();
   const data = block.data as SignatureBlockData;
 
   function updateParties(parties: SignatureParty[]) {
@@ -83,24 +86,24 @@ export function InspectorSignaturePanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono">signature</span>
       </Field>
 
       <div className="flex items-center justify-between">
-        <span className="text-xs text-gray-500">Parties ({data.parties.length})</span>
+        <span className="text-xs text-gray-500">{t('x.parties')}{data.parties.length})</span>
         <button
           onClick={addParty}
           className="flex items-center gap-1 px-2 py-0.5 rounded border text-xs hover:bg-gray-100"
         >
-          <Plus className="h-3 w-3" /> Add
+          <Plus className="h-3 w-3" /> {t('x.add_2')}
         </button>
       </div>
 
       {data.parties.map((party, pi) => (
         <div key={pi} className="rounded border p-2 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-gray-600">Party {pi + 1}</span>
+            <span className="text-xs font-medium text-gray-600">{t('x.party')} {pi + 1}</span>
             {data.parties.length > 1 && (
               <button
                 onClick={() => removeParty(pi)}
@@ -115,25 +118,25 @@ export function InspectorSignaturePanel({
             type="text"
             value={party.company}
             onChange={(e) => updateParty(pi, { company: e.target.value })}
-            placeholder="Company"
+            placeholder={t('x.company')}
             className="w-full border rounded px-2 py-1 text-xs"
           />
           <input
             type="text"
             value={party.role}
             onChange={(e) => updateParty(pi, { role: e.target.value })}
-            placeholder="Role"
+            placeholder={t('x.role')}
             className="w-full border rounded px-2 py-1 text-xs"
           />
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-gray-400">Signature Lines</span>
+              <span className="text-[10px] text-gray-400">{t('x.signature_lines')}</span>
               <button
                 onClick={() => addLine(pi)}
                 className="text-[10px] text-blue-500 hover:underline"
               >
-                + Line
+                {t('x.line')}
               </button>
             </div>
             {party.lines.map((line, li) => (
@@ -142,14 +145,14 @@ export function InspectorSignaturePanel({
                   type="text"
                   value={line.label}
                   onChange={(e) => updateLine(pi, li, 'label', e.target.value)}
-                  placeholder="Label"
+                  placeholder={t('x.label')}
                   className="w-1/3 border rounded px-1 py-0.5 text-xs"
                 />
                 <input
                   type="text"
                   value={line.value}
                   onChange={(e) => updateLine(pi, li, 'value', e.target.value)}
-                  placeholder="Value"
+                  placeholder={t('x.value')}
                   className="flex-1 border rounded px-1 py-0.5 text-xs"
                 />
                 {party.lines.length > 1 && (

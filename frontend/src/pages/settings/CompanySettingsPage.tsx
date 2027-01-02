@@ -29,11 +29,12 @@ import { NumberingCard } from '@/components/settings/NumberingCard';
 import { useI18n } from '@/i18n';
 import { extractErrorMessage } from '@/api/client';
 import { isGermanCompany } from '@/lib/books';
+import { translate } from '@/i18n/translate';
 
 const vatMethods = [
-  { value: 'effective', label: 'Effective Method' },
-  { value: 'flat_rate', label: 'Flat-Rate Method (Saldosteuersatz)' },
-  { value: 'net_tax', label: 'Net Tax Rate Method' },
+  { value: 'effective', get label() { return translate('x.effective_method'); } },
+  { value: 'flat_rate', get label() { return translate('x.flat_rate_method_saldosteuersatz'); } },
+  { value: 'net_tax', get label() { return translate('x.net_tax_rate_method'); } },
 ];
 
 export function CompanySettingsPage() {
@@ -124,7 +125,7 @@ export function CompanySettingsPage() {
       return;
     }
     updateSettings.mutate(form, {
-      onSuccess: () => toast.success('Settings saved'),
+      onSuccess: () => toast.success(t('x.settings_saved')),
       onError: (err) => toast.error(extractErrorMessage(err)),
     });
   }
@@ -133,8 +134,8 @@ export function CompanySettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     uploadLogo.mutate(file, {
-      onSuccess: () => toast.success('Logo uploaded'),
-      onError: () => toast.error('Failed to upload logo'),
+      onSuccess: () => toast.success(t('x.logo_uploaded')),
+      onError: () => toast.error(t('x.failed_to_upload_logo')),
     });
   }
 
@@ -154,27 +155,27 @@ export function CompanySettingsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Company Settings</h2>
-        <p className="text-sm text-muted-foreground">Manage your company information</p>
+        <h2 className="text-lg font-semibold">{t('x.company_settings')}</h2>
+        <p className="text-sm text-muted-foreground">{t('x.manage_your_company_information')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Logo</CardTitle>
+          <CardTitle className="text-base">{t('x.logo')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
             {data?.logo_url ? (
-              <img src={resolveUploadUrl(data.logo_url) ?? ''} alt="Logo" className="h-16 w-16 rounded object-contain border" />
+              <img src={resolveUploadUrl(data.logo_url) ?? ''} alt={t('x.logo')} className="h-16 w-16 rounded object-contain border" />
             ) : (
               <div className="flex h-16 w-16 items-center justify-center rounded border bg-muted text-xs text-muted-foreground">
-                No logo
+                {t('x.no_logo')}
               </div>
             )}
             <div>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploadLogo.isPending}>
-                <Upload className="mr-1 h-3.5 w-3.5" /> Upload Logo
+                <Upload className="mr-1 h-3.5 w-3.5" /> {t('x.upload_logo')}
               </Button>
             </div>
           </div>
@@ -183,49 +184,49 @@ export function CompanySettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Company Details</CardTitle>
+          <CardTitle className="text-base">{t('x.company_details')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>Legal Name</Label>
+              <Label>{t('x.legal_name')}</Label>
               <Input value={form.legal_name} onChange={(e) => set('legal_name', e.target.value)} />
             </div>
             <div>
-              <Label>Trade Name</Label>
-              <Input value={form.trade_name ?? ''} onChange={(e) => set('trade_name', e.target.value)} placeholder="Optional" />
+              <Label>{t('x.trade_name')}</Label>
+              <Input value={form.trade_name ?? ''} onChange={(e) => set('trade_name', e.target.value)} placeholder={t('x.optional')} />
             </div>
           </div>
           <div>
-            <Label>Street</Label>
+            <Label>{t('x.street')}</Label>
             <Input value={form.street} onChange={(e) => set('street', e.target.value)} />
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
             <div>
-              <Label>Postal Code</Label>
+              <Label>{t('x.postal_code')}</Label>
               <Input value={form.postal_code} onChange={(e) => set('postal_code', e.target.value)} />
             </div>
             <div>
-              <Label>City</Label>
+              <Label>{t('x.city')}</Label>
               <Input value={form.city} onChange={(e) => set('city', e.target.value)} />
             </div>
             <div>
-              <Label>Country</Label>
+              <Label>{t('x.country')}</Label>
               <Input value={form.country} onChange={(e) => set('country', e.target.value)} />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>Email</Label>
+              <Label>{t('x.email')}</Label>
               <Input type="email" value={form.email ?? ''} onChange={(e) => set('email', e.target.value)} />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label>{t('x.phone')}</Label>
               <Input value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} />
             </div>
           </div>
           <div>
-            <Label>Website</Label>
+            <Label>{t('x.website')}</Label>
             <Input value={form.website ?? ''} onChange={(e) => set('website', e.target.value)} />
           </div>
         </CardContent>
@@ -233,16 +234,16 @@ export function CompanySettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Tax & Registration</CardTitle>
+          <CardTitle className="text-base">{t('x.tax_registration')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label>VAT Number</Label>
-              <Input value={form.vat_number ?? ''} onChange={(e) => set('vat_number', e.target.value)} placeholder={isGermanCompany() ? 'DE123456789' : 'e.g. CHE-123.456.789 MWST'} />
+              <Label>{t('x.vat_number')}</Label>
+              <Input value={form.vat_number ?? ''} onChange={(e) => set('vat_number', e.target.value)} placeholder={isGermanCompany() ? 'DE123456789' : t('x.e_g_che_123_456_789_mwst')} />
             </div>
             <div>
-              <Label>VAT Method</Label>
+              <Label>{t('x.vat_method')}</Label>
               <Select value={form.vat_method} onValueChange={(v) => set('vat_method', v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -255,7 +256,7 @@ export function CompanySettingsPage() {
           </div>
           {form.vat_method === 'flat_rate' && (
             <div className="max-w-xs">
-              <Label>Flat Rate Percentage (%)</Label>
+              <Label>{t('x.flat_rate_percentage')}</Label>
               <Input
                 type="number"
                 step="0.1"
@@ -264,20 +265,20 @@ export function CompanySettingsPage() {
                 placeholder="e.g. 6.2"
               />
               <p className="text-xs text-muted-foreground mt-1">
-                ESTV-approved flat rate for your NOGA code
+                {t('x.estv_approved_flat_rate_for_your_noga_co')}
               </p>
             </div>
           )}
           <div>
-            <Label>Register Number (HR)</Label>
-            <Input value={form.register_number ?? ''} onChange={(e) => set('register_number', e.target.value)} placeholder="Optional" />
+            <Label>{t('x.register_number_hr')}</Label>
+            <Input value={form.register_number ?? ''} onChange={(e) => set('register_number', e.target.value)} placeholder={t('x.optional')} />
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Regional Settings</CardTitle>
+          <CardTitle className="text-base">{t('x.regional_settings')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -311,11 +312,11 @@ export function CompanySettingsPage() {
               <p className="mt-1 text-xs text-muted-foreground">{t('germany.eur_code_hint')}</p>
             </div>
             <div>
-              <Label>Tax ID Label</Label>
+              <Label>{t('x.tax_id_label')}</Label>
               <Input
                 value={form.tax_id_label ?? 'UID/MWST'}
                 onChange={(e) => setForm({ ...form, tax_id_label: e.target.value })}
-                placeholder="UID/MWST"
+                placeholder={t('x.uid_mwst')}
               />
             </div>
             {data && isGermanChart(data.chart) && <GermanCompanyFields form={form} set={set}
@@ -323,35 +324,35 @@ export function CompanySettingsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <Label>Date Format</Label>
+              <Label>{t('x.date_format')}</Label>
               <Select
                 value={form.date_format ?? 'dd.MM.yyyy'}
                 onValueChange={(v) => setForm({ ...form, date_format: v })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="dd.MM.yyyy">dd.MM.yyyy (31.12.2025)</SelectItem>
-                  <SelectItem value="yyyy-MM-dd">yyyy-MM-dd (2025-12-31)</SelectItem>
-                  <SelectItem value="MM/dd/yyyy">MM/dd/yyyy (12/31/2025)</SelectItem>
+                  <SelectItem value="dd.MM.yyyy">{t('x.dd_mm_yyyy_31_12_2025')}</SelectItem>
+                  <SelectItem value="yyyy-MM-dd">{t('x.yyyy_mm_dd_2025_12_31')}</SelectItem>
+                  <SelectItem value="MM/dd/yyyy">{t('x.mm_dd_yyyy_12_31_2025')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Number Format</Label>
+              <Label>{t('x.number_format')}</Label>
               <Select
                 value={form.number_format ?? 'ch'}
                 onValueChange={(v) => setForm({ ...form, number_format: v })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ch">Swiss (1&apos;234.56)</SelectItem>
-                  <SelectItem value="de">German (1.234,56)</SelectItem>
-                  <SelectItem value="en">English (1,234.56)</SelectItem>
+                  <SelectItem value="ch">{t('x.swiss_1_234_56')}</SelectItem>
+                  <SelectItem value="de">{t('x.german_1_234_56')}</SelectItem>
+                  <SelectItem value="en">{t('x.english_1_234_56')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Default UI Language</Label>
+              <Label>{t('x.default_ui_language')}</Label>
               <Select
                 value={form.ui_language ?? 'en'}
                 onValueChange={(v) => setForm({ ...form, ui_language: v })}
@@ -367,7 +368,7 @@ export function CompanySettingsPage() {
               </Select>
             </div>
             <div>
-              <Label>Fiscal Year Start</Label>
+              <Label>{t('x.fiscal_year_start')}</Label>
               <Select
                 value={String(form.fiscal_year_start_month ?? 1)}
                 onValueChange={(v) => setForm({ ...form, fiscal_year_start_month: Number(v) })}
@@ -420,14 +421,14 @@ export function CompanySettingsPage() {
       {!isGermanCompany() && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Audit & Revision</CardTitle>
+            <CardTitle className="text-base">{t('x.audit_revision')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>Verzicht auf Revision (Opting-out)</Label>
+                <Label>{t('x.verzicht_auf_revision_opting_out')}</Label>
                 <p className="text-xs text-muted-foreground">
-                  When enabled, the company opts out of audit review per Art. 727a Abs. 2 OR. This section will be included in the Anhang of the annual report.
+                  {t('x.when_enabled_the_company_opts_out_of_aud')}
                 </p>
               </div>
               <Switch
@@ -441,7 +442,7 @@ export function CompanySettingsPage() {
 
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={updateSettings.isPending}>
-          {updateSettings.isPending ? 'Saving...' : 'Save Settings'}
+          {updateSettings.isPending ? t('x.saving') : t('x.save_settings')}
         </Button>
       </div>
 

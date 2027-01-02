@@ -177,7 +177,7 @@ export function ContactOverview({ contact }: Props) {
                 </div>
                 <div>
                   <Label>{t('contacts.title_field', 'Title')}</Label>
-                  <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dr., Prof." />
+                  <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('x.dr_prof')} />
                 </div>
                 <div>
                   <Label>{t('contacts.salutation_form', 'Salutation Form')}</Label>

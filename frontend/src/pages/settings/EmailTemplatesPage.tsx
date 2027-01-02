@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/collapsible';
 import { ChevronDown } from 'lucide-react';
 import { EmailTemplateEditor } from './EmailTemplateEditor';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const TEMPLATE_TYPE_LABELS: Record<EmailTemplateType, string> = {
   invoice_send: 'Invoice Sending',
@@ -32,6 +34,7 @@ const TYPE_ORDER: EmailTemplateType[] = [
 ];
 
 export function EmailTemplatesPage() {
+  const { t } = useI18n();
   const { data: templates, isLoading } = useEmailTemplates();
   const [editing, setEditing] = useState<EmailTemplate | null>(null);
 
@@ -56,7 +59,7 @@ export function EmailTemplatesPage() {
 
   return (
     <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Email Templates</h1>
+      <h1 className="text-2xl font-bold">{t('x.email_templates')}</h1>
 
       {editing ? (
         <EmailTemplateEditor
@@ -127,7 +130,7 @@ function TemplateGroup({
                       </span>
                       {t.is_default && (
                         <Badge variant="secondary" className="text-xs">
-                          Default
+                          {translate('x.default_2')}
                         </Badge>
                       )}
                     </div>
@@ -137,7 +140,7 @@ function TemplateGroup({
                     size="sm"
                     onClick={() => onEdit(t)}
                   >
-                    Edit
+                    {translate('x.edit')}
                   </Button>
                 </div>
               ))}

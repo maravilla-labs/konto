@@ -1,5 +1,7 @@
 import type { Block, BlockType, ViewMode } from '../../lib/editor/types';
 import { Trash2 } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 interface EditorToolbarProps {
   viewMode: ViewMode;
@@ -18,58 +20,58 @@ interface EditorToolbarProps {
 const VIEW_MODES: ViewMode[] = ['pages', 'spread', 'canvas'];
 
 const BLOCK_TYPE_OPTIONS: { value: BlockType; label: string }[] = [
-  { value: 'h1', label: 'Heading 1' },
-  { value: 'h2', label: 'Heading 2' },
-  { value: 'h3', label: 'Heading 3' },
-  { value: 'p', label: 'Paragraph' },
-  { value: 'blockquote', label: 'Quote' },
-  { value: 'table', label: 'Table' },
-  { value: 'contact_info', label: 'Client Info' },
-  { value: 'doc_meta', label: 'Doc Info' },
-  { value: 'image', label: 'Image' },
-  { value: 'divider', label: 'Divider' },
-  { value: 'signature', label: 'Signature' },
-  { value: 'spacer', label: 'Spacer' },
-  { value: 'placeholder', label: 'Variable' },
+  { value: 'h1', get label() { return translate('x.heading_1'); } },
+  { value: 'h2', get label() { return translate('x.heading_2'); } },
+  { value: 'h3', get label() { return translate('x.heading_3'); } },
+  { value: 'p', get label() { return translate('x.paragraph'); } },
+  { value: 'blockquote', get label() { return translate('x.quote'); } },
+  { value: 'table', get label() { return translate('x.table'); } },
+  { value: 'contact_info', get label() { return translate('x.client_info'); } },
+  { value: 'doc_meta', get label() { return translate('x.doc_info'); } },
+  { value: 'image', get label() { return translate('x.image'); } },
+  { value: 'divider', get label() { return translate('x.divider'); } },
+  { value: 'signature', get label() { return translate('x.signature'); } },
+  { value: 'spacer', get label() { return translate('x.spacer'); } },
+  { value: 'placeholder', get label() { return translate('x.variable'); } },
 ];
 
 const PLACEHOLDER_GROUPS = [
   {
-    label: 'Company',
+    get label() { return translate('x.company'); },
     items: [
-      { key: 'company_name', label: 'Company Name' },
-      { key: 'company_address', label: 'Address' },
-      { key: 'company_city', label: 'City' },
-      { key: 'company_postal_code', label: 'Postal Code' },
-      { key: 'company_country', label: 'Country' },
-      { key: 'company_vat', label: 'VAT Number' },
-      { key: 'company_email', label: 'Email' },
-      { key: 'company_phone', label: 'Phone' },
-      { key: 'company_website', label: 'Website' },
+      { key: 'company_name', get label() { return translate('x.company_name'); } },
+      { key: 'company_address', get label() { return translate('x.address'); } },
+      { key: 'company_city', get label() { return translate('x.city'); } },
+      { key: 'company_postal_code', get label() { return translate('x.postal_code'); } },
+      { key: 'company_country', get label() { return translate('x.country'); } },
+      { key: 'company_vat', get label() { return translate('x.vat_number'); } },
+      { key: 'company_email', get label() { return translate('x.email'); } },
+      { key: 'company_phone', get label() { return translate('x.phone'); } },
+      { key: 'company_website', get label() { return translate('x.website'); } },
     ],
   },
   {
-    label: 'Client',
+    get label() { return translate('x.client'); },
     items: [
-      { key: 'client_name', label: 'Client Name' },
-      { key: 'client_contact', label: 'Contact Person' },
-      { key: 'client_address', label: 'Address' },
-      { key: 'client_city', label: 'City' },
-      { key: 'client_postal_code', label: 'Postal Code' },
-      { key: 'client_country', label: 'Country' },
-      { key: 'client_email', label: 'Email' },
+      { key: 'client_name', get label() { return translate('x.client_name'); } },
+      { key: 'client_contact', get label() { return translate('x.contact_person'); } },
+      { key: 'client_address', get label() { return translate('x.address'); } },
+      { key: 'client_city', get label() { return translate('x.city'); } },
+      { key: 'client_postal_code', get label() { return translate('x.postal_code'); } },
+      { key: 'client_country', get label() { return translate('x.country'); } },
+      { key: 'client_email', get label() { return translate('x.email'); } },
     ],
   },
   {
-    label: 'Document',
+    get label() { return translate('x.document'); },
     items: [
-      { key: 'doc_number', label: 'Document Number' },
-      { key: 'doc_date', label: 'Document Date' },
-      { key: 'doc_title', label: 'Title' },
-      { key: 'valid_until', label: 'Valid Until' },
-      { key: 'subtotal', label: 'Subtotal' },
-      { key: 'vat_amount', label: 'VAT Amount' },
-      { key: 'total', label: 'Total' },
+      { key: 'doc_number', get label() { return translate('x.document_number'); } },
+      { key: 'doc_date', get label() { return translate('x.document_date'); } },
+      { key: 'doc_title', get label() { return translate('x.title'); } },
+      { key: 'valid_until', get label() { return translate('x.valid_until'); } },
+      { key: 'subtotal', get label() { return translate('x.subtotal'); } },
+      { key: 'vat_amount', get label() { return translate('x.vat_amount'); } },
+      { key: 'total', get label() { return translate('x.total'); } },
     ],
   },
 ];
@@ -87,6 +89,7 @@ export function EditorToolbar({
   templateMode,
   onInsertVariable,
 }: EditorToolbarProps) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-4 px-4 py-2 bg-white border-b text-sm">
       <ViewModeToggle viewMode={viewMode} onChange={onViewModeChange} />
@@ -104,7 +107,7 @@ export function EditorToolbar({
         <button
           onClick={onDeleteBlock}
           className="px-2 py-1 rounded text-xs text-red-500 hover:bg-red-50 hover:text-red-700"
-          title="Delete block"
+          title={t('x.delete_block')}
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -122,7 +125,7 @@ export function EditorToolbar({
           inspectorOpen ? 'bg-gray-200' : 'hover:bg-gray-100'
         }`}
       >
-        Inspector
+        {t('x.inspector')}
       </button>
     </div>
   );

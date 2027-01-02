@@ -19,8 +19,10 @@ import {
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { useI18n } from '@/i18n';
 
 export function CurrencyExchangesPage() {
+  const { t } = useI18n();
   const { data, isLoading } = useCurrencyExchanges();
   const { data: bankAccountsData } = useBankAccounts();
   const recordTransfer = useRecordTransfer();
@@ -54,7 +56,7 @@ export function CurrencyExchangesPage() {
       },
       {
         onSuccess: () => {
-          toast.success('Currency exchange recorded');
+          toast.success(t('x.currency_exchange_recorded'));
           setOpen(false);
           setForm({
             from_bank_account_id: '', to_bank_account_id: '',
@@ -76,30 +78,30 @@ export function CurrencyExchangesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Currency Exchanges</h2>
+          <h2 className="text-lg font-semibold">{t('x.currency_exchanges')}</h2>
           <p className="text-sm text-muted-foreground">
-            Record transfers between bank accounts of different currencies — realized FX gain/loss is booked automatically at the real rate you achieved.
+            {t('x.record_transfers_between_bank_accounts_o')}
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button size="sm">
-              <Plus className="mr-1 h-4 w-4" /> Record Transfer
+              <Plus className="mr-1 h-4 w-4" /> {t('x.record_transfer')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Record Currency Exchange</DialogTitle>
+              <DialogTitle>{t('x.record_currency_exchange')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>From Account</Label>
+                  <Label>{t('x.from_account')}</Label>
                   <Select
                     value={form.from_bank_account_id}
                     onValueChange={(v) => setForm({ ...form, from_bank_account_id: v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('x.select')} /></SelectTrigger>
                     <SelectContent>
                       {bankAccounts.map((a) => (
                         <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
@@ -108,12 +110,12 @@ export function CurrencyExchangesPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label>To Account</Label>
+                  <Label>{t('x.to_account')}</Label>
                   <Select
                     value={form.to_bank_account_id}
                     onValueChange={(v) => setForm({ ...form, to_bank_account_id: v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('x.select')} /></SelectTrigger>
                     <SelectContent>
                       {bankAccounts.map((a) => (
                         <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
@@ -124,7 +126,7 @@ export function CurrencyExchangesPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Amount Sent</Label>
+                  <Label>{t('x.amount_sent')}</Label>
                   <Input
                     type="number" step="0.01"
                     value={form.from_amount}
@@ -133,7 +135,7 @@ export function CurrencyExchangesPage() {
                   />
                 </div>
                 <div>
-                  <Label>Amount Received</Label>
+                  <Label>{t('x.amount_received')}</Label>
                   <Input
                     type="number" step="0.01"
                     value={form.to_amount}
@@ -144,11 +146,11 @@ export function CurrencyExchangesPage() {
               </div>
               {achievedRate && (
                 <p className="text-sm text-muted-foreground">
-                  Achieved rate: <span className="font-mono">{achievedRate.toFixed(6)}</span>
+                  {t('x.achieved_rate')} <span className="font-mono">{achievedRate.toFixed(6)}</span>
                 </p>
               )}
               <div>
-                <Label>Date</Label>
+                <Label>{t('x.date')}</Label>
                 <Input
                   type="date"
                   value={form.date}
@@ -156,15 +158,15 @@ export function CurrencyExchangesPage() {
                 />
               </div>
               <div>
-                <Label>Notes (optional)</Label>
+                <Label>{t('x.notes_optional')}</Label>
                 <Input
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="e.g. wire transfer reference"
+                  placeholder={t('x.e_g_wire_transfer_reference')}
                 />
               </div>
               <Button onClick={handleCreate} className="w-full" disabled={!canSubmit || recordTransfer.isPending}>
-                Record Transfer
+                {t('x.record_transfer')}
               </Button>
             </div>
           </DialogContent>
@@ -183,12 +185,12 @@ export function CurrencyExchangesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead className="text-right">Amount Sent</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead className="text-right">Amount Received</TableHead>
-                  <TableHead className="hidden sm:table-cell">Notes</TableHead>
+                  <TableHead>{t('x.date')}</TableHead>
+                  <TableHead>{t('x.from')}</TableHead>
+                  <TableHead className="text-right">{t('x.amount_sent')}</TableHead>
+                  <TableHead>{t('x.to')}</TableHead>
+                  <TableHead className="text-right">{t('x.amount_received')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.notes_2')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -206,7 +208,7 @@ export function CurrencyExchangesPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No currency exchanges recorded yet.
+              {t('x.no_currency_exchanges_recorded_yet')}
             </p>
           )}
         </CardContent>

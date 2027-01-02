@@ -19,8 +19,11 @@ import { toast } from 'sonner';
 import { Pencil, Play } from 'lucide-react';
 import type { DunningLevel } from '@/types/dunning';
 import { useLedgerCurrency } from '@/hooks/useLedgerCurrency';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 export function DunningSettingsPage() {
+  const { t } = useI18n();
   const currency = useLedgerCurrency();
   const { data: levels, isLoading } = useDunningLevels();
   const updateLevel = useUpdateDunningLevel();
@@ -51,8 +54,8 @@ export function DunningSettingsPage() {
     updateLevel.mutate(
       { id: editLevel.id, data: editForm },
       {
-        onSuccess: () => { toast.success('Dunning level updated'); setEditLevel(null); },
-        onError: () => toast.error('Failed to update level'),
+        onSuccess: () => { toast.success(t('x.dunning_level_updated')); setEditLevel(null); },
+        onError: () => toast.error(t('x.failed_to_update_level')),
       },
     );
   }
@@ -61,12 +64,12 @@ export function DunningSettingsPage() {
     runDunning.mutate(undefined, {
       onSuccess: (res) => {
         const r = res.data;
-        toast.success(`Dunning run complete: ${r.reminders_sent} reminders sent`);
+        toast.success(translate('x.dunning_done').replace('{count}', String(r.reminders_sent)));
         if (r.errors.length > 0) {
-          toast.error(`${r.errors.length} errors occurred`);
+          toast.error(translate('x.errors_occurred').replace('{count}', String(r.errors.length)));
         }
       },
-      onError: () => toast.error('Failed to run dunning'),
+      onError: () => toast.error(t('x.failed_to_run_dunning')),
     });
   }
 
@@ -76,13 +79,13 @@ export function DunningSettingsPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Payment Reminders</h2>
+          <h2 className="text-lg font-semibold">{t('x.payment_reminders')}</h2>
           <p className="text-sm text-muted-foreground">
-            Configure dunning levels and run payment reminders
+            {t('x.configure_dunning_levels_and_run_payment')}
           </p>
         </div>
         <Button size="sm" onClick={handleRunDunning} disabled={runDunning.isPending}>
-          <Play className="mr-1 h-4 w-4" /> Run Dunning
+          <Play className="mr-1 h-4 w-4" /> {t('x.run_dunning')}
         </Button>
       </div>
 
@@ -100,19 +103,19 @@ export function DunningSettingsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Days After Due</TableHead>
-                  <TableHead>Fee</TableHead>
-                  <TableHead className="hidden sm:table-cell">Subject</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-16">Edit</TableHead>
+                  <TableHead>{t('x.level')}</TableHead>
+                  <TableHead>{t('x.days_after_due')}</TableHead>
+                  <TableHead>{t('x.fee')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.subject')}</TableHead>
+                  <TableHead>{t('x.status')}</TableHead>
+                  <TableHead className="w-16">{t('x.edit')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {list.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="font-medium">Level {l.level}</TableCell>
-                    <TableCell>{l.days_after_due} days</TableCell>
+                    <TableCell className="font-medium">{t('x.level')} {l.level}</TableCell>
+                    <TableCell>{l.days_after_due} {t('x.days')}</TableCell>
                     <TableCell className="font-mono">
                       {currency} {parseFloat(l.fee_amount).toFixed(2)}
                     </TableCell>
@@ -121,13 +124,13 @@ export function DunningSettingsPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={l.is_active ? 'default' : 'secondary'}>
-                        {l.is_active ? 'Active' : 'Inactive'}
+                        {l.is_active ? t('x.active') : t('x.inactive')}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <Button
                         variant="ghost" size="icon" className="h-8 w-8"
-                        onClick={() => openEdit(l)} title="Edit level"
+                        onClick={() => openEdit(l)} title={t('x.edit_level')}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -138,7 +141,7 @@ export function DunningSettingsPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No dunning levels configured.
+              {t('x.no_dunning_levels_configured')}
             </p>
           )}
         </CardContent>
@@ -147,7 +150,7 @@ export function DunningSettingsPage() {
       <Card>
         <CardContent className="py-3">
           <p className="text-xs text-muted-foreground">
-            Template variables: {'{{company_name}}'}, {'{{contact_name}}'}, {'{{invoice_number}}'}, {'{{amount}}'}, {'{{due_date}}'}
+            {t('x.template_variables')} {'{{company_name}}'}, {'{{contact_name}}'}, {'{{invoice_number}}'}, {'{{amount}}'}, {'{{due_date}}'}
           </p>
         </CardContent>
       </Card>
@@ -156,12 +159,12 @@ export function DunningSettingsPage() {
       <Dialog open={!!editLevel} onOpenChange={(open) => !open && setEditLevel(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit Level {editLevel?.level}</DialogTitle>
+            <DialogTitle>{t('x.edit_level_2')} {editLevel?.level}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Days After Due</Label>
+                <Label>{t('x.days_after_due')}</Label>
                 <Input
                   type="number" min="1"
                   value={editForm.days_after_due}
@@ -169,7 +172,7 @@ export function DunningSettingsPage() {
                 />
               </div>
               <div>
-                <Label>Fee Amount ({currency})</Label>
+                <Label>{t('x.fee_amount')}{currency})</Label>
                 <Input
                   type="number" step="0.01" min="0"
                   value={editForm.fee_amount}
@@ -178,14 +181,14 @@ export function DunningSettingsPage() {
               </div>
             </div>
             <div>
-              <Label>Subject Template</Label>
+              <Label>{t('x.subject_template')}</Label>
               <Input
                 value={editForm.subject_template}
                 onChange={(e) => setEditForm({ ...editForm, subject_template: e.target.value })}
               />
             </div>
             <div>
-              <Label>Body Template</Label>
+              <Label>{t('x.body_template')}</Label>
               <RichTextEditor
                 value={editForm.body_template}
                 onChange={(md) => setEditForm({ ...editForm, body_template: md })}
@@ -196,13 +199,13 @@ export function DunningSettingsPage() {
                 checked={editForm.is_active}
                 onCheckedChange={(v) => setEditForm({ ...editForm, is_active: v })}
               />
-              <Label>Active</Label>
+              <Label>{t('x.active')}</Label>
             </div>
             <Button
               onClick={handleUpdate} className="w-full"
               disabled={updateLevel.isPending}
             >
-              Update Level
+              {t('x.update_level')}
             </Button>
           </div>
         </DialogContent>

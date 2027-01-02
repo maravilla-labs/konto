@@ -39,6 +39,7 @@ import type { AccountTreeWithBalance } from '@/types/accounts';
 import { AttachmentCard } from '@/components/journal/AttachmentViewer';
 import { useMemo } from 'react';
 import { showAccountNumber } from '@/lib/books';
+import { useI18n } from '@/i18n';
 
 const statusColors: Record<string, string> = {
   draft: 'bg-yellow-100 text-yellow-800',
@@ -58,6 +59,7 @@ function flattenTree(nodes: AccountTreeWithBalance[]): Map<string, AccountTreeWi
 }
 
 export function JournalDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,7 +86,7 @@ export function JournalDetailPage() {
   }
 
   if (!detail) {
-    return <p className="text-muted-foreground">Journal entry not found.</p>;
+    return <p className="text-muted-foreground">{t('x.journal_entry_not_found')}</p>;
   }
 
   const { entry, lines } = detail;
@@ -93,14 +95,14 @@ export function JournalDetailPage() {
 
   function handlePost() {
     postJournal.mutate(entry.id, {
-      onSuccess: () => toast.success('Entry posted'),
+      onSuccess: () => toast.success(t('x.entry_posted')),
       onError: (err) => toast.error(extractErrorMessage(err)),
     });
   }
 
   function handleReverse() {
     reverseJournal.mutate(entry.id, {
-      onSuccess: () => toast.success('Entry reversed'),
+      onSuccess: () => toast.success(t('x.entry_reversed')),
       onError: (err) => toast.error(extractErrorMessage(err)),
     });
   }
@@ -111,8 +113,8 @@ export function JournalDetailPage() {
     uploadAttachment.mutate(
       { entryId: entry.id, file },
       {
-        onSuccess: () => toast.success('Attachment uploaded'),
-        onError: () => toast.error('Upload failed'),
+        onSuccess: () => toast.success(t('x.attachment_uploaded')),
+        onError: () => toast.error(t('x.upload_failed')),
       }
     );
     e.target.value = '';
@@ -120,8 +122,8 @@ export function JournalDetailPage() {
 
   function handleDeleteAttachment(attId: string) {
     deleteAttachment.mutate(attId, {
-      onSuccess: () => toast.success('Attachment deleted'),
-      onError: () => toast.error('Delete failed'),
+      onSuccess: () => toast.success(t('x.attachment_deleted')),
+      onError: () => toast.error(t('x.delete_failed')),
     });
   }
 
@@ -149,19 +151,19 @@ export function JournalDetailPage() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button size="sm" variant="outline">
-                <CheckCircle className="mr-1 h-4 w-4" /> Post
+                <CheckCircle className="mr-1 h-4 w-4" /> {t('x.post')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Post Entry?</AlertDialogTitle>
+                <AlertDialogTitle>{t('x.post_entry')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will finalize the journal entry.
+                  {t('x.this_will_finalize_the_journal_entry')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handlePost}>Post</AlertDialogAction>
+                <AlertDialogCancel>{t('x.cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={handlePost}>{t('x.post')}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -170,19 +172,19 @@ export function JournalDetailPage() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button size="sm" variant="outline">
-                <Undo2 className="mr-1 h-4 w-4" /> Reverse
+                <Undo2 className="mr-1 h-4 w-4" /> {t('x.reverse')}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Reverse Entry?</AlertDialogTitle>
+                <AlertDialogTitle>{t('x.reverse_entry')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  A reversing entry will be created.
+                  {t('x.a_reversing_entry_will_be_created')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleReverse}>Reverse</AlertDialogAction>
+                <AlertDialogCancel>{t('x.cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={handleReverse}>{t('x.reverse')}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -193,17 +195,17 @@ export function JournalDetailPage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Journal Lines
+            {t('x.journal_lines')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Account</TableHead>
-                <TableHead className="text-right">Debit</TableHead>
-                <TableHead className="text-right">Credit</TableHead>
-                <TableHead>Description</TableHead>
+                <TableHead>{t('x.account')}</TableHead>
+                <TableHead className="text-right">{t('x.debit')}</TableHead>
+                <TableHead className="text-right">{t('x.credit')}</TableHead>
+                <TableHead>{t('x.description')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -228,7 +230,7 @@ export function JournalDetailPage() {
                 </TableRow>
               ))}
               <TableRow className="font-semibold border-t-2">
-                <TableCell>Total</TableCell>
+                <TableCell>{t('x.total')}</TableCell>
                 <TableCell className="text-right font-mono">{totalDebit.toFixed(2)}</TableCell>
                 <TableCell className="text-right font-mono">{totalCredit.toFixed(2)}</TableCell>
                 <TableCell />
@@ -243,7 +245,7 @@ export function JournalDetailPage() {
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             <Paperclip className="mr-1 inline h-4 w-4" />
-            Attachments ({attachments?.length ?? 0})
+            {t('x.attachments')}{attachments?.length ?? 0})
           </CardTitle>
           <div>
             <input
@@ -258,7 +260,7 @@ export function JournalDetailPage() {
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadAttachment.isPending}
             >
-              <Upload className="mr-1 h-4 w-4" /> Upload
+              <Upload className="mr-1 h-4 w-4" /> {t('x.upload')}
             </Button>
           </div>
         </CardHeader>
@@ -274,7 +276,7 @@ export function JournalDetailPage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No attachments yet.</p>
+            <p className="text-sm text-muted-foreground">{t('x.no_attachments_yet')}</p>
           )}
         </CardContent>
       </Card>

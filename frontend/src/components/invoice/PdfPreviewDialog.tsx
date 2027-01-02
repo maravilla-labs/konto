@@ -157,7 +157,7 @@ function WebPdfPreviewDialog({
             <iframe
               src={`${pdfUrl}#toolbar=0&navpanes=0`}
               className="h-full w-full border-0"
-              title="Invoice PDF"
+              title={t('x.invoice_pdf')}
             />
           )}
         </div>

@@ -13,6 +13,7 @@ import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { canOpen } from '@/lib/access';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { translate } from '@/i18n/translate';
 
 interface SettingsLink {
   label: string;
@@ -27,66 +28,66 @@ interface SettingsSection {
 
 const sections: SettingsSection[] = [
   {
-    title: 'General',
+    get title() { return translate('x.general'); },
     icon: Building2,
     links: [
-      { label: 'Company Settings', path: '/settings/company' },
-      { label: 'Fiscal Years', path: '/settings/fiscal-years' },
-      { label: 'Currencies', path: '/settings/currencies' },
-      { label: 'Exchange Rates', path: '/settings/exchange-rates' },
-      { label: 'Currency Exchanges', path: '/settings/currency-exchanges' },
-      { label: 'Employees', path: '/settings/employees' },
+      { get label() { return translate('x.company_settings'); }, path: '/settings/company' },
+      { get label() { return translate('x.fiscal_years'); }, path: '/settings/fiscal-years' },
+      { get label() { return translate('x.currencies'); }, path: '/settings/currencies' },
+      { get label() { return translate('x.exchange_rates'); }, path: '/settings/exchange-rates' },
+      { get label() { return translate('x.currency_exchanges'); }, path: '/settings/currency-exchanges' },
+      { get label() { return translate('x.employees'); }, path: '/settings/employees' },
     ],
   },
   {
-    title: 'Accounting',
+    get title() { return translate('x.accounting'); },
     icon: BookOpen,
     links: [
-      { label: 'Default Accounts', path: '/settings/default-accounts' },
-      { label: 'VAT Rates', path: '/settings/vat-rates' },
-      { label: 'Expense Categories', path: '/settings/expense-categories' },
-      { label: 'Activity Types', path: '/settings/activity-types' },
-      { label: 'Rate Functions', path: '/settings/rate-functions' },
-      { label: 'Fixed Assets', path: '/settings/fixed-assets' },
+      { get label() { return translate('x.default_accounts'); }, path: '/settings/default-accounts' },
+      { get label() { return translate('x.vat_rates'); }, path: '/settings/vat-rates' },
+      { get label() { return translate('x.expense_categories'); }, path: '/settings/expense-categories' },
+      { get label() { return translate('x.activity_types'); }, path: '/settings/activity-types' },
+      { get label() { return translate('x.rate_functions'); }, path: '/settings/rate-functions' },
+      { get label() { return translate('x.fixed_assets'); }, path: '/settings/fixed-assets' },
     ],
   },
   {
-    title: 'Documents & Email',
+    get title() { return translate('x.documents_email'); },
     icon: FileText,
     links: [
-      { label: 'Templates', path: '/settings/templates' },
-      { label: 'Letterhead', path: '/settings/letterhead' },
-      { label: 'Email Settings', path: '/settings/email' },
-      { label: 'Email Templates', path: '/settings/email-templates' },
+      { get label() { return translate('x.templates'); }, path: '/settings/templates' },
+      { get label() { return translate('x.letterhead'); }, path: '/settings/letterhead' },
+      { get label() { return translate('x.email_settings'); }, path: '/settings/email' },
+      { get label() { return translate('x.email_templates'); }, path: '/settings/email-templates' },
     ],
   },
   {
-    title: 'Billing',
+    get title() { return translate('x.billing'); },
     icon: CreditCard,
     links: [
-      { label: 'Bank Accounts', path: '/settings/bank-accounts' },
-      { label: 'Dunning', path: '/settings/dunning' },
-      { label: 'Payroll Settings', path: '/settings/payroll-settings' },
-      { label: 'Project Sub-Statuses', path: '/settings/project-sub-statuses' },
+      { get label() { return translate('x.bank_accounts'); }, path: '/settings/bank-accounts' },
+      { get label() { return translate('x.dunning'); }, path: '/settings/dunning' },
+      { get label() { return translate('x.payroll_settings'); }, path: '/settings/payroll-settings' },
+      { get label() { return translate('x.project_sub_statuses'); }, path: '/settings/project-sub-statuses' },
     ],
   },
   {
-    title: 'Legal & Compliance',
+    get title() { return translate('x.legal_compliance'); },
     icon: Shield,
     links: [
-      { label: 'Gesellschafter', path: '/settings/shareholders' },
-      { label: 'Audit Log', path: '/settings/audit-log' },
+      { get label() { return translate('x.shareholders'); }, path: '/settings/shareholders' },
+      { get label() { return translate('x.audit_log'); }, path: '/settings/audit-log' },
     ],
   },
   {
-    title: 'Administration',
+    get title() { return translate('x.administration'); },
     icon: UserCog,
     links: [
-      { label: 'Users', path: '/settings/users' },
-      { label: 'Security', path: '/settings/security' },
+      { get label() { return translate('x.users'); }, path: '/settings/users' },
+      { get label() { return translate('x.security'); }, path: '/settings/security' },
       { label: 'API', path: '/settings/api' },
-      { label: 'Assistants', path: '/settings/assistants' },
-      { label: 'Data Import', path: '/import' },
+      { get label() { return translate('x.assistants'); }, path: '/settings/assistants' },
+      { get label() { return translate('x.data_import'); }, path: '/import' },
     ],
   },
 ];
@@ -101,9 +102,9 @@ export function SettingsHubPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Settings</h2>
+        <h2 className="text-lg font-semibold">{t('x.settings')}</h2>
         <p className="text-sm text-muted-foreground">
-          Manage your application configuration and preferences
+          {t('x.manage_your_application_configuration_an')}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -49,7 +49,7 @@ fn while_read_only(method: &Method, path: &str) -> bool {
 pub async fn refuse_changes(request: Request, next: Next) -> Result<Response, AppError> {
     let path = request.extensions().get::<MatchedPath>().map_or("", MatchedPath::as_str);
     if read_only::is_on() && !while_read_only(request.method(), path) {
-        return Err(AppError::Forbidden("This Konto is read-only".to_string()));
+        return Err(AppError::ReadOnly);
     }
     Ok(next.run(request).await)
 }

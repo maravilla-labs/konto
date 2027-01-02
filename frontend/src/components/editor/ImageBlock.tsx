@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { Block, ImageBlockData } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 interface ImageBlockProps {
   block: Block;
@@ -8,6 +9,7 @@ interface ImageBlockProps {
 }
 
 export function ImageBlock({ block, onChange, locked }: ImageBlockProps) {
+  const { t } = useI18n();
   const data = block.data as ImageBlockData;
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -26,7 +28,7 @@ export function ImageBlock({ block, onChange, locked }: ImageBlockProps) {
         className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-400 transition-colors"
         onClick={() => !locked && fileRef.current?.click()}
       >
-        <p className="text-gray-500 text-sm">Click to upload image</p>
+        <p className="text-gray-500 text-sm">{t('x.click_to_upload_image')}</p>
         <input
           ref={fileRef}
           type="file"
@@ -55,7 +57,7 @@ export function ImageBlock({ block, onChange, locked }: ImageBlockProps) {
             onChange({ ...block, data: { ...data, alt: e.target.value } })
           }
           className="block w-full text-xs text-gray-500 text-center mt-1 outline-none"
-          placeholder="Alt text"
+          placeholder={t('x.alt_text')}
         />
       )}
     </div>

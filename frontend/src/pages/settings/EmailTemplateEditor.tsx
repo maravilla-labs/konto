@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Save, Eye, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n';
 
 const TEMPLATE_TYPE_LABELS: Record<EmailTemplateType, string> = {
   invoice_send: 'Invoice Sending',
@@ -64,6 +65,7 @@ export function EmailTemplateEditor({
   template: EmailTemplate;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [subject, setSubject] = useState(template.subject);
   const [bodyHtml, setBodyHtml] = useState(template.body_html);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -113,10 +115,10 @@ export function EmailTemplateEditor({
       { id: template.id, data: { subject, body_html: bodyHtml } },
       {
         onSuccess: () => {
-          toast.success('Template saved');
+          toast.success(t('x.template_saved'));
           onClose();
         },
-        onError: () => toast.error('Failed to save template'),
+        onError: () => toast.error(t('x.failed_to_save_template')),
       },
     );
   }
@@ -129,18 +131,18 @@ export function EmailTemplateEditor({
           {template.language.toUpperCase()}
         </h2>
         <Button variant="ghost" onClick={onClose}>
-          Back
+          {t('x.back')}
         </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Editor</CardTitle>
+            <CardTitle className="text-sm">{t('x.editor')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label>Subject</Label>
+              <Label>{t('x.subject')}</Label>
               <Input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
@@ -148,7 +150,7 @@ export function EmailTemplateEditor({
             </div>
 
             <div>
-              <Label>Variables</Label>
+              <Label>{t('x.variables')}</Label>
               <div className="mt-1 flex flex-wrap gap-1">
                 {VARIABLES.map((v) => (
                   <Button
@@ -165,7 +167,7 @@ export function EmailTemplateEditor({
             </div>
 
             <div>
-              <Label>Body</Label>
+              <Label>{t('x.body')}</Label>
               <textarea
                 ref={bodyRef}
                 value={bodyHtml}
@@ -178,7 +180,7 @@ export function EmailTemplateEditor({
             <div className="flex gap-2">
               <Button onClick={handleSave} disabled={updateMut.isPending}>
                 <Save className="mr-2 h-4 w-4" />
-                Save
+                {t('x.save')}
               </Button>
               <Button
                 variant="outline"
@@ -188,7 +190,7 @@ export function EmailTemplateEditor({
                 }}
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Reset
+                {t('x.reset')}
               </Button>
             </div>
           </CardContent>
@@ -198,13 +200,13 @@ export function EmailTemplateEditor({
           <CardHeader>
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4" />
-              <CardTitle className="text-sm">Preview</CardTitle>
+              <CardTitle className="text-sm">{t('x.preview')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <div className="rounded-md border p-4">
               <p className="mb-3 text-sm font-semibold">
-                Subject: {previewSubject}
+                {t('x.subject_2')} {previewSubject}
               </p>
               <hr className="mb-3" />
               <pre className="whitespace-pre-wrap text-sm">{previewBody}</pre>

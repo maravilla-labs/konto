@@ -64,7 +64,7 @@ export function CreditNoteDetailPage() {
   }
 
   if (!data) {
-    return <p className="text-center text-muted-foreground">Credit note not found.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.credit_note_not_found')}</p>;
   }
 
   const currency = currencyCode(data.currency_id);
@@ -83,22 +83,22 @@ export function CreditNoteDetailPage() {
 
   function handleApply() {
     applyCreditNote.mutate(id!, {
-      onSuccess: () => toast.success('Credit note applied'),
-      onError: () => toast.error('Failed to apply credit note'),
+      onSuccess: () => toast.success(t('x.credit_note_applied')),
+      onError: () => toast.error(t('x.failed_to_apply_credit_note')),
     });
   }
 
   function handleCancel() {
     cancelCreditNote.mutate(id!, {
-      onSuccess: () => toast.success('Credit note cancelled'),
-      onError: () => toast.error('Failed to cancel credit note'),
+      onSuccess: () => toast.success(t('x.credit_note_cancelled')),
+      onError: () => toast.error(t('x.failed_to_cancel_credit_note')),
     });
   }
 
   function handleDelete() {
     deleteCreditNote.mutate(id!, {
-      onSuccess: () => { toast.success('Credit note deleted'); navigate('/credit-notes'); },
-      onError: () => toast.error('Failed to delete credit note'),
+      onSuccess: () => { toast.success(t('x.credit_note_deleted')); navigate('/credit-notes'); },
+      onError: () => toast.error(t('x.failed_to_delete_credit_note')),
     });
   }
 
@@ -113,7 +113,7 @@ export function CreditNoteDetailPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('Failed to download PDF');
+      toast.error(t('x.failed_to_download_pdf'));
     }
   }
 
@@ -122,7 +122,7 @@ export function CreditNoteDetailPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">
-            Credit Note {data.credit_note_number ?? 'DRAFT'}
+            {t('x.credit_note')} {data.credit_note_number ?? t('x.draft_2')}
           </h2>
           <p className="text-sm text-muted-foreground">
             {data.contact_name ?? data.contact_id}
@@ -131,7 +131,7 @@ export function CreditNoteDetailPage() {
         <div className="flex flex-wrap gap-2">
           {data.status !== 'draft' && (
             <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
-              <Download className="mr-1 h-3.5 w-3.5" /> Download PDF
+              <Download className="mr-1 h-3.5 w-3.5" /> {t('x.download_pdf')}
             </Button>
           )}
           {isGermanCompany() && data.status !== 'draft' && data.status !== 'cancelled' && (
@@ -144,11 +144,11 @@ export function CreditNoteDetailPage() {
             <>
               <Button asChild variant="outline" size="sm">
                 <Link to={`/credit-notes/${id}/edit`}>
-                  <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                  <Pencil className="mr-1 h-3.5 w-3.5" /> {t('x.edit')}
                 </Link>
               </Button>
               <Button size="sm" onClick={handleIssue} disabled={issueCreditNote.isPending}>
-                <Stamp className="mr-1 h-3.5 w-3.5" /> Issue
+                <Stamp className="mr-1 h-3.5 w-3.5" /> {t('x.issue')}
               </Button>
               <Button
                 variant="destructive"
@@ -156,14 +156,14 @@ export function CreditNoteDetailPage() {
                 onClick={handleDelete}
                 disabled={deleteCreditNote.isPending}
               >
-                <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+                <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('x.delete')}
               </Button>
             </>
           )}
           {data.status === 'issued' && (
             <>
               <Button size="sm" onClick={handleApply} disabled={applyCreditNote.isPending}>
-                <CheckCircle className="mr-1 h-3.5 w-3.5" /> Mark Applied
+                <CheckCircle className="mr-1 h-3.5 w-3.5" /> {t('x.mark_applied')}
               </Button>
               <Button
                 variant="destructive"
@@ -171,7 +171,7 @@ export function CreditNoteDetailPage() {
                 onClick={handleCancel}
                 disabled={cancelCreditNote.isPending}
               >
-                <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
               </Button>
             </>
           )}
@@ -179,15 +179,15 @@ export function CreditNoteDetailPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoCard label="Status">
+        <InfoCard label={t('x.status')}>
           <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
         </InfoCard>
-        <InfoCard label="Issue Date">{data.issue_date}</InfoCard>
-        <InfoCard label="Total">
+        <InfoCard label={t('x.issue_date')}>{data.issue_date}</InfoCard>
+        <InfoCard label={t('x.total')}>
           <span className="font-mono font-bold">{currency} {formatAmount(data.total)}</span>
         </InfoCard>
         {data.invoice_number && (
-          <InfoCard label="Linked Invoice">
+          <InfoCard label={t('x.linked_invoice')}>
             <Link
               to={`/invoices/${data.invoice_id}`}
               className="font-mono text-sm text-primary hover:underline"
@@ -210,18 +210,18 @@ export function CreditNoteDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Line Items</CardTitle>
+          <CardTitle className="text-base">{t('x.line_items')}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">#</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Unit Price</TableHead>
-                <TableHead className="text-right">VAT</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead>{t('x.description')}</TableHead>
+                <TableHead className="text-right">{t('x.qty')}</TableHead>
+                <TableHead className="text-right">{t('x.unit_price')}</TableHead>
+                <TableHead className="text-right">{t('x.vat')}</TableHead>
+                <TableHead className="text-right">{t('x.total')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -245,7 +245,7 @@ export function CreditNoteDetailPage() {
               ))}
               <TableRow className="bg-muted/50">
                 <TableCell colSpan={5} className="text-right font-medium">
-                  Subtotal
+                  {t('x.subtotal')}
                 </TableCell>
                 <TableCell className="text-right font-mono text-sm font-medium">
                   {formatAmount(data.subtotal)}
@@ -253,14 +253,14 @@ export function CreditNoteDetailPage() {
               </TableRow>
               <TableRow className="bg-muted/50">
                 <TableCell colSpan={5} className="text-right font-medium">
-                  VAT
+                  {t('x.vat')}
                 </TableCell>
                 <TableCell className="text-right font-mono text-sm font-medium">
                   {formatAmount(data.vat_amount)}
                 </TableCell>
               </TableRow>
               <TableRow className="bg-muted/50 font-bold">
-                <TableCell colSpan={5} className="text-right">Total</TableCell>
+                <TableCell colSpan={5} className="text-right">{t('x.total')}</TableCell>
                 <TableCell className="text-right font-mono text-sm">
                   {currency} {formatAmount(data.total)}
                 </TableCell>
@@ -273,10 +273,10 @@ export function CreditNoteDetailPage() {
       {data.journal_entry_id && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Linked Journal Entry</CardTitle>
+            <CardTitle className="text-base">{t('x.linked_journal_entry')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
-            <p>Journal Entry: <span className="font-mono">{data.journal_entry_id}</span></p>
+            <p>{t('x.journal_entry')} <span className="font-mono">{data.journal_entry_id}</span></p>
           </CardContent>
         </Card>
       )}

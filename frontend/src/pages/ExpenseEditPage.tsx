@@ -19,8 +19,10 @@ import { useAccess } from '@/hooks/useAccess';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import { BillReceivedField, FiledNotice } from '@/components/vat/FiledReturns';
+import { useI18n } from '@/i18n';
 
 export function ExpenseEditPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = useExpense(id);
@@ -78,7 +80,7 @@ export function ExpenseEditPage() {
   }
 
   if (!data) {
-    return <p className="text-center text-muted-foreground">Expense not found.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.expense_not_found')}</p>;
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -103,7 +105,7 @@ export function ExpenseEditPage() {
       },
       {
         onSuccess: () => {
-          toast.success('Expense updated');
+          toast.success(t('x.expense_updated'));
           navigate(`/expenses/${id}`);
         },
         onError: (err) => toast.error(extractErrorMessage(err)),
@@ -114,23 +116,23 @@ export function ExpenseEditPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Edit Expense {data.expense_number}</h2>
-        <p className="text-sm text-muted-foreground">Update expense details</p>
+        <h2 className="text-lg font-semibold">{t('x.edit_expense')} {data.expense_number}</h2>
+        <p className="text-sm text-muted-foreground">{t('x.update_expense_details')}</p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Expense Details</CardTitle>
+          <CardTitle className="text-base">{t('x.expense_details')}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Category</Label>
+                <Label>{t('x.category')}</Label>
                 <Select
                   value={form.category_id}
                   onValueChange={(v) => setForm({ ...form, category_id: v })}
                 >
-                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t('x.select_category')} /></SelectTrigger>
                   <SelectContent>
                     {(categories ?? []).filter((c) => c.is_active).map((c) => (
                       <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
@@ -140,12 +142,12 @@ export function ExpenseEditPage() {
               </div>
               {!isEmployee && (
                 <div>
-                  <Label>Supplier (optional)</Label>
+                  <Label>{t('x.supplier_optional')}</Label>
                   <Select
                     value={form.contact_id}
                     onValueChange={(v) => setForm({ ...form, contact_id: v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select supplier" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('x.select_supplier')} /></SelectTrigger>
                     <SelectContent>
                       {contacts.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.name1}</SelectItem>
@@ -157,7 +159,7 @@ export function ExpenseEditPage() {
             </div>
 
             <div>
-              <Label>Description</Label>
+              <Label>{t('x.description')}</Label>
               <RichTextEditor
                 value={form.description}
                 onChange={(md) => setForm({ ...form, description: md })}
@@ -166,7 +168,7 @@ export function ExpenseEditPage() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <Label>Amount</Label>
+                <Label>{t('x.amount')}</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -177,7 +179,7 @@ export function ExpenseEditPage() {
                 />
               </div>
               <div>
-                <Label>Currency</Label>
+                <Label>{t('x.currency')}</Label>
                 <Select
                   value={form.currency_id}
                   onValueChange={(v) => setForm({ ...form, currency_id: v })}
@@ -191,7 +193,7 @@ export function ExpenseEditPage() {
                 </Select>
               </div>
               <div>
-                <Label>Expense Date</Label>
+                <Label>{t('x.expense_date')}</Label>
                 <Input
                   type="date"
                   value={form.expense_date}
@@ -209,7 +211,7 @@ export function ExpenseEditPage() {
                 onChange={(v) => setForm({ ...form, vat_rate_id: v })}
               />
               <div>
-                <Label>Due Date (optional)</Label>
+                <Label>{t('x.due_date_optional')}</Label>
                 <Input
                   type="date"
                   value={form.due_date}
@@ -218,12 +220,12 @@ export function ExpenseEditPage() {
               </div>
               <BillReceivedField value={form.bill_received_on} onChange={(v) => setForm({ ...form, bill_received_on: v })} />
               <div>
-                <Label>Project (optional)</Label>
+                <Label>{t('x.project_optional')}</Label>
                 <Select
                   value={form.project_id}
                   onValueChange={(v) => setForm({ ...form, project_id: v })}
                 >
-                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t('x.select_project')} /></SelectTrigger>
                   <SelectContent>
                     {projects.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -237,10 +239,10 @@ export function ExpenseEditPage() {
 
             <div className="flex gap-2">
               <Button type="submit" disabled={updateExpense.isPending}>
-                Update Expense
+                {t('x.update_expense')}
               </Button>
               <Button type="button" variant="outline" onClick={() => navigate(`/expenses/${id}`)}>
-                Cancel
+                {t('x.cancel')}
               </Button>
             </div>
           </form>

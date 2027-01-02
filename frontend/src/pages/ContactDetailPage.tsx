@@ -53,20 +53,20 @@ export function ContactDetailPage() {
   }
 
   if (!contact) {
-    return <p className="text-center text-muted-foreground py-8">Contact not found.</p>;
+    return <p className="text-center text-muted-foreground py-8">{t('x.contact_not_found')}</p>;
   }
 
   function handleAssignTag(tagId: string) {
     assignTag.mutate({ contactId: id!, tagId }, {
-      onSuccess: () => toast.success('Tag assigned'),
-      onError: () => toast.error('Failed to assign tag'),
+      onSuccess: () => toast.success(t('x.tag_assigned')),
+      onError: () => toast.error(t('x.failed_to_assign_tag')),
     });
   }
 
   function handleRemoveTag(tagId: string) {
     removeTag.mutate({ contactId: id!, tagId }, {
-      onSuccess: () => toast.success('Tag removed'),
-      onError: () => toast.error('Failed to remove tag'),
+      onSuccess: () => toast.success(t('x.tag_removed')),
+      onError: () => toast.error(t('x.failed_to_remove_tag')),
     });
   }
 
@@ -102,11 +102,11 @@ export function ContactDetailPage() {
         {contact.customer_number && (
           <span className="ml-2 font-mono text-sm text-muted-foreground">{contact.customer_number}</span>
         )}
-        {!contact.is_active && <Badge variant="destructive">Inactive</Badge>}
+        {!contact.is_active && <Badge variant="destructive">{t('x.inactive')}</Badge>}
         <div className="ml-auto">
           <Link to={`/invoices/new?contact_id=${id}`}>
             <Button size="sm" variant="outline">
-              <ReceiptText className="mr-1 h-4 w-4" /> Create Invoice
+              <ReceiptText className="mr-1 h-4 w-4" /> {t('x.create_invoice')}
             </Button>
           </Link>
         </div>
@@ -156,7 +156,7 @@ export function ContactDetailPage() {
             onChange={(e) => { if (e.target.value) handleAssignTag(e.target.value); e.target.value = ''; }}
             defaultValue=""
           >
-            <option value="">+ Add tag</option>
+            <option value="">{t('x.add_tag')}</option>
             {tags.map((tg) => <option key={tg.id} value={tg.id}>{tg.name}</option>)}
           </select>
         )}

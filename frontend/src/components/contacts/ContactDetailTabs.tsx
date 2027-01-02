@@ -25,6 +25,7 @@ import type { ContactPerson } from '@/types/contacts';
 import type { PaginatedResponse } from '@/types/common';
 import type { DocumentSummary } from '@/types/contacts';
 import type { TimeEntry } from '@/types/projects';
+import { useI18n } from '@/i18n';
 
 interface PersonsTabProps {
   persons: ContactPerson[] | undefined;
@@ -54,28 +55,29 @@ export function ContactPersonsTab({
   createPersonPending,
   onDeletePerson,
 }: PersonsTabProps) {
+  const { t } = useI18n();
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-sm">Contact Persons</CardTitle>
+        <CardTitle className="text-sm">{t('x.contact_persons')}</CardTitle>
         <Dialog open={personOpen} onOpenChange={setPersonOpen}>
           <DialogTrigger asChild>
-            <Button size="sm"><Plus className="mr-1 h-4 w-4" /> Add Person</Button>
+            <Button size="sm"><Plus className="mr-1 h-4 w-4" /> {t('x.add_person')}</Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogHeader><DialogTitle>Add Contact Person</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{t('x.add_contact_person')}</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><Label>First Name</Label><Input value={personForm.first_name} onChange={(e) => setPersonForm({ ...personForm, first_name: e.target.value })} /></div>
-                <div><Label>Last Name</Label><Input value={personForm.last_name} onChange={(e) => setPersonForm({ ...personForm, last_name: e.target.value })} /></div>
+                <div><Label>{t('x.first_name')}</Label><Input value={personForm.first_name} onChange={(e) => setPersonForm({ ...personForm, first_name: e.target.value })} /></div>
+                <div><Label>{t('x.last_name')}</Label><Input value={personForm.last_name} onChange={(e) => setPersonForm({ ...personForm, last_name: e.target.value })} /></div>
               </div>
-              <div><Label>Email</Label><Input value={personForm.email} onChange={(e) => setPersonForm({ ...personForm, email: e.target.value })} /></div>
-              <div><Label>Phone</Label><Input value={personForm.phone} onChange={(e) => setPersonForm({ ...personForm, phone: e.target.value })} /></div>
+              <div><Label>{t('x.email')}</Label><Input value={personForm.email} onChange={(e) => setPersonForm({ ...personForm, email: e.target.value })} /></div>
+              <div><Label>{t('x.phone')}</Label><Input value={personForm.phone} onChange={(e) => setPersonForm({ ...personForm, phone: e.target.value })} /></div>
               <div className="grid grid-cols-2 gap-3">
-                <div><Label>Department</Label><Input value={personForm.department} onChange={(e) => setPersonForm({ ...personForm, department: e.target.value })} /></div>
-                <div><Label>Position</Label><Input value={personForm.position} onChange={(e) => setPersonForm({ ...personForm, position: e.target.value })} /></div>
+                <div><Label>{t('x.department')}</Label><Input value={personForm.department} onChange={(e) => setPersonForm({ ...personForm, department: e.target.value })} /></div>
+                <div><Label>{t('x.position')}</Label><Input value={personForm.position} onChange={(e) => setPersonForm({ ...personForm, position: e.target.value })} /></div>
               </div>
-              <Button onClick={handleCreatePerson} className="w-full" disabled={createPersonPending}>Add Person</Button>
+              <Button onClick={handleCreatePerson} className="w-full" disabled={createPersonPending}>{t('x.add_person')}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -85,10 +87,10 @@ export function ContactPersonsTab({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead className="hidden md:table-cell">Phone</TableHead>
-                <TableHead className="hidden lg:table-cell">Position</TableHead>
+                <TableHead>{t('x.name')}</TableHead>
+                <TableHead>{t('x.email')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('x.phone')}</TableHead>
+                <TableHead className="hidden lg:table-cell">{t('x.position')}</TableHead>
                 <TableHead className="w-16" />
               </TableRow>
             </TableHeader>
@@ -109,7 +111,7 @@ export function ContactPersonsTab({
             </TableBody>
           </Table>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">No contact persons yet.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('x.no_contact_persons_yet')}</p>
         )}
       </CardContent>
     </Card>
@@ -117,6 +119,7 @@ export function ContactPersonsTab({
 }
 
 export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> | undefined }) {
+  const { t } = useI18n();
   return (
     <Card>
       <CardContent className="p-0">
@@ -124,9 +127,9 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Number</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead>{t('x.number')}</TableHead>
+                <TableHead>{t('x.status')}</TableHead>
+                <TableHead className="text-right">{t('x.total')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -134,7 +137,7 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
                 <TableRow key={inv.id}>
                   <TableCell>
                     <Link to={`/invoices/${inv.id}`} className="text-primary hover:underline font-medium">
-                      {inv.invoice_number ?? 'Draft'}
+                      {inv.invoice_number ?? t('x.draft')}
                     </Link>
                   </TableCell>
                   <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
@@ -144,7 +147,7 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
             </TableBody>
           </Table>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">No invoices for this contact.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('x.no_invoices_for_this_contact')}</p>
         )}
       </CardContent>
     </Card>
@@ -152,6 +155,7 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
 }
 
 export function ContactDocumentsTab({ data }: { data: PaginatedResponse<DocumentSummary> | undefined }) {
+  const { t } = useI18n();
   return (
     <Card>
       <CardContent className="p-0">
@@ -159,10 +163,10 @@ export function ContactDocumentsTab({ data }: { data: PaginatedResponse<Document
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Number</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t('x.number')}</TableHead>
+                <TableHead>{t('x.title')}</TableHead>
+                <TableHead>{t('x.type')}</TableHead>
+                <TableHead>{t('x.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -181,7 +185,7 @@ export function ContactDocumentsTab({ data }: { data: PaginatedResponse<Document
             </TableBody>
           </Table>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">No documents for this contact.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('x.no_documents_for_this_contact')}</p>
         )}
       </CardContent>
     </Card>
@@ -189,6 +193,7 @@ export function ContactDocumentsTab({ data }: { data: PaginatedResponse<Document
 }
 
 export function ContactTimeEntriesTab({ data }: { data: PaginatedResponse<TimeEntry> | undefined }) {
+  const { t } = useI18n();
   return (
     <Card>
       <CardContent className="p-0">
@@ -196,10 +201,10 @@ export function ContactTimeEntriesTab({ data }: { data: PaginatedResponse<TimeEn
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Hours</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Billed</TableHead>
+                <TableHead>{t('x.date')}</TableHead>
+                <TableHead>{t('x.hours')}</TableHead>
+                <TableHead>{t('x.description')}</TableHead>
+                <TableHead>{t('x.billed')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -208,13 +213,13 @@ export function ContactTimeEntriesTab({ data }: { data: PaginatedResponse<TimeEn
                   <TableCell className="font-mono">{te.date}</TableCell>
                   <TableCell className="font-mono">{(te.actual_minutes / 60).toFixed(1)}h</TableCell>
                   <TableCell className="max-w-xs truncate">{te.description ?? '\u2014'}</TableCell>
-                  <TableCell>{te.billed ? <Badge>Billed</Badge> : <Badge variant="outline">Unbilled</Badge>}</TableCell>
+                  <TableCell>{te.billed ? <Badge>{t('x.billed')}</Badge> : <Badge variant="outline">{t('x.unbilled')}</Badge>}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">No time entries for this contact.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('x.no_time_entries_for_this_contact')}</p>
         )}
       </CardContent>
     </Card>

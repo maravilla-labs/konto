@@ -138,11 +138,11 @@ export function AuditLogPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Timestamp</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Entity Type</TableHead>
-                <TableHead className="hidden sm:table-cell">Entity ID</TableHead>
-                <TableHead className="hidden md:table-cell">User</TableHead>
+                <TableHead>{t('x.timestamp')}</TableHead>
+                <TableHead>{t('x.action')}</TableHead>
+                <TableHead>{t('x.entity_type')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('x.entity_id')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('x.user')}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -150,7 +150,7 @@ export function AuditLogPage() {
               {logs.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No audit logs found
+                    {t('x.no_audit_logs_found')}
                   </TableCell>
                 </TableRow>
               )}
@@ -192,7 +192,7 @@ export function AuditLogPage() {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Page {currentPage} of {totalPages} ({data?.total ?? 0} entries)
+            {t('x.page')} {currentPage} {t('x.of')} {totalPages} ({data?.total ?? 0} {t('x.entries')}
           </p>
           <div className="flex gap-1">
             <Button
@@ -219,7 +219,7 @@ export function AuditLogPage() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              Audit Detail — {detail?.action} {detail?.entity_type}
+              {t('x.audit_detail')} {detail?.action} {detail?.entity_type}
             </DialogTitle>
           </DialogHeader>
           {detail && <AuditDetailView log={detail} />}
@@ -230,25 +230,26 @@ export function AuditLogPage() {
 }
 
 function AuditDetailView({ log }: { log: AuditLog }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-4 text-sm">
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
-          <Label className="text-xs text-muted-foreground">Timestamp</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.timestamp')}</Label>
           <p>{log.created_at}</p>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">User ID</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.user_id')}</Label>
           <p className="font-mono text-xs">{log.user_id ?? 'system'}</p>
         </div>
         <div>
-          <Label className="text-xs text-muted-foreground">Entity ID</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.entity_id')}</Label>
           <p className="font-mono text-xs">{log.entity_id ?? '—'}</p>
         </div>
       </div>
       {log.old_values && (
         <div>
-          <Label className="text-xs text-muted-foreground">Old Values</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.old_values')}</Label>
           <pre className="mt-1 max-h-48 overflow-auto rounded bg-muted p-2 text-xs">
             {formatJson(log.old_values)}
           </pre>
@@ -256,7 +257,7 @@ function AuditDetailView({ log }: { log: AuditLog }) {
       )}
       {log.new_values && (
         <div>
-          <Label className="text-xs text-muted-foreground">New Values</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.new_values')}</Label>
           <pre className="mt-1 max-h-48 overflow-auto rounded bg-muted p-2 text-xs">
             {formatJson(log.new_values)}
           </pre>

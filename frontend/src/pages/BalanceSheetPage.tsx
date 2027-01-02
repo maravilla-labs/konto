@@ -14,8 +14,10 @@ import { compareAccounts, type AccountBalance as Acct } from '@/lib/compare-acco
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 import { showAccountNumber } from '@/lib/books';
+import { useI18n } from '@/i18n';
 
 export function BalanceSheetPage() {
+  const { t } = useI18n();
   const today = isoDate();
   const [asOf, setAsOf] = useState(today);
   const [compAsOf, setCompAsOf] = useState('');
@@ -32,22 +34,22 @@ export function BalanceSheetPage() {
   };
 
   const actions: ToolbarAction[] = [
-    { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
+    { icon: <RefreshCw className="h-4 w-4" />, label: t('x.generate'), onClick: handleGenerate, disabled: isLoading, loading: isLoading, primary: true },
   ];
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
-    { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/balance-sheet', { as_of: asOf }) },
+    { icon: <Download className="h-4 w-4" />, label: t('x.export_csv'), onClick: () => downloadCsv('/reports/balance-sheet', { as_of: asOf }) },
   ], [asOf]);
 
   return (
     <div className="space-y-4">
       <StickyToolbar actions={actions} overflow={overflow}>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">As of</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.as_of')}</Label>
           <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="h-8 text-sm w-36" />
         </div>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">Compare to</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.compare_to')}</Label>
           <Input type="date" value={compAsOf} onChange={(e) => setCompAsOf(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
@@ -58,16 +60,16 @@ export function BalanceSheetPage() {
         </div>
       ) : data ? (
         <div className="space-y-4">
-          <BSSection title="Assets" accounts={data.assets} compAccounts={comparing ? compData?.assets : undefined} comparing={comparing} />
-          <BSSection title="Liabilities" accounts={data.liabilities} compAccounts={comparing ? compData?.liabilities : undefined} comparing={comparing} />
-          <BSSection title="Equity" accounts={data.equity} compAccounts={comparing ? compData?.equity : undefined} comparing={comparing} />
+          <BSSection title={t('x.assets')} accounts={data.assets} compAccounts={comparing ? compData?.assets : undefined} comparing={comparing} />
+          <BSSection title={t('x.liabilities')} accounts={data.liabilities} compAccounts={comparing ? compData?.liabilities : undefined} comparing={comparing} />
+          <BSSection title={t('x.equity')} accounts={data.equity} compAccounts={comparing ? compData?.equity : undefined} comparing={comparing} />
 
-          <TotalCard label="Total Assets" current={data.total_assets} comp={compData?.total_assets} comparing={comparing} />
-          <TotalCard label="Total Liabilities + Equity" current={data.total_liabilities_equity}
+          <TotalCard label={t('x.total_assets')} current={data.total_assets} comp={compData?.total_assets} comparing={comparing} />
+          <TotalCard label={t('x.total_liabilities_equity')} current={data.total_liabilities_equity}
             comp={compData?.total_liabilities_equity} comparing={comparing} />
         </div>
       ) : (
-        <Card><CardContent className="py-8"><p className="text-center text-sm text-muted-foreground">Click &quot;Generate&quot; to view the balance sheet.</p></CardContent></Card>
+        <Card><CardContent className="py-8"><p className="text-center text-sm text-muted-foreground">{t('x.click_generate_to_view_the_balance_sheet')}</p></CardContent></Card>
       )}
     </div>
   );
@@ -76,6 +78,7 @@ export function BalanceSheetPage() {
 function BSSection({ title, accounts, compAccounts, comparing }: {
   title: string; accounts: Acct[]; compAccounts?: Acct[]; comparing: boolean;
 }) {
+  const { t } = useI18n();
   const total = accounts.reduce((s, a) => s + parseFloat(a.balance || '0'), 0);
   const compTotal = (compAccounts ?? []).reduce((s, a) => s + parseFloat(a.balance || '0'), 0);
 
@@ -86,11 +89,11 @@ function BSSection({ title, accounts, compAccounts, comparing }: {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Acct #</TableHead>
-              <TableHead>Account</TableHead>
-              <TableHead className="text-right">Current</TableHead>
-              {comparing && <TableHead className="text-right">Comparison</TableHead>}
-              {comparing && <TableHead className="text-right">Variance</TableHead>}
+              <TableHead className="w-20">{t('x.acct')}</TableHead>
+              <TableHead>{t('x.account')}</TableHead>
+              <TableHead className="text-right">{t('x.current')}</TableHead>
+              {comparing && <TableHead className="text-right">{t('x.comparison')}</TableHead>}
+              {comparing && <TableHead className="text-right">{t('x.variance')}</TableHead>}
               {comparing && <TableHead className="text-right">%</TableHead>}
             </TableRow>
           </TableHeader>
@@ -106,7 +109,7 @@ function BSSection({ title, accounts, compAccounts, comparing }: {
               </TableRow>
             ))}
             <TableRow className="bg-muted/50 font-bold">
-              <TableCell colSpan={2}>Subtotal</TableCell>
+              <TableCell colSpan={2}>{t('x.subtotal')}</TableCell>
               <TableCell className="text-right font-mono text-sm">{formatAmount(total.toFixed(2))}</TableCell>
               {comparing && <TableCell className="text-right font-mono text-sm">{formatAmount(compTotal.toFixed(2))}</TableCell>}
               {comparing && <VarianceCell current={total} comparison={compTotal} />}

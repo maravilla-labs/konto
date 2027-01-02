@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Block, TextBlockData } from '../../lib/editor/types';
 import { createBlock } from '../../lib/editor/block-factory';
+import { useI18n } from '@/i18n';
 
 interface HeaderFooterEditorProps {
   blocks: Block[];
@@ -59,6 +60,7 @@ export function HeaderFooterEditor({
   zone,
   locked,
 }: HeaderFooterEditorProps) {
+  const { t } = useI18n();
   function updateBlock(updated: Block) {
     onChange(blocks.map((b) => (b.id === updated.id ? updated : b)));
   }
@@ -88,7 +90,7 @@ export function HeaderFooterEditor({
           onClick={addBlock}
           className="text-gray-400 hover:text-gray-600 text-xs"
         >
-          + Add {zone}
+          {t('x.add')} {zone}
         </button>
       )}
     </div>

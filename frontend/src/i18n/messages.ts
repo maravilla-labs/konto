@@ -15,11 +15,12 @@ import { PAYROLL_FIELD_MESSAGES } from './payroll-fields';
 import { CORRECTION_MESSAGES as PAYROLL_CORRECTION_MESSAGES } from './correction';
 import { GERMANY_MESSAGES } from './germany';
 import { USER_MESSAGES } from './users';
+import { SCREEN_MESSAGES } from './screens';
 import type { SupportedLanguage } from '@/lib/language';
 
 export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
-    ...ACCOUNT_MESSAGES.en,
+    ...ACCOUNT_MESSAGES.en, ...SCREEN_MESSAGES.en,
     ...GERMANY_MESSAGES.en,
     ...API_MESSAGES.en,
     ...ASSISTANT_MESSAGES.en,
@@ -1405,7 +1406,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Join our Discord',
   },
   de: {
-    ...ACCOUNT_MESSAGES.de,
+    ...ACCOUNT_MESSAGES.de, ...SCREEN_MESSAGES.de,
     ...GERMANY_MESSAGES.de,
     ...API_MESSAGES.de,
     ...ASSISTANT_MESSAGES.de,
@@ -2790,7 +2791,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Unserem Discord beitreten',
   },
   fr: {
-    ...ACCOUNT_MESSAGES.fr,
+    ...ACCOUNT_MESSAGES.fr, ...SCREEN_MESSAGES.fr,
     ...GERMANY_MESSAGES.fr,
     ...API_MESSAGES.fr,
     ...ASSISTANT_MESSAGES.fr,
@@ -4175,7 +4176,7 @@ export const MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
     'dashboard.discord_join': 'Rejoindre notre Discord',
   },
   it: {
-    ...ACCOUNT_MESSAGES.it,
+    ...ACCOUNT_MESSAGES.it, ...SCREEN_MESSAGES.it,
     ...GERMANY_MESSAGES.it,
     ...API_MESSAGES.it,
     ...ASSISTANT_MESSAGES.it,

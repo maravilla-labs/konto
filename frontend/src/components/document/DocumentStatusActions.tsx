@@ -10,6 +10,7 @@ import {
 import { DocumentConvertDialog } from './DocumentConvertDialog';
 import { toast } from 'sonner';
 import { Pencil, Send, CheckCircle, XCircle, Trash2, RefreshCw } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 interface DocumentStatusActionsProps {
   id: string;
@@ -26,6 +27,7 @@ export function DocumentStatusActions({
   title,
   onDeleted,
 }: DocumentStatusActionsProps) {
+  const { t } = useI18n();
   const sendDoc = useSendDocument();
   const acceptDoc = useAcceptDocument();
   const rejectDoc = useRejectDocument();
@@ -34,32 +36,32 @@ export function DocumentStatusActions({
 
   function handleSend() {
     sendDoc.mutate(id, {
-      onSuccess: () => toast.success('Document sent'),
-      onError: () => toast.error('Failed to send document'),
+      onSuccess: () => toast.success(t('x.document_sent')),
+      onError: () => toast.error(t('x.failed_to_send_document')),
     });
   }
 
   function handleAccept() {
     acceptDoc.mutate(id, {
-      onSuccess: () => toast.success('Document accepted'),
-      onError: () => toast.error('Failed to accept document'),
+      onSuccess: () => toast.success(t('x.document_accepted')),
+      onError: () => toast.error(t('x.failed_to_accept_document')),
     });
   }
 
   function handleReject() {
     rejectDoc.mutate(id, {
-      onSuccess: () => toast.success('Document rejected'),
-      onError: () => toast.error('Failed to reject document'),
+      onSuccess: () => toast.success(t('x.document_rejected')),
+      onError: () => toast.error(t('x.failed_to_reject_document')),
     });
   }
 
   function handleDelete() {
     deleteDoc.mutate(id, {
       onSuccess: () => {
-        toast.success('Document deleted');
+        toast.success(t('x.document_deleted'));
         onDeleted();
       },
-      onError: () => toast.error('Failed to delete document'),
+      onError: () => toast.error(t('x.failed_to_delete_document')),
     });
   }
 
@@ -71,11 +73,11 @@ export function DocumentStatusActions({
         <>
           <Button asChild variant="outline" size="sm">
             <Link to={`/documents/${id}/edit`}>
-              <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+              <Pencil className="mr-1 h-3.5 w-3.5" /> {t('x.edit')}
             </Link>
           </Button>
           <Button size="sm" onClick={handleSend} disabled={sendDoc.isPending}>
-            <Send className="mr-1 h-3.5 w-3.5" /> Send
+            <Send className="mr-1 h-3.5 w-3.5" /> {t('x.send')}
           </Button>
           <Button
             variant="destructive"
@@ -83,7 +85,7 @@ export function DocumentStatusActions({
             onClick={handleDelete}
             disabled={deleteDoc.isPending}
           >
-            <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+            <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('x.delete')}
           </Button>
         </>
       )}
@@ -91,7 +93,7 @@ export function DocumentStatusActions({
       {status === 'sent' && (
         <>
           <Button size="sm" onClick={handleAccept} disabled={acceptDoc.isPending}>
-            <CheckCircle className="mr-1 h-3.5 w-3.5" /> Accept
+            <CheckCircle className="mr-1 h-3.5 w-3.5" /> {t('x.accept')}
           </Button>
           <Button
             variant="destructive"
@@ -99,14 +101,14 @@ export function DocumentStatusActions({
             onClick={handleReject}
             disabled={rejectDoc.isPending}
           >
-            <XCircle className="mr-1 h-3.5 w-3.5" /> Reject
+            <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.reject')}
           </Button>
         </>
       )}
 
       {(status === 'accepted' || status === 'signed') && targetType && (
         <Button size="sm" variant="outline" onClick={() => setConvertOpen(true)}>
-          <RefreshCw className="mr-1 h-3.5 w-3.5" /> Convert to {targetType}
+          <RefreshCw className="mr-1 h-3.5 w-3.5" /> {t('x.convert_to')} {targetType}
         </Button>
       )}
 

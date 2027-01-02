@@ -16,6 +16,8 @@ import {
   Eye,
 } from 'lucide-react';
 import type { JournalAttachment } from '@/types/journal';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 function previewUrl(id: string) {
   return apiUrl(`/journal/attachments/${id}/preview`);
@@ -55,6 +57,7 @@ function formatSize(bytes: number) {
 }
 
 function useAuthBlobUrl(url: string | null): string | null {
+  const { t } = useI18n();
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,7 +65,7 @@ function useAuthBlobUrl(url: string | null): string | null {
     let revoked = false;
     fetch(url, { headers: getAuthHeaders() })
       .then((r) => {
-        if (!r.ok) throw new Error('Failed to load');
+        if (!r.ok) throw new Error(t('x.failed_to_load'));
         return r.blob();
       })
       .then((blob) => {
@@ -87,7 +90,7 @@ function useAuthBlobUrl(url: string | null): string | null {
 function handleAuthDownload(id: string, fileName: string) {
   fetch(downloadUrl(id), { headers: getAuthHeaders() })
     .then((r) => {
-      if (!r.ok) throw new Error('Download failed');
+      if (!r.ok) throw new Error(translate('x.download_failed'));
       return r.blob();
     })
     .then((blob) => {
@@ -119,6 +122,7 @@ export function AttachmentCard({
   attachment: JournalAttachment;
   onDelete: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const [previewOpen, setPreviewOpen] = useState(false);
   const canPreview = isImage(attachment.mime_type) || isPdf(attachment.mime_type) || isText(attachment.mime_type);
   const thumbUrl = useAuthBlobUrl(isImage(attachment.mime_type) ? previewUrl(attachment.id) : null);
@@ -154,7 +158,7 @@ export function AttachmentCard({
               size="icon"
               className="h-8 w-8"
               onClick={() => setPreviewOpen(true)}
-              title="Preview"
+              title={t('x.preview')}
             >
               <Eye className="h-3.5 w-3.5" />
             </Button>
@@ -164,7 +168,7 @@ export function AttachmentCard({
             size="icon"
             className="h-8 w-8"
             onClick={() => handleAuthDownload(attachment.id, attachment.file_name)}
-            title="Download"
+            title={t('x.download')}
           >
             <Download className="h-3.5 w-3.5" />
           </Button>
@@ -173,7 +177,7 @@ export function AttachmentCard({
             size="icon"
             className="h-8 w-8 text-muted-foreground hover:text-destructive"
             onClick={() => onDelete(attachment.id)}
-            title="Delete"
+            title={t('x.delete')}
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
@@ -202,6 +206,7 @@ function PreviewDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useI18n();
   const imgUrl = useAuthBlobUrl(open && isImage(attachment.mime_type) ? previewUrl(attachment.id) : null);
   const pdfUrl = useAuthBlobUrl(open && isPdf(attachment.mime_type) ? previewUrl(attachment.id) : null);
 
@@ -224,7 +229,7 @@ function PreviewDialog({
             className="shrink-0 ml-2"
             onClick={() => handleAuthDownload(attachment.id, attachment.file_name)}
           >
-            <Download className="mr-1 h-3.5 w-3.5" /> Download
+            <Download className="mr-1 h-3.5 w-3.5" /> {t('x.download')}
           </Button>
         </DialogHeader>
 
@@ -238,7 +243,7 @@ function PreviewDialog({
                   className="max-h-[70vh] max-w-full rounded-lg object-contain"
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">Loading...</p>
+                <p className="text-sm text-muted-foreground">{t('x.loading')}</p>
               )}
             </div>
           )}
@@ -252,7 +257,7 @@ function PreviewDialog({
               />
             ) : (
               <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
-                Loading...
+                {t('x.loading')}
               </div>
             )
           )}
@@ -267,13 +272,14 @@ function PreviewDialog({
 }
 
 function TextPreview({ attachmentId }: { attachmentId: string }) {
+  const { t } = useI18n();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     fetch(previewUrl(attachmentId), { headers: getAuthHeaders() })
       .then((r) => {
-        if (!r.ok) throw new Error('Failed to load');
+        if (!r.ok) throw new Error(t('x.failed_to_load'));
         return r.text();
       })
       .then(setContent)
@@ -283,7 +289,7 @@ function TextPreview({ attachmentId }: { attachmentId: string }) {
   if (error) {
     return (
       <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
-        Failed to load preview.
+        {t('x.failed_to_load_preview')}
       </div>
     );
   }
@@ -291,7 +297,7 @@ function TextPreview({ attachmentId }: { attachmentId: string }) {
   if (content === null) {
     return (
       <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
-        Loading...
+        {t('x.loading')}
       </div>
     );
   }

@@ -1,4 +1,5 @@
 import type { Block, ContactInfoData } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 interface ContactInfoBlockProps {
   block: Block;
@@ -7,13 +8,14 @@ interface ContactInfoBlockProps {
 }
 
 export function ContactInfoBlock({ block }: ContactInfoBlockProps) {
+  const { t } = useI18n();
   const data = block.data as ContactInfoData;
   const hasContact = data.contactId && data.lines.length > 0;
 
   if (!hasContact) {
     return (
       <div className="border-dashed border border-gray-300 rounded p-4 text-gray-400 text-sm">
-        Select a client
+        {t('x.select_a_client')}
       </div>
     );
   }

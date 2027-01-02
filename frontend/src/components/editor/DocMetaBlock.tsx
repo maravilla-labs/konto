@@ -1,4 +1,5 @@
 import type { Block, DocMetaData } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 interface DocMetaBlockProps {
   block: Block;
@@ -18,13 +19,14 @@ function formatDate(str: string): string {
 }
 
 export function DocMetaBlock({ block }: DocMetaBlockProps) {
+  const { t } = useI18n();
   const data = block.data as DocMetaData;
 
   const fields: { label: string; value: string }[] = [
-    { label: 'Document', value: data.docNumber },
-    { label: 'Date', value: formatDate(data.docDate) },
-    { label: 'Valid Until', value: formatDate(data.validUntil) },
-    { label: 'Project', value: data.projectName },
+    { label: t('x.document'), value: data.docNumber },
+    { label: t('x.date'), value: formatDate(data.docDate) },
+    { label: t('x.valid_until'), value: formatDate(data.validUntil) },
+    { label: t('x.project'), value: data.projectName },
   ];
 
   return (

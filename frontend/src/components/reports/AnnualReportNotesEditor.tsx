@@ -44,11 +44,11 @@ export function AnnualReportNotesEditor({
       { fiscalYearId, data: { label: newLabel.trim() } },
       {
         onSuccess: () => {
-          toast.success('Section added');
+          toast.success(t('x.section_added'));
           setNewLabel('');
           setAddDialogOpen(false);
         },
-        onError: () => toast.error('Failed to add section'),
+        onError: () => toast.error(t('x.failed_to_add_section')),
       },
     );
   }
@@ -58,8 +58,8 @@ export function AnnualReportNotesEditor({
     deleteNote.mutate(
       { fiscalYearId, sectionKey },
       {
-        onSuccess: () => toast.success('Section deleted'),
-        onError: () => toast.error('Failed to delete section'),
+        onSuccess: () => toast.success(t('x.section_deleted')),
+        onError: () => toast.error(t('x.failed_to_delete_section')),
       },
     );
   }
@@ -93,8 +93,8 @@ export function AnnualReportNotesEditor({
                 data: { content, label },
               },
               {
-                onSuccess: () => toast.success('Saved'),
-                onError: () => toast.error('Failed to save'),
+                onSuccess: () => toast.success(t('x.saved')),
+                onError: () => toast.error(t('x.failed_to_save')),
               },
             );
           }}
@@ -110,33 +110,33 @@ export function AnnualReportNotesEditor({
         className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/20 py-4 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
         onClick={() => setAddDialogOpen(true)}
       >
-        <Plus className="h-4 w-4" /> Add Section
+        <Plus className="h-4 w-4" /> {t('x.add_section')}
       </button>
 
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Anhang Section</DialogTitle>
+            <DialogTitle>{t('x.add_anhang_section')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <Label>Section Title</Label>
+            <Label>{t('x.section_title')}</Label>
             <Input
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              placeholder="e.g. Leasingverpflichtungen"
+              placeholder={t('x.e_g_leasingverpflichtungen')}
               onKeyDown={(e) => e.key === 'Enter' && handleAddSection()}
               autoFocus
             />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
-              Cancel
+              {t('x.cancel')}
             </Button>
             <Button
               onClick={handleAddSection}
               disabled={!newLabel.trim() || createNote.isPending}
             >
-              Add
+              {t('x.add_2')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -156,6 +156,7 @@ function NoteSection({
   onSave: (content: Record<string, unknown>, label?: string) => void;
   onDelete?: () => void;
 }) {
+  const { t } = useI18n();
   const isCustom = note.section_key.startsWith('custom_');
   const isTextSection = note.section_type === 'text' || isCustom;
   const isEmployees = note.section_type === 'employees';
@@ -196,8 +197,8 @@ function NoteSection({
           <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
             <Info className="h-3.5 w-3.5 shrink-0" />
             {note.section_type === 'auto_company_info'
-              ? 'Automatisch aus Firmeneinstellungen und Gesellschaftern.'
-              : 'Automatisch aus Wechselkursen per Bilanzstichtag.'}
+              ? t('x.filled_in_from_the_company_settings_and_')
+              : t('x.filled_in_from_the_exchange_rates_at_the')}
           </div>
         )}
 
@@ -308,6 +309,7 @@ function InlineTextEditor({
   note: AnnualReportNote;
   onSave: (content: Record<string, unknown>) => void;
 }) {
+  const { t } = useI18n();
   const textKey = note.section_key === 'extraordinary' ? 'explanation' : 'text';
   const currentText = (note.content[textKey] as string) ?? '';
   const [editing, setEditing] = useState(false);
@@ -355,10 +357,10 @@ function InlineTextEditor({
         />
         <div className="flex gap-1.5">
           <Button size="sm" variant="default" className="h-7 text-xs" onClick={save}>
-            <Check className="mr-1 h-3 w-3" /> Save
+            <Check className="mr-1 h-3 w-3" /> {t('x.save')}
           </Button>
           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={cancel}>
-            Cancel
+            {t('x.cancel')}
           </Button>
         </div>
       </div>
@@ -374,7 +376,7 @@ function InlineTextEditor({
     >
       {isEmpty ? (
         <p className="text-sm italic text-muted-foreground/50">
-          Click to add text...
+          {t('x.click_to_add_text')}
         </p>
       ) : (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">

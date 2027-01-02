@@ -85,14 +85,14 @@ client.interceptors.response.use(
 
     try {
       const tokens = localStorage.getItem('konto_tokens');
-      if (!tokens) throw new Error('No tokens');
+      if (!tokens) throw new Error(translate('x.no_tokens'));
 
       let refresh_token: string;
       try {
         ({ refresh_token } = JSON.parse(tokens));
       } catch {
         localStorage.removeItem('konto_tokens');
-        throw new Error('Corrupted tokens');
+        throw new Error(translate('x.corrupted_tokens'));
       }
       const { data } = await refreshClient.post('/auth/refresh', { refresh_token });
 
@@ -121,26 +121,40 @@ client.interceptors.response.use(
   }
 );
 
+/** Where the text for a refusal with this code is looked up. */
+const ERROR_KEYS = ['errors.', 'germany.error_', 'bank.error_', 'mail.error_'];
+/** These come with the missing fields; see `invoiceErrorMessage`. */
+const WITH_DETAILS = ['invoice_incomplete', 'einvoice_incomplete'];
+
+function byCode(code: string, message: string): string | undefined {
+  if (WITH_DETAILS.includes(code)) return undefined;
+  const rate = code === 'rate_missing' && /for (\S+) on (\d{4}-\d{2}-\d{2})/.exec(message);
+  if (rate) return translate('errors.rate_missing_for').replace('{currency}', rate[1]).replace('{date}', rate[2]);
+  const key = ERROR_KEYS.map((prefix) => prefix + code).find((k) => translate(k) !== k);
+  return key && translate(key);
+}
+
 /**
  * Extract a human-readable error message from an API error.
- * The backend returns { error: "message" } for AppError responses.
+ * The backend returns { error: "code", message } for AppError responses.
  */
 export function extractErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
     if (data && typeof data === 'object') {
-      if ('error' in data && typeof data.error === 'string' && (data.error.startsWith('books_') || data.error === 'vat_open_invoices' || (data.error.startsWith('einvoice_') && data.error !== 'einvoice_incomplete'))) {
-        return translate(`germany.error_${data.error}`);
-      }
-      if ('message' in data && typeof data.message === 'string') return data.message;
-      if ('error' in data && typeof data.error === 'string') return data.error;
+      const code = 'error' in data && typeof data.error === 'string' ? data.error : '';
+      const message = 'message' in data && typeof data.message === 'string' ? data.message : '';
+      const text = code && byCode(code, message);
+      if (text) return text;
+      if (message) return message;
+      if (code) return code;
     }
-    if (error.response?.status === 413) return 'File too large';
-    if (error.response?.status === 422) return 'Validation error';
+    if (error.response?.status === 413) return translate('errors.too_large');
+    if (error.response?.status === 422) return translate('errors.invalid');
     if (error.message) return error.message;
   }
   if (error instanceof Error) return error.message;
-  return 'An unexpected error occurred';
+  return translate('errors.unexpected');
 }
 
 export default client;

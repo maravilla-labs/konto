@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { motion, AnimatePresence } from 'framer-motion';
+import { translate } from '@/i18n/translate';
 
 interface AccountingData {
   default_currency: string;
@@ -32,7 +33,7 @@ const DATE_FORMATS = [
   { value: 'dd.MM.yyyy', label: 'dd.MM.yyyy (31.12.2026)' },
   { value: 'dd/MM/yyyy', label: 'dd/MM/yyyy (31/12/2026)' },
   { value: 'yyyy-MM-dd', label: 'yyyy-MM-dd (2026-12-31)' },
-  { value: 'MM/dd/yyyy', label: 'MM/dd/yyyy (12/31/2026)' },
+  { value: 'MM/dd/yyyy', get label() { return translate('x.mm_dd_yyyy_12_31_2026'); } },
 ];
 
 const fieldVariants = {
@@ -79,9 +80,9 @@ export function AccountingConfigStep({ german, value, onChange, errors }: Accoun
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="cur-chf">CHF — Swiss Franc</SelectItem>
-                <SelectItem value="cur-eur">EUR — Euro</SelectItem>
-                <SelectItem value="cur-usd">USD — US Dollar</SelectItem>
+                <SelectItem value="cur-chf">{t('x.chf_swiss_franc')}</SelectItem>
+                <SelectItem value="cur-eur">{t('x.eur_euro')}</SelectItem>
+                <SelectItem value="cur-usd">{t('x.usd_us_dollar')}</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -230,7 +230,7 @@ export function ContactsPage() {
                     <Input
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
-                      placeholder="Dr., Prof."
+                      placeholder={t('x.dr_prof')}
                     />
                   </div>
                   <div className="col-span-1" />

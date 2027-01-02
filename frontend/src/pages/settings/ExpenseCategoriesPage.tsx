@@ -67,8 +67,8 @@ export function ExpenseCategoriesPage() {
         account_id: createForm.account_id || undefined,
       },
       {
-        onSuccess: () => { toast.success('Category created'); setCreateOpen(false); },
-        onError: () => toast.error('Failed to create category'),
+        onSuccess: () => { toast.success(t('x.category_created')); setCreateOpen(false); },
+        onError: () => toast.error(t('x.failed_to_create_category')),
       },
     );
   }
@@ -85,8 +85,8 @@ export function ExpenseCategoriesPage() {
         },
       },
       {
-        onSuccess: () => { toast.success('Category updated'); setEditCat(null); },
-        onError: () => toast.error('Failed to update category'),
+        onSuccess: () => { toast.success(t('x.category_updated')); setEditCat(null); },
+        onError: () => toast.error(t('x.failed_to_update_category')),
       },
     );
   }
@@ -94,8 +94,8 @@ export function ExpenseCategoriesPage() {
   async function handleDelete(cat: ExpenseCategory) {
     if (!(await confirmDelete(t('expense_categories.confirm_delete').replace('{name}', cat.name)))) return;
     deleteCategory.mutate(cat.id, {
-      onSuccess: () => toast.success('Category deleted'),
-      onError: () => toast.error('Failed to delete category'),
+      onSuccess: () => toast.success(t('x.category_deleted')),
+      onError: () => toast.error(t('x.failed_to_delete_category')),
     });
   }
 
@@ -105,13 +105,13 @@ export function ExpenseCategoriesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Expense Categories</h2>
+          <h2 className="text-lg font-semibold">{t('x.expense_categories')}</h2>
           <p className="text-sm text-muted-foreground">
-            Manage expense categories and their linked accounts
+            {t('x.manage_expense_categories_and_their_link')}
           </p>
         </div>
         <Button size="sm" onClick={openCreate}>
-          <Plus className="mr-1 h-4 w-4" /> Add Category
+          <Plus className="mr-1 h-4 w-4" /> {t('x.add_category')}
         </Button>
       </div>
 
@@ -127,10 +127,10 @@ export function ExpenseCategoriesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="hidden sm:table-cell">Linked Account</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-28">Actions</TableHead>
+                  <TableHead>{t('x.name')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.linked_account')}</TableHead>
+                  <TableHead>{t('x.status')}</TableHead>
+                  <TableHead className="w-28">{t('x.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -144,20 +144,20 @@ export function ExpenseCategoriesPage() {
                       </TableCell>
                       <TableCell>
                         <Badge variant={c.is_active ? 'default' : 'secondary'}>
-                          {c.is_active ? 'Active' : 'Inactive'}
+                          {c.is_active ? t('x.active') : t('x.inactive')}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
                           <Button
                             variant="ghost" size="icon" className="h-8 w-8"
-                            onClick={() => openEdit(c)} title="Edit category"
+                            onClick={() => openEdit(c)} title={t('x.edit_category')}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost" size="icon" className="h-8 w-8"
-                            onClick={() => handleDelete(c)} title="Delete category"
+                            onClick={() => handleDelete(c)} title={t('x.delete_category')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -170,7 +170,7 @@ export function ExpenseCategoriesPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No expense categories yet.
+              {t('x.no_expense_categories_yet')}
             </p>
           )}
         </CardContent>
@@ -180,24 +180,24 @@ export function ExpenseCategoriesPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Expense Category</DialogTitle>
+            <DialogTitle>{t('x.new_expense_category')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Name</Label>
+              <Label>{t('x.name')}</Label>
               <Input
                 value={createForm.name}
                 onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
               />
             </div>
             <div>
-              <Label>Linked Account (optional)</Label>
+              <Label>{t('x.linked_account_optional')}</Label>
               <Select
                 value={createForm.account_id}
                 onValueChange={(v) => setCreateForm({ ...createForm, account_id: v })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select expense account" />
+                  <SelectValue placeholder={t('x.select_expense_account')} />
                 </SelectTrigger>
                 <SelectContent>
                   {expenseAccounts.map((a) => (
@@ -212,7 +212,7 @@ export function ExpenseCategoriesPage() {
               onClick={handleCreate} className="w-full"
               disabled={createCategory.isPending || !createForm.name}
             >
-              Create Category
+              {t('x.create_category')}
             </Button>
           </div>
         </DialogContent>
@@ -222,24 +222,24 @@ export function ExpenseCategoriesPage() {
       <Dialog open={!!editCat} onOpenChange={(open) => !open && setEditCat(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Category</DialogTitle>
+            <DialogTitle>{t('x.edit_category_2')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Name</Label>
+              <Label>{t('x.name')}</Label>
               <Input
                 value={editForm.name}
                 onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
               />
             </div>
             <div>
-              <Label>Linked Account (optional)</Label>
+              <Label>{t('x.linked_account_optional')}</Label>
               <Select
                 value={editForm.account_id}
                 onValueChange={(v) => setEditForm({ ...editForm, account_id: v })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select expense account" />
+                  <SelectValue placeholder={t('x.select_expense_account')} />
                 </SelectTrigger>
                 <SelectContent>
                   {expenseAccounts.map((a) => (
@@ -255,13 +255,13 @@ export function ExpenseCategoriesPage() {
                 checked={editForm.is_active}
                 onCheckedChange={(v) => setEditForm({ ...editForm, is_active: v })}
               />
-              <Label>Active</Label>
+              <Label>{t('x.active')}</Label>
             </div>
             <Button
               onClick={handleUpdate} className="w-full"
               disabled={updateCategory.isPending || !editForm.name}
             >
-              Update Category
+              {t('x.update_category')}
             </Button>
           </div>
         </DialogContent>

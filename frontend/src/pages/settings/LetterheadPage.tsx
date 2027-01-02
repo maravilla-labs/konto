@@ -8,6 +8,7 @@ import type { DocumentModel } from '@/lib/editor/types';
 import { DEFAULT_PAGE_SETUP } from '@/lib/editor/types';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 function parseDocModel(json: string): DocumentModel {
   try {
@@ -25,6 +26,7 @@ function parseDocModel(json: string): DocumentModel {
 }
 
 export function LetterheadPage() {
+  const { t } = useI18n();
   const { data: templatesData, isLoading } = useTemplates({
     template_type: 'letterhead',
     per_page: 10,
@@ -66,14 +68,14 @@ export function LetterheadPage() {
           },
         },
         {
-          onSuccess: () => toast.success('Letterhead saved'),
-          onError: () => toast.error('Failed to save letterhead'),
+          onSuccess: () => toast.success(t('x.letterhead_saved')),
+          onError: () => toast.error(t('x.failed_to_save_letterhead')),
         },
       );
     } else {
       createTemplate.mutate(
         {
-          name: 'Default Letterhead',
+          name: t('x.default_letterhead'),
           template_type: 'letterhead',
           content_json: contentJson,
           header_json: headerJson,
@@ -82,8 +84,8 @@ export function LetterheadPage() {
           is_default: true,
         },
         {
-          onSuccess: () => toast.success('Letterhead created'),
-          onError: () => toast.error('Failed to create letterhead'),
+          onSuccess: () => toast.success(t('x.letterhead_created')),
+          onError: () => toast.error(t('x.failed_to_create_letterhead')),
         },
       );
     }
@@ -105,14 +107,14 @@ export function LetterheadPage() {
       {/* Top bar */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-white shrink-0">
         <div>
-          <h2 className="text-lg font-semibold">Letterhead</h2>
+          <h2 className="text-lg font-semibold">{t('x.letterhead')}</h2>
           <p className="text-sm text-muted-foreground">
-            Configure the default header and footer for all documents
+            {t('x.configure_the_default_header_and_footer_')}
           </p>
         </div>
         <Button size="sm" onClick={handleSave} disabled={isPending}>
           <Save className="mr-1 h-3.5 w-3.5" />
-          {isPending ? 'Saving...' : 'Save Letterhead'}
+          {isPending ? t('x.saving') : t('x.save_letterhead')}
         </Button>
       </div>
 

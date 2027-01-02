@@ -140,7 +140,7 @@ export function AppSidebar() {
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-sidebar-foreground">
-                {user?.full_name ?? 'User'}
+                {user?.full_name ?? t('x.user')}
               </p>
               <p className="truncate text-xs text-sidebar-foreground/60">
                 {user?.email ?? ''}

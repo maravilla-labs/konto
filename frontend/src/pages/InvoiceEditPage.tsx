@@ -137,7 +137,7 @@ export function InvoiceEditPage() {
         </Button>
         <div>
           <h2 className="text-lg font-semibold">
-            {t('invoices.edit_invoice', 'Edit Invoice')} {data.invoice_number ?? 'DRAFT'}
+            {t('invoices.edit_invoice', 'Edit Invoice')} {data.invoice_number ?? t('x.draft_2')}
           </h2>
           <p className="text-sm text-muted-foreground">{t('invoices.modify_details', 'Modify invoice details')}</p>
         </div>

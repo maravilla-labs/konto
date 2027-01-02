@@ -1,4 +1,5 @@
 pub mod api_key_service;
+pub mod read_only;
 pub mod auth_service;
 pub mod account_role;
 pub mod account_service;

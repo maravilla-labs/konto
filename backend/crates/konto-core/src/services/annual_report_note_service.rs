@@ -1,8 +1,9 @@
+use crate::services::read_only;
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::annual_report_note;
 use konto_db::repository::annual_report_note_repo::AnnualReportNoteRepo;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{TryIntoModel, DatabaseConnection, Set};
 use uuid::Uuid;
 
 pub struct AnnualReportNoteService;
@@ -12,9 +13,18 @@ impl AnnualReportNoteService {
         db: &DatabaseConnection,
         fiscal_year_id: &str,
     ) -> Result<Vec<annual_report_note::Model>, AppError> {
-        AnnualReportNoteRepo::find_by_fiscal_year(db, fiscal_year_id)
+        let mut notes = AnnualReportNoteRepo::find_by_fiscal_year(db, fiscal_year_id)
             .await
-            .map_err(|e| AppError::Database(e.to_string()))
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if read_only::is_on() {
+            for default in unsaved_defaults(fiscal_year_id)? {
+                if !notes.iter().any(|n| n.section_key == default.section_key) {
+                    notes.push(default);
+                }
+            }
+            notes.sort_by_key(|n| n.sort_order);
+        }
+        Ok(notes)
     }
 
     pub async fn get_section(
@@ -22,9 +32,13 @@ impl AnnualReportNoteService {
         fiscal_year_id: &str,
         section_key: &str,
     ) -> Result<Option<annual_report_note::Model>, AppError> {
-        AnnualReportNoteRepo::find_by_key(db, fiscal_year_id, section_key)
+        let note = AnnualReportNoteRepo::find_by_key(db, fiscal_year_id, section_key)
             .await
-            .map_err(|e| AppError::Database(e.to_string()))
+            .map_err(|e| AppError::Database(e.to_string()))?;
+        if note.is_none() && read_only::is_on() {
+            return Ok(unsaved_defaults(fiscal_year_id)?.into_iter().find(|n| n.section_key == section_key));
+        }
+        Ok(note)
     }
 
     /// Insert or update a note section for a fiscal year.
@@ -136,25 +150,16 @@ impl AnnualReportNoteService {
         db: &DatabaseConnection,
         fiscal_year_id: &str,
     ) -> Result<(), AppError> {
-        let defaults = default_sections();
-        for (key, content, sort_order, label, section_type) in defaults {
+        if read_only::is_on() {
+            return Ok(());
+        }
+        for (key, content, sort_order, label, section_type) in default_sections() {
             let existing =
                 AnnualReportNoteRepo::find_by_key(db, fiscal_year_id, &key)
                     .await
                     .map_err(|e| AppError::Database(e.to_string()))?;
             if existing.is_none() {
-                let now = Utc::now().naive_utc();
-                let model = annual_report_note::ActiveModel {
-                    id: Set(Uuid::new_v4().to_string()),
-                    fiscal_year_id: Set(fiscal_year_id.to_string()),
-                    section_key: Set(key),
-                    content_json: Set(content),
-                    sort_order: Set(sort_order),
-                    label: Set(label),
-                    section_type: Set(section_type),
-                    created_at: Set(now),
-                    updated_at: Set(now),
-                };
+                let model = default_note(fiscal_year_id, (key, content, sort_order, label, section_type));
                 AnnualReportNoteRepo::upsert(db, model)
                     .await
                     .map_err(|e| AppError::Database(e.to_string()))?;
@@ -164,7 +169,34 @@ impl AnnualReportNoteService {
     }
 }
 
-fn default_sections() -> Vec<(String, String, i32, String, String)> {
+type Section = (String, String, i32, String, String);
+
+fn default_note(fiscal_year_id: &str, section: Section) -> annual_report_note::ActiveModel {
+    let (key, content, sort_order, label, section_type) = section;
+    let now = Utc::now().naive_utc();
+    annual_report_note::ActiveModel {
+        id: Set(Uuid::new_v4().to_string()),
+        fiscal_year_id: Set(fiscal_year_id.to_string()),
+        section_key: Set(key),
+        content_json: Set(content),
+        sort_order: Set(sort_order),
+        label: Set(label),
+        section_type: Set(section_type),
+        created_at: Set(now),
+        updated_at: Set(now),
+    }
+}
+
+/// The default sections as they would be saved, without saving them.
+fn unsaved_defaults(fiscal_year_id: &str) -> Result<Vec<annual_report_note::Model>, AppError> {
+    default_sections()
+        .into_iter()
+        .map(|section| default_note(fiscal_year_id, section).try_into_model())
+        .collect::<Result<_, _>>()
+        .map_err(|e| AppError::Database(e.to_string()))
+}
+
+fn default_sections() -> Vec<Section> {
     vec![
         ("accounting_principles".into(), serde_json::json!({
             "text": "Die vorliegende Jahresrechnung wurde gemäss den Bestimmungen des Schweizerischen Obligationenrechts (OR), insbesondere der Art. 957 bis 962, erstellt. Die angewandten Bewertungsgrundsätze entsprechen den gesetzlichen Vorschriften."

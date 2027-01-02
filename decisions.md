@@ -1020,3 +1020,8 @@ Applies to companies with a German chart; Swiss books behave as before.
 - **Foreign currency in German books**: Amounts are converted at the rate of the document date. § 16 (6) UStG asks for
   the monthly average of the Federal Ministry of Finance (https://www.gesetze-im-internet.de/ustg_1980/__16.html, read
   2027-01-02). That rate is not built. The advance return says so when the period has such bookings.
+
+## TD-142: A Konto Can Be Made Read-only
+**Decision:** Whoever runs `konto-server` for others can call `access::make_read_only()` after `build_state`. It holds for the whole process and does two things: one check over all routes, with and without sign-in, refuses every request that changes something with 403 (sign-ins, API keys, assistant tools and the desktop app alike; also the first setup), and the database connections are switched to SQLite `query_only`. Reading, downloads and exports (also the two POSTs in `READ_ONLY_POSTS`), signing in and renewing a sign-in stay. The only write left is revoking an API key, through one connection of its own. The caller does not start the schedulers, so no invoices, reminders or overdue marks appear by themselves. Company settings, annual reports and note sections that are otherwise saved on first reading are handed out unsaved (`services/read_only.rs`).
+**Why:** One check in front of every route cannot forget a new route, and the database switch catches a reading request that would write. The switch alone would turn reading into errors.
+While read-only, no official exchange rate is fetched, and a document German books would keep on first download is handed out without being kept.

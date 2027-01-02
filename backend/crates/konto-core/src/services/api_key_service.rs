@@ -140,7 +140,7 @@ impl ApiKeyService {
             other => other,
         })?;
         let today = Utc::now().date_naive();
-        if key.last_used_on != Some(today) {
+        if key.last_used_on != Some(today) && !crate::services::read_only::is_on() {
             // Not worth refusing a request over.
             if let Err(e) = ApiKeyRepo::set_last_used(db, &key.id, today).await {
                 tracing::warn!("Day of last use of an API key: {e}");

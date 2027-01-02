@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::exchange_rate_service::ExchangeRateService;
 use super::official_rates::OfficialRate;
+use super::read_only;
 
 /// A stored rate may be this much older than the document.
 pub const MAX_AGE_DAYS: u64 = 7;
@@ -133,7 +134,8 @@ pub async fn stored(
 /// Fetches the official rates for the date unless there is a rate for it already.
 /// Do this before a transaction: it may go out to the network.
 pub async fn ensure(db: &DatabaseConnection, currency_id: Option<&str>, date: NaiveDate) -> Result<(), AppError> {
-    let Some(currency_id) = currency_id else { return Ok(()) };
+    // A read-only Konto asks nobody and shows what it has.
+    let Some(currency_id) = currency_id.filter(|_| !read_only::is_on()) else { return Ok(()) };
     let books = books(db).await?;
     let Some(official) = books.official.filter(|_| currency_id != books.base.id) else { return Ok(()) };
     let rows = rows(db, currency_id, &books.base.id, date).await?;

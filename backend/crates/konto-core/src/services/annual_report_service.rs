@@ -1,3 +1,4 @@
+use crate::services::read_only;
 use chrono::{NaiveDate, Utc};
 use konto_common::error::AppError;
 use konto_common::enums::{AnnualReportStatus, JournalStatus};
@@ -6,7 +7,7 @@ use konto_db::repository::annual_report_repo::AnnualReportRepo;
 use konto_db::repository::fiscal_year_repo::FiscalYearRepo;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{TryIntoModel, DatabaseConnection, Set};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -42,6 +43,10 @@ impl AnnualReportService {
             created_at: Set(now),
             updated_at: Set(now),
         };
+
+        if read_only::is_on() {
+            return model.try_into_model().map_err(|e| AppError::Database(e.to_string()));
+        }
 
         // Seed default notes for this fiscal year
         AnnualReportNoteService::seed_defaults(db, fiscal_year_id).await?;

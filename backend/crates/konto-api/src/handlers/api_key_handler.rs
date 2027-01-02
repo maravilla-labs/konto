@@ -3,6 +3,8 @@ use axum::http::{header, StatusCode};
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use konto_common::error::AppError;
+use konto_core::services::read_only;
+use konto_db::connection;
 use konto_core::auth::jwt::Claims;
 use konto_core::services::api_key_service::{ApiKeyService, NewKey};
 use konto_core::services::audit_service::AuditService;
@@ -71,10 +73,12 @@ pub async fn revoke_api_key(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
-    let key = ApiKeyService::revoke(&state.db, &claims, &id).await?;
+    // The one change a read-only Konto still makes: a leaked key must go.
+    let db = if read_only::is_on() { connection::writable(&state.db).await.map_err(|e| AppError::Database(e.to_string()))? } else { state.db.clone() };
+    let key = ApiKeyService::revoke(&db, &claims, &id).await?;
     let values = serde_json::to_string(&response(key, None)).ok();
     AuditService::log(
-        &state.db, Some(&claims.sub), "revoke", "api_key",
+        &db, Some(&claims.sub), "revoke", "api_key",
         Some(&id), values.as_deref(), None,
     )
     .await?;

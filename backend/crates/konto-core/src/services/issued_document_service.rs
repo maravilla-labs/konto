@@ -13,6 +13,7 @@ use super::books_service::german_company;
 use super::einvoice::{issue, Profile};
 use super::pdf_credit_note::PdfCreditNoteService;
 use super::pdf_invoice::PdfInvoiceService;
+use super::read_only;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Document {
@@ -100,6 +101,8 @@ pub async fn pdf(
     }
     match stored(db, kind, id).await? {
         Some(document) => Ok(document.pdf),
+        // A read-only Konto hands it out without keeping it.
+        None if read_only::is_on() => kind.draw(db, id).await,
         None => keep(db, kind, id).await,
     }
 }

@@ -6,7 +6,7 @@ use konto_api::handlers::*;
 use konto_api::middleware::auth::auth_middleware;
 use konto_api::state::AppState;
 
-use crate::access::enforce_access;
+use crate::access::{enforce_access, refuse_changes};
 use crate::uploads::public_uploads;
 
 pub fn build_router(state: AppState) -> Router {
@@ -447,5 +447,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(public)
         .merge(protected)
         .merge(public_uploads())
+        // Over all of them, also those without a sign-in.
+        .layer(middleware::from_fn(refuse_changes))
         .with_state(state)
 }

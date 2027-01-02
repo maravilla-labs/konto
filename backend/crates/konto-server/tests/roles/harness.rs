@@ -12,7 +12,7 @@ use konto_common::enums::UserRole;
 use konto_core::services::storage::local::LocalStorage;
 use konto_db::entities::user;
 use konto_server::startup::{build_app, build_state};
-use sea_orm::{ActiveModelTrait, ConnectOptions, Database, Set};
+use sea_orm::{ActiveModelTrait, ConnectOptions, Database, DatabaseConnection, Set};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
@@ -46,6 +46,13 @@ pub fn run<F: Future<Output = ()>>(test: impl FnOnce() -> F + Send + 'static) {
 }
 
 pub async fn app() -> App {
+    let mut opts = ConnectOptions::new("sqlite::memory:");
+    opts.max_connections(1);
+    app_on(Database::connect(opts).await.unwrap()).await
+}
+
+/// The same on a database of the caller.
+pub async fn app_on(db: DatabaseConnection) -> App {
     // Shows what the server logs about an answer of 500.
     let _ = tracing_subscriber::fmt().with_max_level(tracing::Level::ERROR).with_test_writer().try_init();
     let config = AppConfig {
@@ -57,9 +64,6 @@ pub async fn app() -> App {
         server_port: 0,
         cors_origin: "http://localhost".into(),
     };
-    let mut opts = ConnectOptions::new("sqlite::memory:");
-    opts.max_connections(1);
-    let db = Database::connect(opts).await.unwrap();
     let storage = Arc::new(LocalStorage::new("storage"));
     let state = build_state(&config, storage, db).await.unwrap();
 

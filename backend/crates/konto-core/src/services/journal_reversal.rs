@@ -66,7 +66,8 @@ pub(super) async fn ensure_booked(db: &impl ConnectionTrait, entry_id: Option<&s
 
 impl JournalService {
     /// Reverse an entry on request of a user. An entry behind a bank transaction is
-    /// undone there, or the transaction would stay matched without a payment.
+    /// undone there, or the transaction would stay matched without a payment. The
+    /// booking of a document is refused (see `document_booking`).
     pub async fn reverse_by_hand(
         db: &DatabaseConnection,
         id: &str,
@@ -84,6 +85,7 @@ impl JournalService {
             });
         }
         super::books_state::refuse_if_recorded(&txn, id).await?;
+        super::document_booking::release(&txn, id, user_id).await?;
         let done = Self::reverse_entry(&txn, id, user_id).await?;
         txn.commit().await.map_err(|e| AppError::Database(e.to_string()))?;
         Ok(done)

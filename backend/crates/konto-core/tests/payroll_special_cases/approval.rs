@@ -111,3 +111,22 @@ async fn an_error_in_the_middle_leaves_no_trace() {
     PayrollRunService::approve(&books.db, &run, "user").await.unwrap();
     assert_eq!(count(&books, "journal_entries").await, entries + 2);
 }
+
+#[tokio::test]
+async fn the_bookings_of_a_run_are_not_reversed_by_hand() {
+    use konto_core::services::journal_service::JournalService;
+    use konto_db::entities::journal_entry;
+    use sea_orm::EntityTrait;
+
+    let (books, _folder) = january().await;
+    raise_january(&books).await.unwrap();
+    let (run, _) = books.calculate(2).await;
+    PayrollRunService::approve(&books.db, &run, "user").await.unwrap();
+    // January's salary, February's and the settled correction.
+    let entries = journal_entry::Entity::find().all(&books.db).await.unwrap();
+    assert_eq!(entries.len(), 3);
+    for entry in entries {
+        let error = JournalService::reverse_by_hand(&books.db, &entry.id, "user").await.unwrap_err();
+        assert!(error.to_string().contains("payroll run"), "{error}");
+    }
+}

@@ -1048,6 +1048,11 @@ Sources checked on 2 January 2027.
 - **Bank matching**: The account the wages were booked from comes from the entries the run made at approval, found by their ids: the salary entry, and the entry kept on each settled correction (`payroll_corrections.journal_entry_id`). Reference, date and text are not used, as anyone who may book can copy them. Two accounts among them are refused.
 - **Status**: Active
 
+## TD-146: A Document's Booking Is Reversed by the Document
+- **Rule**: The journal refuses to reverse by hand the booking of an invoice, credit note, expense or payroll run, as the document would stay open or paid. The refusal names the step on the document: cancel it, or correct the payroll month. Bookings matched with a bank transaction are refused as before (undo the match), and so is a booking an expense record was made from (delete the record).
+- **Payments**: A payment recorded or marked by hand has no undo of its own. Reversing its booking is that undo: the invoice or expense opens again in the same transaction.
+- **Status**: Active
+
 ## Screen texts and refusals
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
 - A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.

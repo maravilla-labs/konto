@@ -12,6 +12,7 @@ pub mod exchange_rate_service;
 pub mod fiscal_year_service;
 pub mod language;
 pub mod journal_origin;
+mod document_booking;
 pub mod journal_reversal;
 pub mod reversed_twice;
 pub mod journal_service;

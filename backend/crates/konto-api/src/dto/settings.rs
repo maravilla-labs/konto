@@ -22,6 +22,8 @@ pub struct CompanySettingsResponse {
     pub logo_url: Option<String>,
     pub default_currency_id: Option<String>,
     pub date_format: String,
+    /// Whose rules the books follow.
+    pub jurisdiction: String,
     /// Official rate for foreign amounts: `daily` or `monthly`.
     pub exchange_rate_method: String,
     pub number_format: String,
@@ -139,6 +141,7 @@ impl From<konto_db::entities::company_setting::Model> for CompanySettingsRespons
             postal_code: m.postal_code,
             city: m.city,
             country: m.country,
+            jurisdiction: m.jurisdiction,
             email: m.email,
             phone: m.phone,
             website: m.website,

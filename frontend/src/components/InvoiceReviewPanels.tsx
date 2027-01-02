@@ -36,7 +36,7 @@ export function InvoiceReviewPanels() {
                   {i.invoice_number} · {i.contact_name} · {i.due_date}
                 </Link>
                 <span>
-                  <span className="font-mono">{formatAmount(i.open)}</span>
+                  <span className="font-mono">{i.currency} {formatAmount(i.open)}</span>
                   {' · '}
                   {i.held ? t(`open.held_${i.held}`) : i.next_level ? `${t('open.level')} ${i.next_level}` : '—'}
                 </span>
@@ -64,7 +64,7 @@ export function InvoiceReviewPanels() {
                 <Link to={`/invoices/${i.invoice_id}`} className="underline">{i.invoice_number}</Link>
                 <span className="flex items-center gap-2">
                   <span className="font-mono">
-                    {t('open.credited')} {formatAmount(i.credited)} · {t('open.invoice_open')} {formatAmount(i.open)}
+                    {t('open.credited')} {i.currency} {formatAmount(i.credited)} · {t('open.invoice_open')} {i.currency} {formatAmount(i.open)}
                   </span>
                   {!Number(i.open) && (
                     <Button

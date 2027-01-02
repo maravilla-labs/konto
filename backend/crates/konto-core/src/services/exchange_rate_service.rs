@@ -51,6 +51,21 @@ impl ExchangeRateService {
             .ok_or_else(|| AppError::NotFound("No primary currency configured".to_string()))
     }
 
+    /// Code of a currency; without one it is the books currency.
+    pub async fn code_of(db: &impl ConnectionTrait, currency_id: Option<&str>) -> Result<String, AppError> {
+        let found = match currency_id {
+            Some(id) => currency::Entity::find_by_id(id)
+                .one(db)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?,
+            None => None,
+        };
+        Ok(match found {
+            Some(currency) => currency.code,
+            None => Self::base_currency(db).await?.code,
+        })
+    }
+
     /// Ledger units per unit of `currency_id` on `date`. `None` when no
     /// conversion is needed.
     pub async fn rate_to_base(

@@ -11,6 +11,7 @@ use serde::Serialize;
 use uuid::Uuid;
 
 use super::bank_open_items::plain;
+use super::exchange_rate_service::ExchangeRateService;
 use super::dunning_service::{reminded, next_level, DunningService};
 use super::invoice_balance::{balance, Balance};
 use super::qr_bill::{generate_creditor_reference, generate_qrr_reference};
@@ -25,6 +26,8 @@ pub struct Pending {
     pub invoice_number: Option<String>,
     pub contact_name: String,
     pub due_date: chrono::NaiveDate,
+    /// Of `open`.
+    pub currency: String,
     pub open: Decimal,
     pub fee_open: Decimal,
     /// The level the automatic run would send now, if any.
@@ -80,6 +83,7 @@ pub async fn list(db: &DatabaseConnection) -> Result<Vec<Pending>, AppError> {
             held: held(db, &inv, &state).await?,
             next_level: level.map(|l| l.level),
             contact_name: contact.map(|c| c.name1).unwrap_or_default(),
+            currency: ExchangeRateService::code_of(db, inv.currency_id.as_deref()).await?,
             open: state.open,
             fee_open: state.fee_open,
             invoice_id: inv.id,

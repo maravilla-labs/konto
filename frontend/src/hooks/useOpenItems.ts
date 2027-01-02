@@ -14,6 +14,7 @@ export interface PendingReminder {
   invoice_number: string | null;
   contact_name: string;
   due_date: string;
+  currency: string;
   open: string;
   fee_open: string;
   next_level: number | null;
@@ -23,6 +24,7 @@ export interface PendingReminder {
 export interface AffectedInvoice {
   invoice_id: string;
   invoice_number: string | null;
+  currency: string;
   total: string;
   credited: string;
   open: string;

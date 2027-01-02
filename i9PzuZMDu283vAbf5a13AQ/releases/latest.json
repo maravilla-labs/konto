@@ -1,31 +1,31 @@
 {
-  "version": "0.1.0-beta.14",
-  "notes": "# Faster Account Selection\n\n## Fixed\n\n- **Clicking an account** in the chart of accounts or a report opens its ledger with that account already chosen. Reload and back keep it.\n- **Choose any account** by typing part of its number or name, with the keyboard or on a phone. Large charts are no longer cut off after 200 accounts.\n- **Linked journal entries** show their number, date and description and open with one click.\n- **Reversed bookings:** if the booking of a bill, invoice or credit note was reversed in an earlier version, Konto no longer lets you pay it or apply it. Continue in the journal.\n\n## Feedback\n\nJoin us on [Discord](https://discord.gg/bXTGfCY9) or open an issue on [GitHub](https://github.com/maravilla-labs/konto/issues).",
-  "pub_date": "2027-01-02T13:18:07.272Z",
+  "version": "0.1.0-beta.15",
+  "notes": "# Correct Reports and Test Emails\n\n## New\n\n- **Send a test to yourself:** see an invoice email and its PDF before or after you send it to the customer. The test never changes the invoice and never goes to the customer.\n\n## Fixed\n\n- **Balances** no longer count yearly opening bookings twice in the balance sheet, ledger, trial balance, cash flow and dashboard. No booking is changed.\n- **Year result:** the balance sheet shows this year's result separately from earlier years, and it matches the income statement.\n- **Income statement** lists every account, including energy and other operating income and costs.\n- **Fiscal years** can no longer overlap, and Konto warns about existing overlaps.\n- **Cash flow** shows loans from and to owners as financing or investing.\n- **Open receivables and payables** show how they differ from the ledger balance and why.\n\nIf you already created an annual report PDF, create it again.\n\n## Feedback\n\nJoin us on [Discord](https://discord.gg/bXTGfCY9) or open an issue on [GitHub](https://github.com/maravilla-labs/konto/issues).",
+  "pub_date": "2027-01-02T17:06:36.943Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z2U4NXNzM041NW1pTTR1ZmsvS2NjZzNoYnBqbitVaXBBOUFWYzhhSi9QbWdDK2VEcmFtL0c2RHJMSTRSUHI4LzFjc21aZUFJNDZJYVdTUWJaSlJ6RGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1NDI4CWZpbGU6TWFyYXZpbGxhIEtvbnRvXzAuMS4wLWJldGEuMTRfeDY0LXNldHVwLmV4ZQpaYzZPNTcxM0cyQ0toUEtYL2xxdDR1dTUrUGV2ZHZSamdRK2oxaU5CbGRXV20wa2thOGNWT2ZjNjV4RUwyMXNZUEt2RU5SYVFrdnpveWZ6VzE3VWlCdz09Cg==",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_0.1.0-beta.14_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z2I4QVRFUVlYclNjMDYwWVUxVGZTaE10MUtLNDFucXU1dytibElBWXdOWVN3QWlxb2lSWU5mODhlOFVReFRCbDV5UHR6aEg4UkZ1NDNtbkluS0xhQmdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA4NTY2CWZpbGU6TWFyYXZpbGxhIEtvbnRvXzAuMS4wLWJldGEuMTVfeDY0LXNldHVwLmV4ZQpIMUd3QTE2d2c5WTBobFVUcGxzUHR6NitCUHpmandhMnRoejNLKzJ6K1p1Vkp1Z2trWlU2VWkzcE5nVUZKcURqSUNVY2xHUzFlRGdWZnpCeEFVejNEdz09Cg==",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_0.1.0-beta.15_x64-setup.exe"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z2U4NXNzM041NW1pTTR1ZmsvS2NjZzNoYnBqbitVaXBBOUFWYzhhSi9QbWdDK2VEcmFtL0c2RHJMSTRSUHI4LzFjc21aZUFJNDZJYVdTUWJaSlJ6RGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1NDI4CWZpbGU6TWFyYXZpbGxhIEtvbnRvXzAuMS4wLWJldGEuMTRfeDY0LXNldHVwLmV4ZQpaYzZPNTcxM0cyQ0toUEtYL2xxdDR1dTUrUGV2ZHZSamdRK2oxaU5CbGRXV20wa2thOGNWT2ZjNjV4RUwyMXNZUEt2RU5SYVFrdnpveWZ6VzE3VWlCdz09Cg==",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_0.1.0-beta.14_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z2I4QVRFUVlYclNjMDYwWVUxVGZTaE10MUtLNDFucXU1dytibElBWXdOWVN3QWlxb2lSWU5mODhlOFVReFRCbDV5UHR6aEg4UkZ1NDNtbkluS0xhQmdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA4NTY2CWZpbGU6TWFyYXZpbGxhIEtvbnRvXzAuMS4wLWJldGEuMTVfeDY0LXNldHVwLmV4ZQpIMUd3QTE2d2c5WTBobFVUcGxzUHR6NitCUHpmandhMnRoejNLKzJ6K1p1Vkp1Z2trWlU2VWkzcE5nVUZKcURqSUNVY2xHUzFlRGdWZnpCeEFVejNEdz09Cg==",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_0.1.0-beta.15_x64-setup.exe"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1FaazRWRGJMNmNndm5HWG04VVdENStrZlZFTytPeW80M3hQMXRFNHkyaFhKc2ZUUnFBeDhZYStKODhyd3hqUkl5cmxENWRRNWRhWVFXcElnSm0vVnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1ODQyCWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKeld4UkQrS012QWY4cWJOTFR2c2lwV0xlZUs5bkpTMUoyd0NuZm9aQ1M1Vmh2UWJuNWk5OTFCU3JoMWxuV0RvalA5ZUtTMk9uV3pmaXBHTjI5WWRSQ3c9PQo=",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1g4RGZ5L29wVE9rOFJQODFEejdLOGhVOFVuWFZqZGhyVjBQSjQ0aTBqT1JtaXNuczhUeEkwdHVoaWw0bWxkY3lBVU15YVI0MmY4a1pyMjFTMU8rVXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA5NTY1CWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKd2R5R0JEMFpsZW9ZaExhcWF4a1pFMXZiUUxLYldrdGYvcnlWemQ5ZGliMzhjWHZGSDlTUnVZZGwyU0doMlRMNFVlQXFTbW1wRGhxazdUajBXaW5QRGc9PQo=",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_universal.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1FaazRWRGJMNmNndm5HWG04VVdENStrZlZFTytPeW80M3hQMXRFNHkyaFhKc2ZUUnFBeDhZYStKODhyd3hqUkl5cmxENWRRNWRhWVFXcElnSm0vVnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1ODQyCWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKeld4UkQrS012QWY4cWJOTFR2c2lwV0xlZUs5bkpTMUoyd0NuZm9aQ1M1Vmh2UWJuNWk5OTFCU3JoMWxuV0RvalA5ZUtTMk9uV3pmaXBHTjI5WWRSQ3c9PQo=",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1g4RGZ5L29wVE9rOFJQODFEejdLOGhVOFVuWFZqZGhyVjBQSjQ0aTBqT1JtaXNuczhUeEkwdHVoaWw0bWxkY3lBVU15YVI0MmY4a1pyMjFTMU8rVXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA5NTY1CWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKd2R5R0JEMFpsZW9ZaExhcWF4a1pFMXZiUUxLYldrdGYvcnlWemQ5ZGliMzhjWHZGSDlTUnVZZGwyU0doMlRMNFVlQXFTbW1wRGhxazdUajBXaW5QRGc9PQo=",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_universal.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1FaazRWRGJMNmNndm5HWG04VVdENStrZlZFTytPeW80M3hQMXRFNHkyaFhKc2ZUUnFBeDhZYStKODhyd3hqUkl5cmxENWRRNWRhWVFXcElnSm0vVnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1ODQyCWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKeld4UkQrS012QWY4cWJOTFR2c2lwV0xlZUs5bkpTMUoyd0NuZm9aQ1M1Vmh2UWJuNWk5OTFCU3JoMWxuV0RvalA5ZUtTMk9uV3pmaXBHTjI5WWRSQ3c9PQo=",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1g4RGZ5L29wVE9rOFJQODFEejdLOGhVOFVuWFZqZGhyVjBQSjQ0aTBqT1JtaXNuczhUeEkwdHVoaWw0bWxkY3lBVU15YVI0MmY4a1pyMjFTMU8rVXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA5NTY1CWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKd2R5R0JEMFpsZW9ZaExhcWF4a1pFMXZiUUxLYldrdGYvcnlWemQ5ZGliMzhjWHZGSDlTUnVZZGwyU0doMlRMNFVlQXFTbW1wRGhxazdUajBXaW5QRGc9PQo=",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_universal.app.tar.gz"
     },
     "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1FaazRWRGJMNmNndm5HWG04VVdENStrZlZFTytPeW80M3hQMXRFNHkyaFhKc2ZUUnFBeDhZYStKODhyd3hqUkl5cmxENWRRNWRhWVFXcElnSm0vVnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4ODk1ODQyCWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKeld4UkQrS012QWY4cWJOTFR2c2lwV0xlZUs5bkpTMUoyd0NuZm9aQ1M1Vmh2UWJuNWk5OTFCU3JoMWxuV0RvalA5ZUtTMk9uV3pmaXBHTjI5WWRSQ3c9PQo=",
-      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.14/Maravilla.Konto_universal.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSVlFDYkJBRGQ2Z1g4RGZ5L29wVE9rOFJQODFEejdLOGhVOFVuWFZqZGhyVjBQSjQ0aTBqT1JtaXNuczhUeEkwdHVoaWw0bWxkY3lBVU15YVI0MmY4a1pyMjFTMU8rVXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4OTA5NTY1CWZpbGU6TWFyYXZpbGxhIEtvbnRvLmFwcC50YXIuZ3oKd2R5R0JEMFpsZW9ZaExhcWF4a1pFMXZiUUxLYldrdGYvcnlWemQ5ZGliMzhjWHZGSDlTUnVZZGwyU0doMlRMNFVlQXFTbW1wRGhxazdUajBXaW5QRGc9PQo=",
+      "url": "https://github.com/maravilla-labs/konto/releases/download/v0.1.0-beta.15/Maravilla.Konto_universal.app.tar.gz"
     }
   }
 }

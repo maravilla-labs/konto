@@ -2482,7 +2482,7 @@ dependencies = [
 
 [[package]]
 name = "konto-api"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "axum",
  "axum-extra",
@@ -2506,7 +2506,7 @@ dependencies = [
 
 [[package]]
 name = "konto-assistant"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "base64",
  "chrono",
@@ -2521,7 +2521,7 @@ dependencies = [
 
 [[package]]
 name = "konto-backup"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "base64",
  "chrono",
@@ -2544,7 +2544,7 @@ dependencies = [
 
 [[package]]
 name = "konto-common"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "axum",
  "chrono",
@@ -2559,7 +2559,7 @@ dependencies = [
 
 [[package]]
 name = "konto-core"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "anyhow",
  "argon2",
@@ -2604,7 +2604,7 @@ dependencies = [
 
 [[package]]
 name = "konto-crypto"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2621,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "konto-db"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "chrono",
  "konto-common",
@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "konto-migration"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "argon2",
  "chrono",
@@ -2653,7 +2653,7 @@ dependencies = [
 
 [[package]]
 name = "konto-server"
-version = "0.1.0-beta.13"
+version = "0.1.0-beta.14"
 dependencies = [
  "axum",
  "base64",

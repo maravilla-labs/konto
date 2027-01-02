@@ -15,6 +15,7 @@ import type { PayExpenseData } from '@/types/expense';
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
+import { IbanCheckCard } from '@/components/expenses/IbanCheckCard';
 import { ReceiptList } from '@/components/expenses/ReceiptList';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
@@ -176,6 +177,10 @@ export function ExpenseDetailPage() {
         {data.due_date && <InfoCard label="Due Date">{data.due_date}</InfoCard>}
         {data.project_name && <InfoCard label="Project">{data.project_name}</InfoCard>}
       </div>
+
+      {data.iban_check && data.pay_to_iban && (
+        <IbanCheckCard expenseId={data.id} reasons={data.iban_check} iban={data.pay_to_iban} canConfirm={canWrite} />
+      )}
 
       <EInvoiceCard expenseId={data.id} />
 

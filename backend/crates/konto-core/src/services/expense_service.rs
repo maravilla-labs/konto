@@ -167,6 +167,7 @@ impl ExpenseService {
             rejected_reason: Set(None),
             payee_iban: Set(None),
             supplier_invoice_number: Set(None),
+            iban_check: Set(None),
             payment_reference: Set(None),
         };
 

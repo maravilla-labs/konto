@@ -90,6 +90,12 @@ pub async fn pay_expense(
             "Only approved expenses can be paid".into(),
         ));
     }
+    if exp.iban_check.is_some() {
+        return Err(AppError::Refused {
+            code: "einvoice_iban",
+            message: "Confirm the IBAN of the received invoice first, on the expense.".into(),
+        });
+    }
 
     // Verify payment account exists
     AccountRepo::find_by_id(db, payment_account_id)

@@ -114,6 +114,7 @@ mod m20240101_000124_proper_books;
 mod m20240101_000125_vat_return;
 mod m20240101_000126_expense_vat;
 mod m20240101_000127_one_reversal;
+mod m20240101_000128_iban_check;
 
 pub struct Migrator;
 
@@ -233,6 +234,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000125_vat_return::Migration),
             Box::new(m20240101_000126_expense_vat::Migration),
             Box::new(m20240101_000127_one_reversal::Migration),
+            Box::new(m20240101_000128_iban_check::Migration),
         ]
     }
 }

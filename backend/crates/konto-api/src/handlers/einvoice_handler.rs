@@ -5,6 +5,8 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::einvoice::receive::{self, Received};
 use konto_core::services::einvoice::EInvoice;
+use serde::Deserialize;
+use utoipa::ToSchema;
 
 use crate::state::AppState;
 
@@ -50,4 +52,33 @@ pub async fn expense_einvoice(
     Path(id): Path<String>,
 ) -> Result<Json<Option<EInvoice>>, AppError> {
     Ok(Json(receive::of_expense(&state.db, state.storage.as_ref(), &id).await?))
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ConfirmIban {
+    /// The IBAN the person compared
+    pub iban: String,
+}
+
+/// Confirms the IBAN an e-invoice brought. Only a person may: API keys, and with
+/// them assistants, are refused.
+#[utoipa::path(
+    post, path = "/api/v1/expenses/{id}/confirm-iban",
+    request_body = ConfirmIban,
+    responses((status = 200)),
+    security(("bearer" = []))
+)]
+pub async fn confirm_iban(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(id): Path<String>,
+    Json(body): Json<ConfirmIban>,
+) -> Result<(), AppError> {
+    let iban = receive::confirm_iban(&state.db, &id, &body.iban).await?;
+    AuditService::log(
+        &state.db, Some(&claims.sub), "confirm_iban", "expense", Some(&id), None,
+        Some(&serde_json::json!({ "iban": iban }).to_string()),
+    )
+    .await?;
+    Ok(())
 }

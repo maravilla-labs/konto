@@ -154,6 +154,7 @@ pub(super) async fn add_supplier_item(
     let model = expense::ActiveModel {
         payee_iban: Set(None),
         supplier_invoice_number: Set(None),
+            iban_check: Set(None),
         payment_reference: Set(None),
         approved_iban: Set(None),
         id: Set(Uuid::new_v4().to_string()),

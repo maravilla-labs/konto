@@ -266,7 +266,10 @@ async fn resolve(db: &DatabaseConnection, e: expense::Model) -> Result<OpenPayme
 
     let iban = iban_to_pay(&e, payee.as_ref());
     let payee_name = payee.as_ref().map(|p| p.party.name.clone());
-    let payment = build_payment(&e, payee, iban.clone(), &currency, amount);
+    let payment = match e.iban_check {
+        Some(_) => Err(PaymentProblem::IbanUnconfirmed),
+        None => build_payment(&e, payee, iban.clone(), &currency, amount),
+    };
     Ok(OpenPayment { expense: e, payee_name, iban, currency, amount, payment, last_exported_at })
 }
 

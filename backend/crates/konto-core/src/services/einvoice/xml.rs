@@ -16,6 +16,8 @@ pub struct Node {
 
 /// Deeper than any invoice; keeps a hostile file from exhausting the stack.
 const DEEPEST: usize = 40;
+/// Bounds the memory of the tree; thousands of invoice lines fit.
+const MOST_ELEMENTS: usize = 200_000;
 
 fn broken() -> AppError {
     AppError::Validation("This file is not readable XML".into())
@@ -39,8 +41,14 @@ pub fn parse(data: &[u8]) -> Result<Node, AppError> {
     let text = std::str::from_utf8(data).map_err(|_| broken())?;
     let mut reader = Reader::from_str(text.trim_start_matches('\u{feff}'));
     let mut open = vec![Node::default()];
+    let mut elements = 0;
     loop {
-        match reader.read_event().map_err(|_| broken())? {
+        let event = reader.read_event().map_err(|_| broken())?;
+        elements += usize::from(matches!(event, Event::Start(_) | Event::Empty(_)));
+        if elements > MOST_ELEMENTS {
+            return Err(broken());
+        }
+        match event {
             Event::Start(start) => {
                 if open.len() > DEEPEST {
                     return Err(broken());

@@ -200,6 +200,7 @@
 "POST /expenses/e-invoice": {},
 "POST /expenses/{}/approve": {"body":{"additionalProperties":false,"properties":{"pay_to_iban":{"description":"The `pay_to_iban` the approver was shown. Refused if another one applies now.","type":"string"}},"required":[],"type":"object"}},
 "POST /expenses/{}/cancel": {},
+"POST /expenses/{}/confirm-iban": {"body":{"additionalProperties":false,"properties":{"iban":{"description":"The IBAN the person compared","type":"string"}},"required":["iban"],"type":"object"}},
 "POST /expenses/{}/pay": {"body":{"additionalProperties":false,"properties":{"actual_base_amount":{"description":"What left the account in the ledger currency, if the payment converted money.","type":"string"},"payment_account_id":{"type":"string"},"payment_date":{"description":"YYYY-MM-DD, today if missing.","type":"string"}},"required":["payment_account_id"],"type":"object"}},
 "POST /expenses/{}/receipt": {},
 "POST /expenses/{}/receipts": {},

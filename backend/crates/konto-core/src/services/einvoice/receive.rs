@@ -7,9 +7,10 @@ use sea_orm::*;
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::{read, EInvoice, Tax};
+use super::{read, EInvoice, Party, Tax};
 use crate::services::chart_service::ChartKind;
 use crate::services::contact_service::ContactService;
+use crate::services::expense_payee::{find_payee, iban_to_pay};
 use crate::services::expense_receipt_service::ExpenseReceiptService;
 use crate::services::expense_service::ExpenseService;
 use crate::services::iban::normalize_iban;
@@ -61,14 +62,38 @@ fn plain(value: &str) -> String {
     value.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()
 }
 
+/// The VAT ID decides; a name alone is only a guess, and never one against two
+/// different VAT IDs.
+fn known_supplier<'a>(
+    seller: &Party,
+    contacts: &'a [contact::Model],
+    warnings: &mut Vec<&'static str>,
+) -> Option<&'a contact::Model> {
+    let vat = seller.vat_id.as_deref().map(plain).filter(|v| !v.is_empty());
+    let vat_of = |c: &contact::Model| c.vat_number.as_deref().map(plain).filter(|v| !v.is_empty());
+    if let Some(found) = vat.as_ref().and_then(|id| contacts.iter().find(|c| vat_of(c).as_ref() == Some(id))) {
+        return Some(found);
+    }
+    let named: Vec<_> = contacts.iter().filter(|c| plain(&c.name1) == plain(&seller.name)).collect();
+    if let Some(found) = named.iter().find(|c| vat.is_none() || vat_of(c).is_none()) {
+        warnings.push("supplier_by_name");
+        return Some(found);
+    }
+    if !named.is_empty() {
+        warnings.push("vat_id_differs");
+    }
+    None
+}
+
 /// The supplier among the contacts, or a new one.
-async fn supplier(db: &DatabaseConnection, invoice: &EInvoice) -> Result<contact::Model, AppError> {
+async fn supplier(
+    db: &DatabaseConnection,
+    invoice: &EInvoice,
+    warnings: &mut Vec<&'static str>,
+) -> Result<contact::Model, AppError> {
     let seller = &invoice.seller;
     let contacts = contact::Entity::find().all(db).await.map_err(database)?;
-    let by_vat = seller.vat_id.as_deref().and_then(|id| {
-        contacts.iter().find(|c| c.vat_number.as_deref().is_some_and(|v| plain(v) == plain(id)))
-    });
-    if let Some(found) = by_vat.or_else(|| contacts.iter().find(|c| plain(&c.name1) == plain(&seller.name))) {
+    if let Some(found) = known_supplier(seller, &contacts, warnings) {
         return Ok(found.clone());
     }
     ContactService::create(
@@ -77,6 +102,51 @@ async fn supplier(db: &DatabaseConnection, invoice: &EInvoice) -> Result<contact
         None, None, None, None, seller.vat_id.clone(), None, None, None,
     )
     .await
+}
+
+/// Whether a person has to confirm the IBAN before money goes there.
+async fn check_iban(
+    db: &DatabaseConnection,
+    iban: &str,
+    contact: &contact::Model,
+    warnings: &mut Vec<&'static str>,
+) -> Result<(), AppError> {
+    if let Some(stored) = contact.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty()) {
+        if stored != iban {
+            warnings.push("iban_differs");
+        }
+        return Ok(());
+    }
+    // Without a stored one, earlier bills of this supplier have to name it. An
+    // IBAN nobody has confirmed yet does not count.
+    let earlier = expense::Entity::find()
+        .filter(expense::Column::ContactId.eq(contact.id.as_str()))
+        .filter(expense::Column::IbanCheck.is_null())
+        .filter(expense::Column::Status.is_in(["approved", "paid"]))
+        .all(db)
+        .await
+        .map_err(database)?;
+    if !earlier.iter().any(|e| e.payee_iban.as_deref().map(normalize_iban).as_deref() == Some(iban)) {
+        warnings.push("iban_unverified");
+    }
+    Ok(())
+}
+
+/// A person has compared the IBAN an e-invoice brought; payments may go there.
+pub async fn confirm_iban(db: &DatabaseConnection, expense_id: &str, seen: &str) -> Result<String, AppError> {
+    let expense = ExpenseService::get_expense_model(db, expense_id).await?;
+    if expense.iban_check.is_none() {
+        return Err(AppError::Validation("There is no IBAN to confirm".into()));
+    }
+    let payee = find_payee(db, &expense).await?;
+    let pay_to = iban_to_pay(&expense, payee.as_ref()).unwrap_or_default();
+    if pay_to != normalize_iban(seen) {
+        return Err(AppError::Conflict("The IBAN to pay is not the one shown. Check it again".into()));
+    }
+    let mut model: expense::ActiveModel = expense.into();
+    model.iban_check = Set(None);
+    model.update(db).await.map_err(database)?;
+    Ok(pay_to)
 }
 
 pub async fn receive(
@@ -100,7 +170,15 @@ pub async fn receive(
         .map_err(database)?
         .ok_or_else(|| AppError::Validation(format!("Add the currency {} first", invoice.currency)))?;
     let german = ChartKind::of(db).await?.is_german();
-    let contact = supplier(db, &invoice).await?;
+    // Negative parts cannot be booked as they are; empty ones are left out.
+    if invoice.taxes.iter().any(|t| t.basis < Decimal::ZERO || t.amount < Decimal::ZERO) {
+        return Err(AppError::Refused {
+            code: "einvoice_negative",
+            message: "This invoice has negative amounts per VAT rate. Book it by hand.".into(),
+        });
+    }
+    let mut warnings = Vec::new();
+    let contact = supplier(db, &invoice, &mut warnings).await?;
 
     let known = expense::Entity::find()
         .filter(expense::Column::ContactId.eq(contact.id.as_str()))
@@ -116,9 +194,13 @@ pub async fn receive(
         });
     }
 
-    let mut warnings = Vec::new();
     let country = invoice.seller.country.as_deref().unwrap_or_default();
-    let parts: Vec<_> = invoice.taxes.iter().map(|t| part(t, country, german, &mut warnings)).collect();
+    let parts: Vec<_> = invoice
+        .taxes
+        .iter()
+        .filter(|t| !(t.basis.is_zero() && t.amount.is_zero()))
+        .map(|t| part(t, country, german, &mut warnings))
+        .collect();
     let net: Decimal = parts.iter().map(|p| p.1).sum();
     let vat: Decimal = parts.iter().map(|p| p.2).sum();
     if (net + vat - invoice.gross_total).abs() > Decimal::new(1, 2) {
@@ -132,13 +214,16 @@ pub async fn receive(
         warnings.push("other_recipient");
     }
     let iban = invoice.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty());
-    if let (Some(new), Some(old)) = (&iban, contact.iban.as_deref()) {
-        if *new != normalize_iban(old) {
-            warnings.push("iban_differs");
-        }
+    if let Some(iban) = &iban {
+        check_iban(db, iban, &contact, &mut warnings).await?;
     }
     warnings.sort_unstable();
     warnings.dedup();
+    // These are about who gets the money.
+    let doubts: Vec<&str> = warnings.iter().copied()
+        .filter(|w| matches!(*w, "iban_differs" | "iban_unverified" | "vat_id_differs"))
+        .collect();
+    let iban_check = (iban.is_some() && !doubts.is_empty()).then(|| doubts.join(","));
 
     let first = invoice.lines.first().map(|l| l.name.as_str()).unwrap_or_default();
     let description = format!("{} {}: {first}", invoice.seller.name, invoice.number);
@@ -152,6 +237,7 @@ pub async fn receive(
     let mut model: expense::ActiveModel = created.clone().into();
     model.supplier_invoice_number = Set(Some(invoice.number.clone()));
     model.payee_iban = Set(iban);
+    model.iban_check = Set(iban_check);
     model.payment_reference = Set(invoice.payment_reference.clone());
     model.vat_rate_id = Set(single);
     model.vat_amount = Set(vat);

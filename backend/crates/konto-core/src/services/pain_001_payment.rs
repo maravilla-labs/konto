@@ -82,6 +82,8 @@ pub enum PaymentProblem {
     Payee,
     IbanMissing,
     IbanInvalid,
+    /// Brought by a received invoice and not yet confirmed by a person
+    IbanUnconfirmed,
     QrReference,
     QrIbanNeeded,
     ScorReference,
@@ -105,6 +107,7 @@ impl PaymentProblem {
             Self::Payee => ("payee", "no supplier or employee to pay"),
             Self::IbanMissing => ("iban_missing", "the IBAN is missing"),
             Self::IbanInvalid => ("iban_invalid", "the IBAN is not valid"),
+            Self::IbanUnconfirmed => ("iban_unconfirmed", "confirm the IBAN of the received invoice first"),
             Self::QrReference => ("qr_reference", "a QR-IBAN needs a valid 27-digit QR reference"),
             Self::QrIbanNeeded => ("qr_iban_needed", "a QR reference needs the QR-IBAN of the bill"),
             Self::ScorReference => ("scor_reference", "the creditor reference (RF) is not valid"),

@@ -722,3 +722,15 @@ Applies to companies with a German chart; Swiss books behave as before.
 - Books that already hold two reversals of an entry get a trigger instead; both
   stay. The journal names such entries. Versions before `reverses_id` existed are
   judged by the reference and text of the reversals.
+
+## TD-129: Files and suppliers from strangers
+
+- An e-invoice is at most 10 MB, its XML 5 MB with 200,000 elements; document
+  types are refused. A PDF may have 600 streams, those unpacked while loading
+  1 MB each; amounts beyond a trillion are not read.
+- A supplier is matched by VAT ID, else by name, never by name against another
+  VAT ID.
+- An IBAN that differs from the stored one, or that nothing known confirms, keeps
+  the expense out of payment files and payment until a person confirms it on the
+  expense. API keys, and with them assistants, cannot confirm. It is never
+  written to the contact.

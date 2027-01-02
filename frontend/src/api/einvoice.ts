@@ -23,6 +23,10 @@ export function receiveEInvoice(file: File) {
   }).then((r) => r.data);
 }
 
+export function confirmIban(expenseId: string, iban: string) {
+  return client.post(`/expenses/${expenseId}/confirm-iban`, { iban });
+}
+
 export function getEInvoice(expenseId: string) {
   return client.get<EInvoice | null>(`/expenses/${expenseId}/e-invoice`).then((r) => r.data);
 }

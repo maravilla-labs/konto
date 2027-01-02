@@ -15,6 +15,12 @@ use std::str::FromStr;
 
 /// Larger than any invoice; scans inside a PDF stay well below.
 pub const LARGEST_FILE: usize = 10 * 1024 * 1024;
+/// The XML of an invoice with thousands of lines stays below this.
+pub const LARGEST_XML: usize = 5 * 1024 * 1024;
+
+fn too_large() -> AppError {
+    AppError::Validation("This file is too large for an invoice".into())
+}
 
 #[derive(Debug, Default, Serialize)]
 pub struct Party {
@@ -69,9 +75,11 @@ fn missing(what: &str) -> AppError {
     AppError::Validation(format!("The e-invoice has no {what}"))
 }
 
-/// An amount as XML writes it.
+/// An amount as XML writes it. Beyond a trillion it is no invoice, and sums of
+/// such numbers would overflow.
 fn decimal(value: Option<String>) -> Option<Decimal> {
-    value.and_then(|v| Decimal::from_str(v.trim()).ok())
+    let limit = Decimal::from(1_000_000_000_000_i64);
+    value.and_then(|v| Decimal::from_str(v.trim()).ok()).filter(|d| d.abs() <= limit)
 }
 
 fn date(value: Option<String>, format: &str) -> Option<NaiveDate> {
@@ -81,7 +89,7 @@ fn date(value: Option<String>, format: &str) -> Option<NaiveDate> {
 /// Reads an XML e-invoice, or the one inside a PDF.
 pub fn read(data: &[u8]) -> Result<EInvoice, AppError> {
     if data.len() > LARGEST_FILE {
-        return Err(AppError::Validation("This file is too large for an invoice".into()));
+        return Err(too_large());
     }
     let inside;
     let xml = if data.starts_with(b"%PDF") {
@@ -90,14 +98,37 @@ pub fn read(data: &[u8]) -> Result<EInvoice, AppError> {
     } else {
         data
     };
+    if xml.len() > LARGEST_XML {
+        return Err(too_large());
+    }
     let root = xml::parse(xml)?;
-    let invoice = match root.name.as_str() {
+    let mut invoice = match root.name.as_str() {
         "CrossIndustryInvoice" => cii::read(&root)?,
         "Invoice" | "CreditNote" => ubl::read(&root)?,
         _ => return Err(AppError::Validation("This XML file is not an e-invoice".into())),
     };
+    shorten(&mut invoice);
     if invoice.number.is_empty() || invoice.seller.name.is_empty() {
         return Err(missing("number or seller"));
     }
     Ok(invoice)
+}
+
+/// Texts go into names and descriptions; nobody's name is pages long.
+fn shorten(invoice: &mut EInvoice) {
+    let cut = |text: &mut String, most: usize| {
+        if let Some((end, _)) = text.char_indices().nth(most) {
+            text.truncate(end);
+        }
+    };
+    cut(&mut invoice.number, 100);
+    cut(&mut invoice.currency, 3);
+    for party in [&mut invoice.seller, &mut invoice.buyer] {
+        cut(&mut party.name, 200);
+        let optional = [&mut party.street, &mut party.postal_code, &mut party.city, &mut party.country, &mut party.vat_id, &mut party.tax_number];
+        optional.into_iter().flatten().for_each(|t| cut(t, 200));
+    }
+    [&mut invoice.iban, &mut invoice.payment_reference].into_iter().flatten().for_each(|t| cut(t, 140));
+    invoice.lines.iter_mut().for_each(|line| cut(&mut line.name, 300));
+    invoice.taxes.iter_mut().for_each(|tax| cut(&mut tax.category, 3));
 }

@@ -46,6 +46,8 @@ pub struct Model {
     pub rejected_reason: Option<String>,
     // Payment details from the bill (added in migration 000096)
     pub payee_iban: Option<String>,
+    /// Why a person has to confirm the IBAN before paying
+    pub iban_check: Option<String>,
     /// The number on the supplier's bill
     pub supplier_invoice_number: Option<String>,
     pub payment_reference: Option<String>,

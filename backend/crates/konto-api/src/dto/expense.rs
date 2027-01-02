@@ -30,6 +30,8 @@ pub struct ExpenseResponse {
     pub created_by: Option<String>,
     pub payee_iban: Option<String>,
     pub payment_reference: Option<String>,
+    /// Why a person has to confirm the IBAN before paying
+    pub iban_check: Option<String>,
     /// The number on the supplier's bill
     pub supplier_invoice_number: Option<String>,
 }
@@ -148,6 +150,7 @@ impl From<konto_db::entities::expense::Model> for ExpenseResponse {
             payee_iban: m.payee_iban,
             payment_reference: m.payment_reference,
             supplier_invoice_number: m.supplier_invoice_number,
+            iban_check: m.iban_check,
         }
     }
 }

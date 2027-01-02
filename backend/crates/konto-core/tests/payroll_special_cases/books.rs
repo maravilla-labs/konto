@@ -92,7 +92,11 @@ impl Books {
     }
 
     pub async fn calculate(&self, month: i32) -> (String, Vec<Line>) {
-        let run = PayrollRunService::create(&self.db, month, YEAR).await.unwrap();
+        self.calculate_in(YEAR, month).await
+    }
+
+    pub async fn calculate_in(&self, year: i32, month: i32) -> (String, Vec<Line>) {
+        let run = PayrollRunService::create(&self.db, month, year).await.unwrap();
         let (_, lines) = PayrollRunService::calculate(&self.db, &run.id).await.unwrap();
         (run.id, lines.into_iter().map(Line::new).collect())
     }
@@ -100,6 +104,12 @@ impl Books {
     /// Calculate and approve a month. The line of the only employee.
     pub async fn month(&self, month: i32) -> Line {
         let (run, mut lines) = self.calculate(month).await;
+        PayrollRunService::approve(&self.db, &run, "user").await.unwrap();
+        lines.remove(0)
+    }
+
+    pub async fn month_in(&self, year: i32, month: i32) -> Line {
+        let (run, mut lines) = self.calculate_in(year, month).await;
         PayrollRunService::approve(&self.db, &run, "user").await.unwrap();
         lines.remove(0)
     }

@@ -14,8 +14,9 @@ use sea_orm::{DatabaseConnection, Set, TransactionTrait};
 use uuid::Uuid;
 
 use super::payroll_back_pay;
+use super::payroll_basis::{LineBasis, Person};
 use super::payroll_debt;
-use super::payroll_details::PayrollLineDetails;
+use super::payroll_details::{PayrollLineDetails, PayrollNotice};
 use super::payroll_run_inputs::years_so_far;
 use super::payroll_run_service::{month_bounds, PayrollRunService};
 use super::payroll_settings_service::PayrollSettingsService;
@@ -89,7 +90,11 @@ pub(super) async fn calculate(
         } else {
             payroll_back_pay::calculate(emp, &settings, run.run_date, &so_far, fixed, &mut mine)
         };
+        let taxed = payroll_back_pay::tax_of_payment_month(emp, &mut mine);
         payroll_settlement::attach(&mut calc, mine);
+        if taxed {
+            calc.details.notices.push(PayrollNotice::new("withholding_back_pay"));
+        }
         if let Some(owed) = owed.get(&emp.id) {
             let wanted = set_offs.get(&emp.id).copied().unwrap_or_default();
             payroll_debt::set_off(&mut calc, wanted, *owed);
@@ -117,6 +122,10 @@ pub(super) async fn calculate(
             payout_amount: Set(calc.payout_amount),
             total_employer_cost: Set(calc.total_employer_cost),
             details: Set(Some(calc.details.write()?)),
+            basis: Set(Some(
+                serde_json::to_string(&LineBasis { person: Person::of(emp), rates: settings.clone() })
+                    .map_err(|e| AppError::Internal(e.to_string()))?,
+            )),
             created_at: Set(now),
         };
 

@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 
 use super::payroll_calculation::{calculate_payroll_line, PayrollLineCalc};
 use super::payroll_details::SettledCorrection;
-use super::payroll_thirteenth::Fixed;
+use super::payroll_thirteenth::{round2, Fixed};
 use super::payroll_year::YearSoFar;
 
 /// The month's line. The contributions of the corrections of earlier years are
@@ -59,4 +59,30 @@ pub fn calculate(
     calc.details.after_reference_age = with.details.after_reference_age;
     calc.details.ceilings_for_year = with.details.ceilings_for_year;
     calc
+}
+
+/// Pay for earlier months is taxed at source in the month it is paid
+/// (Kreisschreiben 45 of the ESTV, FAQ on no. 6.9 and 6.12), so at the rate of
+/// now. What was paid too much goes back at the rate it was taxed with. True
+/// when there is such pay, as the rate may be higher with it.
+pub fn tax_of_payment_month(employee: &employee::Model, corrections: &mut [SettledCorrection]) -> bool {
+    if !employee.is_quellensteuer {
+        return false;
+    }
+    let now = employee.quellensteuer_rate.unwrap_or_default();
+    let mut taxed = false;
+    for correction in corrections {
+        let then = correction.withholding_rate.unwrap_or_default();
+        let d = &mut correction.difference;
+        let pay = d.gross_salary + d.child_allowance;
+        if pay <= Decimal::ZERO {
+            continue;
+        }
+        let more = round2(pay * (now - then) / Decimal::from(100));
+        d.quellensteuer += more;
+        d.net_salary -= more;
+        d.payout_amount -= more;
+        taxed = true;
+    }
+    taxed
 }

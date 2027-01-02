@@ -9,6 +9,7 @@ use rust_decimal::Decimal;
 use sea_orm::ConnectionTrait;
 use sea_orm::{DbErr};
 
+use super::payroll_basis::LineBasis;
 use super::payroll_calculation::PayrollLineCalc;
 use super::payroll_details::{PayrollLineDetails, PayrollNotice, SettledCorrection};
 
@@ -37,6 +38,7 @@ fn settled(c: &payroll_correction::Model) -> Result<SettledCorrection, AppError>
         month: c.month,
         difference: serde_json::from_str(&c.difference).map_err(|e| AppError::Internal(e.to_string()))?,
         thirteenth: c.thirteenth,
+        withholding_rate: LineBasis::read(Some(&c.basis)).and_then(|b| b.person.withholding_rate()),
     })
 }
 

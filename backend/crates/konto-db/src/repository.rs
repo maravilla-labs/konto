@@ -47,6 +47,7 @@ pub mod depreciation_entry_repo;
 pub mod employee_leave_repo;
 pub mod employee_repo;
 pub mod payroll_correction_repo;
+pub mod payroll_debt_repayment_repo;
 pub mod payroll_setting_repo;
 pub mod payroll_run_repo;
 pub mod payroll_run_line_repo;

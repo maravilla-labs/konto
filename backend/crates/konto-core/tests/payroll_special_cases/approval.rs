@@ -33,9 +33,9 @@ async fn january() -> (Books, Folder) {
 }
 
 async fn raise_january(books: &Books) -> Result<String, String> {
-    let rows = Corrections::preview(&books.db, YEAR, 1, Some("A"), Some(chf("7000"))).await.unwrap();
+    let rows = Corrections::preview(&books.db, YEAR, 1, Some("A"), Some(chf("7000")), &[]).await.unwrap();
     let paid = rows[0].difference.payout_amount;
-    Corrections::confirm(&books.db, YEAR, 1, "A", Some(chf("7000")), paid, None, "user")
+    Corrections::confirm(&books.db, YEAR, 1, "A", Some(chf("7000")), paid, &[], false, None, "user")
         .await
         .map(|made| made.id)
         .map_err(|e| e.to_string())

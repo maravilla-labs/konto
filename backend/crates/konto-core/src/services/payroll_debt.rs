@@ -3,9 +3,11 @@
 
 use std::collections::HashMap;
 
-use konto_common::enums::PayrollRunStatus;
+use konto_common::enums::{JournalStatus, PayrollRunStatus};
 use konto_common::error::AppError;
 use konto_db::entities::payroll_run_line;
+use konto_db::repository::journal_repo::JournalRepo;
+use konto_db::repository::payroll_debt_repayment_repo::PayrollDebtRepaymentRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
 use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
@@ -32,6 +34,13 @@ pub async fn outstanding(db: &impl ConnectionTrait) -> Result<HashMap<String, De
             if !change.is_zero() {
                 *owed.entry(line.employee_id).or_default() += change;
             }
+        }
+    }
+    // Paid back by bank or in cash, unless that booking was reversed.
+    for paid in PayrollDebtRepaymentRepo::find_all(db).await.map_err(database)? {
+        let entry = JournalRepo::find_entry_by_id(db, &paid.journal_entry_id).await.map_err(database)?;
+        if entry.is_some_and(|e| e.status == JournalStatus::Posted.as_str()) {
+            *owed.entry(paid.employee_id).or_default() -= paid.amount;
         }
     }
     owed.retain(|_, amount| *amount > Decimal::ZERO);

@@ -108,6 +108,10 @@ pub struct SettledCorrection {
     #[serde(with = "number")]
     #[schema(value_type = f64)]
     pub thirteenth: Decimal,
+    /// Withholding tax rate the difference was calculated with, if taxed.
+    #[serde(default)]
+    #[schema(value_type = Option<String>)]
+    pub withholding_rate: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, ToSchema)]

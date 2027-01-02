@@ -35,9 +35,9 @@ async fn back_pay_of_an_earlier_year_counts_in_the_year_it_is_paid() {
     let books = Books::new().await;
     books.person("A", "1990-05-10", "6000", "").await;
     books.month(1).await;
-    let rows = Corrections::preview(&books.db, YEAR, 1, Some("A"), Some(chf("7000"))).await.unwrap();
+    let rows = Corrections::preview(&books.db, YEAR, 1, Some("A"), Some(chf("7000")), &[]).await.unwrap();
     let paid = rows[0].difference.payout_amount;
-    Corrections::confirm(&books.db, YEAR, 1, "A", Some(chf("7000")), paid, None, "u").await.unwrap();
+    Corrections::confirm(&books.db, YEAR, 1, "A", Some(chf("7000")), paid, &[], false, None, "u").await.unwrap();
     // A year later, with another AHV rate.
     books.sql(&format!(
         "UPDATE payroll_runs SET period_year = {YEAR} - 1 WHERE period_year = {YEAR}"
@@ -49,4 +49,34 @@ async fn back_pay_of_an_earlier_year_counts_in_the_year_it_is_paid() {
     assert_eq!(settled.ahv_employee, chf("60"));
     assert_eq!(line.line.ahv_employee, chf("360"));
     assert_eq!(line.line.payout_amount, line.line.net_salary + settled.payout_amount);
+}
+
+#[tokio::test]
+async fn paid_back_by_bank_it_is_not_owed_any_more() {
+    use konto_core::services::payroll_debt::outstanding;
+    use konto_core::services::payroll_debt_repayment::repay;
+
+    let books = Books::new().await;
+    books.person("A", "1990-05-10", "6000", "").await;
+    books.month(1).await;
+    let rows = Corrections::preview(&books.db, YEAR, 1, Some("A"), Some(chf("1000")), &[]).await.unwrap();
+    let back = rows[0].difference.payout_amount;
+    Corrections::confirm(&books.db, YEAR, 1, "A", Some(chf("1000")), back, &[], false, None, "u").await.unwrap();
+    books.set("A", "employment_end = '2027-01-31'").await;
+    books.month(2).await;
+    let owed = outstanding(&books.db).await.unwrap()["A"];
+    assert_eq!(owed, -back);
+
+    let day = chrono::NaiveDate::from_ymd_opt(YEAR, 3, 5).unwrap();
+    assert!(repay(&books.db, "A", day, "acct-1020", owed + chf("1"), "user").await.is_err());
+    assert!(repay(&books.db, "A", day, "acct-5000", chf("100"), "user").await.is_err());
+    repay(&books.db, "A", day, "acct-1020", chf("100"), "user").await.unwrap();
+    assert_eq!(outstanding(&books.db).await.unwrap()["A"], owed - chf("100"));
+    let paid = repay(&books.db, "A", day, "acct-1020", owed - chf("100"), "user").await.unwrap();
+    assert!(outstanding(&books.db).await.unwrap().is_empty());
+    // A reversed booking brings the debt back.
+    konto_core::services::journal_service::JournalService::reverse_entry(&books.db, &paid.journal_entry_id, "user")
+        .await
+        .unwrap();
+    assert_eq!(outstanding(&books.db).await.unwrap()["A"], owed - chf("100"));
 }

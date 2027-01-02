@@ -1,7 +1,9 @@
+use axum::http::StatusCode;
 use axum::extract::{Path, Query, State};
 use axum::{Extension, Json};
 use konto_common::error::AppError;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::payroll_debt_repayment;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::payroll_correction::PayrollCorrectionService;
 use konto_core::services::payroll_debt;
@@ -15,6 +17,10 @@ fn amount(value: f64) -> Result<Decimal, AppError> {
     Decimal::from_f64(value)
         .map(|d| d.round_dp(2))
         .ok_or_else(|| AppError::BadRequest("Invalid amount".into()))
+}
+
+fn groups(list: Option<&str>) -> Vec<String> {
+    list.unwrap_or_default().split(',').map(str::trim).filter(|g| !g.is_empty()).map(String::from).collect()
 }
 
 #[utoipa::path(
@@ -43,7 +49,9 @@ pub async fn preview_payroll_correction(
     Query(q): Query<PreviewQuery>,
 ) -> Result<Json<Vec<CorrectionRowResponse>>, AppError> {
     let salary = q.monthly_salary.map(amount).transpose()?;
-    let rows = PayrollCorrectionService::preview(&state.db, q.year, q.month, q.employee_id.as_deref(), salary).await?;
+    let today = groups(q.use_today.as_deref());
+    let rows = PayrollCorrectionService::preview(&state.db, q.year, q.month, q.employee_id.as_deref(), salary, &today)
+        .await?;
     Ok(Json(rows.into_iter().map(Into::into).collect()))
 }
 
@@ -63,7 +71,8 @@ pub async fn create_payroll_correction(
     let salary = body.monthly_salary.map(amount).transpose()?;
     let made = PayrollCorrectionService::confirm(
         &state.db, body.year, body.month, &body.employee_id, salary,
-        amount(body.payout_difference)?, body.reason, &claims.sub,
+        amount(body.payout_difference)?, &groups(body.use_today.as_deref()),
+        body.rates_confirmed, body.reason, &claims.sub,
     )
     .await?;
     let new_vals = serde_json::json!({ "year": made.year, "month": made.month, "payout_difference": body.payout_difference }).to_string();
@@ -97,7 +106,7 @@ pub async fn delete_payroll_correction(
 
 #[utoipa::path(
     get, path = "/api/v1/payroll-debts",
-    responses((status = 200, body = Vec<PayrollDebtResponse>)),
+    responses((status = 200, body = Vec<PayrollDebtResponse, RepaymentRequest>)),
     security(("bearer" = [])),
     tag = "payroll-runs"
 )]
@@ -109,4 +118,22 @@ pub async fn list_payroll_debts(
         .into_iter()
         .map(|(employee_id, amount)| PayrollDebtResponse { employee_id, amount: amount.to_f64().unwrap_or(0.0) })
         .collect()))
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/payroll-debts/{employee_id}/repayments",
+    params(("employee_id" = String, Path, description = "Employee")),
+    request_body = RepaymentRequest,
+    responses((status = 204, description = "Booked"), (status = 422, description = "More than is owed")),
+    security(("bearer" = []))
+)]
+pub async fn repay_payroll_debt(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(employee_id): Path<String>,
+    Json(body): Json<RepaymentRequest>,
+) -> Result<StatusCode, AppError> {
+    let paid = amount(body.amount)?;
+    payroll_debt_repayment::repay(&state.db, &employee_id, body.paid_on, &body.account_id, paid, &claims.sub).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -4,22 +4,23 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use konto_common::enums::PayrollRunStatus;
 use konto_common::error::AppError;
-use konto_db::entities::{employee, payroll_correction, payroll_run, payroll_run_line};
+use konto_db::entities::{payroll_correction, payroll_run_line};
 use konto_db::repository::employee_repo::EmployeeRepo;
 use konto_db::repository::payroll_correction_repo::PayrollCorrectionRepo;
 use konto_db::repository::payroll_run_line_repo::PayrollRunLineRepo;
-use konto_db::repository::payroll_run_repo::PayrollRunRepo;
 use rust_decimal::Decimal;
 use sea_orm::ConnectionTrait;
 use sea_orm::{DatabaseConnection, TransactionTrait, DbErr, Set};
 use uuid::Uuid;
 
 use super::payroll_amounts::Amounts;
+use super::payroll_basis::{rate_text, Change, LineBasis, Person, GROUPS};
 use super::payroll_calculation::calculate_payroll_line;
 use super::payroll_correction_notices::notices;
-use super::payroll_details::{PayrollLineDetails, PayrollNotice};
+use super::payroll_correction_runs::{approved_after, approved_run, keep_back_pay};
+use super::payroll_correction_payment::{payment, Payment};
+use super::payroll_details::{PayrollLineDetails, PayrollNotice, SettledCorrection};
 use super::payroll_run_inputs::years_so_far;
 use super::payroll_settings_service::PayrollSettingsService;
 use super::payroll_thirteenth::{round2, Fixed};
@@ -46,6 +47,13 @@ pub struct CorrectionRow {
     pub new: Amounts,
     pub difference: Amounts,
     pub notices: Vec<PayrollNotice>,
+    /// What the difference comes to in the salary that settles it.
+    pub payment: Option<Payment>,
+    /// What differs from how the month was calculated.
+    pub changes: Vec<Change>,
+    /// Set for a run from before Konto kept its rates: the rates used here.
+    pub rates_to_confirm: Option<String>,
+    basis: LineBasis,
     thirteenth: Decimal,
     details: PayrollLineDetails,
 }
@@ -60,16 +68,20 @@ impl PayrollCorrectionService {
         PayrollCorrectionRepo::find_all(db).await.map_err(database)
     }
 
-    /// Calculate the month with the data as it is now. The salary is the one of
-    /// that month unless another is given. Without an employee, only those whose
-    /// month would change.
+    /// Calculate the month with the rates and the data it was calculated with,
+    /// except what `today` names. Leave and employment dates are those entered
+    /// now. Without an employee, only those whose month would change.
     pub async fn preview(
         db: &impl ConnectionTrait,
         year: i32,
         month: i32,
         employee_id: Option<&str>,
         monthly_salary: Option<Decimal>,
+        today: &[String],
     ) -> Result<Vec<CorrectionRow>, AppError> {
+        if today.iter().any(|g| !GROUPS.contains(&g.as_str())) {
+            return Err(AppError::Validation(format!("Only {} can be taken from today", GROUPS.join(", "))));
+        }
         if monthly_salary.is_some_and(|s| s < Decimal::ZERO || employee_id.is_none()) {
             return Err(AppError::Validation("A salary is given for one employee and is not negative".into()));
         }
@@ -114,16 +126,35 @@ impl PayrollCorrectionService {
                 old = old.plus(stored(&correction.difference)?);
             }
 
-            let monthly = monthly_salary.map(round2).or_else(|| {
-                before.as_ref().map(|d| d.monthly_salary).or(line.map(|l| l.gross_salary))
+            let kept = match mine.last() {
+                Some(latest) => LineBasis::read(Some(&latest.basis)),
+                None => line.and_then(|l| LineBasis::read(l.basis.as_deref())),
+            };
+            // Somebody who was not on the run: today's data and the rates of the year.
+            let unknown = kept.is_none();
+            let known = kept.unwrap_or_else(|| match line {
+                Some(line) => LineBasis::derived(line, &emp, &settings),
+                None => LineBasis { person: Person::of(&emp), rates: settings.clone() },
             });
-            let then = as_then(&emp, monthly);
+            let (mut then, mut basis) = known.for_correction(&emp, &settings, today);
+            if let Some(salary) = monthly_salary.map(round2) {
+                then.gross_monthly_salary = salary;
+                then.employment_percentage = Decimal::from(100);
+                basis.person = Person::of(&then);
+            }
+            let mut changes = known.changes(&emp, &settings, today);
             let fixed = before.as_ref().and_then(|d| d.thirteenth.as_ref()).filter(|t| t.fixed)
                 .map(|t| Fixed { amount: t.amount, previous_year: t.previous_year });
+            // A month from before lines had details: all of the gross was salary.
+            let fixed = fixed.or_else(|| {
+                let old_line = before.is_none() && line.is_some();
+                old_line.then_some(Fixed { amount: Decimal::ZERO, previous_year: false })
+            });
             let so_far = years.get(&emp.id).cloned().unwrap_or_default();
             let employed = then.employment_start <= last && then.employment_end.is_none_or(|end| end >= first);
             let (new, details) = if employed {
-                let calc = calculate_payroll_line(&then, &settings, run.run_date, &so_far, fixed);
+                let mut calc = calculate_payroll_line(&then, &basis.rates, run.run_date, &so_far, fixed);
+                keep_back_pay(&mut calc, before.as_ref(), &then, &basis, &run, &so_far, fixed);
                 (Amounts::of_calc(&calc), calc.details)
             } else {
                 (Amounts::default(), PayrollLineDetails::default())
@@ -134,12 +165,52 @@ impl PayrollCorrectionService {
             }
             let thirteenth = details.thirteenth_amount()
                 - before.as_ref().map(PayrollLineDetails::thirteenth_amount).unwrap_or_default();
+            let paid_before = before.as_ref().map(|d| (d.paid_days, d.month_days));
+            if let Some((days, of)) = paid_before.filter(|p| employed && *p != (details.paid_days, details.month_days)) {
+                changes.push(Change {
+                    code: "days".into(),
+                    field: None,
+                    then: format!("{days}/{of}"),
+                    now: format!("{}/{}", details.paid_days, details.month_days),
+                    applied: true,
+                });
+            }
+            let corrected: Vec<String> = corrections
+                .iter()
+                .filter(|c| c.employee_id == emp.id && c.year == year && c.month < month)
+                .filter(|c| run.approved_at.is_some_and(|at| c.created_at > at))
+                .map(|c| format!("{:02}", c.month))
+                .collect();
+            if !corrected.is_empty() && !difference.is_zero() {
+                changes.push(Change {
+                    code: "earlier_months".into(),
+                    field: None,
+                    then: "–".into(),
+                    now: corrected.join(", "),
+                    applied: true,
+                });
+            }
+            let payment = if difference.is_zero() {
+                None
+            } else {
+                let settled = SettledCorrection {
+                    id: String::new(),
+                    year,
+                    month,
+                    difference,
+                    thirteenth,
+                    withholding_rate: basis.person.withholding_rate(),
+                };
+                payment(db, &emp, settled).await?
+            };
             let notices = notices(year, &difference, &emp, &later);
             rows.push(CorrectionRow {
                 employee_name: format!("{} {}", emp.first_name, emp.last_name),
                 employee_id: emp.id,
                 monthly_salary: details.monthly_salary,
-                old, new, difference, notices, thirteenth, details,
+                old, new, difference, payment, notices, thirteenth, details, changes,
+                rates_to_confirm: unknown.then(|| rate_text(&basis.rates)),
+                basis,
             });
         }
         rows.sort_by(|a, b| a.employee_name.cmp(&b.employee_name));
@@ -156,6 +227,8 @@ impl PayrollCorrectionService {
         employee_id: &str,
         monthly_salary: Option<Decimal>,
         payout_difference: Decimal,
+        today: &[String],
+        rates_confirmed: bool,
         reason: Option<String>,
         user_id: &str,
     ) -> Result<payroll_correction::Model, AppError> {
@@ -167,7 +240,7 @@ impl PayrollCorrectionService {
         if open {
             return Err(AppError::Conflict(ALREADY_OPEN.into()));
         }
-        let row = Self::preview(&txn, year, month, Some(employee_id), monthly_salary)
+        let row = Self::preview(&txn, year, month, Some(employee_id), monthly_salary, today)
             .await?
             .pop()
             .ok_or_else(|| AppError::NotFound("Employee not found in this month".into()))?;
@@ -176,6 +249,9 @@ impl PayrollCorrectionService {
         }
         if row.difference.payout_amount != round2(payout_difference) {
             return Err(AppError::Conflict("The figures have changed. Look at them again.".into()));
+        }
+        if row.rates_to_confirm.is_some() && !rates_confirmed {
+            return Err(AppError::Validation("Confirm the rates that applied in this month".into()));
         }
         let model = payroll_correction::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),
@@ -187,6 +263,7 @@ impl PayrollCorrectionService {
             difference: Set(json(&row.difference)?),
             thirteenth: Set(row.thirteenth),
             details: Set(row.details.write()?),
+            basis: Set(json(&row.basis)?),
             settled_run_id: Set(None),
             created_by: Set(user_id.to_string()),
             created_at: Set(Utc::now().naive_utc()),
@@ -216,35 +293,4 @@ impl PayrollCorrectionService {
         }
         Ok(())
     }
-}
-
-/// The employee with the salary of the month in question.
-fn as_then(employee: &employee::Model, monthly_salary: Option<Decimal>) -> employee::Model {
-    let mut then = employee.clone();
-    if let Some(salary) = monthly_salary {
-        then.gross_monthly_salary = salary;
-        then.employment_percentage = Decimal::from(100);
-    }
-    then
-}
-
-fn is_approved(run: &payroll_run::Model) -> bool {
-    run.status == PayrollRunStatus::Approved.as_str() || run.status == PayrollRunStatus::Paid.as_str()
-}
-
-async fn approved_run(db: &impl ConnectionTrait, year: i32, month: i32) -> Result<payroll_run::Model, AppError> {
-    let runs = PayrollRunRepo::find_all(db).await.map_err(database)?;
-    runs.into_iter()
-        .find(|r| r.period_year == year && r.period_month == month && is_approved(r))
-        .ok_or_else(|| AppError::Validation("Only a month with an approved payroll run can be corrected".into()))
-}
-
-async fn approved_after(db: &impl ConnectionTrait, year: i32, month: i32) -> Result<Vec<i32>, AppError> {
-    let runs = PayrollRunRepo::find_all(db).await.map_err(database)?;
-    let mut later: Vec<i32> = runs.iter()
-        .filter(|r| r.period_year == year && r.period_month > month && is_approved(r))
-        .map(|r| r.period_month)
-        .collect();
-    later.sort_unstable();
-    Ok(later)
 }

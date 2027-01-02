@@ -10,6 +10,7 @@ import { useEmployees } from '@/hooks/useApi';
 import { useI18n } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import type { PayrollRun } from '@/types/payroll-run';
+import { CorrectionChanges } from './CorrectionChanges';
 import { fill, monthName } from './months';
 
 const FIGURES = ['gross', 'deductions', 'payout'] as const;
@@ -30,12 +31,15 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
   const [employeeId, setEmployeeId] = useState('');
   const [salary, setSalary] = useState('');
   const [reason, setReason] = useState('');
+  const [today, setToday] = useState<string[]>([]);
+  const [confirmed, setConfirmed] = useState<string[]>([]);
   const run = runs.find((r) => r.id === runId);
   const query = run && {
     year: run.period_year,
     month: run.period_month,
     employee_id: employeeId || undefined,
     monthly_salary: employeeId && salary !== '' ? Number(salary) : undefined,
+    use_today: employeeId && today.length ? today.join(',') : undefined,
   };
   const { data: rows } = useQuery({
     queryKey: ['payroll-runs', 'correction-preview', query],
@@ -47,6 +51,7 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
       ...query!,
       employee_id: row.employee_id,
       payout_difference: row.difference.payout_amount,
+      rates_confirmed: confirmed.includes(`${runId}/${row.employee_id}`),
       reason: reason || undefined,
     }),
     onSuccess: () => {
@@ -59,7 +64,10 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
       toast.error(t(open ? 'correction.already_open' : 'correction.failed'));
     },
   });
-  const changed = rows?.filter((row) => FIGURES.some((name) => figure(row, 'difference', name) !== 0));
+  const differs = (row: CorrectionRow) => FIGURES.some((name) => figure(row, 'difference', name) !== 0);
+  // For one person also without a difference: a value of today may make one.
+  const shown = rows?.filter((row) => differs(row) || (employeeId !== '' && row.changes.length > 0));
+  const toggle = (list: string[], item: string, on: boolean) => on ? [...list, item] : list.filter((x) => x !== item);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -69,7 +77,7 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label>{t('correction.month')}</Label>
-            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={runId} onChange={(e) => setRunId(e.target.value)}>
+            <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={runId} onChange={(e) => { setRunId(e.target.value); setToday([]); }}>
               <option value="">–</option>
               {runs.map((r) => (
                 <option key={r.id} value={r.id}>{monthName(r.period_month, language)} {r.period_year}</option>
@@ -80,7 +88,7 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
             <Label>{t('correction.employee')}</Label>
             <select
               className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={employeeId}
-              onChange={(e) => { setEmployeeId(e.target.value); setSalary(''); }}
+              onChange={(e) => { setEmployeeId(e.target.value); setSalary(''); setToday([]); }}
             >
               <option value="">{t('correction.everyone')}</option>
               {employees?.map((e) => <option key={e.id} value={e.id}>{e.first_name} {e.last_name}</option>)}
@@ -97,17 +105,22 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
             <Input value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         </div>
-        {changed?.length === 0 && <p className="text-sm text-muted-foreground">{t('correction.nothing')}</p>}
-        {changed?.map((row) => (
+        {shown?.length === 0 && <p className="text-sm text-muted-foreground">{t('correction.nothing')}</p>}
+        {shown?.map((row) => (
           <div key={row.employee_id} className="space-y-2 rounded-lg border p-3 text-sm">
             <p className="font-medium">{row.employee_name}</p>
-            <table className="w-full font-mono text-xs">
+            <table className="w-full font-mono text-[11px] sm:text-xs">
               <thead>
                 <tr className="text-muted-foreground">
                   <th />
                   <th className="text-right">{t('correction.old')}</th>
                   <th className="text-right">{t('correction.new_value')}</th>
                   <th className="text-right">{t('correction.difference')}</th>
+                  {row.payment && (
+                    <th className="pl-2 text-right">
+                      {fill(t('correction.settled_with'), { month: `${String(row.payment.month).padStart(2, '0')}/${row.payment.year}` })}
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -117,6 +130,11 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
                     <td className="text-right">{formatAmount(figure(row, 'old', name))}</td>
                     <td className="text-right">{formatAmount(figure(row, 'new', name))}</td>
                     <td className="text-right">{formatAmount(figure(row, 'difference', name))}</td>
+                    {row.payment && (
+                      <td className="pl-2 text-right font-medium">
+                        {formatAmount(figure({ ...row, difference: row.payment.amounts }, 'difference', name))}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -130,7 +148,16 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
                 </li>
               ))}
             </ul>
-            <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(row)}>
+            <CorrectionChanges
+              row={row}
+              onToday={employeeId ? (group, on) => setToday(toggle(today, group, on)) : undefined}
+              confirmed={confirmed.includes(`${runId}/${row.employee_id}`)}
+              onConfirmed={(on) => setConfirmed(toggle(confirmed, `${runId}/${row.employee_id}`, on))}
+            />
+            <Button
+              size="sm" onClick={() => confirm.mutate(row)}
+              disabled={confirm.isPending || !differs(row) || (!!row.rates_to_confirm && !confirmed.includes(`${runId}/${row.employee_id}`))}
+            >
               {t('correction.confirm')}
             </Button>
           </div>

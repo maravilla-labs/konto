@@ -15,7 +15,7 @@ impl MigrationTrait for Migration {
                  employee_id TEXT NOT NULL REFERENCES employees(id), \
                  year INTEGER NOT NULL, month INTEGER NOT NULL, reason TEXT NULL, \
                  old_amounts TEXT NOT NULL, difference TEXT NOT NULL, \
-                 thirteenth REAL NOT NULL, details TEXT NOT NULL, \
+                 thirteenth REAL NOT NULL, details TEXT NOT NULL, basis TEXT NOT NULL, \
                  settled_run_id TEXT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL)",
             )
             .await?;

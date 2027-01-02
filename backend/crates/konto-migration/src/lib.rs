@@ -108,6 +108,8 @@ mod m20240101_000113_thirteenth_accrual;
 mod m20240101_000114_bvg_after_reference;
 mod m20240101_000115_employee_leaves;
 mod m20240101_000116_payroll_corrections;
+mod m20240101_000117_payroll_line_basis;
+mod m20240101_000118_payroll_debt_repayments;
 
 pub struct Migrator;
 
@@ -223,6 +225,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20240101_000114_bvg_after_reference::Migration),
             Box::new(m20240101_000115_employee_leaves::Migration),
             Box::new(m20240101_000116_payroll_corrections::Migration),
+            Box::new(m20240101_000117_payroll_line_basis::Migration),
+            Box::new(m20240101_000118_payroll_debt_repayments::Migration),
         ]
     }
 }

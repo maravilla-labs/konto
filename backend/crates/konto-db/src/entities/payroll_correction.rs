@@ -21,6 +21,8 @@ pub struct Model {
     pub thirteenth: rust_decimal::Decimal,
     /// How the month is calculated now.
     pub details: String,
+    /// The rates and data of the person it was calculated with.
+    pub basis: String,
     /// The run whose salary settles it. Empty while open.
     pub settled_run_id: Option<String>,
     pub created_by: String,

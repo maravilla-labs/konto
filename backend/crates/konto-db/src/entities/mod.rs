@@ -54,6 +54,7 @@ pub mod fixed_asset;
 pub mod depreciation_entry;
 pub mod employee;
 pub mod payroll_correction;
+pub mod payroll_debt_repayment;
 pub mod employee_leave;
 pub mod payroll_setting;
 pub mod payroll_run;

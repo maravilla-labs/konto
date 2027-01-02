@@ -60,6 +60,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/employees/{id}/access", post(employee_handler::grant_access))
         // 13th salary booked monthly (catch-up)
         .route("/api/v1/payroll-runs/{id}/set-off/{employee_id}", put(payroll_run_handler::set_off_payroll_debt))
+        .route("/api/v1/payroll-debts/{employee_id}/repayments", post(payroll_correction_handler::repay_payroll_debt))
         .route("/api/v1/payroll-corrections", post(payroll_correction_handler::create_payroll_correction))
         .route("/api/v1/payroll-corrections/{correction_id}", delete(payroll_correction_handler::delete_payroll_correction))
         .route("/api/v1/thirteenth-accrual/catch-up", post(thirteenth_accrual_handler::catch_up_thirteenth_accrual))

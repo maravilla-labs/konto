@@ -680,3 +680,15 @@ Sources checked on 30 December 2026.
 - **Decision**: Approving a run writes the salary entry, the 13th salary accrual, correction entries, set-offs and the status in one database transaction. Its first write takes the run, so a second approval waits and is refused. A correction is settled or deleted only while it is open, and a partial unique index allows one open correction per employee and month.
 - **How**: `JournalService` and the repositories take any connection, so the same posting code runs inside the transaction.
 - **Status**: Active
+
+### TD-115: A Month Is Corrected With Its Own Rates and Data
+- **Decision**: Every payroll line keeps the payroll settings and the data of the person it was calculated with. A correction uses them, not what holds today. Leave and employment dates have dates, so the current entries apply. Salary, children, withholding tax, insurances and rates have none: the preview lists what differs, and the user chooses which value of today applied then.
+- **Older runs**: Without a stored basis, amounts and data are derived from the line where they can be, the rest is today's, and the user confirms the rates shown.
+- **Earlier years**: The salary of the month is recalculated this way. The contributions on the difference still follow TD-113 (WBB): for continuing employment the rates and ceilings of the year of payment.
+- **Status**: Active
+
+### TD-116: Pay for Earlier Months and Debts Paid Back
+- **Comparison**: A correction compares the month with itself under the rates of that month, so new rates alone give 0.00. The preview also shows what will be settled with the next salary run: contributions on pay of an earlier year at the rates of the year of payment while the employment goes on (WBB 2038/2039).
+- **Withholding tax**: Pay for earlier months is taxed in the month it is paid (Kreisschreiben 45 ESTV; FAQ of the cantonal working group on no. 6.9 and 6.12, read 2027-01-02). Konto keeps one rate per person, so it applies the rate entered now and asks to check it, as the back pay can raise the rate. Money taken back is taxed back at the rate it was taxed with (correction under KS45 no. 9.4).
+- **Repayment**: Money an employee pays back by bank or in cash is booked to account 1091 from the debt list, and the debt is reduced. A reversed booking brings it back.
+- **Status**: Active

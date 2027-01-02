@@ -221,6 +221,7 @@ pub const ROUTES: &[(Area, &[&str])] = &[
         "/api/v1/settings",
         "/api/v1/settings/logo",
         "/api/v1/payroll-debts",
+        "/api/v1/payroll-debts/{employee_id}/repayments",
         "/api/v1/payroll-runs/{id}/set-off/{employee_id}",
         "/api/v1/payroll-corrections",
         "/api/v1/payroll-corrections/preview",

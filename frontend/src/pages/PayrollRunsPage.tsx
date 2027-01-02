@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { CorrectionsCard } from '@/components/payroll/CorrectionsCard';
+import { DebtsCard } from '@/components/payroll/DebtsCard';
 import { ThirteenthAccrualCard } from '@/components/payroll/ThirteenthAccrualCard';
 import { Plus, Trash2 } from 'lucide-react';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
@@ -97,6 +98,7 @@ export function PayrollRunsPage() {
       </StickyToolbar>
 
       <ThirteenthAccrualCard onlyOpen />
+      <DebtsCard />
       <CorrectionsCard runs={runs ?? []} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

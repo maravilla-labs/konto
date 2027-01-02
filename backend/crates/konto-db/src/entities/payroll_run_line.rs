@@ -44,6 +44,8 @@ pub struct Model {
     pub total_employer_cost: rust_decimal::Decimal,
     /// JSON, see `PayrollLineDetails`. Missing for lines from before there were details.
     pub details: Option<String>,
+    /// The rates and data of the person it was calculated with, as JSON.
+    pub basis: Option<String>,
     pub created_at: chrono::NaiveDateTime,
 }
 

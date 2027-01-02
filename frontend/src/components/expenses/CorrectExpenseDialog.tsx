@@ -85,7 +85,7 @@ export function CorrectExpenseDialog({ expense, suggestedTotal, onClose }: {
         <DialogHeader><DialogTitle>{t('correct.title')} {expense.expense_number}</DialogTitle></DialogHeader>
         {!preview ? (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>div]:min-w-0 [&_[role=combobox]]:w-full">
               <div>
                 <Label>{t('correct.amount')}</Label>
                 <Input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />

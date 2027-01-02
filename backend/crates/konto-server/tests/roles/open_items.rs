@@ -212,3 +212,21 @@ fn an_old_fee_counts_nowhere_until_somebody_decided() {
         assert_eq!(call(&bank, Method::GET, "/dunning/old-fees", None).await, json!([]));
     });
 }
+
+/// The screen sends no currency for a credit note; older ones have none stored.
+#[test]
+fn a_credit_note_without_currency_counts_against_the_invoice() {
+    run(|| async {
+        let bank = Bank::open().await;
+        let lines = json!([{ "description": "Work", "quantity": "1", "unit_price": "100", "account_id": bank.ledger("3400").await }]);
+        let body = json!({ "contact_id": bank.customer, "issue_date": "2031-02-01", "due_date": "2031-03-03",
+            "currency_id": "cur-chf", "lines": lines });
+        let invoice = bank.app.create(ADMIN, "/invoices", body).await;
+        post(&bank, &format!("/invoices/{invoice}/send"), json!({})).await;
+        credit_note(&bank, &invoice, "30").await;
+        assert_eq!(balance(&bank, &invoice, "open").await, dec("70"));
+        let db = &bank.app.state.db;
+        db.execute_unprepared("UPDATE credit_notes SET currency_id = NULL").await.unwrap();
+        assert_eq!(balance(&bank, &invoice, "open").await, dec("70"));
+    });
+}

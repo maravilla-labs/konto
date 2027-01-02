@@ -3,10 +3,13 @@
 
 use konto_common::enums::InvoiceStatus;
 use konto_common::error::AppError;
+use konto_db::repository::invoice_repo::InvoiceRepo;
 use konto_db::entities::{credit_note, dunning_entry, invoice, invoice_payment};
 use rust_decimal::Decimal;
 use sea_orm::*;
 use serde::Serialize;
+
+use super::exchange_rate_service::ExchangeRateService;
 
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
@@ -29,6 +32,20 @@ pub struct Balance {
     pub fee_unchecked: Decimal,
 }
 
+/// A credit note for an invoice is in that invoice's currency unless it names one.
+pub(super) async fn currency_of(
+    db: &DatabaseConnection,
+    invoice_id: Option<&str>,
+    given: Option<String>,
+) -> Result<Option<String>, AppError> {
+    let Some(id) = invoice_id else { return Ok(given) };
+    let invoice = InvoiceRepo::find_by_id(db, id)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .ok_or_else(|| AppError::NotFound("Invoice not found".into()))?;
+    Ok(given.or(invoice.currency_id))
+}
+
 /// Issued credit notes for this invoice: (all, those not marked as used up).
 async fn credited(db: &impl ConnectionTrait, inv: &invoice::Model) -> Result<(Decimal, Decimal), AppError> {
     let notes = credit_note::Entity::find()
@@ -37,7 +54,10 @@ async fn credited(db: &impl ConnectionTrait, inv: &invoice::Model) -> Result<(De
         .all(db)
         .await
         .map_err(db_err)?;
-    let notes: Vec<_> = notes.into_iter().filter(|n| n.currency_id == inv.currency_id).collect();
+    // No currency means the company's, on either side.
+    let base = ExchangeRateService::base_currency(db).await?.id;
+    let of = |id: &Option<String>| id.clone().unwrap_or_else(|| base.clone());
+    let notes: Vec<_> = notes.into_iter().filter(|n| of(&n.currency_id) == of(&inv.currency_id)).collect();
     let all = notes.iter().map(|n| n.total).sum::<Decimal>().round_dp(2);
     let used = notes.iter().filter(|n| n.status == "applied").map(|n| n.total).sum::<Decimal>().round_dp(2);
     Ok((all, used))

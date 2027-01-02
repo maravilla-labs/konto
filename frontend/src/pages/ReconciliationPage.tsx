@@ -66,7 +66,7 @@ export function ReconciliationPage() {
       <Card>
         <CardContent className="p-0">
           <Table>
-            <TableHeader>
+            <TableHeader className="hidden sm:table-header-group">
               <TableRow>
                 <TableHead>{t('bank.date')}</TableHead>
                 <TableHead>{t('bank.text')}</TableHead>
@@ -82,19 +82,19 @@ export function ReconciliationPage() {
                 // With several possibilities somebody has to look.
                 const clear = best && (best.certain || suggestions.length === 1) && mayPay(best);
                 return (
-                  <TableRow key={tx.id}>
+                  <TableRow key={tx.id} className="flex flex-col py-2 sm:table-row sm:py-0">
                     <TableCell className="whitespace-nowrap">{tx.transaction_date}</TableCell>
-                    <TableCell className="max-w-64">
+                    <TableCell className="sm:max-w-64">
                       <p className="truncate">{tx.counterparty_name ?? tx.description}</p>
                       <p className="truncate text-xs text-muted-foreground" title={tx.description}>
                         {tx.reference ?? tx.description}
                       </p>
                     </TableCell>
-                    <TableCell className="text-right"><BankAmount amount={tx.amount} currency={tx.currency} /></TableCell>
-                    <TableCell className="max-w-80">{best && <SuggestionText item={best} />}</TableCell>
+                    <TableCell className="sm:text-right"><BankAmount amount={tx.amount} currency={tx.currency} /></TableCell>
+                    <TableCell className="whitespace-normal sm:max-w-80">{best && <SuggestionText item={best} />}</TableCell>
                     <TableCell>
                       {canKeepBooks && (
-                        <div className="flex justify-end gap-1">
+                        <div className="flex flex-wrap gap-1 sm:justify-end">
                           {clear && (
                             <Button size="sm" disabled={busy} onClick={() => accept(tx.id, best)}>
                               <Check className="mr-1 h-3 w-3" /> {t('bank.match')}

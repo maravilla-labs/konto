@@ -31,7 +31,7 @@ export function VatCheckPanel() {
               <Link to={`/expenses/${e.id}`} className="underline">
                 {e.expense_number} · {e.expense_date} · {e.description}
               </Link>
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-2">
                 <span className="font-mono">
                   {t('correct.check_recorded')} {code} {formatAmount(e.total)} · {t('correct.check_likely')}{' '}
                   {formatAmount(e.amount)}

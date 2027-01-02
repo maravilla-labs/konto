@@ -197,7 +197,7 @@ export function TopBar() {
 
   return (
     <header
-      className={`relative sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 ${
+      className={`relative sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-2 sm:gap-3 sm:px-4 ${
         isDesktop ? 'tauri-topbar' : 'bg-card'
       }`}
     >
@@ -206,9 +206,9 @@ export function TopBar() {
         <SidebarTrigger />
         <Separator orientation="vertical" className="h-6" />
       </div>
-      <div className="flex items-center gap-2 select-none">
+      <div className="flex min-w-0 items-center gap-2 select-none">
         {showCategoryCrumb && categoryLabel && (
-          <>
+          <span className="hidden items-center gap-2 sm:flex">
             {categoryHubPath ? (
               <button
                 onClick={() => navigate(categoryHubPath)}
@@ -220,13 +220,13 @@ export function TopBar() {
               <span className="text-sm text-muted-foreground">{categoryLabel}</span>
             )}
             <span className="text-muted-foreground">/</span>
-          </>
+          </span>
         )}
         {titleItems.length > 1 ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-sm font-semibold hover:bg-accent">
-                <span>{title}</span>
+              <button className="inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-sm font-semibold hover:bg-accent">
+                <span className="truncate">{title}</span>
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
             </DropdownMenuTrigger>
@@ -267,7 +267,7 @@ export function TopBar() {
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <h1 className="text-sm font-semibold">{title}</h1>
+          <h1 className="truncate text-sm font-semibold">{title}</h1>
         )}
       </div>
       <div className="flex-1" />
@@ -329,7 +329,7 @@ export function TopBar() {
             ctrlKey: !isMacPlatform,
           }));
         }}
-        className="relative z-10 flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        className="relative z-10 flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm text-muted-foreground hover:bg-accent sm:px-3 hover:text-accent-foreground"
       >
         <Search className="h-4 w-4" />
         <span className="hidden sm:inline">{t('ui.search_placeholder', 'Search...')}</span>

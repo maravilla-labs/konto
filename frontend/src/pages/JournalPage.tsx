@@ -40,6 +40,7 @@ import { toast } from 'sonner';
 import { bankError } from '@/lib/bank-error';
 import { downloadCsv } from '@/lib/export';
 import { useCallback, useState } from 'react';
+import { translate } from '@/i18n/translate';
 
 const statusColors: Record<string, string> = {
   draft: 'bg-yellow-100 text-yellow-800',
@@ -280,7 +281,7 @@ export function JournalPage() {
                     <TableCell>{entry.description}</TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant="secondary" className={statusColors[entry.status] ?? ''}>
-                        {entry.status}
+                        {translate(`status.${entry.status}`)}
                       </Badge>
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>

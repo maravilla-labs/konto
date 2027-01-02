@@ -23,6 +23,7 @@ import { useI18n } from '@/i18n';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ActivityType } from '@/types/activity-type';
+import { translate } from '@/i18n/translate';
 
 interface ProjectBillingTabProps {
   projectId: string;
@@ -158,7 +159,7 @@ export function ProjectBillingTab({ projectId }: ProjectBillingTabProps) {
                           {inv.invoice_number ?? t('invoices.draft', 'Draft')}
                         </Link>
                       </TableCell>
-                      <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
+                      <TableCell><Badge variant="secondary">{translate(`status.${inv.status}`)}</Badge></TableCell>
                       <TableCell className="font-mono">{inv.issue_date}</TableCell>
                       <TableCell className="text-right font-mono">{showAmount(Number(inv.total))}</TableCell>
                     </TableRow>

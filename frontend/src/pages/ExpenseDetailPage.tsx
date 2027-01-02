@@ -30,6 +30,7 @@ import { CorrectionHistory } from '@/components/expenses/CorrectionHistory';
 import { useCorrectionHistory } from '@/hooks/useExpenseCorrections';
 import { FiledNotice } from '@/components/vat/FiledReturns';
 import { BookRecordPanel } from '@/components/expenses/BookRecordPanel';
+import { translate } from '@/i18n/translate';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   pending: 'secondary',
@@ -150,7 +151,7 @@ export function ExpenseDetailPage() {
                   variant="outline" size="sm"
                   onClick={handleCancel} disabled={cancelExpense.isPending}
                 >
-                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.void')}
                 </Button>
               )}
             </>
@@ -165,7 +166,7 @@ export function ExpenseDetailPage() {
                   variant="destructive" size="sm"
                   onClick={handleCancel} disabled={cancelExpense.isPending}
                 >
-                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
+                  <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.void')}
                 </Button>
               )}
             </>
@@ -189,7 +190,7 @@ export function ExpenseDetailPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoCard label={t('x.status')}>
-          <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
+          <Badge variant={statusVariant[data.status] ?? 'outline'}>{translate(`status.${data.status}`)}</Badge>
         </InfoCard>
         <InfoCard label={t('x.category')}>{data.category_name ?? '—'}</InfoCard>
         <InfoCard label={t('x.expense_date')}>{data.expense_date}</InfoCard>

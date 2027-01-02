@@ -19,8 +19,8 @@ import { translate } from '@/i18n/translate';
 const typeTabs = [
   { value: 'all', get label() { return translate('x.all'); } },
   { value: 'invoice', get label() { return translate('x.invoice'); } },
-  { value: 'quote', get label() { return translate('x.quote'); } },
-  { value: 'offer', get label() { return translate('x.offer'); } },
+  { value: 'quote', get label() { return translate('documents.type.quote'); } },
+  { value: 'offer', get label() { return translate('documents.type.offer'); } },
   { value: 'sow', get label() { return translate('x.sow'); } },
   { value: 'contract', get label() { return translate('x.contract'); } },
   { value: 'letterhead', get label() { return translate('x.letterhead'); } },

@@ -236,7 +236,7 @@ export function ExpensesPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant[exp.status] ?? 'outline'}>
-                        {exp.status}
+                        {translate(`status.${exp.status}`)}
                       </Badge>
                     </TableCell>
                   </TableRow>

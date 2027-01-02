@@ -361,7 +361,7 @@ export function ProjectsPage() {
         </CardContent>
       </Card>
 
-      {data?.total_pages && data.total_pages > 1 && (
+      {!!data?.total_pages && data.total_pages > 1 && (
         <div className="flex items-center justify-center gap-2">
           <Button
             variant="outline"

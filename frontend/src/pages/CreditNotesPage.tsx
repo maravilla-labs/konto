@@ -143,7 +143,7 @@ export function CreditNotesPage() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant[cn.status] ?? 'outline'}>
-                        {cn.status}
+                        {translate(`status.${cn.status}`)}
                       </Badge>
                     </TableCell>
                   </TableRow>

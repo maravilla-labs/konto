@@ -25,6 +25,7 @@ import {
   ContactDocumentsTab,
   ContactTimeEntriesTab,
 } from '@/components/contacts/ContactDetailTabs';
+import { translate } from '@/i18n/translate';
 
 type Tab = 'overview' | 'relationships' | 'invoices' | 'documents' | 'time-entries';
 
@@ -90,7 +91,7 @@ export function ContactDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Link to="/contacts">
           <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
         </Link>
@@ -98,7 +99,7 @@ export function ContactDetailPage() {
           <h2 className="text-lg font-semibold">{contact.name1}</h2>
           {contact.name2 && <p className="text-sm text-muted-foreground">{contact.name2}</p>}
         </div>
-        <Badge variant="secondary" className="ml-2">{contact.contact_type}</Badge>
+        <Badge variant="secondary" className="ml-2">{translate(`contacts.type.${contact.contact_type}`)}</Badge>
         {contact.customer_number && (
           <span className="ml-2 font-mono text-sm text-muted-foreground">{contact.customer_number}</span>
         )}

@@ -118,7 +118,7 @@ export function ImportPage() {
       </div>
 
       {/* Progress bar */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {steps.map((s, i) => (
           <div key={s.key} className="flex items-center gap-1">
             <div className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${

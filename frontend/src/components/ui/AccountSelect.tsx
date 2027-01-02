@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAccountTreeWithBalances } from '@/hooks/useApi';
 import type { AccountTreeWithBalance } from '@/types/accounts';
 import { showAccountNumber } from '@/lib/books';
+import { translate } from '@/i18n/translate';
 
 const typeColors: Record<string, string> = {
   asset: 'bg-blue-100 text-blue-800',
@@ -114,7 +115,7 @@ export function AccountSelect({ value, onChange, placeholder, className, autoFoc
           setTimeout(() => setOpen(false), 150);
         }}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder ?? 'Type account # or name...'}
+        placeholder={placeholder ?? translate('x.account_search')}
         className={className}
         autoFocus={autoFocus}
       />

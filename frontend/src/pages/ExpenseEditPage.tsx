@@ -182,7 +182,7 @@ export function ExpenseEditPage() {
                 <Label>{t('x.currency')}</Label>
                 <Select
                   value={form.currency_id}
-                  onValueChange={(v) => setForm({ ...form, currency_id: v })}
+                  onValueChange={(v) => v && setForm({ ...form, currency_id: v })}
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>

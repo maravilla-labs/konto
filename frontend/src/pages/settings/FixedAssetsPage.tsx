@@ -143,7 +143,7 @@ export function FixedAssetsPage() {
           <h2 className="text-lg font-semibold">{t('fixed_assets.title')}</h2>
           <p className="text-sm text-muted-foreground">{t('fixed_assets.subtitle')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setRunOpen(true)}>
             <Play className="mr-1 h-4 w-4" /> {t('fixed_assets.run_depreciation')}
           </Button>

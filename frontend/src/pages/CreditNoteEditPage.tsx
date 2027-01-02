@@ -11,6 +11,7 @@ import {
 } from '@/components/credit-note/CreditNoteForm';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 export function CreditNoteEditPage() {
   const { t } = useI18n();
@@ -102,7 +103,7 @@ export function CreditNoteEditPage() {
             setForm={setForm}
             onSubmit={handleUpdate}
             isPending={updateCreditNote.isPending}
-            submitLabel="Save Changes"
+            submitLabel={translate('x.save_changes')}
           />
         </CardContent>
       </Card>

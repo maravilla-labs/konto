@@ -26,6 +26,7 @@ import type { PaginatedResponse } from '@/types/common';
 import type { DocumentSummary } from '@/types/contacts';
 import type { TimeEntry } from '@/types/projects';
 import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 interface PersonsTabProps {
   persons: ContactPerson[] | undefined;
@@ -140,7 +141,7 @@ export function ContactInvoicesTab({ data }: { data: PaginatedResponse<unknown> 
                       {inv.invoice_number ?? t('x.draft')}
                     </Link>
                   </TableCell>
-                  <TableCell><Badge variant="secondary">{inv.status}</Badge></TableCell>
+                  <TableCell><Badge variant="secondary">{translate(`status.${inv.status}`)}</Badge></TableCell>
                   <TableCell className="text-right font-mono">{showAmount(Number(inv.total))}</TableCell>
                 </TableRow>
               ))}
@@ -178,8 +179,8 @@ export function ContactDocumentsTab({ data }: { data: PaginatedResponse<Document
                       {doc.title}
                     </Link>
                   </TableCell>
-                  <TableCell><Badge variant="outline">{doc.doc_type}</Badge></TableCell>
-                  <TableCell><Badge variant="secondary">{doc.status}</Badge></TableCell>
+                  <TableCell><Badge variant="outline">{translate(`documents.type.${doc.doc_type}`)}</Badge></TableCell>
+                  <TableCell><Badge variant="secondary">{translate(`status.${doc.status}`)}</Badge></TableCell>
                 </TableRow>
               ))}
             </TableBody>

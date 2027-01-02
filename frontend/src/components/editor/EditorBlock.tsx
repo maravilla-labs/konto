@@ -14,6 +14,7 @@ import { PlaceholderBlock } from './PlaceholderBlock';
 import { ContactInfoBlock } from './ContactInfoBlock';
 import { DocMetaBlock } from './DocMetaBlock';
 import { InvoiceTableBlock } from './InvoiceTableBlock';
+import { translate } from '@/i18n/translate';
 
 export interface EditorBlockProps {
   block: Block;
@@ -38,11 +39,11 @@ const TAG_CLASSES: Record<string, string> = {
 };
 
 const PLACEHOLDERS: Record<string, string> = {
-  h1: 'Title',
-  h2: 'Heading',
-  h3: 'Subheading',
-  p: 'Type something...',
-  blockquote: 'Quote...',
+  h1: 'x.title',
+  h2: 'x.placeholder_heading',
+  h3: 'x.placeholder_subheading',
+  p: 'x.placeholder_text',
+  blockquote: 'x.placeholder_quote',
 };
 
 export function EditorBlock({
@@ -120,7 +121,7 @@ export function EditorBlock({
 
   if (textBlock) {
     const tagClass = TAG_CLASSES[block.type] || 'text-base';
-    const placeholder = PLACEHOLDERS[block.type];
+    const placeholder = translate(PLACEHOLDERS[block.type] ?? '');
     innerContent = (
       <div
         ref={contentRef}

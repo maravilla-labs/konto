@@ -171,7 +171,7 @@ export function CreditNoteDetailPage() {
                 onClick={handleCancel}
                 disabled={cancelCreditNote.isPending}
               >
-                <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.cancel')}
+                <XCircle className="mr-1 h-3.5 w-3.5" /> {t('x.void')}
               </Button>
             </>
           )}

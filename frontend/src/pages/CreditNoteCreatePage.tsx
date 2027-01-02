@@ -13,6 +13,7 @@ import {
 } from '@/components/credit-note/CreditNoteForm';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 function today(): string {
   return isoDate();
@@ -122,7 +123,7 @@ export function CreditNoteCreatePage() {
             setForm={setForm}
             onSubmit={handleSaveDraft}
             isPending={createCreditNote.isPending}
-            submitLabel="Save as Draft"
+            submitLabel={translate('x.save_as_draft')}
             secondaryAction={{
               label: t('x.save_issue'),
               onClick: handleSaveAndIssue,

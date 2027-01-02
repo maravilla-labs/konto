@@ -150,7 +150,7 @@ function ViewModeToggle({
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
-          {mode}
+          {translate(`x.view_${mode}`)}
         </button>
       ))}
     </div>

@@ -533,12 +533,12 @@ export function InvoiceForm({
 
       {/* Sticky action footer */}
       <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-sm font-medium">
             {t('invoice_form.total_preview', 'Total')}:{' '}
             <span className="font-mono text-lg font-bold">{showAmount(totals.grandTotal)}</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {secondaryAction && (
               <Button
                 variant="outline"

@@ -8,7 +8,7 @@ import {
   useSubmitTimesheet,
   useApproveTimesheet,
   useRejectTimesheet,
-  useTimeEntries,
+  useTimeEntriesOfPeriod,
 } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,7 +59,9 @@ export function TimesheetDetailPage() {
   const dateFormat = settings?.date_format ?? 'dd.MM.yyyy';
 
   const { data: timesheet, isLoading } = useTimesheet(id);
-  const { data: entriesData } = useTimeEntries({ per_page: 200 });
+  const { data: entries } = useTimeEntriesOfPeriod(
+    timesheet?.user_id, timesheet?.period_start, timesheet?.period_end,
+  );
   const updateTimesheet = useUpdateTimesheet();
   const deleteTimesheet = useDeleteTimesheet();
   const submitTimesheet = useSubmitTimesheet();
@@ -69,11 +71,8 @@ export function TimesheetDetailPage() {
   const [editingNotes, setEditingNotes] = useState(false);
   const [notesValue, setNotesValue] = useState('');
 
-  // Filter time entries for this timesheet's period and user
-  const allEntries = entriesData?.data ?? [];
-  const timesheetEntries = timesheet
-    ? allEntries.filter((e) => e.timesheet_id === timesheet.id)
-    : [];
+  // A timesheet is one person's time of one period.
+  const timesheetEntries = [...(entries ?? [])].sort((a, b) => a.date.localeCompare(b.date));
 
   const totalHours = timesheetEntries.reduce((acc, e) => acc + e.actual_minutes / 60, 0);
 
@@ -325,7 +324,7 @@ export function TimesheetDetailPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              {t('timesheets.no_entries', 'No time entries linked to this timesheet.')}
+              {t('timesheets.no_entries', 'No time entries in this period.')}
             </p>
           )}
         </CardContent>

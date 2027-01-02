@@ -1,4 +1,5 @@
 import { failureText } from '@/api/client';
+import { InvoiceVatRateSelect } from '@/components/invoice/InvoiceVatRateSelect';
 import { showAmount } from '@/lib/format';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -85,6 +86,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
   const [editOpen, setEditOpen] = useState(false);
   const [invoicePreviewOpen, setInvoicePreviewOpen] = useState(false);
   const [editId, setEditId] = useState('');
+  const [vatRateId, setVatRateId] = useState('');
   const [editForm, setEditForm] = useState({ date: '', hours: '', description: '' });
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
   const [tasks, setTasks] = useState<{ id: string; name: string }[]>([]);
@@ -288,6 +290,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
         language: summary.language,
         hourly_rate: summary.hourly_rate ? String(summary.hourly_rate) : undefined,
         account_id: revenueAccount.account_id,
+        vat_rate_id: vatRateId || undefined,
       },
       {
         onSuccess: (resp) => {
@@ -438,6 +441,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
               <span>{t('common.total', 'Total')}: {invoicePreview.totalHrs.toFixed(1)}h</span>
               <span>{currency} {showAmount(invoicePreview.totalAmount)}</span>
             </div>
+            <InvoiceVatRateSelect contactId={summary.contact_id ?? ''} value={vatRateId} onChange={setVatRateId} />
             {invoicePreview.lines.some((l) => l.rate == null) && (
               <p className="text-xs text-destructive">
                 {t('projects.missing_rates_warning', 'Some entries have no rate. Set activity type rates or project hourly rate.')}

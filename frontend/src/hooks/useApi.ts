@@ -251,6 +251,22 @@ export function useTimeEntries(params?: ListParams & { project_id?: string; bill
   });
 }
 
+/** Every entry of one person in a period, however many pages that takes. */
+export function useTimeEntriesOfPeriod(user_id?: string, date_from?: string, date_to?: string) {
+  return useQuery({
+    queryKey: ['time-entries', 'period', user_id, date_from, date_to],
+    enabled: !!user_id,
+    queryFn: async () => {
+      const entries = [];
+      for (let page = 1; ; page += 1) {
+        const { data } = await timeEntriesApi.list({ user_id, date_from, date_to, page, per_page: 200 });
+        entries.push(...data.data);
+        if (data.data.length === 0 || entries.length >= data.total) return entries;
+      }
+    },
+  });
+}
+
 export function useCreateTimeEntry() {
   const qc = useQueryClient();
   return useMutation({
@@ -969,7 +985,7 @@ export function useCreateInvoiceFromTimeEntries() {
       project_id?: string;
       language?: string;
       hourly_rate?: string;
-      account_id: string;
+      account_id: string; vat_rate_id?: string;
     }) => invoicesApi.createFromTimeEntries(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['invoices'] });

@@ -1063,6 +1063,11 @@ Sources checked on 2 January 2027.
 - **Decision**: The PDF leaves room for place and date, the person in charge and the signature, and no longer says it is valid without one.
 - **Status**: Active
 
+## TD-149: Invoices from Logged Time Carry VAT
+- Every line gets one rate: the one chosen in the dialog, else the usual one for the customer. Swiss books use the seeded standard rate (`vat-81`) for customers at home unless the company charges no VAT; abroad and German books follow the rules of the invoice form.
+- The delivery period is the first to the last day worked; German invoices cannot be issued without one.
+- A timesheet shows the time of its user within its period, as timesheets were meant to group them. No link is stored on the entry, so nothing has to be migrated.
+
 ## Screen texts and refusals
 - Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
 - A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.

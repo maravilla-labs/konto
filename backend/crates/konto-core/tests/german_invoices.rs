@@ -147,3 +147,12 @@ async fn the_paper_shows_the_tax_number_the_date_and_the_reason() {
     }
     assert!(!text.contains("MWST"), "{text}");
 }
+
+#[tokio::test]
+async fn logged_time_is_invoiced_with_19_percent() {
+    let db = books().await;
+    for contact in ["home", "abroad"] {
+        let rate = konto_core::services::vat_resolution_service::VatResolutionService::sales_rate(&db, contact, None);
+        assert_eq!(rate.await.unwrap().as_deref(), Some("vat-de19"));
+    }
+}

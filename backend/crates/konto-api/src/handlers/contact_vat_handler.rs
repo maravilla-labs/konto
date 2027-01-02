@@ -14,6 +14,8 @@ pub struct VatInfoResponse {
     pub vat_mode: String,
     pub resolved_mode: String,
     pub default_vat_rate_id: Option<String>,
+    /// The rate logged time is invoiced with unless another is chosen.
+    pub sales_vat_rate_id: Option<String>,
 }
 
 #[utoipa::path(
@@ -32,9 +34,12 @@ pub async fn get_vat_info(
     let default_vat_rate_id =
         VatResolutionService::default_vat_rate_for_mode(&state.db, &resolved_mode).await?;
 
+    let sales_vat_rate_id = VatResolutionService::sales_rate(&state.db, &id, None).await?;
+
     Ok(Json(VatInfoResponse {
         vat_mode: contact.vat_mode,
         resolved_mode,
         default_vat_rate_id,
+        sales_vat_rate_id,
     }))
 }

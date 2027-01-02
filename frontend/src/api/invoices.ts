@@ -61,6 +61,7 @@ export const invoicesApi = {
     language?: string;
     hourly_rate?: string;
     account_id: string;
+    vat_rate_id?: string;
   }) {
     return client.post<Invoice>('/invoices/from-time-entries', data);
   },

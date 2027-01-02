@@ -5,9 +5,10 @@ use chrono::Datelike;
 use konto_core::auth::jwt::JwtService;
 use konto_core::services::settings_service::SettingsService;
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
+use konto_core::services::vat_resolution_service::VatResolutionService;
 use konto_db::entities::{fiscal_period, fiscal_year};
 use konto_migration::Migrator;
-use sea_orm::{ConnectOptions, Database, EntityTrait};
+use sea_orm::{ConnectOptions, ConnectionTrait, Database, EntityTrait};
 use sea_orm_migration::MigratorTrait;
 
 fn input(method: &str, rate: Option<f64>) -> SetupInput {
@@ -73,4 +74,30 @@ async fn an_administrator_can_answer_the_questions_later() {
     assert_eq!(periods.len(), 12);
     let first = periods.iter().find(|p| p.period_number == Some(1)).unwrap();
     assert_eq!(first.start_date, Some(years[0].start_date));
+}
+
+#[tokio::test]
+async fn logged_time_is_invoiced_with_the_usual_swiss_rate() {
+    for (method, home) in [("effective", Some("vat-81")), ("exempt", None)] {
+        let mut opts = ConnectOptions::new("sqlite::memory:");
+        opts.max_connections(1);
+        let db = Database::connect(opts).await.unwrap();
+        Migrator::up(&db, None).await.unwrap();
+        let jwt = JwtService::new("test", 60, 60);
+        SetupService::complete_setup(&db, &jwt, input(method, None)).await.map(|_| ()).unwrap();
+        for (id, country) in [("home", "CH"), ("abroad", "US")] {
+            db.execute_unprepared(&format!(
+                "INSERT INTO contacts (id, contact_type, name1, country, vat_mode, is_active, created_at, \
+                 updated_at) VALUES ('{id}', 'company', 'Kunde', '{country}', 'auto', 1, \
+                 '2027-01-01 00:00:00', '2027-01-01 00:00:00')"
+            ))
+            .await
+            .unwrap();
+        }
+        let rate = |contact, chosen| VatResolutionService::sales_rate(&db, contact, chosen);
+        assert_eq!(rate("home", None).await.unwrap().as_deref(), home);
+        assert_eq!(rate("abroad", None).await.unwrap().as_deref(), Some("vat-ex0"));
+        assert_eq!(rate("home", Some("vat-26")).await.unwrap().as_deref(), Some("vat-26"));
+        assert!(rate("home", Some("nothing")).await.is_err());
+    }
 }

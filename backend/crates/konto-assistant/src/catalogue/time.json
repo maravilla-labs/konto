@@ -10,7 +10,7 @@
    "fields": {"status": {"enum": ["pending", "in_progress", "done", "invoiced", "closed"]}}},
   {"action": "get_time_entry", "kind": "read", "call": "GET /time-entries/{time_entry_id}", "about": "One entry of logged time."},
   {"action": "delete_time_entry", "kind": "final", "call": "DELETE /time-entries/{time_entry_id}", "check": {"read": "/time-entries/{time_entry_id}", "args": {"date": "date"}}, "about": "Deletes logged time. Never delete time that has been invoiced."},
-  {"action": "find_timesheets", "tool": true, "kind": "read", "call": "GET /timesheets", "about": "Timesheets with period and status (draft, submitted, approved, locked), newest first. The time itself is in find_time_entries for the same dates.", "fields": {"search": "A user_id, for the timesheets of one person"}},
+  {"action": "find_timesheets", "tool": true, "kind": "read", "call": "GET /timesheets", "about": "Timesheets with period and status (draft, submitted, approved, locked), newest first. The time itself is in find_time_entries for the same dates and the user_id of the timesheet.", "fields": {"search": "A user_id, for the timesheets of one person"}},
   {"action": "get_timesheet", "kind": "read", "call": "GET /timesheets/{timesheet_id}", "about": "One timesheet with its period and status."},
   {"action": "create_timesheet", "kind": "add", "call": "POST /timesheets", "about": "Creates the user's own timesheet for a period, as a draft. It can then be handed in with submit_timesheet."},
   {"action": "update_timesheet", "kind": "change", "call": "PUT /timesheets/{timesheet_id}", "about": "Changes period or notes of a draft timesheet."},

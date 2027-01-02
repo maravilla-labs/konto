@@ -38,7 +38,7 @@ pub async fn list_time_entries(
     Query(params): Query<TimeEntryListParams>,
 ) -> Result<Json<PaginatedResponse<TimeEntryResponse>>, AppError> {
     let (entries, total) =
-        TimeEntryService::list(&state.db, params.page(), params.per_page(), params.project_id.as_deref(), params.billed, params.status.as_deref(), params.billable, claims.own_records_only(),
+        TimeEntryService::list(&state.db, params.page(), params.per_page(), params.project_id.as_deref(), params.billed, params.status.as_deref(), params.billable, claims.own_records_only().or(params.user_id.as_deref()),
             (params.date_from, params.date_to), params.search.as_deref()).await?;
 
     let data = entries

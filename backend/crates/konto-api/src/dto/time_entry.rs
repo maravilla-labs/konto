@@ -100,6 +100,8 @@ pub struct TimeEntryListParams {
     #[param(default = 50, minimum = 1, maximum = 200)]
     pub per_page: Option<u64>,
     pub project_id: Option<String>,
+    /// Only one person's time. Ignored for users who see only their own.
+    pub user_id: Option<String>,
     pub search: Option<String>,
     pub billed: Option<bool>,
     pub status: Option<String>,

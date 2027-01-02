@@ -24,7 +24,7 @@ export interface UpdateTimeEntry {
 }
 
 export const timeEntriesApi = {
-  list(params?: ListParams & { project_id?: string; billed?: boolean }) {
+  list(params?: ListParams & { project_id?: string; billed?: boolean; user_id?: string; date_from?: string; date_to?: string }) {
     return client.get<PaginatedResponse<TimeEntry>>('/time-entries', { params });
   },
 

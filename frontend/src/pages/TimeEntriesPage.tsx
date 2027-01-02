@@ -1,4 +1,5 @@
 import { failureText } from '@/api/client';
+import { InvoiceVatRateSelect } from '@/components/invoice/InvoiceVatRateSelect';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import {
@@ -118,6 +119,7 @@ export function TimeEntriesPage() {
     language: string;
     hourly_rate: string;
     account_id: string;
+    vat_rate_id?: string;
   }>({
     contact_id: '',
     project_id: '',
@@ -261,6 +263,7 @@ export function TimeEntriesPage() {
         language: invoiceForm.language || undefined,
         hourly_rate: invoiceForm.hourly_rate,
         account_id: invoiceForm.account_id,
+        vat_rate_id: invoiceForm.vat_rate_id,
       },
       {
         onSuccess: (res) => {
@@ -315,7 +318,7 @@ export function TimeEntriesPage() {
             </p>
             <div>
               <Label>{t('common.contact', 'Contact')}</Label>
-              <Select value={invoiceForm.contact_id} onValueChange={(v) => setInvoiceForm({ ...invoiceForm, contact_id: v })}>
+              <Select value={invoiceForm.contact_id} onValueChange={(v) => setInvoiceForm({ ...invoiceForm, contact_id: v, vat_rate_id: undefined })}>
                 <SelectTrigger><SelectValue placeholder={t('common.contact', 'Contact')} /></SelectTrigger>
                 <SelectContent>
                   {contacts.map(c => <SelectItem key={c.id} value={c.id}>{c.name1}</SelectItem>)}
@@ -367,6 +370,11 @@ export function TimeEntriesPage() {
                 </SelectContent>
               </Select>
             </div>
+            <InvoiceVatRateSelect
+              contactId={invoiceForm.contact_id}
+              value={invoiceForm.vat_rate_id ?? ''}
+              onChange={(v) => setInvoiceForm({ ...invoiceForm, vat_rate_id: v })}
+            />
             <Button onClick={handleCreateInvoice} className="w-full" disabled={createInvoice.isPending}>
               {t('time_entries.create_invoice', 'Create Invoice')}
             </Button>

@@ -448,6 +448,8 @@ pub async fn create_invoice_from_time_entries(
     use konto_core::services::project_activity_type_service::ProjectActivityTypeService;
     use konto_core::services::project_service::ProjectService;
     use konto_core::services::time_entry_workflow::TimeEntryWorkflow;
+    use konto_core::services::german_invoice;
+    use konto_core::services::vat_resolution_service::VatResolutionService;
     use rust_decimal::Decimal;
 
     if body.time_entry_ids.is_empty() {
@@ -470,9 +472,12 @@ pub async fn create_invoice_from_time_entries(
         Vec::new()
     };
 
+    let vat_rate_id = VatResolutionService::sales_rate(&state.db, &body.contact_id, body.vat_rate_id.as_deref()).await?;
+
     // Collect time entries and build invoice lines with smart rate resolution
     let mut lines = Vec::new();
     let mut invoiceable_ids = Vec::new();
+    let mut worked_on = Vec::new();
     for te_id in &body.time_entry_ids {
         let entry = konto_core::services::time_entry_service::TimeEntryService::get_by_id(
             &state.db, te_id,
@@ -483,6 +488,7 @@ pub async fn create_invoice_from_time_entries(
             continue;
         }
         invoiceable_ids.push(te_id.clone());
+        worked_on.push(entry.date);
 
         // Look up activity type if the entry references one
         let activity_type = if let Some(ref at_id) = entry.activity_type_id {
@@ -536,7 +542,7 @@ pub async fn create_invoice_from_time_entries(
             description,
             quantity,
             unit_price: rate,
-            vat_rate_id: None,
+            vat_rate_id: vat_rate_id.clone(),
             account_id: Some(body.account_id.clone()),
             discount_percent: None,
         });
@@ -568,6 +574,11 @@ pub async fn create_invoice_from_time_entries(
         None,
         None,
     ).await?;
+
+    // The work was done from the first to the last of these days.
+    let from = worked_on.iter().min().copied();
+    let to = worked_on.iter().max().copied().filter(|to| Some(*to) != from);
+    let inv = german_invoice::set_service_period(&state.db, &inv.id, from, to).await?;
 
     // Transition invoiceable entries to "invoiced" status
     TimeEntryWorkflow::mark_invoiced(&state.db, &invoiceable_ids).await?;

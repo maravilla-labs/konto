@@ -77,12 +77,19 @@ fn from_a_new_customer_to_a_paid_invoice() {
             .find(|r| r["vat_type"] == "output" && r["rate"].to_string().contains("8.1")).unwrap();
         let from_time = json!({ "time_entry_ids": [entry], "contact_id": contact, "project_id": project,
                                 "account_id": id(&accounts[0]), "hourly_rate": "150" });
+        let own = me.ok("find_time_entries", json!({ "user_id": user })).await;
+        let other = me.ok("find_time_entries", json!({ "user_id": "nobody" })).await;
+        assert_eq!((own["data"].as_array().unwrap().len(), other["data"].as_array().unwrap().len()), (1, 0), "{own}");
         let draft = me.ok("create_invoice_from_time", from_time).await;
         let invoice = draft["id"].as_str().or(draft["invoice_id"].as_str()).unwrap_or_else(|| panic!("{draft}")).to_string();
+        // Swiss books: the standard rate, and the day worked as delivery date.
+        let made = me.ok("get_invoice", json!({ "invoice_id": invoice })).await;
+        assert_eq!(made["lines"][0]["vat_rate_id"], json!(id(vat)), "{made}");
+        assert_eq!(made["service_date"], "2031-03-03", "{made}");
         // An hour and a half after rounding.
         let change = json!({ "invoice_id": invoice, "contact_id": contact, "issue_date": "2031-03-31", "due_date": "2031-04-30",
             "lines": [{ "description": "Design", "quantity": "1.5", "unit_price": "150", "vat_rate_id": id(vat) }] });
-        assert!(me.ok("get_invoice", json!({ "invoice_id": invoice })).await["total"].as_str().unwrap().starts_with("225"));
+        assert!(made["subtotal"].as_str().unwrap().starts_with("225"), "{made}");
         me.ok("update_invoice_draft", change).await;
         let shown = me.ok("get_invoice", json!({ "invoice_id": invoice })).await;
         let total = shown["total"].clone();

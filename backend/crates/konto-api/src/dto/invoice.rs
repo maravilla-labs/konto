@@ -157,6 +157,8 @@ pub struct CreateInvoiceFromTimeEntriesRequest {
     pub hourly_rate: Option<Decimal>,
     pub account_id: String,
     pub language: Option<String>,
+    /// VAT rate for the lines. Without it the usual rate for this customer.
+    pub vat_rate_id: Option<String>,
 }
 
 impl From<konto_db::entities::invoice::Model> for InvoiceResponse {

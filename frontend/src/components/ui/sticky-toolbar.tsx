@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/translate';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useAccess } from '@/hooks/useAccess';
@@ -130,7 +131,7 @@ export function StickyToolbar({
                         </Button>
                       </DropdownMenuTrigger>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">More actions</TooltipContent>
+                    <TooltipContent side="bottom">{translate('x.more_actions')}</TooltipContent>
                   </Tooltip>
                   <DropdownMenuContent align="end">
                     {overflow.map((item, i) => (

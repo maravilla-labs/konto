@@ -269,6 +269,7 @@ export function ExpenseDetailPage() {
       )}
 
       <PayExpenseDialog
+        title={data.status === 'paid' ? t('correct.pay_difference') : undefined}
         open={payOpen}
         onOpenChange={setPayOpen}
         currencyId={data.currency_id}

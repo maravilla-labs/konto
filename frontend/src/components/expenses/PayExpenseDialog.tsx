@@ -12,7 +12,9 @@ import { useI18n } from '@/i18n';
 import type { PayExpenseData } from '@/types/expense';
 import { showAccountNumber } from '@/lib/books';
 
-export function PayExpenseDialog({ open, onOpenChange, currencyId, isPending, onConfirm }: {
+export function PayExpenseDialog({ title, open, onOpenChange, currencyId, isPending, onConfirm }: {
+  /** Said instead of "mark as paid", e.g. for a difference. */
+  title?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currencyId: string;
@@ -38,7 +40,7 @@ export function PayExpenseDialog({ open, onOpenChange, currencyId, isPending, on
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogHeader><DialogTitle>{t('expenses.pay_title')}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{title ?? t('expenses.pay_title')}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div>
             <Label>{t('vat.payment_date')}</Label>

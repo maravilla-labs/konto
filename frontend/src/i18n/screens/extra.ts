@@ -2,6 +2,9 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'x.sidebar': 'Menu',
+    'x.toggle_sidebar': 'Show or hide the menu',
+    'x.more_actions': 'More actions',
     'x.void': 'Cancel',
     'x.save_as_draft': 'Save as draft',
     'x.save_changes': 'Save changes',
@@ -32,6 +35,9 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Swiss Franc',
   },
   de: {
+    'x.sidebar': 'Menü',
+    'x.toggle_sidebar': 'Menü ein- oder ausblenden',
+    'x.more_actions': 'Weitere Aktionen',
     'x.void': 'Stornieren',
     'x.save_as_draft': 'Als Entwurf speichern',
     'x.save_changes': 'Änderungen speichern',
@@ -62,6 +68,9 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Schweizer Franken',
   },
   fr: {
+    'x.sidebar': 'Menu',
+    'x.toggle_sidebar': 'Afficher ou masquer le menu',
+    'x.more_actions': 'Autres actions',
     'x.void': 'Annuler',
     'x.save_as_draft': 'Enregistrer comme brouillon',
     'x.save_changes': 'Enregistrer les modifications',
@@ -92,6 +101,9 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Franc suisse',
   },
   it: {
+    'x.sidebar': 'Menu',
+    'x.toggle_sidebar': 'Mostra o nascondi il menu',
+    'x.more_actions': 'Altre azioni',
     'x.void': 'Annulla',
     'x.save_as_draft': 'Salva come bozza',
     'x.save_changes': 'Salva modifiche',

@@ -103,7 +103,7 @@ pub mod pain_001_payment;
 mod pain_001_text;
 pub mod iban;
 pub mod expense_payment_service;
-mod expense_payee;
+pub mod expense_payee;
 pub mod time_entry_workflow;
 pub mod project_budget_service;
 pub mod project_sub_status_service;

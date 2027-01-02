@@ -36,6 +36,7 @@ qrcode = { workspace = true }
 image = { workspace = true }
 quick-xml = { workspace = true }
 lopdf = { workspace = true }
+flate2 = "1"
 reqwest = { workspace = true }
 utoipa = { workspace = true }
 zip = { workspace = true }

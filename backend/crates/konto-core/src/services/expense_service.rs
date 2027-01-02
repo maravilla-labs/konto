@@ -168,6 +168,8 @@ impl ExpenseService {
             payee_iban: Set(None),
             supplier_invoice_number: Set(None),
             iban_check: Set(None),
+            confirmed_iban: Set(None),
+            iban_confirmed_by: Set(None),
             payment_reference: Set(None),
         };
 
@@ -190,6 +192,7 @@ impl ExpenseService {
         due_date: Option<chrono::NaiveDate>,
         project_id: Option<String>,
     ) -> Result<expense::Model, AppError> {
+        let _settling = super::settling_lock::lock_settling().await;
         let existing = Self::get_expense_model(db, id).await?;
         if existing.status != ExpenseStatus::Pending.as_str() {
             return Err(AppError::Validation(
@@ -237,7 +240,12 @@ impl ExpenseService {
         let total = amount + vat_amount;
         let now = Utc::now().naive_utc();
 
+        let other_supplier = contact_id != existing.contact_id;
         let mut model: expense::ActiveModel = existing.into();
+        if other_supplier {
+            model.confirmed_iban = Set(None);
+            model.iban_confirmed_by = Set(None);
+        }
         model.contact_id = Set(contact_id);
         model.category_id = Set(category_id);
         model.description = Set(description.to_string());

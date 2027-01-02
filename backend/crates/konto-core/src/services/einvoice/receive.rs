@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::{read, EInvoice, Party, Tax};
 use crate::services::chart_service::ChartKind;
 use crate::services::contact_service::ContactService;
-use crate::services::expense_payee::{find_payee, iban_to_pay};
+use crate::services::expense_payee::{find_payee, iban_to_pay, iban_unconfirmed};
 use crate::services::expense_receipt_service::ExpenseReceiptService;
 use crate::services::expense_service::ExpenseService;
 use crate::services::iban::normalize_iban;
@@ -104,47 +104,49 @@ async fn supplier(
     .await
 }
 
-/// Whether a person has to confirm the IBAN before money goes there.
-async fn check_iban(
+/// Whether a person has already vouched for this IBAN of the supplier: by
+/// storing it on the contact, or by confirming it on an earlier bill.
+async fn trusted_by(
     db: &DatabaseConnection,
     iban: &str,
     contact: &contact::Model,
     warnings: &mut Vec<&'static str>,
-) -> Result<(), AppError> {
+) -> Result<Option<&'static str>, AppError> {
     if let Some(stored) = contact.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty()) {
         if stored != iban {
             warnings.push("iban_differs");
+            return Ok(None);
         }
-        return Ok(());
+        return Ok(Some("contact"));
     }
-    // Without a stored one, earlier bills of this supplier have to name it. An
-    // IBAN nobody has confirmed yet does not count.
     let earlier = expense::Entity::find()
         .filter(expense::Column::ContactId.eq(contact.id.as_str()))
-        .filter(expense::Column::IbanCheck.is_null())
-        .filter(expense::Column::Status.is_in(["approved", "paid"]))
-        .all(db)
+        .filter(expense::Column::ConfirmedIban.eq(iban))
+        .one(db)
         .await
         .map_err(database)?;
-    if !earlier.iter().any(|e| e.payee_iban.as_deref().map(normalize_iban).as_deref() == Some(iban)) {
+    if earlier.is_none() {
         warnings.push("iban_unverified");
     }
-    Ok(())
+    Ok(earlier.map(|_| "earlier"))
 }
 
 /// A person has compared the IBAN an e-invoice brought; payments may go there.
-pub async fn confirm_iban(db: &DatabaseConnection, expense_id: &str, seen: &str) -> Result<String, AppError> {
+pub async fn confirm_iban(db: &DatabaseConnection, expense_id: &str, seen: &str, user_id: &str) -> Result<String, AppError> {
+    let _settling = crate::services::settling_lock::lock_settling().await;
     let expense = ExpenseService::get_expense_model(db, expense_id).await?;
-    if expense.iban_check.is_none() {
-        return Err(AppError::Validation("There is no IBAN to confirm".into()));
-    }
     let payee = find_payee(db, &expense).await?;
     let pay_to = iban_to_pay(&expense, payee.as_ref()).unwrap_or_default();
+    if pay_to.is_empty() || !iban_unconfirmed(&expense, Some(&pay_to)) {
+        return Err(AppError::Validation("There is no IBAN to confirm".into()));
+    }
     if pay_to != normalize_iban(seen) {
         return Err(AppError::Conflict("The IBAN to pay is not the one shown. Check it again".into()));
     }
     let mut model: expense::ActiveModel = expense.into();
     model.iban_check = Set(None);
+    model.confirmed_iban = Set(Some(pay_to.clone()));
+    model.iban_confirmed_by = Set(Some(user_id.to_string()));
     model.update(db).await.map_err(database)?;
     Ok(pay_to)
 }
@@ -156,7 +158,7 @@ pub async fn receive(
     data: &[u8],
     user_id: &str,
 ) -> Result<Received, AppError> {
-    let invoice = read(data)?;
+    let invoice = read_off_thread(data.to_vec()).await?;
     if matches!(invoice.type_code.as_str(), "381" | "396" | "532") || invoice.gross_total <= Decimal::ZERO {
         return Err(AppError::Refused {
             code: "einvoice_credit_note",
@@ -214,16 +216,23 @@ pub async fn receive(
         warnings.push("other_recipient");
     }
     let iban = invoice.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty());
-    if let Some(iban) = &iban {
-        check_iban(db, iban, &contact, &mut warnings).await?;
+    // Without an IBAN on the bill, the money goes to the one a person stored.
+    let pay_to = iban.clone().or_else(|| contact.iban.as_deref().map(normalize_iban).filter(|i| !i.is_empty()));
+    let mut trusted = None;
+    if let Some(pay_to) = &pay_to {
+        trusted = trusted_by(db, pay_to, &contact, &mut warnings).await?;
     }
     warnings.sort_unstable();
     warnings.dedup();
+    if warnings.contains(&"vat_id_differs") {
+        trusted = None;
+    }
     // These are about who gets the money.
     let doubts: Vec<&str> = warnings.iter().copied()
         .filter(|w| matches!(*w, "iban_differs" | "iban_unverified" | "vat_id_differs"))
         .collect();
-    let iban_check = (iban.is_some() && !doubts.is_empty()).then(|| doubts.join(","));
+    let iban_check = (pay_to.is_some() && trusted.is_none()).then(|| doubts.join(","));
+    let confirmed = pay_to.filter(|_| trusted.is_some());
 
     let first = invoice.lines.first().map(|l| l.name.as_str()).unwrap_or_default();
     let description = format!("{} {}: {first}", invoice.seller.name, invoice.number);
@@ -238,6 +247,8 @@ pub async fn receive(
     model.supplier_invoice_number = Set(Some(invoice.number.clone()));
     model.payee_iban = Set(iban);
     model.iban_check = Set(iban_check);
+    model.iban_confirmed_by = Set(trusted.map(str::to_string));
+    model.confirmed_iban = Set(confirmed);
     model.payment_reference = Set(invoice.payment_reference.clone());
     model.vat_rate_id = Set(single);
     model.vat_amount = Set(vat);
@@ -268,9 +279,16 @@ pub async fn of_expense(
 ) -> Result<Option<EInvoice>, AppError> {
     for receipt in ExpenseReceiptService::list_by_expense(db, expense_id).await? {
         let (_, data) = ExpenseReceiptService::download(db, storage, &receipt.id).await?;
-        if let Ok(invoice) = read(&data) {
+        if let Ok(invoice) = read_off_thread(data).await {
             return Ok(Some(invoice));
         }
     }
     Ok(None)
+}
+
+/// Files from strangers are read beside the server's other work.
+async fn read_off_thread(data: Vec<u8>) -> Result<EInvoice, AppError> {
+    tokio::task::spawn_blocking(move || read(&data))
+        .await
+        .map_err(|_| AppError::Validation("This file cannot be read".into()))?
 }

@@ -22,6 +22,18 @@ pub fn iban_to_pay(e: &expense::Model, payee: Option<&Payee>) -> Option<String> 
         .filter(|i| !i.is_empty())
 }
 
+/// Whether a person still has to confirm where the money of a received
+/// e-invoice goes. The IBAN confirmed has to be the one that would be paid.
+pub fn iban_unconfirmed(e: &expense::Model, pay_to: Option<&str>) -> bool {
+    e.supplier_invoice_number.is_some() && pay_to.is_some_and(|iban| e.confirmed_iban.as_deref() != Some(iban))
+}
+
+/// Why, as keys the screens translate.
+pub async fn iban_doubt(db: &DatabaseConnection, e: &expense::Model) -> Result<Option<String>, AppError> {
+    let pay_to = iban_to_pay(e, find_payee(db, e).await?.as_ref());
+    Ok(iban_unconfirmed(e, pay_to.as_deref()).then(|| e.iban_check.clone().unwrap_or_else(|| "iban_changed".into())))
+}
+
 /// The supplier of a bill, or the employee who handed in a report.
 pub async fn find_payee(db: &DatabaseConnection, e: &expense::Model) -> Result<Option<Payee>, AppError> {
     if e.expense_type == "report" {

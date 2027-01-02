@@ -19,21 +19,15 @@ fn text(object: &Object) -> Option<String> {
     })
 }
 
-/// Streams a PDF is made of. The few it takes to read the file are unpacked
-/// while loading, each within this bound; together with the number of streams it
-/// keeps a small file from filling the memory.
+/// Bound on each stream lopdf unpacks while loading; see also `pdf_limits`.
 const LARGEST_STRUCTURE: usize = 1024 * 1024;
-const MOST_STREAMS: usize = 600;
 
 fn refuse(why: &str) -> AppError {
     AppError::Validation(why.into())
 }
 
 pub fn embedded_invoice(data: &[u8]) -> Result<Vec<u8>, AppError> {
-    let streams = data.windows(9).filter(|w| w == b"endstream").count();
-    if streams > MOST_STREAMS {
-        return Err(refuse("This PDF has too many parts for an invoice"));
-    }
+    super::pdf_limits::check(data)?;
     // A broken file must not take the program down with it.
     std::panic::catch_unwind(|| extract(data)).unwrap_or_else(|_| Err(refuse("This PDF cannot be read")))
 }

@@ -155,6 +155,8 @@ pub(super) async fn add_supplier_item(
         payee_iban: Set(None),
         supplier_invoice_number: Set(None),
             iban_check: Set(None),
+            confirmed_iban: Set(None),
+            iban_confirmed_by: Set(None),
         payment_reference: Set(None),
         approved_iban: Set(None),
         id: Set(Uuid::new_v4().to_string()),

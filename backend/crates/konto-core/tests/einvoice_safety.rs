@@ -49,7 +49,7 @@ fn a_pdf_that_unpacks_to_too_much_is_refused() {
     let bomb = " ".repeat(200 * 1024 * 1024);
     let data = pdf_with(&bomb);
     assert!(data.len() < 1024 * 1024);
-    assert!(refused(&data).contains("too large"));
+    assert!(refused(&data).contains("too much"));
 
     // Also inside an object stream, which is unpacked while loading.
     let mut doc = Document::with_version("1.7");
@@ -116,8 +116,8 @@ async fn an_unknown_iban_waits_for_a_person() {
     let bank = rows(&db, "SELECT id FROM accounts WHERE number = 1800").await.remove(0);
     let day = chrono::NaiveDate::from_ymd_opt(2027, 2, 10).unwrap();
     assert!(ExpenseService::pay(&db, &id, &bank, day, None, "user").await.is_err());
-    assert!(receive::confirm_iban(&db, &id, OTHER_IBAN).await.is_err());
-    receive::confirm_iban(&db, &id, "DE89 3704 0044 0532 0130 00").await.unwrap();
+    assert!(receive::confirm_iban(&db, &id, OTHER_IBAN, "user").await.is_err());
+    receive::confirm_iban(&db, &id, "DE89 3704 0044 0532 0130 00", "user").await.unwrap();
     assert!(ExpensePaymentService::list_open(&db).await.unwrap()[0].payment.is_ok());
     assert_eq!(rows(&db, "SELECT COALESCE(iban, '-') FROM contacts").await, ["-"]);
 
@@ -140,4 +140,54 @@ async fn an_unknown_iban_waits_for_a_person() {
     let unnamed = CII.replace("RE-77", "RE-81").replace("<ram:ID schemeID=\"VA\">DE000000001</ram:ID>", "");
     let unnamed = receive::receive(&db, &store, "e.xml", unnamed.as_bytes(), "user").await.unwrap();
     assert!(unnamed.warnings.contains(&"supplier_by_name"), "{:?}", unnamed.warnings);
+}
+
+/// A confirmation covers one IBAN: whatever changes it later needs a new one.
+#[tokio::test]
+async fn a_confirmation_is_bound_to_its_iban() {
+    let db = books().await;
+    let (store, _folder) = storage("bound");
+    let received = receive::receive(&db, &store, "a.xml", CII.as_bytes(), "user").await.unwrap();
+    let id = received.expense_id;
+    ExpenseService::approve(&db, &id, Some("DE89370400440532013000"), "user").await.unwrap();
+    // Nobody confirmed it, so a later bill with it is not trusted either.
+    let again = CII.replace("RE-77", "RE-78");
+    let again = receive::receive(&db, &store, "b.xml", again.as_bytes(), "user").await.unwrap();
+    assert!(again.warnings.contains(&"iban_unverified"));
+    receive::confirm_iban(&db, &id, "DE89370400440532013000", "user").await.unwrap();
+
+    ExpensePaymentService::set_details(&db, &id, Some(OTHER_IBAN), None).await.unwrap();
+    let bank = rows(&db, "SELECT id FROM accounts WHERE number = 1800").await.remove(0);
+    let day = chrono::NaiveDate::from_ymd_opt(2027, 2, 10).unwrap();
+    assert!(ExpenseService::pay(&db, &id, &bank, day, None, "user").await.is_err());
+    let open = ExpensePaymentService::list_open(&db).await.unwrap();
+    assert_eq!(open[0].payment.as_ref().err().map(|p| p.code()), Some("iban_unconfirmed"));
+    receive::confirm_iban(&db, &id, OTHER_IBAN, "user").await.unwrap();
+
+    // Also when it is changed behind the screens' back.
+    db.execute_unprepared("UPDATE expenses SET payee_iban = 'DE89370400440532013000'").await.unwrap();
+    assert!(ExpenseService::pay(&db, &id, &bank, day, None, "user").await.is_err());
+}
+
+#[test]
+fn a_pdf_is_looked_over_before_it_is_parsed() {
+    let whole = pdf_with(CII);
+    let with = |extra: &str| [whole.as_slice(), extra.as_bytes()].concat();
+    assert!(refused(&with("\ntrailer << /Encr#79pt 9 0 R >>")).contains("encrypted"));
+    assert!(refused(&with("\n1 0 obj << /W [1 2 1] /Size 90000000 >> stream\n")).contains("too many"));
+    assert!(refused(&with("\n1 0 obj << /Type /XRef /Index [0 90000000] >> stream\n")).contains("too many"));
+    assert!(refused(&with(&"\n1 0 obj <<>> endobj".repeat(30_000))).contains("too many"));
+
+    // Each stream is small enough, all of them together are not.
+    let mut doc = Document::with_version("1.7");
+    for _ in 0..60 {
+        let mut stream = Stream::new(dictionary! {}, vec![b' '; 1024 * 1024]);
+        stream.compress().unwrap();
+        doc.add_object(stream);
+    }
+    assert!(refused(&saved(doc)).contains("too much"));
+
+    let many: String = (0..100).map(|i| format!(" a{i}=\"\"")).collect();
+    refused(format!("<Invoice{many}/>").as_bytes());
+    refused(format!("<Invoice>{}</Invoice>", "<a b=\"\" c=\"\" d=\"\"/>".repeat(100_000)).as_bytes());
 }

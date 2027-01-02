@@ -77,7 +77,7 @@ pub async fn confirm_iban(
     Path(id): Path<String>,
     Json(body): Json<ConfirmIban>,
 ) -> Result<(), AppError> {
-    let iban = receive::confirm_iban(&state.db, &id, &body.iban).await?;
+    let iban = receive::confirm_iban(&state.db, &id, &body.iban, &claims.sub).await?;
     AuditService::log(
         &state.db, Some(&claims.sub), "confirm_iban", "expense", Some(&id), None,
         Some(&serde_json::json!({ "iban": iban }).to_string()),

@@ -6,6 +6,7 @@ use konto_common::enums::ExpenseStatus;
 use konto_common::error::AppError;
 use konto_common::pagination::ALL_ROWS;
 use konto_core::auth::jwt::Claims;
+use konto_core::services::expense_payee;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::expense_payment_service::ExpensePaymentService;
 use konto_core::services::expense_receipt_service::ExpenseReceiptService;
@@ -107,9 +108,12 @@ pub async fn get_expense(
         Some(_) => None,
         None => ExpensePaymentService::pay_to(&state.db, &detail.expense).await?,
     };
+    let doubt = expense_payee::iban_doubt(&state.db, &detail.expense).await?;
+    let mut expense = ExpenseResponse::from(detail.expense);
+    expense.iban_check = doubt;
     Ok(Json(ExpenseDetailResponse {
         pay_to_iban,
-        expense: ExpenseResponse::from(detail.expense),
+        expense,
         contact_name: detail.contact_name,
         category_name: detail.category_name,
         project_name: detail.project_name,

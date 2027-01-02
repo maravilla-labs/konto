@@ -18,6 +18,9 @@ pub struct Node {
 const DEEPEST: usize = 40;
 /// Bounds the memory of the tree; thousands of invoice lines fit.
 const MOST_ELEMENTS: usize = 200_000;
+/// No element of an invoice comes near these.
+const MOST_ATTRIBUTES: usize = 32;
+const ATTRIBUTES_IN_ALL: usize = 200_000;
 
 fn broken() -> AppError {
     AppError::Validation("This file is not readable XML".into())
@@ -28,13 +31,20 @@ fn local(name: &[u8]) -> String {
     name.rsplit(':').next().unwrap_or_default().to_string()
 }
 
-fn element(start: &BytesStart) -> Node {
-    let attributes = start
+fn element(start: &BytesStart, total: &mut usize) -> Result<Node, AppError> {
+    // Without the check for repeated names, which takes quadratic time.
+    let attributes: Vec<_> = start
         .attributes()
+        .with_checks(false)
         .flatten()
+        .take(MOST_ATTRIBUTES + 1)
         .map(|a| (local(a.key.as_ref()), a.unescape_value().unwrap_or_default().into_owned()))
         .collect();
-    Node { name: local(start.name().as_ref()), attributes, ..Default::default() }
+    *total += attributes.len();
+    if attributes.len() > MOST_ATTRIBUTES || *total > ATTRIBUTES_IN_ALL {
+        return Err(broken());
+    }
+    Ok(Node { name: local(start.name().as_ref()), attributes, ..Default::default() })
 }
 
 pub fn parse(data: &[u8]) -> Result<Node, AppError> {
@@ -42,6 +52,7 @@ pub fn parse(data: &[u8]) -> Result<Node, AppError> {
     let mut reader = Reader::from_str(text.trim_start_matches('\u{feff}'));
     let mut open = vec![Node::default()];
     let mut elements = 0;
+    let mut attributes = 0;
     loop {
         let event = reader.read_event().map_err(|_| broken())?;
         elements += usize::from(matches!(event, Event::Start(_) | Event::Empty(_)));
@@ -53,9 +64,12 @@ pub fn parse(data: &[u8]) -> Result<Node, AppError> {
                 if open.len() > DEEPEST {
                     return Err(broken());
                 }
-                open.push(element(&start));
+                open.push(element(&start, &mut attributes)?);
             }
-            Event::Empty(start) => open.last_mut().ok_or_else(broken)?.children.push(element(&start)),
+            Event::Empty(start) => {
+                let node = element(&start, &mut attributes)?;
+                open.last_mut().ok_or_else(broken)?.children.push(node);
+            }
             Event::End(_) => {
                 let done = open.pop().ok_or_else(broken)?;
                 open.last_mut().ok_or_else(broken)?.children.push(done);

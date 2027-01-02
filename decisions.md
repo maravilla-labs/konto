@@ -761,3 +761,11 @@ Applies to companies with a German chart; Swiss books behave as before.
 - Bookings without an invoice count by their date.
 - The switch between VAT due when invoiced and when paid is refused while
   invoices are open.
+
+## TD-131: A confirmed IBAN, and limits before parsing
+
+- Money for a received e-invoice goes only to the IBAN stored as confirmed on
+  that expense, by a person or by having stored it on the contact. Any other
+  IBAN, however it got there, waits for a new confirmation.
+- A PDF is looked over before it is parsed: no encryption, bounded objects,
+  streams and total unpacked size. XML has bounded attributes.

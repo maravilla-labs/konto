@@ -9,7 +9,7 @@ use rust_decimal::Decimal;
 use sea_orm::{DatabaseConnection, Set};
 
 use super::expense_booking;
-use super::expense_payee::{find_payee, iban_to_pay};
+use super::expense_payee::{find_payee, iban_to_pay, iban_unconfirmed};
 use super::expense_service::ExpenseService;
 use super::iban::normalize_iban;
 use super::journal_service::JournalService;
@@ -90,7 +90,8 @@ pub async fn pay_expense(
             "Only approved expenses can be paid".into(),
         ));
     }
-    if exp.iban_check.is_some() {
+    let pay_to = iban_to_pay(&exp, find_payee(db, &exp).await?.as_ref());
+    if iban_unconfirmed(&exp, pay_to.as_deref()) {
         return Err(AppError::Refused {
             code: "einvoice_iban",
             message: "Confirm the IBAN of the received invoice first, on the expense.".into(),

@@ -120,6 +120,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_company_contact': 'Your company’s phone number and e-mail address are missing',
     'germany.missing_customer_email': 'The customer’s e-mail address is missing',
     'germany.missing_bank_account': 'No bank account is set up',
+    'germany.einvoice_iban_changed': 'The IBAN to pay has changed since it was confirmed.',
   },
   de: {
     'germany.country': 'Deutschland (in Entwicklung)',
@@ -239,6 +240,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_company_contact': 'Telefonnummer und E-Mail-Adresse Ihres Unternehmens fehlen',
     'germany.missing_customer_email': 'Die E-Mail-Adresse des Kunden fehlt',
     'germany.missing_bank_account': 'Es ist kein Bankkonto eingerichtet',
+    'germany.einvoice_iban_changed': 'Die zu bezahlende IBAN hat sich seit der Bestätigung geändert.',
   },
   fr: {
     'germany.country': 'Allemagne (en développement)',
@@ -358,6 +360,7 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_company_contact': 'Le numéro de téléphone et l’adresse e-mail de votre entreprise manquent',
     'germany.missing_customer_email': 'L’adresse e-mail du client manque',
     'germany.missing_bank_account': 'Aucun compte bancaire n’est configuré',
+    'germany.einvoice_iban_changed': 'L’IBAN à payer a changé depuis sa confirmation.',
   },
   it: {
     'germany.country': 'Germania (in sviluppo)',
@@ -477,5 +480,6 @@ export const GERMANY_MESSAGES: Record<SupportedLanguage, Record<string, string>>
     'germany.missing_company_contact': 'Mancano il numero di telefono e l’indirizzo e-mail della vostra azienda',
     'germany.missing_customer_email': 'Manca l’indirizzo e-mail del cliente',
     'germany.missing_bank_account': 'Non è configurato nessun conto bancario',
+    'germany.einvoice_iban_changed': 'L’IBAN da pagare è cambiato dopo la conferma.',
   },
 };

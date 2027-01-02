@@ -3,6 +3,7 @@ import type {
   SignatureBlockData,
   SignatureParty,
 } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 interface SignatureBlockProps {
   block: Block;
@@ -11,6 +12,7 @@ interface SignatureBlockProps {
 }
 
 export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps) {
+  const { t } = useI18n();
   const data = block.data as SignatureBlockData;
 
   function updateParty(
@@ -44,7 +46,7 @@ export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps)
 
   return (
     <div className="my-6 pt-8">
-      <h3 className="text-base font-semibold mb-6">Agreed and Accepted</h3>
+      <h3 className="text-base font-semibold mb-6">{t('x.agreed_and_accepted')}</h3>
       <div className="grid grid-cols-2 gap-12">
         {data.parties.map((party, pi) => (
           <div key={pi} className="space-y-4">
@@ -62,13 +64,13 @@ export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps)
                       updateParty(pi, 'company', e.target.value)
                     }
                     className="w-full bg-transparent outline-none font-semibold"
-                    placeholder="Company name"
+                    placeholder={t('x.company_name_2')}
                   />
                   <input
                     value={party.role}
                     onChange={(e) => updateParty(pi, 'role', e.target.value)}
                     className="w-full bg-transparent outline-none text-sm text-gray-600"
-                    placeholder="Role (e.g. Service Provider)"
+                    placeholder={t('x.role_e_g_service_provider')}
                   />
                 </div>
               )}
@@ -90,13 +92,13 @@ export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps)
                       updateParty(pi, 'location', e.target.value)
                     }
                     className="bg-transparent outline-none border-b border-gray-300 flex-1"
-                    placeholder="Location"
+                    placeholder={t('x.location')}
                   />
                   <input
                     value={party.date}
                     onChange={(e) => updateParty(pi, 'date', e.target.value)}
                     className="bg-transparent outline-none border-b border-gray-300 flex-1"
-                    placeholder="Date"
+                    placeholder={t('x.date')}
                   />
                 </>
               )}
@@ -122,7 +124,7 @@ export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps)
                           updateLine(pi, li, 'label', e.target.value)
                         }
                         className="bg-transparent outline-none w-16 text-gray-600"
-                        placeholder="Label:"
+                        placeholder={t('x.label_2')}
                       />
                       <input
                         value={line.value}
@@ -130,7 +132,7 @@ export function SignatureBlock({ block, onChange, locked }: SignatureBlockProps)
                           updateLine(pi, li, 'value', e.target.value)
                         }
                         className="bg-transparent outline-none flex-1"
-                        placeholder="Name"
+                        placeholder={t('x.name')}
                       />
                     </>
                   )}

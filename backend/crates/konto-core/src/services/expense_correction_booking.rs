@@ -220,6 +220,10 @@ pub(super) async fn plan(
 const FOREIGN_UNKNOWN: &str = "Konto cannot tell by how much the foreign-currency account paid from changes. Book the \
                               correction of the payment in the journal.";
 
+fn foreign_unknown() -> AppError {
+    AppError::Refused { code: "foreign_account", message: FOREIGN_UNKNOWN.into() }
+}
+
 /// For an expense that is paid: what the correction means for the payment.
 async fn payment(
     db: &impl ConnectionTrait,
@@ -279,11 +283,11 @@ async fn payment(
                 let foreign = match paid_foreign {
                     Some(before) if account_currency == new.currency_id && old.currency_id == new.currency_id => {
                         if bank_diff.is_zero() && new.total != before {
-                            return Err(refuse(FOREIGN_UNKNOWN));
+                            return Err(foreign_unknown());
                         }
                         Some((account.clone(), before - new.total))
                     }
-                    Some(_) if !bank_diff.is_zero() => return Err(refuse(FOREIGN_UNKNOWN)),
+                    Some(_) if !bank_diff.is_zero() => return Err(foreign_unknown()),
                     _ => None,
                 };
                 let date = date_for(db, entry.date, false, &mut booking.warnings).await?;

@@ -138,7 +138,7 @@ pub async fn confirm_iban(db: &DatabaseConnection, expense_id: &str, seen: &str,
     let payee = find_payee(db, &expense).await?;
     let pay_to = iban_to_pay(&expense, payee.as_ref()).unwrap_or_default();
     if pay_to.is_empty() || !iban_unconfirmed(&expense, Some(&pay_to)) {
-        return Err(AppError::Validation("There is no IBAN to confirm".into()));
+        return Err(AppError::Refused { code: "iban_none", message: "There is no IBAN to confirm".into() });
     }
     if pay_to != normalize_iban(seen) {
         return Err(AppError::Conflict("The IBAN to pay is not the one shown. Check it again".into()));

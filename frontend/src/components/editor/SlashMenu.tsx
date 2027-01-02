@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Block, BlockType } from '../../lib/editor/types';
 import { createInvoiceTable } from '../../lib/editor/block-factory';
+import { translate } from '@/i18n/translate';
 
 interface SlashMenuProps {
   position: { top: number; left: number };
@@ -17,26 +18,26 @@ interface MenuItem {
 }
 
 const MENU_ITEMS: MenuItem[] = [
-  { type: 'h1', label: 'Heading 1', icon: 'H1', description: 'Large heading' },
-  { type: 'h2', label: 'Heading 2', icon: 'H2', description: 'Medium heading' },
-  { type: 'h3', label: 'Heading 3', icon: 'H3', description: 'Small heading' },
-  { type: 'p', label: 'Paragraph', icon: 'P', description: 'Plain text' },
-  { type: 'blockquote', label: 'Quote', icon: '"', description: 'Quote block' },
-  { type: 'table', label: 'Table', icon: '#', description: 'Data table' },
+  { type: 'h1', get label() { return translate('x.heading_1'); }, icon: 'H1', get description() { return translate('x.large_heading'); } },
+  { type: 'h2', get label() { return translate('x.heading_2'); }, icon: 'H2', get description() { return translate('x.medium_heading'); } },
+  { type: 'h3', get label() { return translate('x.heading_3'); }, icon: 'H3', get description() { return translate('x.small_heading'); } },
+  { type: 'p', get label() { return translate('x.paragraph'); }, icon: 'P', get description() { return translate('x.plain_text'); } },
+  { type: 'blockquote', get label() { return translate('x.quote'); }, icon: '"', get description() { return translate('x.quote_block'); } },
+  { type: 'table', get label() { return translate('x.table'); }, icon: '#', get description() { return translate('x.data_table'); } },
   {
     type: 'table',
-    label: 'Invoice Table',
+    get label() { return translate('x.invoice_table'); },
     icon: '$',
-    description: 'Line items table',
+    get description() { return translate('x.line_items_table'); },
     initialBlock: createInvoiceTable,
   },
-  { type: 'contact_info', label: 'Client Info', icon: '@', description: 'Client address block' },
-  { type: 'doc_meta', label: 'Document Info', icon: 'i', description: 'Dates & project' },
-  { type: 'image', label: 'Image', icon: 'Img', description: 'Upload image' },
-  { type: 'divider', label: 'Divider', icon: '--', description: 'Horizontal line' },
-  { type: 'signature', label: 'Signature', icon: 'Sig', description: 'Signature block' },
-  { type: 'spacer', label: 'Spacer', icon: '||', description: 'Vertical space' },
-  { type: 'placeholder', label: 'Variable', icon: '{ }', description: 'Template variable' },
+  { type: 'contact_info', get label() { return translate('x.client_info'); }, icon: '@', get description() { return translate('x.client_address_block'); } },
+  { type: 'doc_meta', get label() { return translate('x.document_info'); }, icon: 'i', get description() { return translate('x.dates_project'); } },
+  { type: 'image', get label() { return translate('x.image'); }, icon: 'Img', get description() { return translate('x.upload_image'); } },
+  { type: 'divider', get label() { return translate('x.divider'); }, icon: '--', get description() { return translate('x.horizontal_line'); } },
+  { type: 'signature', get label() { return translate('x.signature'); }, icon: 'Sig', get description() { return translate('x.signature_block'); } },
+  { type: 'spacer', get label() { return translate('x.spacer'); }, icon: '||', get description() { return translate('x.vertical_space'); } },
+  { type: 'placeholder', get label() { return translate('x.variable'); }, icon: '{ }', get description() { return translate('x.template_variable'); } },
 ];
 
 export function SlashMenu({ position, onSelect, onClose }: SlashMenuProps) {

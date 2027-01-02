@@ -24,6 +24,7 @@ import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolba
 import { formatAmount } from '@/lib/format';
 import { RefreshCw } from 'lucide-react';
 import { showAccountNumber } from '@/lib/books';
+import { useI18n } from '@/i18n';
 
 function firstOfMonth(): string {
   const d = new Date();
@@ -31,6 +32,7 @@ function firstOfMonth(): string {
 }
 
 export function AccountLedgerPage() {
+  const { t } = useI18n();
   const [accountId, setAccountId] = useState('');
   const [from, setFrom] = useState(firstOfMonth());
   const [to, setTo] = useState(isoDate());
@@ -41,7 +43,7 @@ export function AccountLedgerPage() {
   const { data, isLoading, refetch } = useAccountLedger(params);
 
   const actions = useMemo<ToolbarAction[]>(() => [
-    { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: () => refetch(), disabled: isLoading || !accountId, loading: isLoading, primary: true },
+    { icon: <RefreshCw className="h-4 w-4" />, label: t('x.generate'), onClick: () => refetch(), disabled: isLoading || !accountId, loading: isLoading, primary: true },
   ], [isLoading, accountId]);
 
   return (
@@ -49,7 +51,7 @@ export function AccountLedgerPage() {
       <StickyToolbar actions={actions}>
         <Select value={accountId} onValueChange={setAccountId}>
           <SelectTrigger className="h-8 text-sm w-52">
-            <SelectValue placeholder="Select account" />
+            <SelectValue placeholder={t('x.select_account')} />
           </SelectTrigger>
           <SelectContent>
             {accounts.map((a) => (
@@ -60,11 +62,11 @@ export function AccountLedgerPage() {
           </SelectContent>
         </Select>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">From</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.from')}</Label>
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8 text-sm w-36" />
         </div>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">To</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.to')}</Label>
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
@@ -81,11 +83,11 @@ export function AccountLedgerPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Debit</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead>{t('x.date')}</TableHead>
+                  <TableHead>{t('x.description')}</TableHead>
+                  <TableHead className="text-right">{t('x.debit')}</TableHead>
+                  <TableHead className="text-right">{t('x.credit')}</TableHead>
+                  <TableHead className="text-right">{t('x.balance')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,8 +111,8 @@ export function AccountLedgerPage() {
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {accountId
-                ? 'Click "Generate" to view the ledger.'
-                : 'Select an account to view its ledger.'}
+                ? t('x.click_generate_to_view_the_ledger')
+                : t('x.select_an_account_to_view_its_ledger')}
             </p>
           )}
         </CardContent>

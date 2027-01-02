@@ -27,8 +27,10 @@ import { AnnualReportNotesEditor } from '@/components/reports/AnnualReportNotesE
 import { toast } from 'sonner';
 import { FileText, Download, CheckCircle, Loader2 } from 'lucide-react';
 import type { FiscalYear } from '@/types/fiscal-year';
+import { useI18n } from '@/i18n';
 
 export function AnnualReportPage() {
+  const { t } = useI18n();
   const { data: fiscalYears, isLoading: fyLoading } = useQuery({
     queryKey: ['fiscal-years'],
     queryFn: () => fiscalYearsApi.list({ per_page: 100 }).then((r) => r.data.data),
@@ -52,8 +54,8 @@ export function AnnualReportPage() {
   function handleGenerate() {
     if (!selectedFyId) return;
     generatePdf.mutate(selectedFyId, {
-      onSuccess: () => toast.success('PDF generated'),
-      onError: () => toast.error('Failed to generate PDF'),
+      onSuccess: () => toast.success(t('x.pdf_generated')),
+      onError: () => toast.error(t('x.failed_to_generate_pdf')),
     });
   }
 
@@ -69,15 +71,15 @@ export function AnnualReportPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error('Failed to download PDF');
+      toast.error(t('x.failed_to_download_pdf'));
     }
   }
 
   function handleFinalize() {
     if (!selectedFyId) return;
     finalize.mutate(selectedFyId, {
-      onSuccess: () => toast.success('Report finalized'),
-      onError: () => toast.error('Failed to finalize'),
+      onSuccess: () => toast.success(t('x.report_finalized')),
+      onError: () => toast.error(t('x.failed_to_finalize')),
     });
   }
 
@@ -85,9 +87,9 @@ export function AnnualReportPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Jahresrechnung</h2>
+          <h2 className="text-lg font-semibold">{t('x.annual_report')}</h2>
           <p className="text-sm text-muted-foreground">
-            Annual Financial Statements (OR Art. 957-962)
+            {t('x.annual_financial_statements_or_art_957_9')}
           </p>
         </div>
       </div>
@@ -96,13 +98,13 @@ export function AnnualReportPage() {
       <Card>
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <label className="text-sm font-medium">Fiscal Year:</label>
+            <label className="text-sm font-medium">{t('x.fiscal_year')}</label>
             {fyLoading ? (
               <Skeleton className="h-9 w-48" />
             ) : (
               <Select value={selectedFyId} onValueChange={setSelectedFyId}>
                 <SelectTrigger className="w-60">
-                  <SelectValue placeholder="Select fiscal year" />
+                  <SelectValue placeholder={t('x.select_fiscal_year')} />
                 </SelectTrigger>
                 <SelectContent>
                   {(fiscalYears ?? []).map((fy: FiscalYear) => (
@@ -118,11 +120,11 @@ export function AnnualReportPage() {
           {report && (
             <div className="flex items-center gap-2">
               <Badge variant={report.status === 'finalized' ? 'default' : 'secondary'}>
-                {report.status === 'finalized' ? 'Finalized' : 'Draft'}
+                {report.status === 'finalized' ? t('x.finalized') : t('x.draft')}
               </Badge>
               {report.generated_at && (
                 <span className="text-xs text-muted-foreground">
-                  Generated: {new Date(report.generated_at).toLocaleDateString()}
+                  {t('x.generated')} {new Date(report.generated_at).toLocaleDateString()}
                 </span>
               )}
             </div>
@@ -135,7 +137,7 @@ export function AnnualReportPage() {
           {/* Action Buttons */}
           <div className="flex flex-wrap gap-2">
             <Button onClick={handleDownload} variant="outline" size="sm">
-              <Download className="mr-1 h-4 w-4" /> Download PDF
+              <Download className="mr-1 h-4 w-4" /> {t('x.download_pdf')}
             </Button>
             <Button
               onClick={handleGenerate}
@@ -147,7 +149,7 @@ export function AnnualReportPage() {
               ) : (
                 <FileText className="mr-1 h-4 w-4" />
               )}
-              Generate PDF
+              {t('x.generate_pdf')}
             </Button>
             {report?.status !== 'finalized' && (
               <Button
@@ -156,7 +158,7 @@ export function AnnualReportPage() {
                 size="sm"
                 disabled={finalize.isPending}
               >
-                <CheckCircle className="mr-1 h-4 w-4" /> Finalize
+                <CheckCircle className="mr-1 h-4 w-4" /> {t('x.finalize')}
               </Button>
             )}
           </div>
@@ -164,9 +166,9 @@ export function AnnualReportPage() {
           {/* Tabbed Content */}
           <Tabs defaultValue="balance-sheet">
             <TabsList>
-              <TabsTrigger value="balance-sheet">Bilanz</TabsTrigger>
-              <TabsTrigger value="income-statement">Erfolgsrechnung</TabsTrigger>
-              <TabsTrigger value="notes">Anhang</TabsTrigger>
+              <TabsTrigger value="balance-sheet">{t('x.balance_sheet_2')}</TabsTrigger>
+              <TabsTrigger value="income-statement">{t('x.income_statement')}</TabsTrigger>
+              <TabsTrigger value="notes">{t('x.notes')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="balance-sheet" className="mt-4">

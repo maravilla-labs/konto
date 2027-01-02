@@ -23,14 +23,16 @@ import type { DocumentModel } from '@/lib/editor/types';
 import { DEFAULT_PAGE_SETUP } from '@/lib/editor/types';
 import { toast } from 'sonner';
 import { Save } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const templateTypes = [
-  { value: 'invoice', label: 'Invoice' },
-  { value: 'quote', label: 'Quote' },
-  { value: 'offer', label: 'Offer' },
-  { value: 'sow', label: 'SOW' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'letterhead', label: 'Letterhead' },
+  { value: 'invoice', get label() { return translate('x.invoice'); } },
+  { value: 'quote', get label() { return translate('x.quote'); } },
+  { value: 'offer', get label() { return translate('x.offer'); } },
+  { value: 'sow', get label() { return translate('x.sow'); } },
+  { value: 'contract', get label() { return translate('x.contract'); } },
+  { value: 'letterhead', get label() { return translate('x.letterhead'); } },
 ];
 
 function parseDocModel(json: string): DocumentModel {
@@ -49,6 +51,7 @@ function parseDocModel(json: string): DocumentModel {
 }
 
 export function TemplateEditorPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const isNew = !id;
   const navigate = useNavigate();
@@ -93,17 +96,17 @@ export function TemplateEditorPage() {
     if (isNew) {
       createTemplate.mutate(payload, {
         onSuccess: (res) => {
-          toast.success('Template created');
+          toast.success(t('x.template_created'));
           navigate(`/settings/templates/${res.data.id}`);
         },
-        onError: () => toast.error('Failed to create template'),
+        onError: () => toast.error(t('x.failed_to_create_template')),
       });
     } else {
       updateTemplate.mutate(
         { id: id!, data: payload },
         {
-          onSuccess: () => toast.success('Template saved'),
-          onError: () => toast.error('Failed to save template'),
+          onSuccess: () => toast.success(t('x.template_saved')),
+          onError: () => toast.error(t('x.failed_to_save_template')),
         },
       );
     }
@@ -126,16 +129,16 @@ export function TemplateEditorPage() {
       <div className="flex items-center gap-4 px-4 py-3 border-b bg-white shrink-0">
         <div className="flex items-center gap-3 flex-1">
           <div className="min-w-[200px]">
-            <Label className="text-xs text-muted-foreground">Template Name</Label>
+            <Label className="text-xs text-muted-foreground">{t('x.template_name')}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Standard Invoice"
+              placeholder={t('x.e_g_standard_invoice')}
               className="h-8"
             />
           </div>
           <div className="min-w-[140px]">
-            <Label className="text-xs text-muted-foreground">Type</Label>
+            <Label className="text-xs text-muted-foreground">{t('x.type')}</Label>
             <Select value={templateType} onValueChange={setTemplateType}>
               <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -150,12 +153,12 @@ export function TemplateEditorPage() {
               checked={isDefault}
               onCheckedChange={(v) => setIsDefault(!!v)}
             />
-            <Label className="text-xs">Default</Label>
+            <Label className="text-xs">{t('x.default_2')}</Label>
           </div>
         </div>
         <Button size="sm" onClick={handleSave} disabled={isPending || !name}>
           <Save className="mr-1 h-3.5 w-3.5" />
-          {isPending ? 'Saving...' : 'Save'}
+          {isPending ? t('x.saving') : t('x.save')}
         </Button>
       </div>
 

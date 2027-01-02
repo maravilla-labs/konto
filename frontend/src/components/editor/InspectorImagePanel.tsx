@@ -1,5 +1,6 @@
 import type { Block, ImageBlockData } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
 
 interface InspectorImagePanelProps {
   block: Block;
@@ -12,6 +13,7 @@ export function InspectorImagePanel({
   onChange,
   templateMode,
 }: InspectorImagePanelProps) {
+  const { t } = useI18n();
   const data = block.data as ImageBlockData;
 
   function updateData(updates: Partial<ImageBlockData>) {
@@ -23,16 +25,16 @@ export function InspectorImagePanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono">image</span>
       </Field>
 
       {data.src && (
-        <Field label="Preview">
+        <Field label={t('x.preview')}>
           <div className="rounded border bg-gray-50 p-1">
             <img
               src={data.src}
-              alt={data.alt || 'Preview'}
+              alt={data.alt || t('x.preview')}
               className="max-h-32 w-full object-contain"
             />
           </div>
@@ -40,10 +42,10 @@ export function InspectorImagePanel({
       )}
 
       {!data.src && (
-        <p className="text-xs text-gray-400">No image source set</p>
+        <p className="text-xs text-gray-400">{t('x.no_image_source_set')}</p>
       )}
 
-      <Field label="Width (px)">
+      <Field label={t('x.width_px')}>
         <input
           type="number"
           value={data.width || ''}
@@ -52,7 +54,7 @@ export function InspectorImagePanel({
         />
       </Field>
 
-      <Field label="Height (px)">
+      <Field label={t('x.height_px')}>
         <input
           type="number"
           value={data.height || ''}
@@ -61,7 +63,7 @@ export function InspectorImagePanel({
         />
       </Field>
 
-      <Field label="Alt Text">
+      <Field label={t('x.alt_text_2')}>
         <input
           type="text"
           value={data.alt || ''}

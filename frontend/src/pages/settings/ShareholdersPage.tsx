@@ -77,22 +77,22 @@ export function ShareholdersPage() {
       updateShareholder.mutate(
         { id: editing.id, data },
         {
-          onSuccess: () => { toast.success('Shareholder updated'); setDialogOpen(false); },
-          onError: () => toast.error('Failed to update'),
+          onSuccess: () => { toast.success(t('x.shareholder_updated')); setDialogOpen(false); },
+          onError: () => toast.error(t('x.failed_to_update')),
         },
       );
     } else {
       createShareholder.mutate(data, {
-        onSuccess: () => { toast.success('Shareholder created'); setDialogOpen(false); },
-        onError: () => toast.error('Failed to create'),
+        onSuccess: () => { toast.success(t('x.shareholder_created')); setDialogOpen(false); },
+        onError: () => toast.error(t('x.failed_to_create')),
       });
     }
   }
 
   function handleDelete(id: string) {
     deleteShareholder.mutate(id, {
-      onSuccess: () => toast.success('Shareholder deleted'),
-      onError: () => toast.error('Failed to delete'),
+      onSuccess: () => toast.success(t('x.shareholder_deleted')),
+      onError: () => toast.error(t('x.failed_to_delete')),
     });
   }
 
@@ -120,11 +120,11 @@ export function ShareholdersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead className="hidden sm:table-cell">Role</TableHead>
-                  <TableHead className="hidden md:table-cell">Signing Rights</TableHead>
-                  <TableHead className="w-20">Actions</TableHead>
+                  <TableHead>{t('x.name')}</TableHead>
+                  <TableHead>{t('x.city')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.role')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('x.signing_rights')}</TableHead>
+                  <TableHead className="w-20">{t('x.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -152,7 +152,7 @@ export function ShareholdersPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No shareholders yet.
+              {t('x.no_shareholders_yet')}
             </p>
           )}
         </CardContent>
@@ -161,46 +161,46 @@ export function ShareholdersPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Shareholder' : 'New Shareholder'}</DialogTitle>
+            <DialogTitle>{editing ? t('x.edit_shareholder') : t('x.new_shareholder')}</DialogTitle>
             <DialogDescription>
-              {editing ? 'Update shareholder details' : 'Add a new shareholder'}
+              {editing ? t('x.update_shareholder_details') : t('x.add_a_new_shareholder')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Name</Label>
+              <Label>{t('x.name')}</Label>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Doe, John"
+                placeholder={t('x.e_g_doe_kim')}
               />
             </div>
             <div>
-              <Label>City</Label>
+              <Label>{t('x.city')}</Label>
               <Input
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
-                placeholder="e.g. Basel"
+                placeholder={t('x.e_g_basel')}
               />
             </div>
             <div>
-              <Label>Role</Label>
+              <Label>{t('x.role')}</Label>
               <Input
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
-                placeholder="e.g. Gesellschafter und Geschäftsführer"
+                placeholder={t('x.e_g_shareholder_and_managing_director')}
               />
             </div>
             <div>
-              <Label>Signing Rights</Label>
+              <Label>{t('x.signing_rights')}</Label>
               <Input
                 value={form.signing_rights}
                 onChange={(e) => setForm({ ...form, signing_rights: e.target.value })}
-                placeholder="e.g. Einzelunterschrift"
+                placeholder={t('x.e_g_sole_signature')}
               />
             </div>
             <div>
-              <Label>Sort Order</Label>
+              <Label>{t('x.sort_order')}</Label>
               <Input
                 type="number"
                 value={form.sort_order}
@@ -208,7 +208,7 @@ export function ShareholdersPage() {
               />
             </div>
             <Button onClick={handleSave} className="w-full" disabled={!form.name || !form.city || !form.role}>
-              {editing ? 'Update' : 'Create'}
+              {editing ? t('x.update') : t('x.create')}
             </Button>
           </div>
         </DialogContent>

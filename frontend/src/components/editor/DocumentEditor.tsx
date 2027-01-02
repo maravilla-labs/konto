@@ -23,6 +23,7 @@ import { SlashMenu } from './SlashMenu';
 import { EditorBlock } from './EditorBlock';
 import { PageRenderer } from './PageRenderer';
 import { HeaderFooterEditor } from './HeaderFooterEditor';
+import { useI18n } from '@/i18n';
 
 const TEXT_TYPES = new Set(['h1', 'h2', 'h3', 'p', 'blockquote']);
 
@@ -41,6 +42,7 @@ export function DocumentEditor({
   templateMode,
   editorContext,
 }: DocumentEditorProps) {
+  const { t } = useI18n();
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [blockHeights, setBlockHeights] = useState<Map<string, number>>(
     new Map(),
@@ -382,7 +384,7 @@ export function DocumentEditor({
         {value.footer.map((b) => (
           <span key={b.id}>{(b.data as TextBlockData).text}</span>
         ))}
-        <span>Page {pageIdx + 1} / {totalPages}</span>
+        <span>{t('x.page')} {pageIdx + 1} / {totalPages}</span>
       </div>
     );
   }

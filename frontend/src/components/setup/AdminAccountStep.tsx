@@ -88,7 +88,7 @@ export function AdminAccountStep({ value, onChange, errors }: AdminAccountStepPr
             type="password"
             value={value.password}
             onChange={(e) => update('password', e.target.value)}
-            placeholder="Minimum 8 characters"
+            placeholder={t('x.minimum_8_characters')}
             className={inputClassName}
           />
           {errors.password && <p className="text-xs text-[#C1272D]">{errors.password}</p>}
@@ -103,7 +103,7 @@ export function AdminAccountStep({ value, onChange, errors }: AdminAccountStepPr
             type="password"
             value={value.confirm_password}
             onChange={(e) => update('confirm_password', e.target.value)}
-            placeholder="Repeat password"
+            placeholder={t('x.repeat_password')}
             className={inputClassName}
           />
           {errors.confirm_password && (

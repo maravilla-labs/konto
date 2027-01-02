@@ -10,8 +10,10 @@ import {
   type LineFormData,
 } from '@/components/credit-note/CreditNoteForm';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n';
 
 export function CreditNoteEditPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = useCreditNote(id);
@@ -53,11 +55,11 @@ export function CreditNoteEditPage() {
   }
 
   if (!data) {
-    return <p className="text-center text-muted-foreground">Credit note not found.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.credit_note_not_found')}</p>;
   }
 
   if (data.status !== 'draft') {
-    return <p className="text-center text-muted-foreground">Only draft credit notes can be edited.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.only_draft_credit_notes_can_be_edited')}</p>;
   }
 
   function handleUpdate() {
@@ -74,10 +76,10 @@ export function CreditNoteEditPage() {
       },
       {
         onSuccess: () => {
-          toast.success('Credit note updated');
+          toast.success(t('x.credit_note_updated'));
           navigate(`/credit-notes/${id}`);
         },
-        onError: () => toast.error('Failed to update credit note'),
+        onError: () => toast.error(t('x.failed_to_update_credit_note')),
       },
     );
   }
@@ -86,13 +88,13 @@ export function CreditNoteEditPage() {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold">
-          Edit Credit Note {data.credit_note_number ?? 'DRAFT'}
+          {t('x.edit_credit_note')} {data.credit_note_number ?? t('x.draft_2')}
         </h2>
-        <p className="text-sm text-muted-foreground">Modify credit note details</p>
+        <p className="text-sm text-muted-foreground">{t('x.modify_credit_note_details')}</p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Credit Note Details</CardTitle>
+          <CardTitle className="text-base">{t('x.credit_note_details')}</CardTitle>
         </CardHeader>
         <CardContent>
           <CreditNoteForm

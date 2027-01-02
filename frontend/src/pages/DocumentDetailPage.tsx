@@ -13,6 +13,7 @@ import {
 import { useDocument } from '@/hooks/useDocumentsApi';
 import { DocumentStatusActions } from '@/components/document/DocumentStatusActions';
 import { formatAmount } from '@/lib/format';
+import { useI18n } from '@/i18n';
 
 const typeVariant: Record<string, 'default' | 'secondary' | 'outline'> = {
   quote: 'secondary',
@@ -30,6 +31,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 };
 
 export function DocumentDetailPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data, isLoading } = useDocument(id);
@@ -44,7 +46,7 @@ export function DocumentDetailPage() {
   }
 
   if (!data) {
-    return <p className="text-center text-muted-foreground">Document not found.</p>;
+    return <p className="text-center text-muted-foreground">{t('x.document_not_found')}</p>;
   }
 
   return (
@@ -76,12 +78,12 @@ export function DocumentDetailPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <InfoCard label="Status">
+        <InfoCard label={t('x.status')}>
           <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
         </InfoCard>
-        <InfoCard label="Issued">{data.issued_at ?? 'Not issued'}</InfoCard>
-        <InfoCard label="Valid Until">{data.valid_until ?? 'N/A'}</InfoCard>
-        <InfoCard label="Total">
+        <InfoCard label={t('x.issued')}>{data.issued_at ?? t('x.not_issued')}</InfoCard>
+        <InfoCard label={t('x.valid_until')}>{data.valid_until ?? 'N/A'}</InfoCard>
+        <InfoCard label={t('x.total')}>
           <span className="font-mono font-bold">{formatAmount(data.total)}</span>
         </InfoCard>
       </div>
@@ -90,7 +92,7 @@ export function DocumentDetailPage() {
         <Card>
           <CardContent className="py-3">
             <p className="text-sm">
-              Converted from:{' '}
+              {t('x.converted_from')}{' '}
               <Link
                 to={`/documents/${data.converted_from}`}
                 className="text-primary hover:underline font-mono"
@@ -104,19 +106,19 @@ export function DocumentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Line Items</CardTitle>
+          <CardTitle className="text-base">{t('x.line_items')}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">#</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="hidden sm:table-cell">Unit</TableHead>
-                <TableHead className="text-right">Unit Price</TableHead>
-                <TableHead className="text-right hidden md:table-cell">Discount</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead>{t('x.description')}</TableHead>
+                <TableHead className="text-right">{t('x.qty')}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t('x.unit')}</TableHead>
+                <TableHead className="text-right">{t('x.unit_price')}</TableHead>
+                <TableHead className="text-right hidden md:table-cell">{t('x.discount')}</TableHead>
+                <TableHead className="text-right">{t('x.total')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,7 +143,7 @@ export function DocumentDetailPage() {
               ))}
               <TableRow className="bg-muted/50">
                 <TableCell colSpan={6} className="text-right font-medium">
-                  Subtotal
+                  {t('x.subtotal')}
                 </TableCell>
                 <TableCell className="text-right font-mono text-sm font-medium">
                   {formatAmount(data.subtotal)}
@@ -149,14 +151,14 @@ export function DocumentDetailPage() {
               </TableRow>
               <TableRow className="bg-muted/50">
                 <TableCell colSpan={6} className="text-right font-medium">
-                  VAT ({formatAmount(data.vat_rate)}%)
+                  {t('x.vat_2')}{formatAmount(data.vat_rate)}%)
                 </TableCell>
                 <TableCell className="text-right font-mono text-sm font-medium">
                   {formatAmount(data.vat_amount)}
                 </TableCell>
               </TableRow>
               <TableRow className="bg-muted/50 font-bold">
-                <TableCell colSpan={6} className="text-right">Total</TableCell>
+                <TableCell colSpan={6} className="text-right">{t('x.total')}</TableCell>
                 <TableCell className="text-right font-mono text-sm">
                   {formatAmount(data.total)}
                 </TableCell>

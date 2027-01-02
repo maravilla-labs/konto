@@ -169,7 +169,7 @@ export function ActivityTypesPage() {
           <div className="space-y-4">
             <div>
               <Label>{t('common.name', 'Name')}</Label>
-              <Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder="e.g. Development" />
+              <Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('x.e_g_development')} />
             </div>
             <div>
               <Label>{t('activity_types.unit_type', 'Unit Type')}</Label>

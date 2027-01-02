@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Pencil, Plus, Check, X } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 export function EmployeesEditor({
   entries: initialEntries,
@@ -10,6 +11,7 @@ export function EmployeesEditor({
   entries: Array<{ location: string; count: number }>;
   onSave: (entries: Array<{ location: string; count: number }>) => void;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [entries, setEntries] = useState(initialEntries);
 
@@ -40,14 +42,14 @@ export function EmployeesEditor({
       >
         {entries.length === 0 ? (
           <p className="text-sm italic text-muted-foreground/50">
-            Click to add employee locations...
+            {t('x.click_to_add_employee_locations')}
           </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="pb-1.5 font-medium">Standort</th>
-                <th className="pb-1.5 text-right font-medium">Anzahl</th>
+                <th className="pb-1.5 font-medium">{t('x.location_2')}</th>
+                <th className="pb-1.5 text-right font-medium">{t('x.number_2')}</th>
               </tr>
             </thead>
             <tbody>
@@ -72,7 +74,7 @@ export function EmployeesEditor({
           <Input
             value={entry.location}
             onChange={(e) => updateEntry(idx, 'location', e.target.value)}
-            placeholder="Standort"
+            placeholder={t('x.location_2')}
             className="h-8 flex-1 text-sm"
           />
           <Input
@@ -100,10 +102,10 @@ export function EmployeesEditor({
           className="h-7 text-xs"
           onClick={() => setEntries([...entries, { location: '', count: 0 }])}
         >
-          <Plus className="mr-1 h-3 w-3" /> Add
+          <Plus className="mr-1 h-3 w-3" /> {t('x.add_2')}
         </Button>
         <Button size="sm" className="h-7 text-xs" onClick={save}>
-          <Check className="mr-1 h-3 w-3" /> Save
+          <Check className="mr-1 h-3 w-3" /> {t('x.save')}
         </Button>
         <Button
           variant="ghost"
@@ -114,7 +116,7 @@ export function EmployeesEditor({
             setEditing(false);
           }}
         >
-          Cancel
+          {t('x.cancel')}
         </Button>
       </div>
     </div>

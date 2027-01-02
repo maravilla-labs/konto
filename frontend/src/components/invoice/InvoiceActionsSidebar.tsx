@@ -146,7 +146,7 @@ export function InvoiceActionsSidebar({
             <span className="font-mono">{formatAmount(subtotal)}</span>
           </div>
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">VAT</span>
+            <span className="text-muted-foreground">{t('x.vat')}</span>
             <span className="font-mono">{formatAmount(vatAmount)}</span>
           </div>
           <Separator />

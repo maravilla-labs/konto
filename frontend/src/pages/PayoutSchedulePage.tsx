@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { ArrowLeft, CheckCircle, RefreshCw, FileOutput } from 'lucide-react';
+import { translate } from '@/i18n/translate';
 
 const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
@@ -23,9 +24,9 @@ function fmt(n: number) {
 
 function statusBadge(status: string) {
   switch (status) {
-    case 'pending': return <Badge variant="secondary">Pending</Badge>;
-    case 'exported': return <Badge variant="outline">Exported</Badge>;
-    case 'paid': return <Badge variant="default">Paid</Badge>;
+    case 'pending': return <Badge variant="secondary">{translate('x.pending')}</Badge>;
+    case 'exported': return <Badge variant="outline">{translate('x.exported')}</Badge>;
+    case 'paid': return <Badge variant="default">{translate('x.paid')}</Badge>;
     default: return <Badge variant="secondary">{status}</Badge>;
   }
 }

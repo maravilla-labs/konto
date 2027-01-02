@@ -39,15 +39,15 @@ export function ProfilePage() {
   }, [user]);
 
   if (!user) {
-    return <p className="py-8 text-center text-muted-foreground">Profile not available.</p>;
+    return <p className="py-8 text-center text-muted-foreground">{t('x.profile_not_available')}</p>;
   }
 
   async function handleSave() {
     try {
       await updateProfile({ full_name: fullName, language });
-      toast.success('Profile updated');
+      toast.success(t('x.profile_updated'));
     } catch {
-      toast.error('Failed to update profile');
+      toast.error(t('x.failed_to_update_profile'));
     }
   }
 
@@ -56,9 +56,9 @@ export function ProfilePage() {
     if (!file) return;
     try {
       await uploadAvatar(file);
-      toast.success('Profile image uploaded');
+      toast.success(t('x.profile_image_uploaded'));
     } catch {
-      toast.error('Failed to upload profile image');
+      toast.error(t('x.failed_to_upload_profile_image'));
     } finally {
       e.target.value = '';
     }
@@ -67,13 +67,13 @@ export function ProfilePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Profile</h2>
-        <p className="text-sm text-muted-foreground">Manage your account settings</p>
+        <h2 className="text-lg font-semibold">{t('x.profile')}</h2>
+        <p className="text-sm text-muted-foreground">{t('x.manage_your_account_settings')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Profile Image</CardTitle>
+          <CardTitle className="text-base">{t('x.profile_image')}</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center gap-4">
           {avatarSrc(user.avatar_url) ? (
@@ -96,7 +96,7 @@ export function ProfilePage() {
               onChange={handleAvatarChange}
             />
             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-              Upload Image
+              {t('x.upload_image_2')}
             </Button>
           </div>
         </CardContent>
@@ -104,19 +104,19 @@ export function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Account</CardTitle>
+          <CardTitle className="text-base">{t('x.account')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label>Full Name</Label>
+            <Label>{t('x.full_name')}</Label>
             <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
           </div>
           <div>
-            <Label>Email</Label>
+            <Label>{t('x.email')}</Label>
             <Input value={user.email} disabled />
           </div>
           <div>
-            <Label>Language</Label>
+            <Label>{t('x.language')}</Label>
             <Select value={language} onValueChange={setLanguage}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -128,7 +128,7 @@ export function ProfilePage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={handleSave}>Save Profile</Button>
+          <Button onClick={handleSave}>{t('x.save_profile')}</Button>
         </CardContent>
       </Card>
 

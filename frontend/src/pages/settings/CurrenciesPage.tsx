@@ -42,8 +42,8 @@ export function CurrenciesPage() {
 
   function handleCreate() {
     createCurrency.mutate(createForm, {
-      onSuccess: () => { toast.success('Currency created'); setCreateOpen(false); setCreateForm({ code: '', name: '', symbol: '' }); },
-      onError: () => toast.error('Failed to create currency'),
+      onSuccess: () => { toast.success(t('x.currency_created')); setCreateOpen(false); setCreateForm({ code: '', name: '', symbol: '' }); },
+      onError: () => toast.error(t('x.failed_to_create_currency')),
     });
   }
 
@@ -52,8 +52,8 @@ export function CurrenciesPage() {
     updateCurrency.mutate(
       { id: editCur.id, data: editForm },
       {
-        onSuccess: () => { toast.success('Currency updated'); setEditCur(null); },
-        onError: () => toast.error('Failed to update'),
+        onSuccess: () => { toast.success(t('x.currency_updated')); setEditCur(null); },
+        onError: () => toast.error(t('x.failed_to_update')),
       },
     );
   }
@@ -91,12 +91,12 @@ export function CurrenciesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Symbol</TableHead>
+                  <TableHead>{t('x.code')}</TableHead>
+                  <TableHead>{t('x.name')}</TableHead>
+                  <TableHead>{t('x.symbol')}</TableHead>
                   <TableHead>{t('currencies.default_account', 'Default bank account')}</TableHead>
-                  <TableHead>Primary</TableHead>
-                  <TableHead className="w-16">Edit</TableHead>
+                  <TableHead>{t('x.primary')}</TableHead>
+                  <TableHead className="w-16">{t('x.edit')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -124,10 +124,10 @@ export function CurrenciesPage() {
                       </Select>
                     </TableCell>
                     <TableCell>
-                      {c.is_primary && <Badge variant="default">Primary</Badge>}
+                      {c.is_primary && <Badge variant="default">{t('x.primary')}</Badge>}
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)} title="Edit">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(c)} title={t('x.edit')}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                     </TableCell>
@@ -136,7 +136,7 @@ export function CurrenciesPage() {
               </TableBody>
             </Table>
           ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">No currencies configured.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{t('x.no_currencies_configured')}</p>
           )}
         </CardContent>
       </Card>
@@ -144,12 +144,12 @@ export function CurrenciesPage() {
       {/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>New Currency</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('x.new_currency')}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div><Label>Code</Label><Input value={createForm.code} onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })} placeholder="e.g. USD" /></div>
-            <div><Label>Name</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder="e.g. US Dollar" /></div>
-            <div><Label>Symbol</Label><Input value={createForm.symbol} onChange={(e) => setCreateForm({ ...createForm, symbol: e.target.value })} placeholder="e.g. $" /></div>
-            <Button onClick={handleCreate} className="w-full" disabled={createCurrency.isPending || !createForm.code || !createForm.name}>Create</Button>
+            <div><Label>{t('x.code')}</Label><Input value={createForm.code} onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })} placeholder={t('x.e_g_usd')} /></div>
+            <div><Label>{t('x.name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('x.e_g_us_dollar')} /></div>
+            <div><Label>{t('x.symbol')}</Label><Input value={createForm.symbol} onChange={(e) => setCreateForm({ ...createForm, symbol: e.target.value })} placeholder="e.g. $" /></div>
+            <Button onClick={handleCreate} className="w-full" disabled={createCurrency.isPending || !createForm.code || !createForm.name}>{t('x.create')}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -157,12 +157,12 @@ export function CurrenciesPage() {
       {/* Edit Dialog */}
       <Dialog open={!!editCur} onOpenChange={(open) => !open && setEditCur(null)}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Edit Currency: {editCur?.code}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('x.edit_currency')} {editCur?.code}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div><Label>Code</Label><Input value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value })} /></div>
-            <div><Label>Name</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
-            <div><Label>Symbol</Label><Input value={editForm.symbol} onChange={(e) => setEditForm({ ...editForm, symbol: e.target.value })} /></div>
-            <Button onClick={handleUpdate} className="w-full" disabled={updateCurrency.isPending}>Update</Button>
+            <div><Label>{t('x.code')}</Label><Input value={editForm.code} onChange={(e) => setEditForm({ ...editForm, code: e.target.value })} /></div>
+            <div><Label>{t('x.name')}</Label><Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} /></div>
+            <div><Label>{t('x.symbol')}</Label><Input value={editForm.symbol} onChange={(e) => setEditForm({ ...editForm, symbol: e.target.value })} /></div>
+            <Button onClick={handleUpdate} className="w-full" disabled={updateCurrency.isPending}>{t('x.update')}</Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { motion } from 'framer-motion';
+import { translate } from '@/i18n/translate';
 
 interface CompanyData {
   legal_name: string;
@@ -29,10 +30,10 @@ interface CompanyInfoStepProps {
 const ENTITY_TYPES = [
   { value: 'GmbH', label: 'GmbH' },
   { value: 'AG', label: 'AG' },
-  { value: 'Einzelfirma', label: 'Einzelfirma' },
-  { value: 'Verein', label: 'Verein' },
-  { value: 'Genossenschaft', label: 'Genossenschaft' },
-  { value: 'Stiftung', label: 'Stiftung' },
+  { value: 'Einzelfirma', get label() { return translate('x.einzelfirma'); } },
+  { value: 'Verein', get label() { return translate('x.verein'); } },
+  { value: 'Genossenschaft', get label() { return translate('x.genossenschaft'); } },
+  { value: 'Stiftung', get label() { return translate('x.stiftung'); } },
   { value: 'KlG', label: 'KlG' },
   { value: 'KmG', label: 'KmG' },
 ];

@@ -591,7 +591,7 @@ function LineItemsTable({
               <TableHead>{t('common.description', 'Description')}</TableHead>
               <TableHead className="text-right">{t('invoice_form.qty_short', 'Qty')}</TableHead>
               <TableHead className="text-right">{t('invoice_form.unit_price', 'Unit Price')}</TableHead>
-              <TableHead className="text-right">VAT</TableHead>
+              <TableHead className="text-right">{t('x.vat')}</TableHead>
               <TableHead className="text-right">{t('common.total', 'Total')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -613,7 +613,7 @@ function LineItemsTable({
               <TableCell className="text-right font-mono text-sm font-medium">{formatAmount(data.subtotal)}</TableCell>
             </TableRow>
             <TableRow className="bg-muted/50">
-              <TableCell colSpan={5} className="text-right font-medium">VAT</TableCell>
+              <TableCell colSpan={5} className="text-right font-medium">{t('x.vat')}</TableCell>
               <TableCell className="text-right font-mono text-sm font-medium">{formatAmount(data.vat_amount)}</TableCell>
             </TableRow>
             <TableRow className="bg-muted/50 font-bold">

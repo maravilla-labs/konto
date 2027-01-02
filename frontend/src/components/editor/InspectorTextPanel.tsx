@@ -1,12 +1,14 @@
 import type { Block, BlockMeta } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const LINE_HEIGHT_OPTIONS = [1.0, 1.15, 1.5, 1.75, 2.0];
 
 const FONT_OPTIONS: { value: BlockMeta['font']; label: string }[] = [
-  { value: 'system', label: 'System (Sans)' },
-  { value: 'serif', label: 'Serif' },
-  { value: 'mono', label: 'Monospace' },
+  { value: 'system', get label() { return translate('x.system_sans'); } },
+  { value: 'serif', get label() { return translate('x.serif'); } },
+  { value: 'mono', get label() { return translate('x.monospace'); } },
 ];
 
 interface InspectorTextPanelProps {
@@ -20,6 +22,7 @@ export function InspectorTextPanel({
   onChange,
   templateMode,
 }: InspectorTextPanelProps) {
+  const { t } = useI18n();
   const { meta } = block;
 
   function updateMeta(updates: Partial<BlockMeta>) {
@@ -28,15 +31,15 @@ export function InspectorTextPanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono capitalize">{block.type}</span>
       </Field>
 
-      <Field label="Font Size (pt)">
+      <Field label={t('x.font_size_pt')}>
         <input
           type="number"
           value={meta.fontSize ?? ''}
-          placeholder="Default"
+          placeholder={t('x.default_2')}
           onChange={(e) =>
             updateMeta({ fontSize: e.target.value ? Number(e.target.value) : null })
           }
@@ -44,7 +47,7 @@ export function InspectorTextPanel({
         />
       </Field>
 
-      <Field label="Line Height">
+      <Field label={t('x.line_height')}>
         <select
           value={meta.lineHeight}
           onChange={(e) => updateMeta({ lineHeight: Number(e.target.value) })}
@@ -56,7 +59,7 @@ export function InspectorTextPanel({
         </select>
       </Field>
 
-      <Field label="Font">
+      <Field label={t('x.font')}>
         <select
           value={meta.font}
           onChange={(e) => updateMeta({ font: e.target.value as BlockMeta['font'] })}

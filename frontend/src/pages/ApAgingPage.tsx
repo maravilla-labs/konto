@@ -12,8 +12,10 @@ import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 import { amountLocale } from '@/lib/books';
+import { useI18n } from '@/i18n';
 
 export function ApAgingPage() {
+  const { t } = useI18n();
   const { data, isLoading, refetch } = useApAging();
 
   const chartData = (data ?? []).map((b) => ({
@@ -27,17 +29,17 @@ export function ApAgingPage() {
   const hasData = grandCount > 0;
 
   const actions = useMemo<ToolbarAction[]>(() => [
-    { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: () => refetch(), disabled: isLoading, loading: isLoading, primary: true },
+    { icon: <RefreshCw className="h-4 w-4" />, label: t('x.generate'), onClick: () => refetch(), disabled: isLoading, loading: isLoading, primary: true },
   ], [isLoading]);
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
-    { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/ap-aging', {}) },
+    { icon: <Download className="h-4 w-4" />, label: t('x.export_csv'), onClick: () => downloadCsv('/reports/ap-aging', {}) },
   ], []);
 
   return (
     <div className="space-y-4">
       <StickyToolbar actions={actions} overflow={overflow}>
-        <span className="text-sm text-muted-foreground">Accounts Payable Aging</span>
+        <span className="text-sm text-muted-foreground">{t('x.accounts_payable_aging')}</span>
       </StickyToolbar>
 
       {isLoading ? (
@@ -48,7 +50,7 @@ export function ApAgingPage() {
           {hasData && (
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Distribution</CardTitle>
+                <CardTitle className="text-base">{t('x.distribution')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={200}>
@@ -74,9 +76,9 @@ export function ApAgingPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Bucket</TableHead>
-                    <TableHead className="text-right">Count</TableHead>
-                    <TableHead className="text-right">Total Amount</TableHead>
+                    <TableHead>{t('x.bucket')}</TableHead>
+                    <TableHead className="text-right">{t('x.count')}</TableHead>
+                    <TableHead className="text-right">{t('x.total_amount')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -90,7 +92,7 @@ export function ApAgingPage() {
                     </TableRow>
                   ))}
                   <TableRow className="bg-muted/50 font-bold">
-                    <TableCell>Total</TableCell>
+                    <TableCell>{t('x.total')}</TableCell>
                     <TableCell className="text-right">{grandCount}</TableCell>
                     <TableCell className="text-right font-mono text-sm">
                       {formatAmount(grandTotal.toFixed(2))}
@@ -105,7 +107,7 @@ export function ApAgingPage() {
             <Card>
               <CardContent className="py-4">
                 <p className="text-center text-sm text-muted-foreground">
-                  No payable data available. AP aging requires the expenses module.
+                  {t('x.no_payable_data_available_ap_aging_requi')}
                 </p>
               </CardContent>
             </Card>
@@ -115,7 +117,7 @@ export function ApAgingPage() {
         <Card>
           <CardContent className="py-8">
             <p className="text-center text-sm text-muted-foreground">
-              Click &quot;Generate&quot; to view AP aging.
+              {t('x.click_generate_to_view_ap_aging')}
             </p>
           </CardContent>
         </Card>

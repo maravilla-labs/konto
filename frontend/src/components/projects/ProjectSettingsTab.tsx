@@ -182,11 +182,11 @@ export function ProjectSettingsTab({ projectId, summary }: ProjectSettingsTabPro
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">{t('common.none', 'None')}</SelectItem>
-                  <SelectItem value="5">5 min</SelectItem>
-                  <SelectItem value="10">10 min</SelectItem>
-                  <SelectItem value="15">15 min</SelectItem>
-                  <SelectItem value="30">30 min</SelectItem>
-                  <SelectItem value="60">60 min</SelectItem>
+                  <SelectItem value="5">{t('x.5_min')}</SelectItem>
+                  <SelectItem value="10">{t('x.10_min')}</SelectItem>
+                  <SelectItem value="15">{t('x.15_min')}</SelectItem>
+                  <SelectItem value="30">{t('x.30_min')}</SelectItem>
+                  <SelectItem value="60">{t('x.60_min')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

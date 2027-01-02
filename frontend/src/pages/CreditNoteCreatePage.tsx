@@ -12,12 +12,14 @@ import {
   type LineFormData,
 } from '@/components/credit-note/CreditNoteForm';
 import { toast } from 'sonner';
+import { useI18n } from '@/i18n';
 
 function today(): string {
   return isoDate();
 }
 
 export function CreditNoteCreatePage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invoiceId = searchParams.get('invoice_id');
@@ -65,10 +67,10 @@ export function CreditNoteCreatePage() {
       },
       {
         onSuccess: (res) => {
-          toast.success('Credit note saved as draft');
+          toast.success(t('x.credit_note_saved_as_draft'));
           navigate(`/credit-notes/${res.data.id}`);
         },
-        onError: () => toast.error('Failed to create credit note'),
+        onError: () => toast.error(t('x.failed_to_create_credit_note')),
       },
     );
   }
@@ -90,16 +92,16 @@ export function CreditNoteCreatePage() {
           }
           issueCreditNote.mutate({ id: res.data.id }, {
             onSuccess: () => {
-              toast.success('Credit note created and issued');
+              toast.success(t('x.credit_note_created_and_issued'));
               navigate(`/credit-notes/${res.data.id}`);
             },
             onError: () => {
-              toast.error('Credit note created but failed to issue');
+              toast.error(t('x.credit_note_created_but_failed_to_issue'));
               navigate(`/credit-notes/${res.data.id}`);
             },
           });
         },
-        onError: () => toast.error('Failed to create credit note'),
+        onError: () => toast.error(t('x.failed_to_create_credit_note')),
       },
     );
   }
@@ -107,12 +109,12 @@ export function CreditNoteCreatePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">New Credit Note</h2>
-        <p className="text-sm text-muted-foreground">Create a new credit note / Gutschrift</p>
+        <h2 className="text-lg font-semibold">{t('x.new_credit_note')}</h2>
+        <p className="text-sm text-muted-foreground">{t('x.create_a_new_credit_note')}</p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Credit Note Details</CardTitle>
+          <CardTitle className="text-base">{t('x.credit_note_details')}</CardTitle>
         </CardHeader>
         <CardContent>
           <CreditNoteForm
@@ -122,7 +124,7 @@ export function CreditNoteCreatePage() {
             isPending={createCreditNote.isPending}
             submitLabel="Save as Draft"
             secondaryAction={{
-              label: 'Save & Issue',
+              label: t('x.save_issue'),
               onClick: handleSaveAndIssue,
               isPending: createCreditNote.isPending || issueCreditNote.isPending,
             }}

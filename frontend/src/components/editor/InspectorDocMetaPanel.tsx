@@ -1,5 +1,6 @@
 import type { Block, DocMetaData } from '../../lib/editor/types';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
 
 interface InspectorDocMetaPanelProps {
   block: Block;
@@ -14,6 +15,7 @@ export function InspectorDocMetaPanel({
   templateMode,
   projects,
 }: InspectorDocMetaPanelProps) {
+  const { t } = useI18n();
   const data = block.data as DocMetaData;
 
   function updateData(updates: Partial<DocMetaData>) {
@@ -33,11 +35,11 @@ export function InspectorDocMetaPanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono">doc_meta</span>
       </Field>
 
-      <Field label="Document Date">
+      <Field label={t('x.document_date')}>
         <input
           type="date"
           value={data.docDate}
@@ -46,7 +48,7 @@ export function InspectorDocMetaPanel({
         />
       </Field>
 
-      <Field label="Valid Until">
+      <Field label={t('x.valid_until')}>
         <input
           type="date"
           value={data.validUntil}
@@ -55,21 +57,21 @@ export function InspectorDocMetaPanel({
         />
       </Field>
 
-      <Field label="Project">
+      <Field label={t('x.project')}>
         <select
           value={data.projectId}
           onChange={(e) => handleProjectChange(e.target.value)}
           className="w-full border rounded px-2 py-1 text-sm"
         >
-          <option value="">None</option>
+          <option value="">{t('x.none')}</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
       </Field>
 
-      <Field label="Document Number">
-        <span className="text-sm font-mono text-gray-600">{data.docNumber || 'DRAFT'}</span>
+      <Field label={t('x.document_number')}>
+        <span className="text-sm font-mono text-gray-600">{data.docNumber || t('x.draft_2')}</span>
       </Field>
 
       <InspectorCommon block={block} onChange={onChange} templateMode={templateMode} />

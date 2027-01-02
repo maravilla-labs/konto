@@ -17,6 +17,10 @@ pub enum AppError {
     #[error("Forbidden: {0}")]
     Forbidden(String),
 
+    /// Nobody changes anything in this Konto.
+    #[error("This Konto is read-only")]
+    ReadOnly,
+
     #[error("Conflict: {0}")]
     Conflict(String),
 
@@ -50,6 +54,7 @@ impl IntoResponse for AppError {
             AppError::Refused { code, message } => (StatusCode::BAD_REQUEST, code, message),
             AppError::Unauthorized(m) => (StatusCode::UNAUTHORIZED, "unauthorized", m),
             AppError::Forbidden(m) => (StatusCode::FORBIDDEN, "forbidden", m),
+            AppError::ReadOnly => (StatusCode::FORBIDDEN, "read_only", "This Konto is read-only".to_string()),
             AppError::Conflict(m) => (StatusCode::CONFLICT, "conflict", m),
             AppError::Internal(m) => {
                 tracing::error!("Internal error: {m}");

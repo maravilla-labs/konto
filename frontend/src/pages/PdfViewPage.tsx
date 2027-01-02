@@ -2,12 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { invoicesApi } from '@/api/invoices';
 import { Loader2 } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 /**
  * Minimal full-screen PDF viewer page.
  * Used by Tauri to show invoice PDFs in a separate native window.
  */
 export function PdfViewPage() {
+  const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function PdfViewPage() {
         urlRef.current = url;
         setPdfUrl(url);
       })
-      .catch((e) => setError(e?.message ?? 'Failed to load PDF'));
+      .catch((e) => setError(e?.message ?? t('x.failed_to_load_pdf')));
 
     return () => {
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -42,7 +44,7 @@ export function PdfViewPage() {
       {!pdfUrl && !error && (
         <div className="flex items-center justify-center h-full gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-zinc-400" />
-          <span className="text-sm text-zinc-400 font-sans">Loading PDF...</span>
+          <span className="text-sm text-zinc-400 font-sans">{t('x.loading_pdf')}</span>
         </div>
       )}
       {error && (

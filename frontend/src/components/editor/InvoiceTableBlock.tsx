@@ -1,6 +1,7 @@
 import type { Block, TableBlockData } from '../../lib/editor/types';
 import { EMPTY_INVOICE_ROW } from '../../lib/editor/block-factory';
 import { Plus, Trash2 } from 'lucide-react';
+import { useI18n } from '@/i18n';
 
 interface InvoiceTableBlockProps {
   block: Block;
@@ -32,6 +33,7 @@ const INPUT_CLASS =
   'border-0 bg-transparent text-sm outline-none focus:bg-blue-50 transition-colors px-2 py-1.5';
 
 export function InvoiceTableBlock({ block, onChange, locked }: InvoiceTableBlockProps) {
+  const { t } = useI18n();
   const data = block.data as TableBlockData;
 
   function updateCell(row: number, col: number, value: string) {
@@ -126,7 +128,7 @@ export function InvoiceTableBlock({ block, onChange, locked }: InvoiceTableBlock
               colSpan={5}
               className="px-2 py-2 text-right text-sm font-semibold text-gray-700"
             >
-              Subtotal
+              {t('x.subtotal')}
             </td>
             <td className="px-2 py-2 text-right font-semibold font-mono text-sm text-gray-900">
               {calcSubtotal(data.rows)}
@@ -142,7 +144,7 @@ export function InvoiceTableBlock({ block, onChange, locked }: InvoiceTableBlock
             className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
           >
             <Plus className="w-3 h-3" />
-            Add row
+            {t('x.add_row_2')}
           </button>
         </div>
       )}

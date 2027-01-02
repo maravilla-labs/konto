@@ -6,6 +6,7 @@ import { InspectorDocMetaPanel } from './InspectorDocMetaPanel';
 import { InspectorImagePanel } from './InspectorImagePanel';
 import { InspectorSignaturePanel } from './InspectorSignaturePanel';
 import { InspectorSimplePanel } from './InspectorSimplePanel';
+import { useI18n } from '@/i18n';
 
 export interface EditorContext {
   contacts: {
@@ -64,6 +65,7 @@ function InspectorPanel({
   templateMode?: boolean;
   editorContext?: EditorContext;
 }) {
+  const { t } = useI18n();
   switch (block.type) {
     case 'h1':
     case 'h2':
@@ -132,7 +134,7 @@ function InspectorPanel({
     default:
       return (
         <div className="text-sm text-gray-400 text-center">
-          Unknown block type
+          {t('x.unknown_block_type')}
         </div>
       );
   }
@@ -143,20 +145,21 @@ function NoSelectionPanel({
 }: {
   editorContext?: EditorContext;
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-400 text-center">
-        Select a block to inspect
+        {t('x.select_a_block_to_inspect')}
       </p>
 
       {editorContext?.templates && editorContext.templates.length > 0 && (
         <div>
-          <span className="text-xs text-gray-500 block mb-1">Templates</span>
+          <span className="text-xs text-gray-500 block mb-1">{t('x.templates')}</span>
           <ul className="text-xs text-gray-600 space-y-1">
             {editorContext.templates.map((tpl) => (
               <li key={tpl.id}>
                 {tpl.name}
-                {tpl.is_default ? ' (Default)' : ''}
+                {tpl.is_default ? t('x.default') : ''}
               </li>
             ))}
           </ul>
@@ -165,7 +168,7 @@ function NoSelectionPanel({
 
       {editorContext?.docType && (
         <div>
-          <span className="text-xs text-gray-500 block mb-1">Document Type</span>
+          <span className="text-xs text-gray-500 block mb-1">{t('x.document_type')}</span>
           <span className="text-xs font-mono capitalize">{editorContext.docType}</span>
         </div>
       )}

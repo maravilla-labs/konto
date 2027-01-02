@@ -22,13 +22,14 @@ import { Plus, Search, Download } from 'lucide-react';
 import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const statusTabs: { label: string; value: string | undefined }[] = [
-  { label: 'All', value: undefined },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Issued', value: 'issued' },
-  { label: 'Applied', value: 'applied' },
-  { label: 'Cancelled', value: 'cancelled' },
+  { get label() { return translate('x.all'); }, value: undefined },
+  { get label() { return translate('x.draft'); }, value: 'draft' },
+  { get label() { return translate('x.issued'); }, value: 'issued' },
+  { get label() { return translate('x.applied'); }, value: 'applied' },
+  { get label() { return translate('x.cancelled'); }, value: 'cancelled' },
 ];
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -96,7 +97,7 @@ export function CreditNotesPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search credit notes..."
+          placeholder={t('x.search_credit_notes')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="pl-9"
@@ -115,11 +116,11 @@ export function CreditNotesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead className="hidden sm:table-cell">Issue Date</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('x.number')}</TableHead>
+                  <TableHead>{t('x.contact')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.issue_date')}</TableHead>
+                  <TableHead className="text-right">{t('x.total')}</TableHead>
+                  <TableHead>{t('x.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,7 +131,7 @@ export function CreditNotesPage() {
                         to={`/credit-notes/${cn.id}`}
                         className="font-mono text-sm font-medium text-primary hover:underline"
                       >
-                        {cn.credit_note_number ?? 'DRAFT'}
+                        {cn.credit_note_number ?? t('x.draft_2')}
                       </Link>
                     </TableCell>
                     <TableCell>{cn.contact_id}</TableCell>
@@ -151,7 +152,7 @@ export function CreditNotesPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No credit notes found. Create your first credit note.
+              {t('x.no_credit_notes_found_create_your_first_')}
             </p>
           )}
         </CardContent>

@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import type { CreateJournalLine } from '@/types/journal';
 import { FiledNotice } from '@/components/vat/FiledReturns';
+import { useI18n } from '@/i18n';
 
 interface GridLine {
   account_id: string;
@@ -23,6 +24,7 @@ interface GridLine {
 const emptyLine = (): GridLine => ({ account_id: '', debit: '', credit: '', description: '' });
 
 export function JournalCreatePage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const createEntry = useCreateJournalEntry();
   const postJournal = usePostJournal();
@@ -73,7 +75,7 @@ export function JournalCreatePage() {
   function handleSaveDraft() {
     createEntry.mutate(buildPayload(), {
       onSuccess: (res) => {
-        toast.success('Draft saved');
+        toast.success(t('x.draft_saved'));
         navigate(`/journal/${res.data.entry.id}`);
       },
       onError: (err) => toast.error(extractErrorMessage(err)),
@@ -85,10 +87,10 @@ export function JournalCreatePage() {
       onSuccess: (res) => {
         postJournal.mutate(res.data.entry.id, {
           onSuccess: () => {
-            toast.success('Entry posted');
+            toast.success(t('x.entry_posted'));
             navigate(`/journal/${res.data.entry.id}`);
           },
-          onError: () => toast.error('Saved as draft, but failed to post'),
+          onError: () => toast.error(t('x.saved_as_draft_but_failed_to_post')),
         });
       },
       onError: (err) => toast.error(extractErrorMessage(err)),
@@ -99,9 +101,9 @@ export function JournalCreatePage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">New Journal Entry</h2>
+          <h2 className="text-lg font-semibold">{t('x.new_journal_entry')}</h2>
           <p className="text-sm text-muted-foreground">
-            Type account numbers or names, Tab between cells
+            {t('x.type_account_numbers_or_names_tab_betwee')}
           </p>
         </div>
       </div>
@@ -110,24 +112,24 @@ export function JournalCreatePage() {
         <CardContent className="space-y-4 pt-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <Label>Date</Label>
+              <Label>{t('x.date')}</Label>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               <FiledNotice date={date} />
             </div>
             <div>
-              <Label>Description</Label>
+              <Label>{t('x.description')}</Label>
               <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Entry description"
+                placeholder={t('x.entry_description')}
               />
             </div>
             <div>
-              <Label>Reference</Label>
+              <Label>{t('x.reference')}</Label>
               <Input
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
-                placeholder="Optional reference"
+                placeholder={t('x.optional_reference')}
               />
             </div>
           </div>
@@ -137,10 +139,10 @@ export function JournalCreatePage() {
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="px-2 py-2 text-left font-medium" style={{ minWidth: 220 }}>Account</th>
-                  <th className="px-2 py-2 text-right font-medium" style={{ width: 140 }}>Debit</th>
-                  <th className="px-2 py-2 text-right font-medium" style={{ width: 140 }}>Credit</th>
-                  <th className="px-2 py-2 text-left font-medium" style={{ minWidth: 160 }}>Description</th>
+                  <th className="px-2 py-2 text-left font-medium" style={{ minWidth: 220 }}>{t('x.account')}</th>
+                  <th className="px-2 py-2 text-right font-medium" style={{ width: 140 }}>{t('x.debit')}</th>
+                  <th className="px-2 py-2 text-right font-medium" style={{ width: 140 }}>{t('x.credit')}</th>
+                  <th className="px-2 py-2 text-left font-medium" style={{ minWidth: 160 }}>{t('x.description')}</th>
                   <th className="w-10" />
                 </tr>
               </thead>
@@ -181,7 +183,7 @@ export function JournalCreatePage() {
                         value={line.description}
                         onChange={(e) => updateLine(i, 'description', e.target.value)}
                         className="h-9 text-sm"
-                        placeholder="Line note"
+                        placeholder={t('x.line_note')}
                       />
                     </td>
                     <td className="px-1 py-1">
@@ -203,7 +205,7 @@ export function JournalCreatePage() {
                 <tr className="border-t-2">
                   <td className="px-2 py-2">
                     <Button variant="ghost" size="sm" onClick={addLine}>
-                      <Plus className="mr-1 h-3.5 w-3.5" /> Add Row
+                      <Plus className="mr-1 h-3.5 w-3.5" /> {t('x.add_row_4')}
                     </Button>
                   </td>
                   <td className="px-2 py-2 text-right font-mono font-semibold">
@@ -215,12 +217,12 @@ export function JournalCreatePage() {
                   <td className="px-2 py-2">
                     {isBalanced ? (
                       <span className="flex items-center gap-1 text-green-600 text-xs">
-                        <Check className="h-3.5 w-3.5" /> Balanced
+                        <Check className="h-3.5 w-3.5" /> {t('x.balanced')}
                       </span>
                     ) : totalDebit > 0 || totalCredit > 0 ? (
                       <span className="flex items-center gap-1 text-red-600 text-xs">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        Diff: {Math.abs(totalDebit - totalCredit).toFixed(2)}
+                        {t('x.diff')} {Math.abs(totalDebit - totalCredit).toFixed(2)}
                       </span>
                     ) : null}
                   </td>
@@ -233,20 +235,20 @@ export function JournalCreatePage() {
           {/* Actions */}
           <div className="flex justify-end gap-2 border-t pt-4">
             <Button variant="outline" onClick={() => navigate('/journal')}>
-              Cancel
+              {t('x.cancel')}
             </Button>
             <Button
               variant="secondary"
               onClick={handleSaveDraft}
               disabled={!description || !isBalanced || createEntry.isPending}
             >
-              Save as Draft
+              {t('x.save_as_draft')}
             </Button>
             <Button
               onClick={handleSaveAndPost}
               disabled={!description || !isBalanced || createEntry.isPending}
             >
-              Save & Post
+              {t('x.save_post')}
             </Button>
           </div>
         </CardContent>

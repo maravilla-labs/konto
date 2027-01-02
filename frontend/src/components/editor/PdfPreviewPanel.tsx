@@ -1,5 +1,6 @@
 import type { DocumentModel } from '../../lib/editor/types';
 import { PrintView } from './PrintView';
+import { useI18n } from '@/i18n';
 
 interface PdfPreviewPanelProps {
   document: DocumentModel;
@@ -16,15 +17,16 @@ export function PdfPreviewPanel({
   blockHeights,
   onPrint,
 }: PdfPreviewPanelProps) {
+  const { t } = useI18n();
   return (
     <div className="w-80 border-l bg-gray-50 flex flex-col">
       <div className="flex items-center justify-between px-4 py-2 border-b bg-white">
-        <h3 className="text-sm font-semibold">PDF Preview</h3>
+        <h3 className="text-sm font-semibold">{t('x.pdf_preview')}</h3>
         <button
           onClick={onPrint}
           className="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
         >
-          Print / Save PDF
+          {t('x.print_save_pdf')}
         </button>
       </div>
       <div className="flex-1 overflow-y-auto p-4">

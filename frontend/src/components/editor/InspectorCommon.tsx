@@ -1,4 +1,5 @@
 import type { Block, BlockMeta } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 const ALIGNMENT_OPTIONS: { value: BlockMeta['align']; icon: string }[] = [
   { value: 'left', icon: '\u2590\u2591\u2591' },
@@ -14,6 +15,7 @@ interface InspectorCommonProps {
 }
 
 export function InspectorCommon({ block, onChange, templateMode }: InspectorCommonProps) {
+  const { t } = useI18n();
   const { meta } = block;
 
   function updateMeta(updates: Partial<BlockMeta>) {
@@ -22,7 +24,7 @@ export function InspectorCommon({ block, onChange, templateMode }: InspectorComm
 
   return (
     <div className="space-y-3 border-t border-gray-200 pt-3 mt-4">
-      <Field label="Alignment">
+      <Field label={t('x.alignment')}>
         <div className="flex gap-1">
           {ALIGNMENT_OPTIONS.map((opt) => (
             <button
@@ -39,14 +41,14 @@ export function InspectorCommon({ block, onChange, templateMode }: InspectorComm
       </Field>
 
       <div className="space-y-2">
-        <span className="text-xs text-gray-500 block">Page Breaks</span>
+        <span className="text-xs text-gray-500 block">{t('x.page_breaks')}</span>
         <InspectorCheckbox
-          label="Keep with next block"
+          label={t('x.keep_with_next_block')}
           checked={meta.keepWithNext}
           onChange={(v) => updateMeta({ keepWithNext: v })}
         />
         <InspectorCheckbox
-          label="Page break before"
+          label={t('x.page_break_before')}
           checked={meta.pageBreakBefore}
           onChange={(v) => updateMeta({ pageBreakBefore: v })}
         />
@@ -55,13 +57,13 @@ export function InspectorCommon({ block, onChange, templateMode }: InspectorComm
       {templateMode && (
         <div className="border-t border-gray-200 pt-3">
           <InspectorCheckbox
-            label="Lock block"
+            label={t('x.lock_block')}
             checked={meta.locked}
             onChange={(v) => updateMeta({ locked: v })}
             bold
           />
           <p className="text-xs text-gray-400 mt-1">
-            Locked blocks cannot be edited in documents
+            {t('x.locked_blocks_cannot_be_edited_in_docume')}
           </p>
         </div>
       )}

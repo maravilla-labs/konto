@@ -1038,3 +1038,8 @@ While read-only, no official exchange rate is fetched, and a document German boo
   API keys and assistant tools get the same refusal (`swiss_only`). The bexio journal import is refused where it is
   uploaded, previewed and run.
 - **Readable**: Leave and one's own list of payslips can still be listed; in German books they are empty.
+
+## Screen texts and refusals
+- Texts of older screens live in `frontend/src/i18n/screens/`. German is written the Swiss way; `german-wording.ts` turns it into ß spelling for German companies.
+- A refusal the screens should translate carries its own error code (`AppError::Refused`, `AppError::ReadOnly`); the text is looked up by that code (`errors.*`). Other server messages are shown as sent, in English.
+- The balance sheet and income statement previews of the annual report keep the German wording of the printed Swiss report in every language.

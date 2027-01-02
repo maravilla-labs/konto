@@ -189,7 +189,7 @@ export function RateFunctionsPage() {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>{t('projects.new_rate_function', 'New Rate Function')}</DialogTitle></DialogHeader>
           <div className="space-y-4">
-            <div><Label>{t('projects.name', 'Name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder="e.g. Senior Developer" /></div>
+            <div><Label>{t('projects.name', 'Name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('x.e_g_senior_developer')} /></div>
             <div><Label>{t('common.description', 'Description')}</Label><RichTextEditor value={createForm.description} onChange={(md) => setCreateForm({ ...createForm, description: md })} /></div>
             <div><Label>{t('projects.hourly_rate_col', 'Hourly Rate (CHF)').replace('CHF', currency)}</Label><Input type="number" step="0.01" value={createForm.hourly_rate} onChange={(e) => setCreateForm({ ...createForm, hourly_rate: e.target.value })} placeholder="0.00" /></div>
             <div><Label>{t('projects.sort_order', 'Sort Order')}</Label><Input type="number" value={createForm.sort_order} onChange={(e) => setCreateForm({ ...createForm, sort_order: e.target.value })} /></div>

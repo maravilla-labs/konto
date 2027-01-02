@@ -18,8 +18,10 @@ import { formatAmount } from '@/lib/format';
 import { downloadCsv } from '@/lib/export';
 import { Download, RefreshCw } from 'lucide-react';
 import { showAccountNumber } from '@/lib/books';
+import { useI18n } from '@/i18n';
 
 export function TrialBalancePage() {
+  const { t } = useI18n();
   const today = isoDate();
   const [asOf, setAsOf] = useState(today);
   const { data, isLoading, refetch } = useTrialBalance({ as_of: asOf });
@@ -33,18 +35,18 @@ export function TrialBalancePage() {
   );
 
   const actions = useMemo<ToolbarAction[]>(() => [
-    { icon: <RefreshCw className="h-4 w-4" />, label: 'Generate', onClick: () => refetch(), disabled: isLoading, loading: isLoading, primary: true },
+    { icon: <RefreshCw className="h-4 w-4" />, label: t('x.generate'), onClick: () => refetch(), disabled: isLoading, loading: isLoading, primary: true },
   ], [isLoading]);
 
   const overflow = useMemo<ToolbarOverflowItem[]>(() => [
-    { icon: <Download className="h-4 w-4" />, label: 'Export CSV', onClick: () => downloadCsv('/reports/trial-balance', { as_of: asOf }) },
+    { icon: <Download className="h-4 w-4" />, label: t('x.export_csv'), onClick: () => downloadCsv('/reports/trial-balance', { as_of: asOf }) },
   ], [asOf]);
 
   return (
     <div className="space-y-4">
       <StickyToolbar actions={actions} overflow={overflow}>
         <div className="flex items-center gap-1">
-          <Label className="text-xs text-muted-foreground">As of</Label>
+          <Label className="text-xs text-muted-foreground">{t('x.as_of')}</Label>
           <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="h-8 text-sm w-36" />
         </div>
       </StickyToolbar>
@@ -61,12 +63,12 @@ export function TrialBalancePage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">Acct #</TableHead>
-                  <TableHead>Account Name</TableHead>
-                  <TableHead className="hidden sm:table-cell">Type</TableHead>
-                  <TableHead className="text-right">Debit</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead className="w-20">{t('x.acct')}</TableHead>
+                  <TableHead>{t('x.account_name')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.type')}</TableHead>
+                  <TableHead className="text-right">{t('x.debit')}</TableHead>
+                  <TableHead className="text-right">{t('x.credit')}</TableHead>
+                  <TableHead className="text-right">{t('x.balance')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -92,7 +94,7 @@ export function TrialBalancePage() {
                 ))}
                 {totals && (
                   <TableRow className="bg-muted/50 font-bold">
-                    <TableCell colSpan={3}>Totals</TableCell>
+                    <TableCell colSpan={3}>{t('x.totals')}</TableCell>
                     <TableCell className="text-right font-mono text-sm">
                       {formatAmount(totals.debit.toFixed(2))}
                     </TableCell>
@@ -106,7 +108,7 @@ export function TrialBalancePage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Click &quot;Generate&quot; to view the trial balance.
+              {t('x.click_generate_to_view_the_trial_balance')}
             </p>
           )}
         </CardContent>

@@ -57,7 +57,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">
-          {t('dashboard.welcome_back', 'Welcome back')}, {user?.full_name?.split(' ')[0] ?? 'User'}
+          {t('dashboard.welcome_back', 'Welcome back')}, {user?.full_name?.split(' ')[0] ?? t('x.user')}
         </h2>
         <p className="text-muted-foreground">{t('dashboard.business_overview', 'Business overview')}</p>
       </div>
@@ -86,7 +86,7 @@ export function DashboardPage() {
             <button
               onClick={dismissBanner}
               className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted transition-colors"
-              aria-label="Dismiss"
+              aria-label={t('x.dismiss')}
             >
               <X className="h-4 w-4" />
             </button>

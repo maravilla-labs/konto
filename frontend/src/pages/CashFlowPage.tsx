@@ -297,7 +297,7 @@ function CashFlowSectionCard({ section }: { section: CashFlowSection }) {
                 <span
                   className={`font-mono text-sm font-bold ${netNum >= 0 ? 'text-green-600' : 'text-red-600'}`}
                 >
-                  Net: {formatAmount(section.net)}
+                  {t('x.net')} {formatAmount(section.net)}
                 </span>
                 <ChevronDown
                   className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}

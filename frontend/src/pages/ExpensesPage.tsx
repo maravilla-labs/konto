@@ -27,19 +27,20 @@ import { useI18n } from '@/i18n';
 import { useAccess } from '@/hooks/useAccess';
 import type { Contact } from '@/types/contacts';
 import { VatCheckPanel } from '@/components/expenses/VatCheckPanel';
+import { translate } from '@/i18n/translate';
 
 const statusTabs: { label: string; value: string | undefined }[] = [
-  { label: 'All', value: undefined },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Approved', value: 'approved' },
-  { label: 'Paid', value: 'paid' },
-  { label: 'Cancelled', value: 'cancelled' },
+  { get label() { return translate('x.all'); }, value: undefined },
+  { get label() { return translate('x.pending'); }, value: 'pending' },
+  { get label() { return translate('x.approved'); }, value: 'approved' },
+  { get label() { return translate('x.paid'); }, value: 'paid' },
+  { get label() { return translate('x.cancelled'); }, value: 'cancelled' },
 ];
 
 const typeTabs: { label: string; value: string | undefined }[] = [
-  { label: 'All Types', value: undefined },
-  { label: 'Vendor Bills', value: 'single' },
-  { label: 'Expense Reports', value: 'report' },
+  { get label() { return translate('x.all_types'); }, value: undefined },
+  { get label() { return translate('x.vendor_bills'); }, value: 'single' },
+  { get label() { return translate('x.expense_reports'); }, value: 'report' },
 ];
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -158,7 +159,7 @@ export function ExpensesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search expenses..."
+            placeholder={t('x.search_expenses')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="pl-9"
@@ -169,10 +170,10 @@ export function ExpensesPage() {
           onValueChange={(v) => { setCategoryFilter(v === '__all__' ? undefined : v); setPage(1); }}
         >
           <SelectTrigger className="w-48">
-            <SelectValue placeholder="All categories" />
+            <SelectValue placeholder={t('x.all_categories')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__all__">All categories</SelectItem>
+            <SelectItem value="__all__">{t('x.all_categories')}</SelectItem>
             {(categories ?? []).map((c) => (
               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
@@ -192,14 +193,14 @@ export function ExpensesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Number</TableHead>
-                  <TableHead className="hidden sm:table-cell">Type</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead className="hidden sm:table-cell">Category</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="hidden md:table-cell">Date</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('x.number')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.type')}</TableHead>
+                  <TableHead>{t('x.contact')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.category')}</TableHead>
+                  <TableHead>{t('x.description')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('x.date')}</TableHead>
+                  <TableHead className="text-right">{t('x.total')}</TableHead>
+                  <TableHead>{t('x.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -215,7 +216,7 @@ export function ExpensesPage() {
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <Badge variant="outline" className="text-xs">
-                        {exp.expense_type === 'report' ? 'Report' : 'Bill'}
+                        {exp.expense_type === 'report' ? t('x.report') : t('x.bill')}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm">
@@ -244,7 +245,7 @@ export function ExpensesPage() {
             </Table>
           ) : (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No expenses found. Create your first expense.
+              {t('x.no_expenses_found_create_your_first_expe')}
               {canKeepBooks && (
                 <div className="mt-3">
                   <Button variant="outline" size="sm" onClick={() => navigate('/expenses/from-books')}>

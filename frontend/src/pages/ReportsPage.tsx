@@ -13,79 +13,82 @@ import {
   FileOutput,
   FileBarChart,
 } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const reports = [
   {
     to: '/reports/trial-balance',
-    title: 'Trial Balance',
-    description: 'Overview of all account balances with debit and credit totals.',
+    get title() { return translate('x.trial_balance'); },
+    get description() { return translate('x.overview_of_all_account_balances_with_de'); },
     icon: Scale,
   },
   {
     to: '/reports/balance-sheet',
-    title: 'Balance Sheet',
-    description: 'Assets, liabilities, and equity at a point in time.',
+    get title() { return translate('x.balance_sheet'); },
+    get description() { return translate('x.assets_liabilities_and_equity_at_a_point'); },
     icon: Building2,
   },
   {
     to: '/reports/profit-loss',
-    title: 'Profit & Loss',
-    description: 'Revenue and expenses over a period to see net result.',
+    get title() { return translate('x.profit_loss'); },
+    get description() { return translate('x.revenue_and_expenses_over_a_period_to_se'); },
     icon: TrendingUp,
   },
   {
     to: '/reports/cash-flow',
-    title: 'Cash Flow',
-    description: 'Operating, investing, and financing cash flow analysis.',
+    get title() { return translate('x.cash_flow'); },
+    get description() { return translate('x.operating_investing_and_financing_cash_f'); },
     icon: Banknote,
   },
   {
     to: '/reports/vat-report',
-    title: 'VAT Report',
-    description: 'Swiss VAT summary grouped by tax code for filing.',
+    get title() { return translate('x.vat_report'); },
+    get description() { return translate('x.swiss_vat_summary_grouped_by_tax_code_fo'); },
     icon: Receipt,
   },
   {
     to: '/reports/ar-aging',
-    title: 'AR Aging',
-    description: 'Outstanding receivables grouped by age buckets.',
+    get title() { return translate('x.ar_aging'); },
+    get description() { return translate('x.outstanding_receivables_grouped_by_age_b'); },
     icon: ClipboardList,
   },
   {
     to: '/reports/ap-aging',
-    title: 'AP Aging',
-    description: 'Outstanding payables grouped by age buckets.',
+    get title() { return translate('x.ap_aging'); },
+    get description() { return translate('x.outstanding_payables_grouped_by_age_buck'); },
     icon: FileOutput,
   },
   {
     to: '/reports/account-ledger',
-    title: 'Account Ledger',
-    description: 'Detailed transaction history for individual accounts.',
+    get title() { return translate('x.account_ledger'); },
+    get description() { return translate('x.detailed_transaction_history_for_individ'); },
     icon: BookMarked,
   },
   {
     to: '/reports/annual-report',
-    title: 'Jahresrechnung',
-    description: 'Swiss annual report in legal format (OR Art. 957-962).',
+    get title() { return translate('x.annual_report'); },
+    get description() { return translate('x.swiss_annual_report_in_legal_format_or_a'); },
     icon: FileBarChart,
   },
   {
     to: '/reports/salary-certificates',
-    title: 'Salary Certificates',
-    description: 'Annual salary certificates (ESTV Formular 11).',
+    get title() { return translate('x.salary_certificates'); },
+    get description() { return translate('x.annual_salary_certificates_estv_formular'); },
     icon: FileOutput,
   },
 ];
 
 export function ReportsPage() {
+  const { t } = useI18n();
   const { role } = useAccess();
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Reports</h2>
+        <h2 className="text-lg font-semibold">{t('x.reports')}</h2>
         <p className="text-sm text-muted-foreground">
-          Generate financial reports and statements
+          {t('x.generate_financial_reports_and_statement')}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

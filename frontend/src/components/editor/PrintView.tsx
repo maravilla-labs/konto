@@ -4,6 +4,7 @@ import { PAGE_W, PAGE_H } from '../../lib/editor/types';
 import { paginate } from '../../lib/editor/pagination';
 import { PRINT_CSS } from '../../lib/editor/pdf-export';
 import { EditorBlock } from './EditorBlock';
+import { useI18n } from '@/i18n';
 
 interface PrintViewProps {
   document: DocumentModel;
@@ -15,6 +16,7 @@ interface PrintViewProps {
  * as the editor to ensure 1:1 correspondence.
  */
 export function PrintView({ document: doc, blockHeights }: PrintViewProps) {
+  const { t } = useI18n();
   const layout = useMemo(
     () => paginate(doc.blocks, blockHeights, doc.pageSetup),
     [doc.blocks, blockHeights, doc.pageSetup],
@@ -96,7 +98,7 @@ export function PrintView({ document: doc, blockHeights }: PrintViewProps) {
                   />
                 ))}
                 <span>
-                  Page {pageIdx + 1} / {layout.pages.length}
+                  {t('x.page')} {pageIdx + 1} / {layout.pages.length}
                 </span>
               </div>
             </div>

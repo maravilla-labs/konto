@@ -1,6 +1,7 @@
 import type { Block, TableBlockData } from '../../lib/editor/types';
 import { INVOICE_HEADERS, EMPTY_INVOICE_ROW } from '../../lib/editor/block-factory';
 import { InspectorCommon, Field } from './InspectorCommon';
+import { useI18n } from '@/i18n';
 
 interface InspectorTablePanelProps {
   block: Block;
@@ -13,6 +14,7 @@ export function InspectorTablePanel({
   onChange,
   templateMode,
 }: InspectorTablePanelProps) {
+  const { t } = useI18n();
   const data = block.data as TableBlockData;
   const mode = data.mode ?? 'generic';
   const isInvoice = mode === 'invoice';
@@ -67,11 +69,11 @@ export function InspectorTablePanel({
 
   return (
     <div className="space-y-4">
-      <Field label="Type">
+      <Field label={t('x.type')}>
         <span className="text-sm font-mono">table</span>
       </Field>
 
-      <Field label="Mode">
+      <Field label={t('x.mode')}>
         <div className="flex gap-1">
           <button
             onClick={switchToGeneric}
@@ -79,7 +81,7 @@ export function InspectorTablePanel({
               !isInvoice ? 'bg-gray-200 font-medium' : 'hover:bg-gray-100'
             }`}
           >
-            Generic
+            {t('x.generic')}
           </button>
           <button
             onClick={switchToInvoice}
@@ -87,13 +89,13 @@ export function InspectorTablePanel({
               isInvoice ? 'bg-gray-200 font-medium' : 'hover:bg-gray-100'
             }`}
           >
-            Invoice
+            {t('x.invoice')}
           </button>
         </div>
       </Field>
 
       {!isInvoice && (
-        <Field label="Columns">
+        <Field label={t('x.columns')}>
           <div className="flex items-center gap-2">
             <span className="text-sm">{data.headers.length}</span>
             <button
@@ -113,14 +115,14 @@ export function InspectorTablePanel({
         </Field>
       )}
 
-      <Field label="Rows">
+      <Field label={t('x.rows')}>
         <div className="flex items-center gap-2">
           <span className="text-sm">{data.rows.length}</span>
           <button
             onClick={addRow}
             className="px-2 py-0.5 rounded border text-xs hover:bg-gray-100"
           >
-            + Add Row
+            {t('x.add_row')}
           </button>
         </div>
       </Field>

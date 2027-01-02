@@ -86,7 +86,7 @@ export function ExchangeRatesPage() {
       },
       {
         onSuccess: () => {
-          toast.success('Exchange rate created');
+          toast.success(t('x.exchange_rate_created'));
           setOpen(false);
           setForm({
             from_currency_id: '',
@@ -96,15 +96,15 @@ export function ExchangeRatesPage() {
             source: '',
           });
         },
-        onError: () => toast.error('Failed to create exchange rate'),
+        onError: () => toast.error(t('x.failed_to_create_exchange_rate')),
       }
     );
   }
 
   function handleDelete(id: string) {
     deleteRate.mutate(id, {
-      onSuccess: () => toast.success('Exchange rate deleted'),
-      onError: () => toast.error('Failed to delete exchange rate'),
+      onSuccess: () => toast.success(t('x.exchange_rate_deleted')),
+      onError: () => toast.error(t('x.failed_to_delete_exchange_rate')),
     });
   }
 
@@ -112,8 +112,8 @@ export function ExchangeRatesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Exchange Rates</h2>
-          <p className="text-sm text-muted-foreground">Manage currency exchange rates</p>
+          <h2 className="text-lg font-semibold">{t('x.exchange_rates')}</h2>
+          <p className="text-sm text-muted-foreground">{t('x.manage_currency_exchange_rates')}</p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={handleFetchFromEcb} disabled={fetchFromEcb.isPending}>
@@ -122,22 +122,22 @@ export function ExchangeRatesPage() {
           <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button size="sm">
-              <Plus className="mr-1 h-4 w-4" /> Add Rate
+              <Plus className="mr-1 h-4 w-4" /> {t('x.add_rate')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Exchange Rate</DialogTitle>
+              <DialogTitle>{t('x.create_exchange_rate')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>From Currency</Label>
+                  <Label>{t('x.from_currency')}</Label>
                   <Select
                     value={form.from_currency_id}
                     onValueChange={(v) => setForm({ ...form, from_currency_id: v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('x.select')} /></SelectTrigger>
                     <SelectContent>
                       {currencies.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
@@ -146,12 +146,12 @@ export function ExchangeRatesPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label>To Currency</Label>
+                  <Label>{t('x.to_currency')}</Label>
                   <Select
                     value={form.to_currency_id}
                     onValueChange={(v) => setForm({ ...form, to_currency_id: v })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('x.select')} /></SelectTrigger>
                     <SelectContent>
                       {currencies.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
@@ -161,7 +161,7 @@ export function ExchangeRatesPage() {
                 </div>
               </div>
               <div>
-                <Label>Rate</Label>
+                <Label>{t('x.rate')}</Label>
                 <Input
                   value={form.rate}
                   onChange={(e) => setForm({ ...form, rate: e.target.value })}
@@ -169,7 +169,7 @@ export function ExchangeRatesPage() {
                 />
               </div>
               <div>
-                <Label>Valid Date</Label>
+                <Label>{t('x.valid_date')}</Label>
                 <Input
                   type="date"
                   value={form.valid_date}
@@ -177,15 +177,15 @@ export function ExchangeRatesPage() {
                 />
               </div>
               <div>
-                <Label>Source</Label>
+                <Label>{t('x.source')}</Label>
                 <Input
                   value={form.source}
                   onChange={(e) => setForm({ ...form, source: e.target.value })}
-                  placeholder="SNB, ECB, manual..."
+                  placeholder={t('x.snb_ecb_manual')}
                 />
               </div>
               <Button onClick={handleCreate} className="w-full" disabled={createRate.isPending}>
-                Create Exchange Rate
+                {t('x.create_exchange_rate')}
               </Button>
             </div>
           </DialogContent>
@@ -206,11 +206,11 @@ export function ExchangeRatesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="hidden sm:table-cell">Source</TableHead>
+                  <TableHead>{t('x.from')}</TableHead>
+                  <TableHead>{t('x.to')}</TableHead>
+                  <TableHead className="text-right">{t('x.rate')}</TableHead>
+                  <TableHead>{t('x.date')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('x.source')}</TableHead>
                   <TableHead className="w-16" />
                 </TableRow>
               </TableHeader>
@@ -239,15 +239,15 @@ export function ExchangeRatesPage() {
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Exchange Rate?</AlertDialogTitle>
+                            <AlertDialogTitle>{t('x.delete_exchange_rate')}</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This will permanently delete this exchange rate entry.
+                              {t('x.this_will_permanently_delete_this_exchan')}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{t('x.cancel')}</AlertDialogCancel>
                             <AlertDialogAction onClick={() => handleDelete(rate.id)}>
-                              Delete
+                              {t('x.delete')}
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -259,7 +259,7 @@ export function ExchangeRatesPage() {
             </Table>
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No exchange rates yet. Add your first rate.
+              {t('x.no_exchange_rates_yet_add_your_first_rat')}
             </p>
           )}
         </CardContent>

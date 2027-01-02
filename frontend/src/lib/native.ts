@@ -3,6 +3,7 @@
  * Falls back to browser APIs when not running in Tauri.
  */
 import { isTauri } from './platform';
+import { translate } from '@/i18n/translate';
 
 /** Save a file with native Save As dialog (desktop) or browser download (web). */
 export async function saveFile(data: Blob, filename: string): Promise<void> {
@@ -11,7 +12,7 @@ export async function saveFile(data: Blob, filename: string): Promise<void> {
       const { save } = await import('@tauri-apps/plugin-dialog');
       const path = await save({
         defaultPath: filename,
-        filters: [{ name: 'All Files', extensions: ['*'] }],
+        filters: [{ name: translate('x.all_files'), extensions: ['*'] }],
       });
       if (path) {
         const { writeFile } = await import('@tauri-apps/plugin-fs');
@@ -45,7 +46,7 @@ export async function openFile(
       const { open } = await import('@tauri-apps/plugin-dialog');
       const path = await open({
         multiple: false,
-        filters: filters ?? [{ name: 'All Files', extensions: ['*'] }],
+        filters: filters ?? [{ name: translate('x.all_files'), extensions: ['*'] }],
       });
       if (path) {
         const { readFile } = await import('@tauri-apps/plugin-fs');

@@ -13,15 +13,17 @@ import {
 import { toast } from 'sonner';
 import { Plus, Copy, Pencil, Trash2 } from 'lucide-react';
 import type { DocumentTemplate } from '@/types/template';
+import { useI18n } from '@/i18n';
+import { translate } from '@/i18n/translate';
 
 const typeTabs = [
-  { value: 'all', label: 'All' },
-  { value: 'invoice', label: 'Invoice' },
-  { value: 'quote', label: 'Quote' },
-  { value: 'offer', label: 'Offer' },
-  { value: 'sow', label: 'SOW' },
-  { value: 'contract', label: 'Contract' },
-  { value: 'letterhead', label: 'Letterhead' },
+  { value: 'all', get label() { return translate('x.all'); } },
+  { value: 'invoice', get label() { return translate('x.invoice'); } },
+  { value: 'quote', get label() { return translate('x.quote'); } },
+  { value: 'offer', get label() { return translate('x.offer'); } },
+  { value: 'sow', get label() { return translate('x.sow'); } },
+  { value: 'contract', get label() { return translate('x.contract'); } },
+  { value: 'letterhead', get label() { return translate('x.letterhead'); } },
 ];
 
 const typeVariant: Record<string, 'default' | 'secondary' | 'outline'> = {
@@ -34,6 +36,7 @@ const typeVariant: Record<string, 'default' | 'secondary' | 'outline'> = {
 };
 
 export function TemplatesPage() {
+  const { t } = useI18n();
   const [typeFilter, setTypeFilter] = useState('all');
   const { data, isLoading } = useTemplates(
     typeFilter !== 'all' ? { template_type: typeFilter, per_page: 100 } : { per_page: 100 },
@@ -47,17 +50,17 @@ export function TemplatesPage() {
   function handleDuplicate(id: string) {
     duplicateTemplate.mutate(id, {
       onSuccess: (res) => {
-        toast.success('Template duplicated');
+        toast.success(t('x.template_duplicated'));
         navigate(`/settings/templates/${res.data.id}`);
       },
-      onError: () => toast.error('Failed to duplicate'),
+      onError: () => toast.error(t('x.failed_to_duplicate')),
     });
   }
 
   function handleDelete(id: string) {
     deleteTemplate.mutate(id, {
-      onSuccess: () => toast.success('Template deleted'),
-      onError: () => toast.error('Failed to delete'),
+      onSuccess: () => toast.success(t('x.template_deleted')),
+      onError: () => toast.error(t('x.failed_to_delete')),
     });
   }
 
@@ -65,14 +68,14 @@ export function TemplatesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Templates</h2>
+          <h2 className="text-lg font-semibold">{t('x.templates')}</h2>
           <p className="text-sm text-muted-foreground">
-            Manage document templates
+            {t('x.manage_document_templates')}
           </p>
         </div>
         <Button asChild size="sm">
           <Link to="/settings/templates/new">
-            <Plus className="mr-1 h-4 w-4" /> New Template
+            <Plus className="mr-1 h-4 w-4" /> {t('x.new_template')}
           </Link>
         </Button>
       </div>
@@ -102,7 +105,7 @@ export function TemplatesPage() {
               />
             ) : (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                No templates found.
+                {translate('x.no_templates_found')}
               </p>
             )}
           </TabsContent>
@@ -121,6 +124,7 @@ function TemplateGrid({
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {templates.map((tpl) => (
@@ -133,7 +137,7 @@ function TemplateGrid({
                   <Badge variant={typeVariant[tpl.template_type] ?? 'outline'}>
                     {tpl.template_type}
                   </Badge>
-                  {tpl.is_default && <Badge variant="outline">Default</Badge>}
+                  {tpl.is_default && <Badge variant="outline">{t('x.default_2')}</Badge>}
                 </div>
               </div>
               <div className="flex gap-1">
@@ -161,7 +165,7 @@ function TemplateGrid({
               </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Updated {tpl.updated_at}
+              {t('x.updated')} {tpl.updated_at}
             </p>
           </CardContent>
         </Card>

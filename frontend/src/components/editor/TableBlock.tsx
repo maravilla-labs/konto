@@ -1,4 +1,5 @@
 import type { Block, TableBlockData } from '../../lib/editor/types';
+import { useI18n } from '@/i18n';
 
 interface TableBlockProps {
   block: Block;
@@ -7,6 +8,7 @@ interface TableBlockProps {
 }
 
 export function TableBlock({ block, onChange, locked }: TableBlockProps) {
+  const { t } = useI18n();
   const data = block.data as TableBlockData;
 
   function updateCell(row: number, col: number, value: string) {
@@ -127,20 +129,20 @@ export function TableBlock({ block, onChange, locked }: TableBlockProps) {
             onClick={addRow}
             className="text-xs text-blue-600 hover:underline"
           >
-            + Add row
+            {t('x.add_row_3')}
           </button>
           <button
             onClick={addColumn}
             className="text-xs text-blue-600 hover:underline"
           >
-            + Add column
+            {t('x.add_column')}
           </button>
           {data.headers.length > 1 && (
             <button
               onClick={() => removeColumn(data.headers.length - 1)}
               className="text-xs text-red-500 hover:underline"
             >
-              - Remove column
+              {t('x.remove_column')}
             </button>
           )}
         </div>

@@ -15,6 +15,7 @@ import type {
   DocMetaData,
 } from './types';
 import { DEFAULT_META, DEFAULT_PAGE_SETUP } from './types';
+import { translate } from '@/i18n/translate';
 
 export const INVOICE_HEADERS = ['Description', 'Qty', 'Unit', 'Price', 'Disc%', 'Total'];
 export const EMPTY_INVOICE_ROW = ['', '1', '', '', '0', '0.00'];
@@ -68,8 +69,8 @@ function getDefaultData(
             location: '',
             date: '{{current_date}}',
             lines: [
-              { label: 'Name:', value: '' },
-              { label: 'Title:', value: '' },
+              { label: translate('x.name_2'), value: '' },
+              { label: translate('x.title_2'), value: '' },
             ],
           },
           {
@@ -78,8 +79,8 @@ function getDefaultData(
             location: '',
             date: '',
             lines: [
-              { label: 'Name:', value: '' },
-              { label: 'Title:', value: '' },
+              { label: translate('x.name_2'), value: '' },
+              { label: translate('x.title_2'), value: '' },
             ],
           },
         ],

@@ -13,6 +13,9 @@ use konto_core::services::credit_note_service::{self, CreditNoteService};
 use konto_core::services::currency_exchange_service::CurrencyExchangeService;
 use konto_core::services::dunning_service::DunningService;
 use konto_core::services::exchange_rate_service::ExchangeRateService;
+use konto_core::services::expense_correction::{self, Answers, Change};
+use konto_core::services::expense_service::ExpenseAmount;
+use konto_db::repository::currency_exchange_repo::CurrencyExchangeRepo;
 use konto_core::services::expense_service::ExpenseService;
 use konto_core::services::invoice_service::{self, InvoiceService};
 use konto_core::services::journal_service::{JournalLineInput, JournalService};
@@ -419,4 +422,54 @@ async fn a_booking_without_a_rate_is_not_taken_one_for_one() {
         .await
         .unwrap_err();
     assert_eq!(code(error), "rate_missing");
+}
+
+/// What the EUR account holds, and what it stands at in CHF.
+async fn held(db: &DatabaseConnection) -> (Decimal, Decimal) {
+    CurrencyExchangeRepo::foreign_balance(db, "ledger-eur", date(12, 31)).await.unwrap()
+}
+
+async fn correct(db: &DatabaseConnection, id: &str, change: Change) -> Result<(), AppError> {
+    expense_correction::apply(db, id, &change, "user").await.map(|_| ())
+}
+
+fn total(amount: &str, bank_paid_it: bool) -> Change {
+    Change {
+        amount: Some(ExpenseAmount::Gross(dec(amount))),
+        answers: Answers { vat_return_filed: Some(false), bank_paid_new_total: Some(bank_paid_it), actual_base_amount: None },
+        ..Change::default()
+    }
+}
+
+#[tokio::test]
+async fn corrections_of_a_paid_expense_move_the_foreign_account_too() {
+    let db = setup().await;
+    manual_rate(&db, date(3, 1), "0.95").await;
+    let eur = currency_id(&db, "EUR").await;
+    let exp = ExpenseService::create(&db, None, None, "Server", dec("100"), &eur, None, date(3, 1), None, None, None)
+        .await
+        .unwrap();
+    ExpenseService::approve(&db, &exp.id, None, "user").await.unwrap();
+    ExpenseService::pay(&db, &exp.id, "ledger-eur", date(3, 1), None, "user").await.unwrap();
+    assert_eq!(held(&db).await, (dec("-100"), dec("-95")));
+
+    // The bank paid 120, then it turns out to have been 110: nothing counts twice.
+    correct(&db, &exp.id, total("120", true)).await.unwrap();
+    assert_eq!((held(&db).await, balance(&db, 1987).await), ((dec("-120"), dec("-114")), dec("-114")));
+    correct(&db, &exp.id, total("110", true)).await.unwrap();
+    assert_eq!((held(&db).await, balance(&db, 1987).await), ((dec("-110"), dec("-104.50")), dec("-104.50")));
+
+    // Only 110 was paid of 150: the rest moves the account when it is paid.
+    correct(&db, &exp.id, total("150", false)).await.unwrap();
+    assert_eq!(held(&db).await.0, dec("-110"));
+    ExpenseService::pay(&db, &exp.id, "ledger-eur", date(3, 2), None, "user").await.unwrap();
+    assert_eq!((held(&db).await, balance(&db, 1987).await), ((dec("-150"), dec("-142.50")), dec("-142.50")));
+
+    // In another currency, what the EUR account paid is not known.
+    let chf = currency_id(&db, "CHF").await;
+    let change = Change { currency_id: Some(chf), ..total("160", true) };
+    let change = Change { answers: Answers { actual_base_amount: Some(dec("152")), ..change.answers }, ..change };
+    let refused = correct(&db, &exp.id, change).await.unwrap_err().to_string();
+    assert!(refused.contains("foreign-currency account"), "{refused}");
+    assert_eq!(held(&db).await.0, dec("-150"));
 }

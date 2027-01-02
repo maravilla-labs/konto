@@ -12,6 +12,7 @@ use sea_orm::*;
 use super::books_service;
 use super::expense_booking;
 use super::expense_difference;
+use super::expense_foreign;
 use super::journal_reversal;
 use super::journal_service::{validate_fiscal_year, JournalLineInput, JournalService};
 use super::vat_filing::{self, Period};
@@ -47,6 +48,8 @@ pub struct Entry {
     pub corrects: Option<Period>,
     /// Noted for that return, yet counts in the figures it is entered in.
     pub counts_now: bool,
+    /// By how much the foreign account paid from changes, in its currency.
+    pub foreign: Option<(String, Decimal)>,
 }
 
 #[derive(Default)]
@@ -203,16 +206,19 @@ pub(super) async fn plan(
         let date = date_for(db, entry.date, old_return.is_some(), &mut booking.warnings).await?;
         let rate = entry.exchange_rate;
         let counts_now = vat_received::is_moved(db, entry_id).await?;
-        booking.entries.push(Entry { kind: "reversal", date, lines: reversal, exchange_rate: rate, corrects: old_return, counts_now });
+        booking.entries.push(Entry { kind: "reversal", date, lines: reversal, exchange_rate: rate, corrects: old_return, counts_now, foreign: None });
         let date = date_for(db, new.expense_date, new_return.is_some(), &mut booking.warnings).await?;
         let counts_now = vat_received::later_day(db, new).await?.is_some();
-        booking.entries.push(Entry { kind: "booking", date, lines: wanted.clone(), exchange_rate, corrects: new_return, counts_now });
+        booking.entries.push(Entry { kind: "booking", date, lines: wanted.clone(), exchange_rate, corrects: new_return, counts_now, foreign: None });
     }
     if old.status == "paid" {
         payment(db, old, new, &booked, &wanted, answers, &mut booking).await?;
     }
     Ok(booking)
 }
+
+const FOREIGN_UNKNOWN: &str = "Konto cannot tell by how much the foreign-currency account paid from changes. Book the \
+                              correction of the payment in the journal.";
 
 /// For an expense that is paid: what the correction means for the payment.
 async fn payment(
@@ -241,11 +247,12 @@ async fn payment(
         .await
         .map_err(db_err)?
         > 0;
-    let (entry, lines) = JournalService::get_by_id(db, entry_id).await?;
+    let (entry, _) = JournalService::get_by_id(db, entry_id).await?;
     if !journal_reversal::in_effect(db, &entry).await? {
         return Err(refuse("The payment of this expense was reversed in the journal. Book the correction there."));
     }
-    let paid: Decimal = lines.iter().filter(|l| &l.account_id == account).map(|l| l.credit_amount - l.debit_amount).sum();
+    // With what earlier corrections and differences moved.
+    let (paid, paid_foreign) = expense_foreign::paid(db, old, account).await?;
     let own = super::exchange_rate_service::ExchangeRateService::base_currency(db).await?.id;
     let account_currency = expense_booking::account_currency(db, account, &own).await?;
     let converted = account_currency != new.currency_id;
@@ -268,8 +275,19 @@ async fn payment(
         Some(bank_diff) => {
             if !cleared.is_zero() || !bank_diff.is_zero() {
                 let lines = expense_booking::adjustment_lines(db, account, cleared, bank_diff, "Payment correction").await?;
+                // The account's own amount has to follow, where the payment noted one.
+                let foreign = match paid_foreign {
+                    Some(before) if account_currency == new.currency_id && old.currency_id == new.currency_id => {
+                        if bank_diff.is_zero() && new.total != before {
+                            return Err(refuse(FOREIGN_UNKNOWN));
+                        }
+                        Some((account.clone(), before - new.total))
+                    }
+                    Some(_) if !bank_diff.is_zero() => return Err(refuse(FOREIGN_UNKNOWN)),
+                    _ => None,
+                };
                 let date = date_for(db, entry.date, false, &mut booking.warnings).await?;
-                booking.entries.push(Entry { kind: "payment", date, lines, exchange_rate: None, corrects: None, counts_now: false });
+                booking.entries.push(Entry { kind: "payment", date, lines, exchange_rate: None, corrects: None, counts_now: false, foreign });
             }
         }
         // The difference stays open.

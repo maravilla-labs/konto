@@ -9,7 +9,8 @@ use sea_orm::*;
 use uuid::Uuid;
 
 use super::expense_booking;
-use super::journal_service::{JournalLineInput, JournalService};
+use super::expense_foreign;
+use super::journal_service::JournalService;
 
 fn db_err(e: DbErr) -> AppError {
     AppError::Database(e.to_string())
@@ -78,23 +79,6 @@ pub(super) async fn record(
     Ok(id)
 }
 
-/// Books and posts an entry in the ledger currency.
-pub(super) async fn post(
-    db: &impl ConnectionTrait,
-    date: NaiveDate,
-    description: &str,
-    reference: String,
-    user_id: &str,
-    lines: Vec<JournalLineInput>,
-) -> Result<String, AppError> {
-    let (entry, _) = JournalService::create(
-        db, date, description, Some(reference), None, None, Some(user_id.to_string()), lines,
-    )
-    .await?;
-    JournalService::post_entry(db, &entry.id).await?;
-    Ok(entry.id)
-}
-
 /// Pays the difference, or takes in what the supplier pays back. Returns the id
 /// of the history row and the journal entry.
 pub(super) async fn settle(
@@ -103,6 +87,7 @@ pub(super) async fn settle(
     account_id: &str,
     date: NaiveDate,
     actual_base_amount: Option<Decimal>,
+    seen: Option<Decimal>,
     user_id: &str,
 ) -> Result<(String, String), AppError> {
     let (amount, base) = open(db, &exp.id).await?;
@@ -111,7 +96,18 @@ pub(super) async fn settle(
     }
     let lines = expense_booking::difference_lines(db, exp, account_id, base, actual_base_amount).await?;
     let number = exp.expense_number.as_deref().unwrap_or(&exp.id);
-    let entry = post(db, date, &format!("Difference for {number}"), format!("PAY-{number}"), user_id, lines).await?;
+    // A negative difference is money coming back.
+    let leaving = expense_foreign::leaving(db, exp, account_id, amount, seen.map(|s| if base < Decimal::ZERO { -s } else { s })).await?;
+    let (entry, made) = JournalService::create(
+        db, date, &format!("Difference for {number}"), Some(format!("PAY-{number}")), None, None,
+        Some(user_id.to_string()), lines,
+    )
+    .await?;
+    if let Some(leaving) = leaving {
+        expense_foreign::note(db, &made, account_id, -leaving).await?;
+    }
+    JournalService::post_entry(db, &entry.id).await?;
+    let entry = entry.id;
     let row = record(db, &exp.id, "settled", user_id, (None, None), (-amount, -base), Some(entry.clone())).await?;
     Ok((row, entry))
 }

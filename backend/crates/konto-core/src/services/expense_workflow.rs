@@ -7,6 +7,7 @@ use konto_db::repository::expense_repo::ExpenseRepo;
 use rust_decimal::Decimal;
 use sea_orm::{ConnectionTrait, DatabaseConnection, Set, TransactionTrait};
 
+use super::document_rate::{self, Rate};
 use super::expense_booking;
 use super::expense_payee::{find_payee, iban_to_pay};
 use super::expense_service::ExpenseService;
@@ -19,8 +20,15 @@ pub async fn approve_expense(
     db: &DatabaseConnection,
     id: &str,
     seen_iban: Option<&str>,
+    given: Option<Decimal>,
     user_id: &str,
-) -> Result<expense::Model, AppError> {
+) -> Result<(expense::Model, Option<Rate>), AppError> {
+    // Before the lock: this may ask for the official rate.
+    let pending = ExpenseService::get_expense_model(db, id).await?;
+    let rate = match pending.status == ExpenseStatus::Pending.as_str() {
+        true => document_rate::resolve(db, Some(&pending.currency_id), pending.expense_date, given).await?,
+        false => None,
+    };
     // Until the status is written, so nothing is booked twice.
     let _settling = super::settling_lock::lock_settling().await;
     let exp = ExpenseService::get_expense_model(db, id).await?;
@@ -39,7 +47,7 @@ pub async fn approve_expense(
     }
 
     // Build journal lines
-    let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp, None).await?;
+    let (journal_lines, exchange_rate) = expense_booking::approval_lines(db, &exp, Some(rate.as_ref().map(|r| r.rate))).await?;
     let exp_num = exp.expense_number.as_deref().unwrap_or(&exp.id);
     let description = format!("Expense {exp_num}");
 
@@ -65,9 +73,10 @@ pub async fn approve_expense(
     model.approved_iban = Set(approved_iban);
     model.updated_at = Set(now);
 
-    ExpenseRepo::update(db, model)
+    let saved = ExpenseRepo::update(db, model)
         .await
-        .map_err(|e| AppError::Database(e.to_string()))
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    Ok((saved, rate))
 }
 
 /// Transition approved → paid: create payment journal entry (debit Kreditoren, credit bank).

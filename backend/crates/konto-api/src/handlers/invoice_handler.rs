@@ -1,3 +1,5 @@
+use crate::dto::document_rate::{RateRequest, WithRate};
+use super::booked_rate;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
@@ -82,13 +84,14 @@ pub async fn list_invoices(
 pub async fn get_invoice(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> Result<Json<InvoiceDetailResponse>, AppError> {
+) -> Result<Json<WithRate<InvoiceDetailResponse>>, AppError> {
     let detail = InvoiceService::get_by_id(&state.db, &id).await?;
+    let rate = booked_rate(&state.db, detail.invoice.journal_entry_id.as_deref()).await?;
     let amount_paid = InvoiceService::amount_paid(&state.db, &id).await.unwrap_or_default();
     let amount_remaining = konto_core::services::invoice_balance::balance(&state.db, &detail.invoice).await?.open;
     let payments = InvoiceService::list_payments(&state.db, &id).await.unwrap_or_default();
 
-    Ok(Json(InvoiceDetailResponse {
+    Ok(Json(WithRate::booked(InvoiceDetailResponse {
         invoice: InvoiceResponse::from(detail.invoice),
         lines: detail.lines.into_iter().map(InvoiceLineResponse::from).collect(),
         contact_name: detail.contact_name,
@@ -97,7 +100,7 @@ pub async fn get_invoice(
         amount_paid,
         amount_remaining,
         payments: payments.into_iter().map(crate::dto::invoice_payment::InvoicePaymentResponse::from).collect(),
-    }))
+    }, rate)))
 }
 
 #[utoipa::path(
@@ -202,17 +205,20 @@ pub async fn delete_invoice(
 
 #[utoipa::path(
     post, path = "/api/v1/invoices/{id}/send",
-    responses((status = 200, body = InvoiceResponse)),
+    request_body = Option<RateRequest>,
+    responses((status = 200, body = WithRate<InvoiceResponse>)),
     security(("bearer" = []))
 )]
 pub async fn send_invoice(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
-) -> Result<Json<InvoiceResponse>, AppError> {
-    let inv = InvoiceService::send_invoice(&state.db, &id, &claims.sub).await?;
+    body: Option<Json<RateRequest>>,
+) -> Result<Json<WithRate<InvoiceResponse>>, AppError> {
+    let given = body.and_then(|Json(b)| b.exchange_rate);
+    let (inv, rate) = InvoiceService::send_invoice_at(&state.db, &id, given, &claims.sub).await?;
 
-    let resp = InvoiceResponse::from(inv.clone());
+    let resp = WithRate::new(InvoiceResponse::from(inv), rate);
     AuditService::log(
         &state.db, Some(&claims.sub), "send", "invoice",
         Some(&id), None, serde_json::to_string(&resp).ok().as_deref(),

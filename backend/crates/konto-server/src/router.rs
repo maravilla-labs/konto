@@ -189,6 +189,7 @@ pub fn build_router(state: AppState) -> Router {
         // Exchange Rates
         .route("/api/v1/exchange-rates", get(exchange_rate_handler::list_exchange_rates).post(exchange_rate_handler::create_exchange_rate))
         .route("/api/v1/exchange-rates/latest", get(exchange_rate_handler::get_latest_rate))
+        .route("/api/v1/exchange-rates/for-date", get(exchange_rate_handler::rate_for_date))
         .route("/api/v1/exchange-rates/fetch-latest", post(exchange_rate_handler::fetch_latest_rates))
         .route(
             "/api/v1/exchange-rates/{id}",

@@ -667,3 +667,25 @@
   paid with the invoice (nothing booked), still open, or waive (booked back).
 - A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
   templates are the company's own. No total across two currencies.
+
+### TD-103: Exchange Rates of Documents
+- **Which rates Swiss VAT accepts** (Art. 45 MWSTV, read 2027-01-02): the monthly average or the daily selling rate
+  published by the Federal Tax Administration, for the time the tax claim arises; the choice is kept for at least one
+  tax period. https://www.fedlex.admin.ch/eli/cc/2009/828/de#art_45
+  and https://www.estv.admin.ch/de/mwst-fremdwaehrungskurse
+- **Source**: the Federal Office for Customs and Border Security, which the tax administration links for software.
+  `https://www.backend-rates.bazg.admin.ch/api/xmldaily?d=YYYYMMDD` (rates valid on that day, also past years) and
+  `.../xmlavgmonth?j=YYYY&m=MM` (average to apply in that month). Only the date is sent. An answer that is not for
+  the asked day or month is not used.
+- **Decision**: A document in another currency is booked at: a rate given by a person, else a rate entered by hand for
+  its date, else the official rate of its date (fetched and stored), else a stored rate at most 7 days older. Never an
+  older one: the person types the rate. ECB rates are not used where a Swiss rate applies.
+- A setting chooses daily (default) or monthly rates. Konto does not enforce keeping it for a tax period.
+- A typed rate applies to that document only; it is on its journal entry and in the audit log.
+- A credit note for an invoice keeps that invoice's rate.
+- Only Swiss and Liechtenstein books in CHF have an official source. Others have none yet (`official_rates.rs` takes
+  one more per country); they use entered rates and the ECB button.
+- **Transfers between accounts**: a foreign account gives up its share of what it stands at in the books (from the
+  journal lines that carry a foreign amount; reversals take it back). A gain or loss is booked when money arrives in
+  the books currency.
+- **Part payments in another currency**: a bank match can say how much of the invoice it settles.

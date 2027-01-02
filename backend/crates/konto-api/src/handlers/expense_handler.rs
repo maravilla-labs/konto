@@ -1,3 +1,5 @@
+use crate::dto::document_rate::WithRate;
+use super::booked_rate;
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
@@ -100,20 +102,21 @@ pub async fn get_expense(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
-) -> Result<Json<ExpenseDetailResponse>, AppError> {
+) -> Result<Json<WithRate<ExpenseDetailResponse>>, AppError> {
     check_own_expense(&state, &claims, &id, false).await?;
     let detail = ExpenseService::get_by_id(&state.db, &id).await?;
     let pay_to_iban = match claims.own_records_only() {
         Some(_) => None,
         None => ExpensePaymentService::pay_to(&state.db, &detail.expense).await?,
     };
-    Ok(Json(ExpenseDetailResponse {
+    let rate = booked_rate(&state.db, detail.expense.journal_entry_id.as_deref()).await?;
+    Ok(Json(WithRate::booked(ExpenseDetailResponse {
         pay_to_iban,
         expense: ExpenseResponse::from(detail.expense),
         contact_name: detail.contact_name,
         category_name: detail.category_name,
         project_name: detail.project_name,
-    }))
+    }, rate)))
 }
 
 #[utoipa::path(
@@ -256,11 +259,13 @@ pub async fn approve_expense(
     Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     body: Option<Json<ApproveExpenseRequest>>,
-) -> Result<Json<ExpenseResponse>, AppError> {
-    let seen = body.and_then(|Json(b)| b.pay_to_iban);
-    let exp = ExpenseService::approve(&state.db, &id, seen.as_deref(), &claims.sub).await?;
+) -> Result<Json<WithRate<ExpenseResponse>>, AppError> {
+    let body = body.map(|Json(b)| b).unwrap_or_default();
+    let (exp, rate) = ExpenseService::approve_at(
+        &state.db, &id, body.pay_to_iban.as_deref(), body.exchange_rate, &claims.sub,
+    ).await?;
 
-    let resp = ExpenseResponse::from(exp.clone());
+    let resp = WithRate::new(ExpenseResponse::from(exp.clone()), rate);
     // Not in the response: employees see it, but not the bank details of suppliers.
     let mut new_vals = serde_json::to_value(&resp).unwrap_or_default();
     new_vals["approved_iban"] = exp.approved_iban.into();

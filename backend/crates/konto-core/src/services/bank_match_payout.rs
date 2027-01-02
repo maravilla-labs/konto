@@ -63,7 +63,7 @@ impl Context<'_> {
             let before = all.len();
             for entry in PayoutEntryRepo::find_by_run_id(self.db, &part.target_id).await.map_err(db_err)? {
                 if entry.amount > Decimal::ZERO && !is_matched(self.db, &entry.id).await? {
-                    all.push(Part { kind: "payout".into(), target_id: entry.id, amount: None });
+                    all.push(Part { kind: "payout".into(), target_id: entry.id, ..Part::default() });
                 }
             }
             if all.len() == before {

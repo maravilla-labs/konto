@@ -215,7 +215,18 @@ impl CreditNoteService {
         id: &str,
         user_id: &str,
     ) -> Result<credit_note::Model, AppError> {
-        credit_note_workflow::issue(db, id, user_id).await
+        Ok(credit_note_workflow::issue(db, id, None, user_id).await?.0)
+    }
+
+    /// Like `issue`, with a rate chosen for another currency, and saying which
+    /// rate was booked.
+    pub async fn issue_at(
+        db: &DatabaseConnection,
+        id: &str,
+        rate: Option<rust_decimal::Decimal>,
+        user_id: &str,
+    ) -> Result<(credit_note::Model, Option<super::document_rate::Rate>), AppError> {
+        credit_note_workflow::issue(db, id, rate, user_id).await
     }
 
     pub async fn apply(

@@ -8,7 +8,7 @@ use rust_decimal::Decimal;
 use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
 
 use super::credit_note_service::CreditNoteService;
-use super::exchange_rate_service::ExchangeRateService;
+use super::document_rate::{self, Rate};
 use super::invoice_service::InvoiceService;
 use super::invoice_workflow::original_invoice_exchange_rate;
 use super::journal_service::JournalService;
@@ -18,8 +18,15 @@ use super::sales_booking::{self, Direction, SalesLine};
 pub async fn issue(
     db: &DatabaseConnection,
     id: &str,
+    given: Option<Decimal>,
     user_id: &str,
-) -> Result<credit_note::Model, AppError> {
+) -> Result<(credit_note::Model, Option<Rate>), AppError> {
+    // Before the numbering lock: this may ask for the official rate.
+    let draft = CreditNoteService::get_model(db, id).await?;
+    let booked = match draft.status == CreditNoteStatus::Draft.as_str() {
+        true => exchange_rate(db, &draft, given).await?,
+        false => None,
+    };
     let _numbering = super::numbering_lock::lock_numbering().await;
     let cn = CreditNoteService::get_model(db, id).await?;
     if cn.status != CreditNoteStatus::Draft.as_str() {
@@ -40,7 +47,7 @@ pub async fn issue(
     // The receivable against revenue and VAT, the reverse of the invoice.
     let receivable = find_account_by_number(db, 1100).await?;
     let vat_liability = find_account_by_number(db, 2200).await?;
-    let rate = exchange_rate(db, &cn).await?;
+    let rate = booked.as_ref().map(|r| r.rate);
     let lines = lines
         .into_iter()
         .map(|l| SalesLine {
@@ -81,7 +88,7 @@ pub async fn issue(
         .await
         .map_err(|e| AppError::Database(e.to_string()))?;
     settle_invoice(db, saved.invoice_id.as_deref()).await?;
-    Ok(saved)
+    Ok((saved, booked))
 }
 
 /// The invoice's status follows what its credit notes now cover.
@@ -170,18 +177,21 @@ pub async fn affected_invoices(
 }
 
 /// The rate of the invoice it corrects, so that both cancel out, else the rate of
-/// the day.
+/// its own date.
 async fn exchange_rate(
     db: &DatabaseConnection,
     cn: &credit_note::Model,
-) -> Result<Option<Decimal>, AppError> {
+    given: Option<Decimal>,
+) -> Result<Option<Rate>, AppError> {
     if let Some(invoice_id) = &cn.invoice_id {
         let invoice = InvoiceService::get_invoice_model(db, invoice_id).await?;
         if invoice.currency_id == cn.currency_id && invoice.journal_entry_id.is_some() {
-            return original_invoice_exchange_rate(db, &invoice).await;
+            let rate = original_invoice_exchange_rate(db, &invoice).await?;
+            let source = "invoice".to_string();
+            return Ok(rate.map(|rate| Rate { rate, date: invoice.issue_date, source }));
         }
     }
-    ExchangeRateService::rate_to_base(db, cn.currency_id.as_deref(), cn.issue_date).await
+    document_rate::resolve(db, cn.currency_id.as_deref(), cn.issue_date, given).await
 }
 
 async fn find_account_by_number(

@@ -244,7 +244,21 @@ impl DashboardChartsService {
         for inv in invoices {
             let entry = buckets.entry(inv.status.clone()).or_insert((0, Decimal::ZERO));
             entry.0 += 1;
-            let rate = ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date).await?;
+            // What is booked keeps its rate; a draft takes what is known, if anything.
+            let booked = match &inv.journal_entry_id {
+                Some(id) => konto_db::entities::journal_entry::Entity::find_by_id(id)
+                    .one(db)
+                    .await
+                    .map_err(|e| AppError::Database(e.to_string()))?
+                    .and_then(|e| e.exchange_rate),
+                None => None,
+            };
+            let rate = match booked {
+                Some(rate) => Some(rate),
+                None => ExchangeRateService::rate_to_base(db, inv.currency_id.as_deref(), inv.issue_date)
+                    .await
+                    .unwrap_or(None),
+            };
             entry.1 += (inv.total * rate.unwrap_or(Decimal::ONE)).round_dp(2);
         }
 

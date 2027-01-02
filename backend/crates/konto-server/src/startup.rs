@@ -95,6 +95,8 @@ pub async fn build_state(
     db: DatabaseConnection,
 ) -> Result<AppState, sea_orm::DbErr> {
     Migrator::up(&single_connection(&db).await?, None).await?;
+    // Rates of other currencies may be asked from the official source.
+    konto_core::services::official_rates::enable();
 
     tracing::info!("Migrations completed successfully");
 

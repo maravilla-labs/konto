@@ -107,6 +107,10 @@ pub struct MatchPart {
     /// Positive. Without it: what is open, or for an account the rest.
     #[schema(value_type = Option<String>)]
     pub amount: Option<Decimal>,
+    /// Invoice in another currency than the bank account: the part of it, in the
+    /// invoice's currency, that this payment settles. Without it: all of it.
+    #[schema(value_type = Option<String>)]
+    pub settles: Option<Decimal>,
 }
 
 /// Either `target_type` and `target_id`, or `parts` for several.
@@ -118,6 +122,9 @@ pub struct ManualMatchRequest {
     /// Several things paid by one transaction.
     #[serde(default)]
     pub parts: Vec<MatchPart>,
+    /// With `target_type`: as `settles` of a part.
+    #[schema(value_type = Option<String>)]
+    pub settles: Option<Decimal>,
     /// Account for what is left over or missing, such as bank fees. The invoice
     /// or expense then counts as paid in full.
     pub difference_account_id: Option<String>,

@@ -312,7 +312,18 @@ impl InvoiceService {
         id: &str,
         user_id: &str,
     ) -> Result<invoice::Model, AppError> {
-        invoice_workflow::send_invoice(db, id, user_id).await
+        Ok(invoice_workflow::send_invoice(db, id, None, user_id).await?.0)
+    }
+
+    /// Like `send_invoice`, with a rate chosen for another currency, and saying
+    /// which rate was booked.
+    pub async fn send_invoice_at(
+        db: &DatabaseConnection,
+        id: &str,
+        rate: Option<Decimal>,
+        user_id: &str,
+    ) -> Result<(invoice::Model, Option<super::document_rate::Rate>), AppError> {
+        invoice_workflow::send_invoice(db, id, rate, user_id).await
     }
 
     pub async fn mark_paid(

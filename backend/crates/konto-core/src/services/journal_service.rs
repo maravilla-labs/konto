@@ -310,6 +310,17 @@ impl JournalService {
         )
         .await?;
 
+        // Each reversal line takes back the same amount in the foreign currency,
+        // also where the entry had no single rate.
+        for (line, original) in reversal.1.iter().zip(&original_lines) {
+            let mut model: journal_line::ActiveModel = line.clone().into();
+            model.currency_amount = Set(original.currency_amount);
+            model.base_currency_amount = Set(original.base_currency_amount);
+            JournalRepo::update_line(db, model)
+                .await
+                .map_err(|e| AppError::Database(e.to_string()))?;
+        }
+
         // Mark original as reversed
         let mut original_model: journal_entry::ActiveModel = entry.into();
         original_model.status = Set(JournalStatus::Reversed.to_string());

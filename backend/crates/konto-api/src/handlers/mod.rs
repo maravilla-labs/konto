@@ -61,3 +61,14 @@ pub mod payout_handler;
 pub mod project_sub_status_handler;
 pub mod setup_handler;
 pub mod contact_vat_handler;
+
+/// The exchange rate a document was booked at.
+async fn booked_rate(
+    db: &sea_orm::DatabaseConnection,
+    entry_id: Option<&str>,
+) -> Result<Option<rust_decimal::Decimal>, konto_common::error::AppError> {
+    Ok(match entry_id {
+        Some(id) => konto_core::services::journal_service::JournalService::get_by_id(db, id).await?.0.exchange_rate,
+        None => None,
+    })
+}

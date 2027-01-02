@@ -42,7 +42,7 @@ fn too_different(paid: Decimal, expected: Decimal, code: &str) -> AppError {
         code: "bank_currency_difference",
         message: format!(
             "Nothing was booked: {paid:.2} {code} was paid, but {expected:.2} {code} is open at the known exchange \
-             rate. Check that this is the right one. A part payment in another currency must be recorded by hand first."
+             rate. Check that this is the right one. For a part payment, say how much of the invoice it settles (settles)."
         ),
     }
 }
@@ -102,14 +102,20 @@ impl Context<'_> {
             }
             (amount, amount, None)
         } else {
-            // Converted on the way: the whole open amount is paid with what arrived.
+            // Converted on the way: what is settled is paid with what arrived.
+            let settles = part.settles.unwrap_or(open);
+            if settles <= Decimal::ZERO || settles > open || settles != settles.round_dp(2) {
+                return Err(AppError::Validation(format!(
+                    "Nothing was booked: only {open:.2} of this invoice is open, not {settles:.2}."
+                )));
+            }
             let taken = part.amount.unwrap_or(rest);
             let rate = original_invoice_exchange_rate(self.db, &inv).await?.unwrap_or(Decimal::ONE);
-            let (paid, expected) = (self.in_base(taken), (open * rate).round_dp(2));
+            let (paid, expected) = (self.in_base(taken), (settles * rate).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));
             }
-            (open, taken, Some(paid))
+            (settles, taken, Some(paid))
         };
         let payment = Payment {
             amount: cleared,
@@ -150,7 +156,11 @@ impl Context<'_> {
             (total, None)
         } else {
             let taken = part.amount.unwrap_or(rest);
-            let rate = ExchangeRateService::rate_to_base(self.db, Some(&exp.currency_id), exp.expense_date).await?;
+            // The rate it stands in the books at.
+            let rate = match &exp.journal_entry_id {
+                Some(id) => JournalService::get_by_id(self.db, id).await?.0.exchange_rate,
+                None => ExchangeRateService::rate_to_base(self.db, Some(&exp.currency_id), exp.expense_date).await?,
+            };
             let (paid, expected) = (self.in_base(taken), (total * rate.unwrap_or(Decimal::ONE)).round_dp(2));
             if !close_enough(paid, expected) {
                 return Err(too_different(paid, expected, &self.base.code));

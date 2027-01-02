@@ -7,6 +7,7 @@ use rust_decimal::Decimal;
 use sea_orm::*;
 
 use super::default_account_service::DefaultAccountService;
+use super::document_rate;
 use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::JournalLineInput;
 use super::vat_report::{round_centimes, ACQUISITION};
@@ -70,7 +71,12 @@ pub(super) async fn approval_lines(
 ) -> Result<(Vec<JournalLineInput>, Option<Decimal>), AppError> {
     let exchange_rate = match booked_rate {
         Some(rate) => rate,
-        None => ExchangeRateService::rate_to_base(db, Some(&exp.currency_id), exp.expense_date).await?,
+        None => match document_rate::stored(db, Some(&exp.currency_id), exp.expense_date).await? {
+            Some(found) => {
+                Some(found.usable.as_ref().ok_or_else(|| found.missing(exp.expense_date))?.rate)
+            }
+            None => None,
+        },
     };
     let factor = exchange_rate.unwrap_or(Decimal::ONE);
     let net = round_centimes(exp.amount * factor);

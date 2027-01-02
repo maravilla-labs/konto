@@ -2,16 +2,44 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 use konto_common::error::AppError;
-use konto_db::entities::{currency, exchange_rate};
+use konto_db::entities::{company_setting, currency, exchange_rate};
 use konto_db::repository::currency_repo::CurrencyRepo;
 use konto_db::repository::exchange_rate_repo::ExchangeRateRepo;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{DatabaseConnection, EntityTrait, Set};
 use uuid::Uuid;
 
+use super::document_rate;
+use super::exchange_rate_service::ExchangeRateService;
+use super::official_rates::OfficialRate;
+
 const ECB_DAILY_FEED_URL: &str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+
+/// Stores today's rates of the set up currencies: the official ones of the
+/// country where there are some, else the ECB's. Says how many and from where.
+pub async fn fetch_latest(db: &DatabaseConnection) -> Result<(usize, &'static str), AppError> {
+    let base = ExchangeRateService::base_currency(db).await?;
+    let settings = company_setting::Entity::find()
+        .one(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?;
+    let official = settings.and_then(|s| {
+        OfficialRate::of(&s.jurisdiction, &base.code, s.exchange_rate_method.as_deref())
+    });
+    match official {
+        Some(official) => {
+            let today = chrono::Local::now().date_naive();
+            let count = document_rate::store_official(db, official, &base.id, today).await?;
+            if count == 0 {
+                return Err(AppError::Validation("The official exchange rates are not available".into()));
+            }
+            Ok((count, official.label()))
+        }
+        None => Ok((EcbRateService::fetch_latest(db).await?, "ECB")),
+    }
+}
 
 pub struct EcbRateService;
 

@@ -11,6 +11,7 @@ use sea_orm::*;
 use uuid::Uuid;
 
 use super::bank_match_targets::Booked;
+use super::document_rate;
 use super::exchange_rate_service::ExchangeRateService;
 use super::journal_service::{JournalLineInput, JournalService};
 pub use super::bank_undo::{undo, Undone};
@@ -26,6 +27,9 @@ pub struct Part {
     /// Positive, in the currency of the bank account. Without it: what is open,
     /// or for an account the rest of the transaction.
     pub amount: Option<Decimal>,
+    /// For an invoice in another currency than the bank account: how much of it
+    /// this payment settles, in the invoice's currency. Without it: all of it.
+    pub settles: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -47,6 +51,7 @@ pub(super) struct Context<'a> {
     pub base: currency::Model,
     /// Ledger units per unit of the bank account's currency.
     pub rate: Option<Decimal>,
+    pub rate_missing: Option<String>,
     pub user: &'a str,
 }
 
@@ -100,8 +105,16 @@ impl<'a> Context<'a> {
             message: "Bank account has no linked ledger account. Choose one in the settings of the bank account.".into(),
         })?;
         let base = ExchangeRateService::base_currency(db).await?;
-        let rate = ExchangeRateService::rate_to_base(db, bank.currency_id.as_deref(), tx.transaction_date).await?;
-        Ok(Self { db, tx, bank, ledger, base, rate, user })
+        // Missing only matters when something has to be converted with it.
+        let mut rate = None;
+        let mut rate_missing = None;
+        if let Some(found) = document_rate::stored(db, bank.currency_id.as_deref(), tx.transaction_date).await? {
+            match &found.usable {
+                Some(usable) => rate = Some(usable.rate),
+                None => rate_missing = Some(found.missing(tx.transaction_date).to_string()),
+            }
+        }
+        Ok(Self { db, tx, bank, ledger, base, rate, rate_missing, user })
     }
 
     pub fn incoming(&self) -> bool {
@@ -122,6 +135,9 @@ impl<'a> Context<'a> {
     pub async fn book(&self, amount: Decimal, other: &str, text: &str) -> Result<String, AppError> {
         if other == self.ledger {
             return Err(AppError::Validation("Choose another account than the one of the bank itself.".into()));
+        }
+        if let Some(message) = &self.rate_missing {
+            return Err(AppError::Refused { code: "rate_missing", message: message.clone() });
         }
         let value = self.in_base(amount.abs());
         let (debit, credit) = if amount > Decimal::ZERO { (self.ledger.as_str(), other) } else { (other, self.ledger.as_str()) };
@@ -178,6 +194,12 @@ impl BankReconciliationService {
     ) -> Result<bank_transaction::Model, AppError> {
         let _matching = super::settling_lock::lock_matching().await;
         let _settling = super::settling_lock::lock_settling().await;
+        // Before the transaction: this may ask for the official rate.
+        if let Some(tx) = BankTransactionRepo::find_by_id(db, transaction_id).await.map_err(db_err)? {
+            if let Some(bank) = BankAccountRepo::find_by_id(db, &tx.bank_account_id).await.map_err(db_err)? {
+                document_rate::ensure(db, bank.currency_id.as_deref(), tx.transaction_date).await?;
+            }
+        }
         let txn = db.begin().await.map_err(db_err)?;
         let context = Context::load(&txn, transaction_id, user_id).await?;
         let done = context.settle(request).await?;
@@ -194,7 +216,7 @@ impl BankReconciliationService {
         target_id: &str,
         user_id: &str,
     ) -> Result<bank_transaction::Model, AppError> {
-        let part = Part { kind: target_type.into(), target_id: target_id.into(), amount: None };
+        let part = Part { kind: target_type.into(), target_id: target_id.into(), ..Part::default() };
         let request = MatchRequest { parts: vec![part], ..MatchRequest::default() };
         Self::match_transaction(db, transaction_id, &request, user_id).await
     }

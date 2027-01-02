@@ -174,4 +174,8 @@ impl From<konto_db::entities::expense_category::Model> for ExpenseCategoryRespon
 pub struct ApproveExpenseRequest {
     /// The `pay_to_iban` the approver was shown. Refused if another one applies now.
     pub pay_to_iban: Option<String>,
+    /// Books currency per 1 unit of the expense's currency. Left out, the rate of
+    /// the expense date is taken.
+    #[schema(value_type = Option<String>)]
+    pub exchange_rate: Option<rust_decimal::Decimal>,
 }

@@ -31,6 +31,8 @@ pub struct Model {
     pub audit_optout: bool,
     /// `None`: nobody was asked yet, which counts as no.
     pub automatic_reminders: Option<bool>,
+    /// Official rate used for foreign amounts: daily (also when empty) or monthly.
+    pub exchange_rate_method: Option<String>,
     pub project_number_auto: bool,
     pub project_number_prefix: String,
     pub project_number_restart_yearly: bool,

@@ -168,6 +168,8 @@ impl ExpensePaymentService {
             if e.status != ExpenseStatus::Approved.as_str() {
                 return Err(AppError::Validation(format!("{label} is not approved and unpaid")));
             }
+            // Older versions let the journal take the booking back.
+            super::journal_reversal::ensure_booked(db, e.journal_entry_id.as_deref()).await?;
             let open = resolve(db, e).await?;
             if let Some(iban) = open.iban.as_ref().filter(|_| open.iban_changed()) {
                 let approved = open.expense.approved_iban.clone();

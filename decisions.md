@@ -1080,3 +1080,11 @@ Sources checked on 2 January 2027.
 - Linked journal entries are named by posting number, date and description (`EntryLink`).
 - `npm test` runs the frontend tests with Node's own runner.
 - **Status**: Active
+
+## TD-151: No Money for a Record Whose Booking Was Reversed
+Journals of beta.12 and earlier could reverse the booking of a bill, invoice or
+credit note and leave the document as it was. The payment file, paying,
+marking as paid, linking a payment, the difference after a correction and
+applying a credit note all refuse such a record (`booking_reversed`). Stored
+figures are not changed.
+- **Status**: Active

@@ -26,6 +26,7 @@ mod open_items;
 mod open_sums;
 mod receipts;
 mod reminders;
+mod reversed_bookings;
 mod routes;
 mod schemas;
 mod session;

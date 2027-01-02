@@ -121,6 +121,7 @@ pub async fn apply(
             "Only issued credit notes can be applied".into(),
         ));
     }
+    super::journal_reversal::ensure_booked(db, cn.journal_entry_id.as_deref()).await?;
 
     let now = Utc::now().naive_utc();
     let mut model: credit_note::ActiveModel = cn.into();

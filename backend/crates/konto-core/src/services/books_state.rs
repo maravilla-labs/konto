@@ -140,6 +140,7 @@ pub async fn link_payment(db: &DatabaseConnection, id: &str, entry_id: &str) -> 
     let _settling = super::settling_lock::lock_settling().await;
     let txn = db.begin().await.map_err(db_err)?;
     let exp = super::expense_service::ExpenseService::get_expense_model(&txn, id).await?;
+    super::journal_reversal::ensure_booked(&txn, exp.journal_entry_id.as_deref()).await?;
     let option = payment_options(&txn, &exp).await?.into_iter().find(|o| o.entry_id == entry_id).ok_or_else(|| {
         AppError::Validation("That booking does not pay this expense, or another record has it".into())
     })?;

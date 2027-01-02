@@ -112,6 +112,8 @@ pub async fn mark_paid(
         ));
     }
 
+    super::journal_reversal::ensure_booked(db, inv.journal_entry_id.as_deref()).await?;
+
     // A credit note leaves less than the total to pay: book what is open.
     let open = super::invoice_payments::open_amount(db, &inv).await?;
     if open != inv.total {

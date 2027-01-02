@@ -90,6 +90,7 @@ pub(super) async fn settle(
     seen: Option<Decimal>,
     user_id: &str,
 ) -> Result<(String, String), AppError> {
+    super::journal_reversal::ensure_booked(db, exp.journal_entry_id.as_deref()).await?;
     let (amount, base) = open(db, &exp.id).await?;
     if amount.is_zero() {
         return Err(AppError::Validation("Only approved expenses can be paid".into()));

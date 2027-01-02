@@ -1,3 +1,4 @@
+import { statusLabel } from '@/lib/status';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -180,7 +181,7 @@ export function CreditNoteDetailPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoCard label={t('x.status')}>
-          <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
+          <Badge variant={statusVariant[data.status] ?? 'outline'}>{statusLabel(data.status)}</Badge>
         </InfoCard>
         <InfoCard label={t('x.issue_date')}>{data.issue_date}</InfoCard>
         <InfoCard label={t('x.total')}>

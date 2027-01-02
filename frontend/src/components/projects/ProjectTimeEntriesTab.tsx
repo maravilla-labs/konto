@@ -1,3 +1,4 @@
+import { statusLabel } from '@/lib/status';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -43,7 +44,7 @@ export function ProjectTimeEntriesTab({ timeData }: ProjectTimeEntriesTabProps) 
                   <TableCell className="font-mono">{(te.actual_minutes / 60).toFixed(1)}h</TableCell>
                   <TableCell className="hidden md:table-cell max-w-xs truncate">{te.description ?? '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={te.status === 'active' ? 'default' : 'secondary'}>{te.status}</Badge>
+                    <Badge variant={te.status === 'active' ? 'default' : 'secondary'}>{statusLabel(te.status)}</Badge>
                   </TableCell>
                   <TableCell>
                     {te.billed

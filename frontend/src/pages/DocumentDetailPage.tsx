@@ -1,3 +1,4 @@
+import { statusLabel } from '@/lib/status';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -79,7 +80,7 @@ export function DocumentDetailPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoCard label={t('x.status')}>
-          <Badge variant={statusVariant[data.status] ?? 'outline'}>{data.status}</Badge>
+          <Badge variant={statusVariant[data.status] ?? 'outline'}>{statusLabel(data.status)}</Badge>
         </InfoCard>
         <InfoCard label={t('x.issued')}>{data.issued_at ?? t('x.not_issued')}</InfoCard>
         <InfoCard label={t('x.valid_until')}>{data.valid_until ?? 'N/A'}</InfoCard>

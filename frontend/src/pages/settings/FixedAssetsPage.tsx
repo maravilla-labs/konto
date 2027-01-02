@@ -1,3 +1,4 @@
+import { statusLabel } from '@/lib/status';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -185,7 +186,7 @@ export function FixedAssetsPage() {
                     </TableCell>
                     <TableCell className="text-right">{a.useful_life_years} {t('fixed_assets.years')}</TableCell>
                     <TableCell>
-                      <Badge variant={statusColor(a.status) as any}>{a.status}</Badge>
+                      <Badge variant={statusColor(a.status) as any}>{statusLabel(a.status)}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">

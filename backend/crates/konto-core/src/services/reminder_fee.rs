@@ -110,11 +110,40 @@ pub async fn waive(db: &DatabaseConnection, invoice_id: &str, user_id: &str) -> 
     Ok(waived)
 }
 
+/// Books back this much of one fee.
+pub(super) async fn book_back(
+    db: &impl ConnectionTrait,
+    entry: &dunning_entry::Model,
+    amount: Decimal,
+    user_id: &str,
+) -> Result<(), AppError> {
+    let (booked, lines) = JournalService::get_by_id(db, entry.journal_entry_id.as_deref().unwrap_or_default()).await?;
+    // The same lines the other way round, for the part that is given up.
+    let part = |line: Decimal| round(line * amount / entry.fee_amount);
+    let mut back: Vec<JournalLineInput> = lines.iter()
+        .map(|l| JournalLineInput {
+            account_id: l.account_id.clone(),
+            debit_amount: part(l.credit_amount),
+            credit_amount: part(l.debit_amount),
+            description: l.description.clone(),
+            vat_rate_id: l.vat_rate_id.clone(),
+        })
+        .collect();
+    // A centime from rounding goes to the first revenue line.
+    let off: Decimal = back.iter().map(|l| l.debit_amount - l.credit_amount).sum();
+    if let Some(line) = back.iter_mut().find(|l| l.debit_amount > Decimal::ZERO) {
+        line.debit_amount -= off;
+    }
+    post(db, &format!("Waived: {}", booked.description), booked.reference, Some(user_id), back).await?;
+    Ok(())
+}
+
 pub(super) async fn waive_open(db: &impl ConnectionTrait, inv: &invoice::Model, user_id: &str) -> Result<Decimal, AppError> {
     let state = balance(db, inv).await?;
     let entries = dunning_entry::Entity::find()
         .filter(dunning_entry::Column::InvoiceId.eq(&inv.id))
         .filter(dunning_entry::Column::JournalEntryId.is_not_null())
+        .filter(dunning_entry::Column::FeeCheck.is_null())
         .order_by_asc(dunning_entry::Column::SentAt)
         .all(db)
         .await
@@ -130,24 +159,7 @@ pub(super) async fn waive_open(db: &impl ConnectionTrait, inv: &invoice::Model, 
         if open <= Decimal::ZERO {
             continue;
         }
-        let (booked, lines) = JournalService::get_by_id(db, entry.journal_entry_id.as_deref().unwrap_or_default()).await?;
-        // The same lines the other way round, for the part that is given up.
-        let part = |amount: Decimal| round(amount * open / entry.fee_amount);
-        let mut back: Vec<JournalLineInput> = lines.iter()
-            .map(|l| JournalLineInput {
-                account_id: l.account_id.clone(),
-                debit_amount: part(l.credit_amount),
-                credit_amount: part(l.debit_amount),
-                description: l.description.clone(),
-                vat_rate_id: l.vat_rate_id.clone(),
-            })
-            .collect();
-        // A centime from rounding goes to the first revenue line.
-        let off: Decimal = back.iter().map(|l| l.debit_amount - l.credit_amount).sum();
-        if let Some(line) = back.iter_mut().find(|l| l.debit_amount > Decimal::ZERO) {
-            line.debit_amount -= off;
-        }
-        post(db, &format!("Waived: {}", booked.description), inv.invoice_number.clone(), Some(user_id), back).await?;
+        book_back(db, &entry, open, user_id).await?;
         total += open;
         let waived = entry.waived_amount + open;
         let mut model: dunning_entry::ActiveModel = entry.into();

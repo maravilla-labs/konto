@@ -25,6 +25,8 @@ pub struct Balance {
     pub fee_paid: Decimal,
     pub fee_waived: Decimal,
     pub fee_open: Decimal,
+    /// Old fees nobody has decided about; in none of the other figures.
+    pub fee_unchecked: Decimal,
 }
 
 /// Issued credit notes for this invoice: (all, those not marked as used up).
@@ -55,6 +57,12 @@ pub async fn balance(db: &impl ConnectionTrait, inv: &invoice::Model) -> Result<
         .all(db)
         .await
         .map_err(db_err)?;
+    let fee_unchecked = entries.iter()
+        .filter(|e| e.fee_check.as_deref() == Some(super::reminder_fee_old::CHECK))
+        .map(|e| e.fee_amount - e.waived_amount)
+        .sum::<Decimal>()
+        .round_dp(2);
+    let entries: Vec<_> = entries.into_iter().filter(|e| e.fee_check.is_none()).collect();
     let fee_charged = entries.iter().map(|e| e.fee_amount).sum::<Decimal>().round_dp(2);
     let fee_waived = entries.iter().map(|e| e.waived_amount).sum::<Decimal>().round_dp(2);
     let (credited, used) = credited(db, inv).await?;
@@ -71,6 +79,7 @@ pub async fn balance(db: &impl ConnectionTrait, inv: &invoice::Model) -> Result<
         fee_charged,
         fee_paid,
         fee_waived,
+        fee_unchecked,
         fee_open: if gone { Decimal::ZERO } else { (fee_charged - fee_waived - fee_paid).round_dp(2).max(Decimal::ZERO) },
     })
 }

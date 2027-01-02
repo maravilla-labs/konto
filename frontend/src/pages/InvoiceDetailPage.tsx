@@ -33,6 +33,7 @@ import {
   ReceiptText, Bell, Plus, Copy, Eye,
 } from 'lucide-react';
 import { InvoiceBalanceCard } from '@/components/invoices/InvoiceBalanceCard';
+import { OldFees } from '@/components/invoices/OldFees';
 import { useInvoiceBalance } from '@/hooks/useOpenItems';
 
 const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -357,6 +358,7 @@ export function InvoiceDetailPage() {
         </InfoCard>
       </div>
 
+      <OldFees invoiceId={id} />
       {balance && <InvoiceBalanceCard invoiceId={id!} balance={balance} />}
 
       {/* Payment progress */}

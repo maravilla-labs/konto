@@ -46,6 +46,7 @@ mod expense_correction_booking;
 pub mod expense_difference;
 pub mod invoice_balance;
 pub mod vat_filing;
+pub mod reminder_fee_old;
 pub mod dunning_pending;
 pub mod reminder_fee;
 pub mod expense_service;

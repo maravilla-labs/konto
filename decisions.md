@@ -663,3 +663,7 @@
   proportion, is our reading.
 - Automatic reminders start after somebody has confirmed the list of overdue invoices once. No reminder goes out while an
   unmatched incoming bank transaction may be for the invoice (amount, reference or number).
+- Fees booked before payments recorded them are "please check": in no open figure and no email until a person says
+  paid with the invoice (nothing booked), still open, or waive (booked back).
+- A reminder email names open amount, fee and total when a fee is charged or still open; Konto adds the lines, as the
+  templates are the company's own. No total across two currencies.

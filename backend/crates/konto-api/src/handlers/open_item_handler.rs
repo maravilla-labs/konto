@@ -7,7 +7,7 @@ use konto_core::auth::jwt::Claims;
 use konto_core::services::audit_service::AuditService;
 use konto_core::services::invoice_balance::{balance, Balance};
 use konto_core::services::invoice_service::InvoiceService;
-use konto_core::services::{credit_note_workflow, dunning_pending, open_sums, reminder_fee, vat_filing};
+use konto_core::services::{credit_note_workflow, dunning_pending, open_sums, reminder_fee, reminder_fee_old, vat_filing};
 use serde_json::{json, Value};
 
 use crate::state::AppState;
@@ -106,4 +106,29 @@ pub async fn unmark_vat_return_filed(
     vat_filing::unmark(&state.db, &id).await?;
     AuditService::log(&state.db, Some(&claims.sub), "unmark_filed", "vat_return", Some(&id), None, None).await?;
     Ok(Json(json!({ "removed": true })))
+}
+
+#[utoipa::path(get, path = "/api/v1/dunning/old-fees", responses((status = 200)), security(("bearer" = [])))]
+pub async fn old_reminder_fees(State(state): State<AppState>) -> Result<Json<Value>, AppError> {
+    Ok(Json(json!(reminder_fee_old::list(&state.db).await?)))
+}
+
+#[derive(serde::Deserialize, utoipa::ToSchema)]
+pub struct DecideOldFeeRequest {
+    /// paid (with the invoice, nothing is booked), open, or waive (booked back)
+    #[schema(value_type = String)]
+    pub decision: reminder_fee_old::Decision,
+}
+
+#[utoipa::path(post, path = "/api/v1/dunning/old-fees/{entry_id}", request_body = DecideOldFeeRequest, responses((status = 200)), security(("bearer" = [])))]
+pub async fn decide_old_reminder_fee(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Path(entry_id): Path<String>,
+    Json(body): Json<DecideOldFeeRequest>,
+) -> Result<Json<Value>, AppError> {
+    reminder_fee_old::decide(&state.db, &entry_id, body.decision, &claims.sub).await?;
+    let made = json!({ "decision": format!("{:?}", body.decision).to_lowercase() });
+    AuditService::log(&state.db, Some(&claims.sub), "decide_fee", "dunning_entry", Some(&entry_id), None, Some(&made.to_string())).await?;
+    Ok(Json(made))
 }

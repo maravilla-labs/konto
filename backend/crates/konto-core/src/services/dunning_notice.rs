@@ -12,6 +12,7 @@ use super::email_service::EmailService;
 use super::exchange_rate_service::ExchangeRateService;
 use super::invoice_payments::open_amount;
 use super::reminder_fee;
+use super::invoice_balance::balance;
 use super::settings_service::SettingsService;
 
 fn db_err(e: sea_orm::DbErr) -> AppError {
@@ -51,6 +52,7 @@ pub(super) async fn remind(
         waived_amount: Set(Decimal::ZERO),
         email_sent: Set(send_email),
         journal_entry_id: Set(journal_entry_id),
+        fee_check: Set(None),
         notes: Set(note.map(str::to_string)),
         created_at: Set(now),
     };
@@ -75,7 +77,8 @@ async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning
         Some(code) => code,
         None => ExchangeRateService::base_currency(db).await?.code,
     };
-    let open = format!("{:.2}", open_amount(db, invoice).await?);
+    let owed = open_amount(db, invoice).await?;
+    let open = format!("{owed:.2}");
     let settings = SettingsService::get_or_create(db).await?;
     let company = settings.trade_name.as_deref().unwrap_or(&settings.legal_name);
     let fill = |template: &str| {
@@ -86,7 +89,31 @@ async fn send(db: &DatabaseConnection, invoice: &invoice::Model, level: &dunning
             ("due_date", &invoice.due_date.to_string()),
         ], &currency, &open)
     };
-    EmailService::send_email(db, email, &fill(&level.subject_template), &fill(&level.body_template), vec![]).await
+    let mut body = fill(&level.body_template);
+    // What this level charges and what earlier ones left open: without it the
+    // customer does not learn about the fee and pays too little.
+    let fee = balance(db, invoice).await?.fee_open + level.fee_amount;
+    if fee > Decimal::ZERO {
+        let base = ExchangeRateService::base_currency(db).await?.code;
+        let language = invoice.language.as_deref().or(contact.language.as_deref()).unwrap_or(&settings.ui_language);
+        body.push_str(&amounts(language, (&currency, owed), (&base, fee)));
+    }
+    EmailService::send_email(db, email, &fill(&level.subject_template), &body, vec![]).await
+}
+
+/// Open invoice amount, fee and, in one currency, what both make together.
+fn amounts(language: &str, open: (&str, Decimal), fee: (&str, Decimal)) -> String {
+    let [invoice, reminder, total] = match language.get(..2).unwrap_or("en") {
+        "de" => ["Offener Rechnungsbetrag", "Mahngebühr", "Zu zahlen insgesamt"],
+        "fr" => ["Montant encore dû de la facture", "Frais de rappel", "Total à payer"],
+        "it" => ["Importo ancora dovuto della fattura", "Spese di richiamo", "Totale da pagare"],
+        _ => ["Open invoice amount", "Reminder fee", "Total to pay"],
+    };
+    let mut text = format!("\n\n{invoice}: {} {:.2}\n{reminder}: {} {:.2}", open.0, open.1, fee.0, fee.1);
+    if open.0 == fee.0 {
+        text.push_str(&format!("\n{total}: {} {:.2}", open.0, open.1 + fee.1));
+    }
+    text
 }
 
 /// `{{amount}}` is what is still open. It carries the currency, unless the

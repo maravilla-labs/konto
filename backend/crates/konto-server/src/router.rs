@@ -79,6 +79,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/dunning/run", post(dunning_handler::run_dunning))
         .route("/api/v1/vat-returns", get(open_item_handler::filed_vat_returns).post(open_item_handler::mark_vat_return_filed))
         .route("/api/v1/vat-returns/{id}", delete(open_item_handler::unmark_vat_return_filed))
+        .route("/api/v1/dunning/old-fees", get(open_item_handler::old_reminder_fees))
+        .route("/api/v1/dunning/old-fees/{entry_id}", post(open_item_handler::decide_old_reminder_fee))
         .route("/api/v1/dunning/pending", get(open_item_handler::pending_reminders))
         .route("/api/v1/open-items/by-currency", get(open_item_handler::open_by_currency))
         .route("/api/v1/dunning/confirm", post(open_item_handler::confirm_reminders))

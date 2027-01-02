@@ -175,3 +175,40 @@ fn marking_as_paid_books_only_what_is_open() {
         assert_eq!(bank.status(&format!("/invoices/{invoice}")).await, "credited");
     });
 }
+
+#[test]
+fn an_old_fee_counts_nowhere_until_somebody_decided() {
+    run(|| async {
+        let bank = Bank::open().await;
+        year(&bank).await;
+        let mut ids = Vec::new();
+        for amount in ["100", "200", "300"] {
+            let (invoice, _) = bank.invoice(&bank.customer, amount).await;
+            remind(&bank, &invoice).await;
+            ids.push(invoice);
+        }
+        // As a fee sent before the update stands after it.
+        let db = &bank.app.state.db;
+        db.execute_unprepared("UPDATE dunning_entries SET fee_check = 'check'").await.unwrap();
+        assert_eq!(balance(&bank, &ids[0], "fee_open").await, dec("0"));
+        assert_eq!(balance(&bank, &ids[0], "fee_unchecked").await, dec("10"));
+        let (status, _) = bank.app.call(ADMIN, Method::POST, &format!("/invoices/{}/waive-fees", ids[0]), None).await;
+        assert!(status.is_client_error());
+
+        let owed = bank.balance("1100").await;
+        let list = call(&bank, Method::GET, "/dunning/old-fees", None).await;
+        let list = list.as_array().unwrap();
+        assert_eq!(list.len(), 3, "{list:?}");
+        for (invoice, decision) in ids.iter().zip(["paid", "open", "waive"]) {
+            let entry = list.iter().find(|f| f["invoice_id"] == invoice.as_str()).unwrap();
+            let path = format!("/dunning/old-fees/{}", entry["entry_id"].as_str().unwrap());
+            post(&bank, &path, json!({ "decision": decision })).await;
+        }
+        assert_eq!(balance(&bank, &ids[0], "fee_open").await, dec("0"));
+        assert_eq!(balance(&bank, &ids[1], "fee_open").await, dec("10"));
+        assert_eq!(balance(&bank, &ids[2], "fee_waived").await, dec("10"));
+        // Only waiving books.
+        assert_eq!(bank.balance("1100").await, owed - dec("10"));
+        assert_eq!(call(&bank, Method::GET, "/dunning/old-fees", None).await, json!([]));
+    });
+}

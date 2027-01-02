@@ -89,6 +89,8 @@ fn overdue_invoices_are_reminded_one_level_after_the_other() {
         let first = history(&app, &id).await;
         assert_eq!((first.len(), &first[0]["level_number"]), (1, &json!(1)), "{first:?}");
         assert!(seen.lock().unwrap().contains("CHF 100.00"), "{}", seen.lock().unwrap());
+        // No fee yet, so nothing is added to the text.
+        assert!(!seen.lock().unwrap().contains("Total to pay"));
 
         app.state.db.execute_unprepared("UPDATE dunning_entries SET sent_at = '2026-03-01 08:00:00'").await.unwrap();
         assert_eq!(run_reminders(&app).await, 1);
@@ -106,6 +108,11 @@ fn overdue_invoices_are_reminded_one_level_after_the_other() {
         seen.lock().unwrap().clear();
         assert_eq!(run_reminders(&app).await, 1);
         assert!(seen.lock().unwrap().contains("CHF 60.00"), "{}", seen.lock().unwrap());
+        // Open amount, fees (10 of level 2, 20 of level 3) and what both make.
+        let mail = seen.lock().unwrap().clone();
+        for part in ["Open invoice amount: CHF 60.00", "Reminder fee: CHF 30.00", "Total to pay: CHF 90.00"] {
+            assert!(mail.contains(part), "{mail}");
+        }
         assert_eq!(history(&app, &id).await.len(), 3);
     });
 }

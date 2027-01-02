@@ -7,6 +7,7 @@ import { useAffectedInvoices, useOpenItemAction, usePendingReminders } from '@/h
 import { extractErrorMessage } from '@/api/client';
 import { formatAmount } from '@/lib/format';
 import { useI18n } from '@/i18n';
+import { OldFees } from '@/components/invoices/OldFees';
 
 /** What a person has to look at before Konto goes on by itself. */
 export function InvoiceReviewPanels() {
@@ -21,6 +22,7 @@ export function InvoiceReviewPanels() {
 
   return (
     <>
+      <OldFees />
       {review && (
         <Card>
           <CardHeader>

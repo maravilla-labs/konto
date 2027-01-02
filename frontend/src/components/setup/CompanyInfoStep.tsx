@@ -105,7 +105,7 @@ export function CompanyInfoStep({ value, onChange, errors }: CompanyInfoStepProp
               id="trade_name"
               value={value.trade_name}
               onChange={(e) => update('trade_name', e.target.value)}
-              placeholder="My Brand"
+              placeholder="Muster"
               className={inputClassName}
             />
           </div>

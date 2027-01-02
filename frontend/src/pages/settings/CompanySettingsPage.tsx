@@ -262,7 +262,7 @@ export function CompanySettingsPage() {
                 step="0.1"
                 value={form.flat_rate_percentage ?? ''}
                 onChange={(e) => setForm({ ...form, flat_rate_percentage: e.target.value ? parseFloat(e.target.value) : null })}
-                placeholder="e.g. 6.2"
+                placeholder="6.2"
               />
               <p className="text-xs text-muted-foreground mt-1">
                 {t('x.estv_approved_flat_rate_for_your_noga_co')}

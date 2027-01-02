@@ -149,7 +149,7 @@ export function CurrenciesPage() {
           <div className="space-y-4">
             <div><Label>{t('x.code')}</Label><Input value={createForm.code} onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })} placeholder={t('x.e_g_usd')} /></div>
             <div><Label>{t('x.name')}</Label><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('x.e_g_us_dollar')} /></div>
-            <div><Label>{t('x.symbol')}</Label><Input value={createForm.symbol} onChange={(e) => setCreateForm({ ...createForm, symbol: e.target.value })} placeholder="e.g. $" /></div>
+            <div><Label>{t('x.symbol')}</Label><Input value={createForm.symbol} onChange={(e) => setCreateForm({ ...createForm, symbol: e.target.value })} placeholder="CHF, €, $" /></div>
             <Button onClick={handleCreate} className="w-full" disabled={createCurrency.isPending || !createForm.code || !createForm.name}>{t('x.create')}</Button>
           </div>
         </DialogContent>

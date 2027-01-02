@@ -211,7 +211,7 @@ export function PayrollSettingsPage() {
               <Input
                 value={form.company_clearing_number || ''}
                 onChange={(e) => setForm({ ...form, company_clearing_number: e.target.value || null })}
-                placeholder="e.g. 00230"
+                placeholder="00230"
               />
             </div>
           </div>

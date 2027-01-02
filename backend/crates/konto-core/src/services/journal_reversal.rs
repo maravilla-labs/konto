@@ -56,9 +56,10 @@ pub(super) async fn ensure_booked(db: &impl ConnectionTrait, entry_id: Option<&s
     let Some(id) = entry_id else { return Ok(()) };
     let found = JournalRepo::find_entry_by_id(db, id).await.map_err(database)?;
     match found {
-        Some(entry) if !in_effect(db, &entry).await? => Err(AppError::Validation(
-            "The booking of this record was reversed in the journal. Book there instead.".into(),
-        )),
+        Some(entry) if !in_effect(db, &entry).await? => Err(AppError::Refused {
+            code: "booking_reversed",
+            message: "The booking of this record was reversed in the journal. Book there instead.".into(),
+        }),
         _ => Ok(()),
     }
 }

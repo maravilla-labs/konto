@@ -1,3 +1,4 @@
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useExpenses, useExpenseCategories, useContacts } from '@/hooks/useApi';
@@ -47,6 +48,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 };
 
 export function ExpensesPage() {
+  const { code: currencyCode } = useCurrencyCode();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -218,7 +220,7 @@ export function ExpensesPage() {
                       {exp.expense_date}
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm font-medium">
-                      {formatAmount(exp.total)}
+                      {currencyCode(exp.currency_id)} {formatAmount(exp.total)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant[exp.status] ?? 'outline'}>

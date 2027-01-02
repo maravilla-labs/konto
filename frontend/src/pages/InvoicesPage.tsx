@@ -1,3 +1,4 @@
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useInvoices, useContacts } from '@/hooks/useApi';
@@ -46,6 +47,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 };
 
 export function InvoicesPage() {
+  const { code: currencyCode } = useCurrencyCode();
   const { t } = useI18n();
   const { data: settings } = useSettings();
   const [search, setSearch] = useState('');
@@ -171,7 +173,7 @@ export function InvoicesPage() {
                       {formatDate(inv.due_date, dateFormat)}
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm font-medium">
-                      {formatNumber(inv.total, numberFormat)}
+                      {currencyCode(inv.currency_id)} {formatNumber(inv.total, numberFormat)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant[inv.status] ?? 'outline'}>

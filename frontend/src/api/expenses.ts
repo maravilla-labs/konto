@@ -34,8 +34,8 @@ export const expensesApi = {
     return client.delete(`/expenses/${id}`);
   },
 
-  approve(id: string, payToIban: string | null) {
-    return client.post<Expense>(`/expenses/${id}/approve`, { pay_to_iban: payToIban });
+  approve(id: string, payToIban: string | null, exchangeRate?: string) {
+    return client.post<Expense>(`/expenses/${id}/approve`, { pay_to_iban: payToIban, exchange_rate: exchangeRate });
   },
 
   pay(id: string, data: PayExpenseData) {

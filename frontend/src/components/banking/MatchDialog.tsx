@@ -33,6 +33,7 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
   const [chosen, setChosen] = useState<BankSuggestion | null>(null);
   const [accountId, setAccountId] = useState('');
   const [differenceId, setDifferenceId] = useState('');
+  const [settles, setSettles] = useState('');
   const items = useOpenItems();
   const match = useManualMatch();
 
@@ -56,9 +57,13 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
     setChosen(null);
     setAccountId('');
     setDifferenceId('');
+    setSettles('');
   };
 
   const canDiffer = chosen && ['invoice', 'expense'].includes(chosen.target_type);
+
+  // Money in another currency than the invoice may pay only part of it.
+  const converts = chosen?.target_type === 'invoice' && chosen.currency !== null && chosen.currency !== transaction.currency;
 
   const save = async () => {
     const target = kind === 'account' ? { target_type: 'account' as const, target_id: accountId } : chosen;
@@ -70,6 +75,7 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
           target_type: target.target_type,
           target_id: target.target_id,
           ...(canDiffer && differenceId ? { difference_account_id: differenceId } : {}),
+          ...(converts && settles.trim() ? { settles: settles.trim().replace(',', '.') } : {}),
         },
       });
       toast.success(t('bank.done'));
@@ -133,6 +139,13 @@ export function MatchDialog({ open, onClose }: { open: TransactionSuggestions; o
                   )}
                 </div>
               </>
+            )}
+            {converts && (
+              <div className="space-y-1">
+                <Label htmlFor="settles">{t('rates.settles').replace('{currency}', chosen?.currency ?? '')}</Label>
+                <Input id="settles" inputMode="decimal" value={settles} onChange={(e) => setSettles(e.target.value)} />
+                <p className="text-xs text-muted-foreground">{t('rates.settles_hint')}</p>
+              </div>
             )}
             {canDiffer && (
               <div className="space-y-1">

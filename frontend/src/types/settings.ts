@@ -1,5 +1,7 @@
 export interface CompanySettings {
   id: string;
+  exchange_rate_method: string;
+  jurisdiction: string;
   legal_name: string;
   trade_name: string | null;
   street: string;

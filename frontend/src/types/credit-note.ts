@@ -1,6 +1,8 @@
 export type CreditNoteStatus = 'draft' | 'issued' | 'applied' | 'cancelled';
 
 export interface CreditNote {
+  /** The rate it is booked at, if in another currency than the books. */
+  exchange_rate?: string;
   id: string;
   credit_note_number: string | null;
   invoice_id: string | null;

@@ -19,6 +19,14 @@ import {
   useDeleteCreditNote,
 } from '@/hooks/useApi';
 import { formatAmount } from '@/lib/format';
+import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useInvoice } from '@/hooks/useApi';
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
+import { DocumentRateDialog } from '@/components/rates/DocumentRateDialog';
+import { BookedRate } from '@/components/rates/BookedRate';
+import { useI18n } from '@/i18n';
+import { extractErrorMessage } from '@/api/client';
 import { toast } from 'sonner';
 import { creditNotesApi } from '@/api/credit-notes';
 import { Pencil, CheckCircle, XCircle, Trash2, Download, Stamp } from 'lucide-react';
@@ -38,6 +46,10 @@ export function CreditNoteDetailPage() {
   const applyCreditNote = useApplyCreditNote();
   const cancelCreditNote = useCancelCreditNote();
   const deleteCreditNote = useDeleteCreditNote();
+  const { t } = useI18n();
+  const { code: currencyCode, isForeign } = useCurrencyCode();
+  const [rateOpen, setRateOpen] = useState(Boolean((useLocation().state as { issue?: boolean } | null)?.issue));
+  const { data: corrected } = useInvoice(data?.invoice_id ?? undefined);
 
   if (isLoading) {
     return (
@@ -52,11 +64,18 @@ export function CreditNoteDetailPage() {
     return <p className="text-center text-muted-foreground">Credit note not found.</p>;
   }
 
-  function handleIssue() {
-    issueCreditNote.mutate(id!, {
-      onSuccess: () => toast.success('Credit note issued'),
-      onError: () => toast.error('Failed to issue credit note'),
+  const currency = currencyCode(data.currency_id);
+
+  function issue(rate?: string) {
+    issueCreditNote.mutate({ id: id!, rate }, {
+      onSuccess: () => { toast.success(t('rates.note_issued')); setRateOpen(false); },
+      onError: (err) => toast.error(extractErrorMessage(err)),
     });
+  }
+
+  function handleIssue() {
+    if (isForeign(data?.currency_id)) setRateOpen(true);
+    else issue();
   }
 
   function handleApply() {
@@ -156,7 +175,7 @@ export function CreditNoteDetailPage() {
         </InfoCard>
         <InfoCard label="Issue Date">{data.issue_date}</InfoCard>
         <InfoCard label="Total">
-          <span className="font-mono font-bold">{formatAmount(data.total)}</span>
+          <span className="font-mono font-bold">{currency} {formatAmount(data.total)}</span>
         </InfoCard>
         {data.invoice_number && (
           <InfoCard label="Linked Invoice">
@@ -232,7 +251,7 @@ export function CreditNoteDetailPage() {
               <TableRow className="bg-muted/50 font-bold">
                 <TableCell colSpan={5} className="text-right">Total</TableCell>
                 <TableCell className="text-right font-mono text-sm">
-                  {formatAmount(data.total)}
+                  {currency} {formatAmount(data.total)}
                 </TableCell>
               </TableRow>
             </TableBody>
@@ -249,6 +268,15 @@ export function CreditNoteDetailPage() {
             <p>Journal Entry: <span className="font-mono">{data.journal_entry_id}</span></p>
           </CardContent>
         </Card>
+      )}
+      <BookedRate currencyId={data.currency_id} rate={data.exchange_rate} total={data.total} />
+      {rateOpen && data.status === 'draft' && isForeign(data.currency_id) && (
+        <DocumentRateDialog
+          currencyId={data.currency_id!} date={data.issue_date} amount={data.total} action={t('rates.issue_note')}
+          fixed={corrected?.currency_id === data.currency_id && corrected?.exchange_rate
+            ? String(Number(corrected.exchange_rate)) : undefined}
+          pending={issueCreditNote.isPending} onConfirm={issue} onClose={() => setRateOpen(false)}
+        />
       )}
     </div>
   );

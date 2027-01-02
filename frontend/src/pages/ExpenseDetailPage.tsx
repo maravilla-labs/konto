@@ -12,6 +12,9 @@ import {
 import { PayExpenseDialog } from '@/components/expenses/PayExpenseDialog';
 import type { PayExpenseData } from '@/types/expense';
 import { formatAmount } from '@/lib/format';
+import { DocumentRateDialog } from '@/components/rates/DocumentRateDialog';
+import { BookedRate } from '@/components/rates/BookedRate';
+import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { toast } from 'sonner';
 import { extractErrorMessage } from '@/api/client';
 import { ReceiptFile } from '@/components/expenses/ReceiptFile';
@@ -37,6 +40,8 @@ export function ExpenseDetailPage() {
   const { data, isLoading } = useExpense(id);
   const { isEmployee, canKeepBooks, canWrite } = useAccess();
   const approveExpense = useApproveExpense();
+  const { isForeign } = useCurrencyCode();
+  const [rateOpen, setRateOpen] = useState(false);
   const payExpense = usePayExpense();
   const cancelExpense = useCancelExpense();
   const deleteExpense = useDeleteExpense();
@@ -69,8 +74,13 @@ export function ExpenseDetailPage() {
   const canChangeReceipt = isEmployee ? data.status === 'pending' : canWrite;
 
   function handleApprove() {
-    approveExpense.mutate({ id: id!, payToIban: data?.pay_to_iban ?? null }, {
-      onSuccess: () => toast.success('Expense approved'),
+    if (isForeign(data?.currency_id)) setRateOpen(true);
+    else approve();
+  }
+
+  function approve(rate?: string) {
+    approveExpense.mutate({ id: id!, payToIban: data?.pay_to_iban ?? null, rate }, {
+      onSuccess: () => { toast.success(t('rates.approved')); setRateOpen(false); },
       onError: (err) => toast.error(
         isAxiosError(err) && err.response?.status === 409
           ? t('expenses.iban_changed') : extractErrorMessage(err),
@@ -267,6 +277,13 @@ export function ExpenseDetailPage() {
       )}
 
       {history && <CorrectionHistory history={history} currency={currency} />}
+      <BookedRate currencyId={data.currency_id} rate={data.exchange_rate} total={data.total} />
+      {rateOpen && data.status === 'pending' && (
+        <DocumentRateDialog
+          currencyId={data.currency_id} date={data.expense_date} amount={data.total} action={t('rates.approve')}
+          pending={approveExpense.isPending} onConfirm={approve} onClose={() => setRateOpen(false)}
+        />
+      )}
 
       {correcting && correctable && (
         <CorrectExpenseDialog

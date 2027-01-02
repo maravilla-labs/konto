@@ -1,4 +1,5 @@
 import client from './client';
+import type { RateForDate } from '@/types/exchange-rate';
 import type { ExchangeRate, CreateExchangeRate } from '@/types/exchange-rate';
 import type { PaginatedResponse, ListParams } from '@/types/common';
 
@@ -23,6 +24,10 @@ export const exchangeRatesApi = {
     return client.get<ExchangeRate>('/exchange-rates/latest', {
       params: { from_currency_id: fromCurrencyId, to_currency_id: toCurrencyId, as_of_date: asOfDate },
     });
+  },
+
+  forDate(currencyId: string, date: string) {
+    return client.get<RateForDate>('/exchange-rates/for-date', { params: { currency_id: currencyId, date } });
   },
 
   fetchLatestFromEcb() {

@@ -26,7 +26,6 @@ use super::payroll_settings_service::PayrollSettingsService;
 use super::payroll_settlement;
 use super::payroll_thirteenth::Fixed;
 
-/// The screens look for these words.
 pub const STALE: &str = "This run no longer matches the figures it was calculated from. Calculate it again before approving.";
 
 struct Computed {
@@ -109,7 +108,7 @@ pub(super) async fn check_current(
     run: &payroll_run::Model,
     lines: &[payroll_run_line::Model],
 ) -> Result<(), AppError> {
-    let stale = || AppError::Conflict(STALE.into());
+    let stale = || AppError::Refused { code: "payroll_stale", message: STALE.into() };
     let fixed = fixed_thirteenths(txn, &run.id).await?;
     let now = compute(txn, run, &fixed, None).await?;
     if now.len() != lines.len() {

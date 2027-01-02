@@ -21,7 +21,6 @@ use super::payroll_run_calculate;
 use super::payroll_run_service::PayrollRunService;
 use super::payroll_settlement;
 
-/// The screens look for these words.
 pub const LATER_APPROVED: &str = "A later month of this year is already approved, so this month can no longer be approved.";
 
 fn salaried(line: &payroll_run_line::Model) -> bool {
@@ -46,7 +45,7 @@ async fn check_order(
         }
         let theirs = PayrollRunLineRepo::find_by_run(db, &later.id).await.map_err(database)?;
         if theirs.iter().any(|l| salaried(l) && paid.contains(&l.employee_id.as_str())) {
-            return Err(AppError::Conflict(LATER_APPROVED.into()));
+            return Err(AppError::Refused { code: "payroll_later_approved", message: LATER_APPROVED.into() });
         }
     }
     Ok(())

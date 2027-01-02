@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
+import { extractErrorMessage } from '@/api/client';
 import { payrollRunsApi } from '@/api/payroll-runs';
 import { EmployerContributions } from '@/components/payroll/EmployerContributions';
 import { LineDetailsDialog } from '@/components/payroll/LineDetailsDialog';
@@ -79,14 +80,7 @@ export function PayrollRunDetailPage() {
   function handleApprove() {
     approve.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.approved')),
-      onError: (error: unknown) => {
-        // The server's words for a run that has to be calculated again.
-        const data = (error as { response?: { data?: unknown } }).response?.data;
-        const said = JSON.stringify(data ?? '');
-        if (said.includes('no longer matches the figures')) toast.error(t('payroll.approve_stale'));
-        else if (said.includes('later month of this year')) toast.error(t('payroll.approve_later_approved'));
-        else toast.error(t('payroll.approve_failed'));
-      },
+      onError: (error) => toast.error(extractErrorMessage(error)),
     });
   }
 

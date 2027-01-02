@@ -4,6 +4,8 @@ import type { SupportedLanguage } from '@/lib/language';
 export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
     'errors.swiss_only': 'This follows Swiss rules and is not available in German books.',
+    'errors.payroll_stale': 'Something this run was calculated from has changed since, such as an earlier month or employee data. Calculate it again, then approve.',
+    'errors.payroll_later_approved': 'A later month of this year is already approved, so this month can no longer be approved. Delete this run and enter what differs as a correction of an approved month.',
     'errors.read_only': 'This Konto is read-only. Nothing can be changed.',
     'errors.rate_missing': 'There is no exchange rate for this date. Give the rate, or enter it under Exchange Rates.',
     'errors.rate_missing_for': 'No exchange rate for {currency} on {date}. Give the rate, or enter it under Exchange Rates.',
@@ -20,6 +22,8 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   de: {
     'errors.swiss_only': 'Das folgt Schweizer Regeln und ist in deutschen Büchern nicht verfügbar.',
+    'errors.payroll_stale': 'Seit der Berechnung hat sich etwas geändert, worauf dieser Lohnlauf beruht, zum Beispiel ein früherer Monat oder Angaben zu Mitarbeitenden. Berechnen Sie ihn neu und geben Sie ihn dann frei.',
+    'errors.payroll_later_approved': 'Ein späterer Monat dieses Jahres ist schon freigegeben, deshalb kann dieser Monat nicht mehr freigegeben werden. Löschen Sie diesen Lohnlauf und erfassen Sie Abweichungen als Korrektur eines freigegebenen Monats.',
     'errors.read_only': 'Dieses Konto ist schreibgeschützt. Es kann nichts geändert werden.',
     'errors.rate_missing': 'Für dieses Datum fehlt ein Wechselkurs. Geben Sie den Kurs an oder erfassen Sie ihn unter Wechselkurse.',
     'errors.rate_missing_for': 'Für {currency} fehlt am {date} ein Wechselkurs. Geben Sie den Kurs an oder erfassen Sie ihn unter Wechselkurse.',
@@ -36,6 +40,8 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   fr: {
     'errors.swiss_only': 'Cette fonction suit les règles suisses et n’est pas disponible dans une comptabilité allemande.',
+    'errors.payroll_stale': 'Un élément sur lequel repose ce décompte a changé depuis le calcul, par exemple un mois antérieur ou les données du personnel. Recalculez-le, puis approuvez-le.',
+    'errors.payroll_later_approved': 'Un mois ultérieur de cette année est déjà approuvé : ce mois ne peut donc plus être approuvé. Supprimez ce décompte et saisissez les écarts comme correction d’un mois approuvé.',
     'errors.read_only': 'Ce Konto est en lecture seule. Rien ne peut être modifié.',
     'errors.rate_missing': 'Aucun taux de change pour cette date. Indiquez le taux ou saisissez-le sous Taux de change.',
     'errors.rate_missing_for': 'Aucun taux de change pour {currency} au {date}. Indiquez le taux ou saisissez-le sous Taux de change.',
@@ -52,6 +58,8 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
   },
   it: {
     'errors.swiss_only': 'Questa funzione segue le regole svizzere e non è disponibile nella contabilità tedesca.',
+    'errors.payroll_stale': 'Dopo il calcolo è cambiato qualcosa su cui si basa questo conteggio, per esempio un mese precedente o i dati del personale. Ricalcolatelo, poi approvatelo.',
+    'errors.payroll_later_approved': 'Un mese successivo di quest’anno è già approvato, quindi questo mese non può più essere approvato. Eliminate questo conteggio e registrate le differenze come correzione di un mese approvato.',
     'errors.read_only': 'Questo Konto è di sola lettura. Non si può modificare nulla.',
     'errors.rate_missing': 'Manca il tasso di cambio per questa data. Indicate il tasso o inseritelo in Tassi di cambio.',
     'errors.rate_missing_for': 'Manca il tasso di cambio per {currency} al {date}. Indicate il tasso o inseritelo in Tassi di cambio.',

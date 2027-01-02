@@ -35,12 +35,14 @@ export function YesNo({ question, value, onChange }: {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{question}</span>
-      <Button size="sm" variant={value === true ? 'default' : 'outline'} onClick={() => onChange(true)}>
-        {t('correct.yes')}
-      </Button>
-      <Button size="sm" variant={value === false ? 'default' : 'outline'} onClick={() => onChange(false)}>
-        {t('correct.no')}
-      </Button>
+      <span className="flex gap-2">
+        <Button size="sm" variant={value === true ? 'default' : 'outline'} onClick={() => onChange(true)}>
+          {t('correct.yes')}
+        </Button>
+        <Button size="sm" variant={value === false ? 'default' : 'outline'} onClick={() => onChange(false)}>
+          {t('correct.no')}
+        </Button>
+      </span>
     </div>
   );
 }

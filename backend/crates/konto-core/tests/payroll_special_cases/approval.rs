@@ -77,7 +77,7 @@ async fn a_correction_is_settled_by_one_run_only() {
     let error = PayrollRunService::approve(&books.db, &march, "user").await.unwrap_err().to_string();
     assert!(error.contains("Calculate the run again"), "{error}");
     assert_eq!(count(&books, "journal_entries").await, entries);
-    assert!(!PayrollCorrectionRepo::settle(&books.db, &id, &march).await.unwrap());
+    assert!(!PayrollCorrectionRepo::settle(&books.db, &id, &march, None).await.unwrap());
     assert!(!PayrollCorrectionRepo::delete_open(&books.db, &id).await.unwrap());
 }
 

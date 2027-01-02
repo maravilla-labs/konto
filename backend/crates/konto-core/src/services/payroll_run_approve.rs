@@ -1,6 +1,8 @@
 //! Approving a run: the salary entry, the 13th salary, corrections, what
 //! employees owe and the status change in one transaction.
 
+use std::collections::HashMap;
+
 use chrono::Utc;
 use konto_common::enums::PayrollRunStatus;
 use konto_common::error::AppError;
@@ -58,6 +60,7 @@ pub(super) async fn approve(
         None
     } else {
         let entry = Entry {
+            corrects: None,
             description: format!("Payroll {}/{}", run.period_month, run.period_year),
             reference: format!("PAYROLL-{:02}/{}", run.period_month, run.period_year),
             lines: salary,
@@ -66,11 +69,14 @@ pub(super) async fn approve(
         payroll_accrual::record(&txn, &accrued, Some(run_id), &id).await?;
         Some(id)
     };
+    let mut booked = HashMap::new();
     for entry in corrections {
-        post(&txn, &run, entry, user_id).await?;
+        let month = entry.corrects;
+        booked.insert(month, post(&txn, &run, entry, user_id).await?);
     }
-    for id in &split.ids {
-        if !PayrollCorrectionRepo::settle(&txn, id, run_id).await.map_err(database)? {
+    for (id, month) in &split.ids {
+        let entry = booked.get(&Some(*month)).map(String::as_str);
+        if !PayrollCorrectionRepo::settle(&txn, id, run_id, entry).await.map_err(database)? {
             return Err(AppError::Conflict("A correction in this run has been settled. Calculate the run again.".into()));
         }
     }

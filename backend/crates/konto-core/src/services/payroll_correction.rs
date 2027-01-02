@@ -267,6 +267,7 @@ impl PayrollCorrectionService {
             details: Set(row.details.write()?),
             basis: Set(json(&row.basis)?),
             settled_run_id: Set(None),
+            journal_entry_id: Set(None),
             created_by: Set(user_id.to_string()),
             created_at: Set(Utc::now().naive_utc()),
         };

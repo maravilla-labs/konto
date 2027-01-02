@@ -83,7 +83,8 @@ pub struct Split {
     pub months: BTreeMap<(i32, i32), Vec<payroll_run_line::Model>>,
     /// Owed by employees over what the salary bookings alone would say.
     pub owed: Decimal,
-    pub ids: Vec<String>,
+    /// Settled corrections, each with the month it corrects.
+    pub ids: Vec<(String, (i32, i32))>,
 }
 
 pub fn split(lines: &[payroll_run_line::Model]) -> Split {
@@ -95,7 +96,7 @@ pub fn split(lines: &[payroll_run_line::Model]) -> Split {
             let mut own = line.clone();
             correction.difference.write_to(&mut own);
             split.months.entry((correction.year, correction.month)).or_default().push(own);
-            split.ids.push(correction.id);
+            split.ids.push((correction.id, (correction.year, correction.month)));
         }
         split.owed += (-line.payout_amount).max(Decimal::ZERO) - (-salary.payout_amount).max(Decimal::ZERO);
         split.salary.push(salary);
@@ -104,8 +105,8 @@ pub fn split(lines: &[payroll_run_line::Model]) -> Split {
 }
 
 /// A run is approved only with the corrections that are still open.
-pub async fn check_open(db: &impl ConnectionTrait, ids: &[String]) -> Result<(), AppError> {
-    for id in ids {
+pub async fn check_open(db: &impl ConnectionTrait, ids: &[(String, (i32, i32))]) -> Result<(), AppError> {
+    for (id, _) in ids {
         let found = PayrollCorrectionRepo::find_by_id(db, id).await.map_err(database)?;
         if found.is_none_or(|c| c.settled_run_id.is_some()) {
             return Err(AppError::Conflict("A correction in this run has changed. Calculate the run again.".into()));

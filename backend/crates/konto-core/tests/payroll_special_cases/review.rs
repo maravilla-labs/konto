@@ -3,6 +3,7 @@
 
 use konto_core::services::bank_import_service::BankImportService;
 use konto_core::services::bank_reconciliation_service::{BankReconciliationService, MatchRequest, Part};
+use konto_core::services::journal_service::{JournalLineInput, JournalService};
 use konto_core::services::lohnausweis_service::LohnausweisService;
 use konto_core::services::payout_service::PayoutService;
 use konto_core::services::payroll_correction::PayrollCorrectionService as Corrections;
@@ -10,9 +11,9 @@ use konto_core::services::payroll_run_calculate::STALE;
 use konto_core::services::payroll_run_service::PayrollRunService;
 use konto_core::services::payroll_settings_service::PayrollSettingsService;
 use konto_core::services::payroll_thirteenth::Fixed;
-use konto_db::entities::bank_transaction;
+use konto_db::entities::{account, bank_transaction, journal_entry};
 use rust_decimal::Decimal;
-use sea_orm::EntityTrait;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 
 use crate::books::{chf, Books, Line, YEAR};
 
@@ -145,6 +146,7 @@ async fn a_run_with_only_a_correction_is_matched_with_the_bank() {
     correct(&books, 2, "7000").await;
     let (run, _) = books.calculate(3).await;
     PayrollRunService::approve(&books.db, &run, "user").await.unwrap();
+    imitate_correction_entry(&books, &run).await;
     let paid = PayoutService::generate_payouts(&books.db, &run).await.unwrap()[0].amount;
 
     books.sql("INSERT INTO bank_accounts (id, name, bank_name, iban, account_id, is_default, created_at, updated_at) \
@@ -157,8 +159,39 @@ async fn a_run_with_only_a_correction_is_matched_with_the_bank() {
     let parsed = BankImportService::parse_camt053(&statement).unwrap();
     BankImportService::import(&books.db, "b", &parsed).await.unwrap();
     let line = bank_transaction::Entity::find().one(&books.db).await.unwrap().unwrap();
+    let entries_before_matching = journal_entry::Entity::find().all(&books.db).await.unwrap().len();
     let parts = vec![Part { kind: "payroll_run".into(), target_id: run.clone(), ..Part::default() }];
     let request = MatchRequest { parts, difference_account_id: None, may_change_payroll: true };
     BankReconciliationService::match_transaction(&books.db, &line.id, &request, "user").await.unwrap();
     assert_eq!(PayrollRunService::get(&books.db, &run).await.unwrap().status, "paid");
+    // The money left the account the wages were booked from: nothing to move.
+    let moved = journal_entry::Entity::find().all(&books.db).await.unwrap().len();
+    assert_eq!(moved, entries_before_matching);
+}
+
+/// A hand-made entry that looks like one of the run, paying from another account.
+async fn imitate_correction_entry(books: &Books, run: &str) {
+    let run = PayrollRunService::get(&books.db, run).await.unwrap();
+    let account = |number: i32| account::Entity::find().filter(account::Column::Number.eq(number)).one(&books.db);
+    let (cash, wages) = (account(1000).await.unwrap().unwrap().id, account(5000).await.unwrap().unwrap().id);
+    let line = |account_id: String, debit: &str, credit: &str| JournalLineInput {
+        account_id,
+        debit_amount: chf(debit),
+        credit_amount: chf(credit),
+        description: Some("Lohnauszahlung".into()),
+        vat_rate_id: None,
+    };
+    let (entry, _) = JournalService::create(
+        &books.db,
+        run.run_date,
+        "Payroll correction 02/2027",
+        Some("PAYROLL-CORR-02/2027".into()),
+        None,
+        None,
+        Some("user".into()),
+        vec![line(cash, "0", "853.5"), line(wages, "853.5", "0")],
+    )
+    .await
+    .unwrap();
+    JournalService::post_entry(&books.db, &entry.id).await.unwrap();
 }

@@ -2,6 +2,7 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'x.credit_for_invoice': 'Credit for invoice {number}',
     'x.sidebar': 'Menu',
     'x.toggle_sidebar': 'Show or hide the menu',
     'x.more_actions': 'More actions',
@@ -35,6 +36,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Swiss Franc',
   },
   de: {
+    'x.credit_for_invoice': 'Gutschrift zur Rechnung {number}',
     'x.sidebar': 'Menü',
     'x.toggle_sidebar': 'Menü ein- oder ausblenden',
     'x.more_actions': 'Weitere Aktionen',
@@ -68,6 +70,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Schweizer Franken',
   },
   fr: {
+    'x.credit_for_invoice': 'Avoir pour la facture {number}',
     'x.sidebar': 'Menu',
     'x.toggle_sidebar': 'Afficher ou masquer le menu',
     'x.more_actions': 'Autres actions',
@@ -101,6 +104,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Franc suisse',
   },
   it: {
+    'x.credit_for_invoice': 'Nota di credito per la fattura {number}',
     'x.sidebar': 'Menu',
     'x.toggle_sidebar': 'Mostra o nascondi il menu',
     'x.more_actions': 'Altre azioni',

@@ -128,7 +128,7 @@ export function CreditNoteForm({
             <SelectContent>
               {invoices.map((inv) => (
                 <SelectItem key={inv.id} value={inv.id}>
-                  {inv.invoice_number ?? t('x.draft_2')} — {inv.total}
+                  {inv.invoice_number ?? t('x.draft_2')} — {showAmount(inv.total)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -220,7 +220,7 @@ function LineItemRow({
   const { t } = useI18n();
   return (
     <div className="rounded-md border p-3">
-      <div className="grid gap-2 sm:grid-cols-[1fr_80px_100px_120px_auto]">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_70px_100px_minmax(0,1fr)_auto]">
         <div>
           <Input
             placeholder={t('common.description', 'Description')}
@@ -251,7 +251,7 @@ function LineItemRow({
             value={line.account_id}
             onValueChange={(v) => onUpdate(index, 'account_id', v)}
           >
-            <SelectTrigger><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
+            <SelectTrigger className="w-full [&>span]:truncate"><SelectValue placeholder={t('common.account', 'Account')} /></SelectTrigger>
             <SelectContent>
               {accounts.map((a) => (
                 <SelectItem key={a.id} value={a.id}>{showAccountNumber(a.number)} {a.name}</SelectItem>

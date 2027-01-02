@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
+import { extractErrorMessage } from '@/api/client';
 
 function today(): string {
   return isoDate();
@@ -45,7 +46,7 @@ export function CreditNoteCreatePage() {
         contact_id: invoiceData.contact_id,
         invoice_id: invoiceData.id,
         issue_date: today(),
-        notes: `Credit for invoice ${invoiceData.invoice_number ?? invoiceData.id}`,
+        notes: translate('x.credit_for_invoice').replace('{number}', invoiceData.invoice_number ?? ''),
         lines: invoiceData.lines.map((l): LineFormData => ({
           description: l.description,
           quantity: l.quantity,
@@ -71,7 +72,7 @@ export function CreditNoteCreatePage() {
           toast.success(t('x.credit_note_saved_as_draft'));
           navigate(`/credit-notes/${res.data.id}`);
         },
-        onError: () => toast.error(t('x.failed_to_create_credit_note')),
+        onError: (err) => toast.error(extractErrorMessage(err)),
       },
     );
   }
@@ -96,13 +97,13 @@ export function CreditNoteCreatePage() {
               toast.success(t('x.credit_note_created_and_issued'));
               navigate(`/credit-notes/${res.data.id}`);
             },
-            onError: () => {
-              toast.error(t('x.credit_note_created_but_failed_to_issue'));
+            onError: (err) => {
+              toast.error(`${t('x.credit_note_created_but_failed_to_issue')} — ${extractErrorMessage(err)}`);
               navigate(`/credit-notes/${res.data.id}`);
             },
           });
         },
-        onError: () => toast.error(t('x.failed_to_create_credit_note')),
+        onError: (err) => toast.error(extractErrorMessage(err)),
       },
     );
   }

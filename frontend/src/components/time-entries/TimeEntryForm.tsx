@@ -95,7 +95,7 @@ export function TimeEntryForm({
           onValueChange={(v) => setForm({ ...form, project_id: v, task_id: '' })}
         >
           <SelectTrigger>
-            <SelectValue placeholder={`${t('common.search', 'Search')} ${t('common.project', 'Project').toLowerCase()}`} />
+            <SelectValue placeholder={t('x.choose_project')} />
           </SelectTrigger>
           <SelectContent>
             {projects.map((p) => (

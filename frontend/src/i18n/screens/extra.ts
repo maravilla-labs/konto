@@ -2,6 +2,7 @@ import type { SupportedLanguage } from '@/lib/language';
 
 export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'x.choose_project': 'Choose a project',
     'status.draft': 'Draft',
     'status.sent': 'Sent',
     'status.paid': 'Paid',
@@ -43,6 +44,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Swiss Franc',
   },
   de: {
+    'x.choose_project': 'Projekt wählen',
     'status.draft': 'Entwurf',
     'status.sent': 'Versendet',
     'status.paid': 'Bezahlt',
@@ -84,6 +86,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Schweizer Franken',
   },
   fr: {
+    'x.choose_project': 'Choisir un projet',
     'status.draft': 'Brouillon',
     'status.sent': 'Envoyé',
     'status.paid': 'Payé',
@@ -125,6 +128,7 @@ export const EXTRA_SCREEN_MESSAGES: Record<SupportedLanguage, Record<string, str
     'x.chf_swiss_franc': 'CHF — Franc suisse',
   },
   it: {
+    'x.choose_project': 'Scegli un progetto',
     'status.draft': 'Bozza',
     'status.sent': 'Inviato',
     'status.paid': 'Pagato',

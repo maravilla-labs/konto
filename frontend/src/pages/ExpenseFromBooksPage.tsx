@@ -81,7 +81,7 @@ export function ExpenseFromBooksPage() {
       { items: chosen.map((c) => c.choice), expected_total: total },
       {
         onSuccess: (made) => {
-          toast.success(fill(t('books.done'), { count: made.created }));
+          toast.success(fill(t(made.created === 1 ? 'books.done_one' : 'books.done'), { count: made.created }));
           setSelected(new Map());
           setChanged({});
           preview.reset();
@@ -164,8 +164,8 @@ export function ExpenseFromBooksPage() {
 
       {canKeepBooks && selected.size > 0 && (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background py-3">
-          <span className="text-sm font-medium">{fill(t('books.selected'), { count: selected.size })}</span>
-          {waiting > 0 && <span className="text-sm text-destructive">{fill(t('books.undecided'), { count: waiting })}</span>}
+          <span className="text-sm font-medium">{fill(t(selected.size === 1 ? 'books.selected_one' : 'books.selected'), { count: selected.size })}</span>
+          {waiting > 0 && <span className="text-sm text-destructive">{fill(t(waiting === 1 ? 'books.undecided_one' : 'books.undecided'), { count: waiting })}</span>}
           {selected.size > MOST && <span className="text-sm text-destructive">{t('books.too_many')}</span>}
           <Button className="ml-auto" onClick={ask} disabled={waiting > 0 || selected.size > MOST || preview.isPending}>
             {t('books.create')}
@@ -178,14 +178,14 @@ export function ExpenseFromBooksPage() {
           <DialogHeader>
             <DialogTitle>{t('books.confirm_title')}</DialogTitle>
             <DialogDescription>
-              {plan && fill(t('books.confirm_text'), { count: plan.count, open: plan.open_count, total: formatAmount(plan.total) })}
+              {plan && fill(t(plan.count === 1 ? 'books.confirm_text_one' : 'books.confirm_text'), { count: plan.count, open: plan.open_count, total: formatAmount(plan.total) })}
             </DialogDescription>
           </DialogHeader>
           {plan && plan.open_count > 0 && <p className="text-sm">{t('books.confirm_open')}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => preview.reset()}>{t('correct.back')}</Button>
             <Button onClick={() => plan && confirm(plan.total)} disabled={create.isPending}>
-              {plan && fill(t('books.confirm'), { count: plan.count })}
+              {plan && fill(t(plan.count === 1 ? 'books.confirm_one' : 'books.confirm'), { count: plan.count })}
             </Button>
           </DialogFooter>
         </DialogContent>

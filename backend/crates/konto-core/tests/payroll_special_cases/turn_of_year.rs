@@ -75,3 +75,23 @@ async fn back_pay_is_taxed_at_the_rate_of_the_month_it_is_paid() {
     let row = preview(&books, Some(chf("5000"))).await;
     assert_eq!(row.payment.unwrap().amounts.quellensteuer, chf("-100"));
 }
+
+/// The amounts of TD-072, on books as an update leaves them.
+#[tokio::test]
+async fn a_run_for_january_2027_uses_the_amounts_of_2027() {
+    let books = Books::new().await;
+    books.person("A", "1990-05-10", "6000", "bvg_insured = 1").await;
+    let old = books.month_in(2026, 12).await;
+    let new = books.month(1).await;
+    // 72'000 a year less the coordination deduction.
+    assert_eq!(old.details.bvg_salary, chf("45540"));
+    assert_eq!(new.details.bvg_salary, chf("45120"));
+    assert_eq!(new.details.alv.limit, chf("12350"));
+    assert_eq!(new.details.uvg.limit, chf("12350"));
+
+    // Between the two entry thresholds: insured in 2026, not in 2027.
+    books.person("B", "1990-05-10", "1900", "bvg_insured = 1").await;
+    let (_, lines) = books.calculate_in(2027, 2).await;
+    let b = lines.iter().find(|l| l.line.employee_id == "B").unwrap();
+    assert_eq!(b.details.bvg_salary, chf("0"));
+}

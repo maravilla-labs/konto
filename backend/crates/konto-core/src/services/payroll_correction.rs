@@ -114,13 +114,15 @@ impl PayrollCorrectionService {
                 .filter(|c| c.employee_id == emp.id && c.year == year && c.month == month)
                 .collect();
             let mut old = line.map(Amounts::of_line).unwrap_or_default();
-            // What an earlier correction settled inside this run is not salary of it.
+            // What an earlier correction settled inside this run is not salary of
+            // it, and what was set off for an old debt still was.
             let before = match mine.last() {
                 Some(latest) => Some(stored::<PayrollLineDetails>(&latest.details)?),
                 None => line.and_then(|l| PayrollLineDetails::read(l.details.as_deref())),
             };
             if let Some(details) = line.and_then(|l| PayrollLineDetails::read(l.details.as_deref())) {
                 old.payout_amount -= details.corrections.iter().map(|c| c.difference.payout_amount).sum::<Decimal>();
+                old.payout_amount += details.set_off;
             }
             for correction in &mine {
                 old = old.plus(stored(&correction.difference)?);

@@ -73,23 +73,31 @@ async fn resolve(
 ) -> Result<Vec<JournalLineInput>, AppError> {
     // A month without pay has no salary to book.
     entry.retain(|l| !l.debit_amount.is_zero() || !l.credit_amount.is_zero());
+    // Several lines can name the same account: a run with a new debt of one
+    // person and a set-off of another has two for 1091.
     // Books where somebody added 2279 by hand have it with another id.
-    if let Some(tax) = entry.iter_mut().find(|l| l.account_id == WITHHOLDING_TAX) {
+    if entry.iter().any(|l| l.account_id == WITHHOLDING_TAX) {
         let account = AccountRepo::find_by_number(db, 2279).await;
         if let Some(account) = account.map_err(|e| AppError::Database(e.to_string()))? {
-            tax.account_id = account.id;
+            name(&mut entry, WITHHOLDING_TAX, &account.id);
         }
     }
-    if let Some(owed) = entry.iter_mut().find(|l| l.account_id == OWED) {
+    if entry.iter().any(|l| l.account_id == OWED) {
         let account = AccountRepo::find_by_number(db, CLEARING)
             .await
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| {
                 AppError::Validation("An employee owes the company money. Add account 1091 (payroll clearing) first.".into())
             })?;
-        owed.account_id = account.id;
+        name(&mut entry, OWED, &account.id);
     }
     Ok(entry)
+}
+
+fn name(entry: &mut [JournalLineInput], placeholder: &str, account_id: &str) {
+    for line in entry.iter_mut().filter(|l| l.account_id == placeholder) {
+        line.account_id = account_id.to_string();
+    }
 }
 
 /// The ledger account of the account salaries are paid from, as chosen in the

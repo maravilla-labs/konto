@@ -47,6 +47,31 @@ pub async fn establish_sqlite(
     Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
 }
 
+/// The same database through connections that cannot write (`query_only`).
+/// Other backends have no such switch and stay as they are.
+pub async fn read_only(db: &DatabaseConnection) -> Result<DatabaseConnection, DbErr> {
+    with_query_only(db, "ON", MAX_CONNECTIONS).await
+}
+
+/// One connection that can write again, for the rare thing a read-only process
+/// must still do.
+pub async fn writable(db: &DatabaseConnection) -> Result<DatabaseConnection, DbErr> {
+    with_query_only(db, "OFF", 1).await
+}
+
+async fn with_query_only(db: &DatabaseConnection, value: &'static str, max: u32) -> Result<DatabaseConnection, DbErr> {
+    if db.get_database_backend() != DatabaseBackend::Sqlite {
+        return Ok(db.clone());
+    }
+    let options = db.get_sqlite_connection_pool().connect_options();
+    let pool = SqlitePoolOptions::new()
+        .max_connections(max)
+        .connect_with(options.as_ref().clone().pragma("query_only", value))
+        .await
+        .map_err(|e| DbErr::Conn(sea_orm::RuntimeErr::SqlxError(e)))?;
+    Ok(SqlxSqliteConnector::from_sqlx_sqlite_pool(pool))
+}
+
 /// The same database with a single connection, for migrations. In a pool, SQLite
 /// connections that have not yet noticed a new column refuse to rename it, so a
 /// migration could fail halfway. Encryption settings are carried over.

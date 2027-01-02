@@ -12,27 +12,46 @@ use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 use konto_api::middleware::auth::get_claims;
+use konto_api::state::AppState;
 use konto_common::enums::UserRole;
 use konto_common::error::AppError;
 use konto_core::auth::rbac::Area;
 use konto_core::services::api_key_service::KeyAccess;
-use std::sync::atomic::{AtomicBool, Ordering};
+use konto_core::services::read_only;
+use konto_db::connection;
+use sea_orm::DbErr;
 
 use crate::key_access::{key_allows, ASSISTANTS};
 
-static READ_ONLY: AtomicBool = AtomicBool::new(false);
+/// POSTs without a sign-in that change nothing; `setup/complete` does.
+const SIGN_IN: &[&str] = &["/api/v1/auth/login", "/api/v1/auth/refresh"];
 
-/// From now on nobody changes the books of this process, whatever their role.
-/// For whoever runs Konto for others; do not start the schedulers then either,
-/// they do not ask. Taking an API key away stays possible.
-pub fn make_read_only() {
-    READ_ONLY.store(true, Ordering::Relaxed);
+/// From now on nobody changes the books of this process, whatever their role:
+/// changing requests are refused ([`refuse_changes`]) and the database takes no
+/// writes. Call it after `build_state` (migrations write) and before
+/// `build_app`, and do not start the schedulers. Revoking an API key stays.
+pub async fn make_read_only(state: &mut AppState) -> Result<(), DbErr> {
+    state.db = connection::read_only(&state.db).await?;
+    read_only::turn_on();
+    Ok(())
 }
 
 /// Assistants arrive with a POST; what they do then comes in as requests of
-/// its own and is checked like any other. A leaked key can still be revoked.
+/// its own and is checked like any other.
 fn while_read_only(method: &Method, path: &str) -> bool {
-    is_read(method, path) || path == ASSISTANTS || (method == Method::DELETE && path == "/api/v1/api-keys/{id}")
+    is_read(method, path)
+        || path == ASSISTANTS
+        || (method == Method::POST && SIGN_IN.contains(&path))
+        || (method == Method::DELETE && path == "/api/v1/api-keys/{id}")
+}
+
+/// Middleware over every route, with and without sign-in.
+pub async fn refuse_changes(request: Request, next: Next) -> Result<Response, AppError> {
+    let path = request.extensions().get::<MatchedPath>().map_or("", MatchedPath::as_str);
+    if read_only::is_on() && !while_read_only(request.method(), path) {
+        return Err(AppError::Forbidden("This Konto is read-only".to_string()));
+    }
+    Ok(next.run(request).await)
 }
 
 pub const ROUTES: &[(Area, &[&str])] = &[
@@ -331,9 +350,6 @@ pub async fn enforce_access(request: Request, next: Next) -> Result<Response, Ap
     let claims = get_claims(&request)?;
     let path = request.extensions().get::<MatchedPath>().map_or("", MatchedPath::as_str);
 
-    if READ_ONLY.load(Ordering::Relaxed) && !while_read_only(request.method(), path) {
-        return Err(AppError::Forbidden("This Konto is read-only".to_string()));
-    }
     if let Some(key) = request.extensions().get::<KeyAccess>() {
         key_allows(*key, request.method(), path)?;
     }

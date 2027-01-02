@@ -1,9 +1,10 @@
+use crate::services::read_only;
 use chrono::Utc;
 use konto_common::error::AppError;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
-use sea_orm::{DatabaseConnection, Set};
+use sea_orm::{TryIntoModel, DatabaseConnection, Set};
 use uuid::Uuid;
 
 use super::language::normalize_or_default;
@@ -68,6 +69,9 @@ impl SettingsService {
             updated_at: Set(now),
         };
 
+        if read_only::is_on() {
+            return model.try_into_model().map_err(|e| AppError::Database(e.to_string()));
+        }
         SettingsRepo::create(db, model)
             .await
             .map_err(|e| AppError::Database(e.to_string()))

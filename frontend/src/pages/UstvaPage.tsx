@@ -8,6 +8,10 @@ import { useI18n } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 
 const YEARS = [2026, 2027];
+/** Untaxed and 0 % sales, which do not wait for the payment. */
+const BY_SERVICE = [21, 41, 43, 45, 48, 60, 87];
+/** Fields of the form that Konto does not fill. */
+const NOT_COVERED = ['39', '42', '44, 49', '59', '62', '63', '64', '65', '69', '70', '73/74', '76/80, 77', '90, 91, 94/96, 95/98'];
 
 /** The figures of the German advance VAT return, to be copied into ELSTER. */
 export function UstvaPage() {
@@ -66,6 +70,11 @@ export function UstvaPage() {
                         <button type="button" className="text-left underline-offset-2 hover:underline">
                           {t(`germany.kz_${f.field}`)}
                         </button>
+                        {data.on_payment && BY_SERVICE.includes(f.field) && (
+                          <span className="block text-xs text-muted-foreground">
+                            {t(f.field === 41 ? 'germany.not_by_payment_eu' : 'germany.not_by_payment')}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 text-right font-mono">
                         {f.is_base ? Number(f.amount).toLocaleString('de-DE') : formatAmount(f.amount)}
@@ -87,6 +96,12 @@ export function UstvaPage() {
             </table>
           </CardContent>
         </Card>
+      )}
+      {data && !data.small_business && (
+        <div className="text-sm text-muted-foreground">
+          <p className="font-medium">{t('germany.not_covered')}</p>
+          <p>{NOT_COVERED.map((fields) => `${fields}: ${t(`germany.not_covered_${fields.split(/[ ,/]/)[0]}`)}`).join(' · ')}</p>
+        </div>
       )}
       {data && data.without_code.length > 0 && (
         <Card>

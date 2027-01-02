@@ -734,3 +734,12 @@ Applies to companies with a German chart; Swiss books behave as before.
   the expense out of payment files and payment until a person confirms it on the
   expense. API keys, and with them assistants, cannot confirm. It is never
   written to the contact.
+
+## TD-130: Which period a sale belongs to
+
+- Sales of invoices count in the period of the service date (§ 13 (1) Nr. 1 a
+  UStG); an invoice written earlier counts on its date, which is never late.
+  Goods into the EU count with the invoice, at the latest the month after.
+- Bookings without an invoice count by their date.
+- The switch between VAT due when invoiced and when paid is refused while
+  invoices are open.

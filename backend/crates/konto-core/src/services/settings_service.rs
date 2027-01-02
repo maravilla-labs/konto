@@ -3,6 +3,8 @@ use konto_common::error::AppError;
 use konto_db::entities::company_setting;
 use konto_db::repository::settings_repo::SettingsRepo;
 use rust_decimal::Decimal;
+use konto_db::entities::invoice;
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
 use sea_orm::{ActiveValue, ConnectionTrait, TransactionTrait, DatabaseConnection, Set};
 use uuid::Uuid;
 
@@ -40,6 +42,27 @@ impl GermanCompany {
         set(&mut model.managing_directors, self.managing_directors);
         set(&mut model.supervisory_chair, self.supervisory_chair);
     }
+}
+
+/// Between VAT due when invoiced and when paid, an invoice still open would be
+/// declared twice or not at all.
+async fn ensure_nothing_open<C: ConnectionTrait>(db: &C) -> Result<(), AppError> {
+    let open: Vec<_> = invoice::Entity::find()
+        .filter(invoice::Column::Status.is_in(["sent", "overdue", "partial"]))
+        .order_by_asc(invoice::Column::InvoiceNumber)
+        .all(db)
+        .await
+        .map_err(|e| AppError::Database(e.to_string()))?
+        .into_iter()
+        .filter_map(|i| i.invoice_number)
+        .collect();
+    if open.is_empty() {
+        return Ok(());
+    }
+    Err(AppError::Refused {
+        code: "vat_open_invoices",
+        message: format!("These invoices are still open: {}. Change when VAT is due once they are paid or cancelled.", open.join(", ")),
+    })
 }
 
 /// The net tax rate method exists only in Switzerland.
@@ -175,6 +198,9 @@ impl SettingsService {
             .map_err(|e| AppError::Database(e.to_string()))?
             .ok_or_else(|| AppError::NotFound("Company settings not configured".into()))?;
         check_german_vat(ChartKind::parse(&existing.chart).unwrap_or(ChartKind::Swiss), vat_method)?;
+        if german.vat_on_payment.is_some_and(|wanted| wanted != existing.vat_on_payment) {
+            ensure_nothing_open(db).await?;
+        }
         let now = Utc::now().naive_utc();
 
         let mut model: company_setting::ActiveModel = existing.into();

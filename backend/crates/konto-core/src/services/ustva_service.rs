@@ -178,7 +178,7 @@ pub async fn vat_return(
     let entries = counted_entries(db, company.vat_on_payment, from, to, dated).await?;
 
     let mut sums = Sums::default();
-    for Counted { entry, shown, share, taxed_sales_only, untaxed_only } in &entries {
+    for Counted { entry, shown, share, taxed_sales_only, untaxed_only, skip_eu, skip_other } in &entries {
         let lines = journal_line::Entity::find()
             .filter(journal_line::Column::JournalEntryId.eq(&entry.id))
             .all(db)
@@ -189,7 +189,7 @@ pub async fn vat_return(
             let Some(acct) = accounts.get(&line.account_id) else { continue };
             let debit = line.debit_amount - line.credit_amount;
             let Some(rate) = line.vat_rate_id.as_ref().and_then(|id| rates.get(id)) else {
-                if acct.account_type == "revenue" && !taxed_sales_only && !debit.is_zero() {
+                if acct.account_type == "revenue" && !taxed_sales_only && !skip_other && !debit.is_zero() {
                     report.without_code.push(booking(shown, -debit));
                 }
                 continue;
@@ -213,7 +213,8 @@ pub async fn vat_return(
                 continue;
             }
             let taxed = !rate.rate.is_zero();
-            if (taxed && *untaxed_only) || (!taxed && *taxed_sales_only) {
+            let skipped = if rate.vat_category == "zero_eu_supply" { *skip_eu } else { *skip_other };
+            if skipped || (taxed && *untaxed_only) || (!taxed && *taxed_sales_only) {
                 continue;
             }
             if let Some(field) = sales_field(rate) {

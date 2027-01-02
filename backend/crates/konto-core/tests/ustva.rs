@@ -20,7 +20,7 @@ use konto_core::services::german_invoice;
 use konto_core::services::fiscal_year_service::FiscalYearService;
 use konto_core::services::invoice_service::{InvoiceService, LineInput};
 use konto_core::services::report_service::ReportService;
-use konto_core::services::settings_service::SettingsService;
+use konto_core::services::settings_service::{GermanCompany, SettingsService};
 use konto_core::services::setup_service::{CompanyInput, SetupInput, SetupService};
 use konto_db::entities::{account, dunning_level, expense_category, vat_rate};
 use konto_migration::Migrator;
@@ -227,4 +227,44 @@ async fn only_known_forms_and_whole_periods() {
     assert!(ustva_service::vat_return(&db, 2028, Some(1), None).await.is_err());
     assert!(ustva_service::vat_return(&db, 2027, None, None).await.is_err());
     assert!(ustva_service::vat_return(&db, 2027, Some(1), Some(1)).await.is_err());
+}
+
+/// An invoice written in February for work done in January belongs to January.
+#[tokio::test]
+async fn sales_count_when_they_were_performed() {
+    let db = books("de-04").await;
+    db.execute_unprepared(VAT_ID).await.unwrap();
+    let lines = vec![line(1000, "vat-de19"), line(300, "vat-ex0"), line(400, "vat-de-eul")];
+    let id = InvoiceService::create(
+        &db, "customer", None, day(3, 5), day(3, 20), None, Some("cur-eur".into()), None, None, lines,
+        None, None, None, None, None,
+    )
+    .await
+    .unwrap()
+    .id;
+    german_invoice::set_service_period(&db, &id, Some(day(1, 10)), None).await.unwrap();
+    InvoiceService::send_invoice(&db, &id, USER).await.unwrap();
+    assert_eq!(fields(&month(&db, 1).await), vec![(43, money("300")), (81, money("1000"))]);
+    // Goods into the EU count with the invoice, at the latest the month after.
+    assert_eq!(fields(&month(&db, 2).await), vec![(41, money("400"))]);
+    assert!(month(&db, 3).await.figures.is_empty());
+}
+
+#[tokio::test]
+async fn the_method_changes_only_without_open_invoices() {
+    let db = books("de-04").await;
+    db.execute_unprepared(VAT_ID).await.unwrap();
+    invoice(&db, "customer", vec![line(100, "vat-de19")]).await;
+    let switch = || {
+        let german = GermanCompany { vat_on_payment: Some(true), ..Default::default() };
+        SettingsService::update(
+            &db, "Muster", None, "Beispielweg 1", "10000", "Musterstadt", "DE", None, None, None, None, "effective",
+            None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None,
+            None, None, None, None, None, None, None, None, german,
+        )
+    };
+    let refused = switch().await.unwrap_err().to_string();
+    assert!(refused.contains("RE-"), "{refused}");
+    db.execute_unprepared("UPDATE invoices SET status = 'paid'").await.unwrap();
+    assert!(switch().await.unwrap().vat_on_payment);
 }

@@ -27,7 +27,7 @@ import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { DocumentRateDialog } from '@/components/rates/DocumentRateDialog';
 import { BookedRate } from '@/components/rates/BookedRate';
 import { useI18n } from '@/i18n';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import { toast } from 'sonner';
 import { isGermanCompany } from '@/lib/books';
 import { saveXRechnung } from '@/lib/xrechnung';
@@ -85,21 +85,21 @@ export function CreditNoteDetailPage() {
   function handleApply() {
     applyCreditNote.mutate(id!, {
       onSuccess: () => toast.success(t('x.credit_note_applied')),
-      onError: () => toast.error(t('x.failed_to_apply_credit_note')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_apply_credit_note'))),
     });
   }
 
   function handleCancel() {
     cancelCreditNote.mutate(id!, {
       onSuccess: () => toast.success(t('x.credit_note_cancelled')),
-      onError: () => toast.error(t('x.failed_to_cancel_credit_note')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_cancel_credit_note'))),
     });
   }
 
   function handleDelete() {
     deleteCreditNote.mutate(id!, {
       onSuccess: () => { toast.success(t('x.credit_note_deleted')); navigate('/credit-notes'); },
-      onError: () => toast.error(t('x.failed_to_delete_credit_note')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_credit_note'))),
     });
   }
 

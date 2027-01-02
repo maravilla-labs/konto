@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useContacts, useCreateContactRelationship } from '@/hooks/useApi';
 import {
@@ -80,7 +81,7 @@ export function AddRelationshipDialog({ open, onOpenChange, contact }: Props) {
           setSelectedContactId(null);
           setSearch('');
         },
-        onError: () => toast.error(t('contact_relationships.create_failed')),
+        onError: (err) => toast.error(failureText(err, t('contact_relationships.create_failed'))),
       },
     );
   }

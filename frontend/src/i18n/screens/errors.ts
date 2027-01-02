@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/lib/language';
 /** What the server refused, by its error code. */
 export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'errors.payroll_no_payment_account': 'No bank account for salary payments is set. Choose it in the payroll settings.',
     'errors.vat_number_format': 'The company VAT number must look like CHE-123.456.789 MWST. Enter it in the company settings.',
     'errors.vat_turnover_differs': 'Taxable turnover after deductions is {declared}, but the books show {booked}. Check the total consideration and the deductions.',
     'errors.vat_no_net_rate': 'No net tax rate is set in the company settings.',
@@ -22,6 +23,7 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'An unexpected error occurred.',
   },
   de: {
+    'errors.payroll_no_payment_account': 'Für Lohnzahlungen ist kein Bankkonto hinterlegt. Wählen Sie es in den Lohneinstellungen.',
     'errors.vat_number_format': 'Die MWST-Nummer der Firma muss wie CHE-123.456.789 MWST aussehen. Tragen Sie sie in den Firmeneinstellungen ein.',
     'errors.vat_turnover_differs': 'Der steuerbare Umsatz nach Abzügen ist {declared}, die Buchhaltung zeigt {booked}. Prüfen Sie das Gesamtentgelt und die Abzüge.',
     'errors.vat_no_net_rate': 'In den Firmeneinstellungen ist kein Saldosteuersatz hinterlegt.',
@@ -41,6 +43,7 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'Ein unerwarteter Fehler ist aufgetreten.',
   },
   fr: {
+    'errors.payroll_no_payment_account': 'Aucun compte bancaire n’est défini pour les salaires. Choisissez-le dans les paramètres salariaux.',
     'errors.vat_number_format': 'Le numéro TVA de l’entreprise doit avoir la forme CHE-123.456.789 MWST. Saisissez-le dans les paramètres de l’entreprise.',
     'errors.vat_turnover_differs': 'Le chiffre d’affaires imposable après déductions est de {declared}, mais la comptabilité indique {booked}. Vérifiez la contre-prestation totale et les déductions.',
     'errors.vat_no_net_rate': 'Aucun taux de la dette fiscale nette n’est défini dans les paramètres de l’entreprise.',
@@ -60,6 +63,7 @@ export const ERROR_MESSAGES: Record<SupportedLanguage, Record<string, string>> =
     'errors.unexpected': 'Une erreur inattendue s’est produite.',
   },
   it: {
+    'errors.payroll_no_payment_account': 'Non è impostato alcun conto bancario per i salari. Sceglietelo nelle impostazioni salariali.',
     'errors.vat_number_format': 'Il numero IVA dell’azienda deve avere la forma CHE-123.456.789 MWST. Inseritelo nelle impostazioni aziendali.',
     'errors.vat_turnover_differs': 'La cifra d’affari imponibile dopo le deduzioni è {declared}, ma la contabilità indica {booked}. Controllate il totale delle controprestazioni e le deduzioni.',
     'errors.vat_no_net_rate': 'Nelle impostazioni aziendali non è impostata alcuna aliquota saldo.',

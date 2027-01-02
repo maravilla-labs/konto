@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,7 +81,7 @@ export function RateFunctionsPage() {
           setCreateOpen(false);
           setCreateForm({ name: '', description: '', hourly_rate: '', sort_order: '0' });
         },
-        onError: () => toast.error(t('projects.rate_function_create_failed', 'Failed to create')),
+        onError: (err) => toast.error(failureText(err, t('projects.rate_function_create_failed', 'Failed to create'))),
       },
     );
   }
@@ -103,7 +104,7 @@ export function RateFunctionsPage() {
           toast.success(t('projects.rate_function_updated', 'Rate function updated'));
           setEditItem(null);
         },
-        onError: () => toast.error(t('projects.rate_function_update_failed', 'Failed to update')),
+        onError: (err) => toast.error(failureText(err, t('projects.rate_function_update_failed', 'Failed to update'))),
       },
     );
   }
@@ -112,7 +113,7 @@ export function RateFunctionsPage() {
     if (!(await confirmDelete(t('projects.confirm_delete_rate_function', 'Delete this rate function?')))) return;
     deleteFn.mutate(id, {
       onSuccess: () => toast.success(t('projects.rate_function_deleted', 'Rate function deleted')),
-      onError: () => toast.error(t('projects.rate_function_delete_failed', 'Failed to delete')),
+      onError: (err) => toast.error(failureText(err, t('projects.rate_function_delete_failed', 'Failed to delete'))),
     });
   }
 

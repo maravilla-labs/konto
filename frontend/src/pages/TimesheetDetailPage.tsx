@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -85,7 +86,7 @@ export function TimesheetDetailPage() {
     if (!id) return;
     submitTimesheet.mutate(id, {
       onSuccess: () => toast.success(t('timesheets.submitted', 'Timesheet submitted for approval')),
-      onError: () => toast.error(t('timesheets.submit_failed', 'Failed to submit timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.submit_failed', 'Failed to submit timesheet'))),
     });
   }
 
@@ -93,7 +94,7 @@ export function TimesheetDetailPage() {
     if (!id) return;
     approveTimesheet.mutate(id, {
       onSuccess: () => toast.success(t('timesheets.approved', 'Timesheet approved')),
-      onError: () => toast.error(t('timesheets.approve_failed', 'Failed to approve timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.approve_failed', 'Failed to approve timesheet'))),
     });
   }
 
@@ -101,7 +102,7 @@ export function TimesheetDetailPage() {
     if (!id) return;
     rejectTimesheet.mutate(id, {
       onSuccess: () => toast.success(t('timesheets.rejected', 'Timesheet rejected')),
-      onError: () => toast.error(t('timesheets.reject_failed', 'Failed to reject timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.reject_failed', 'Failed to reject timesheet'))),
     });
   }
 
@@ -112,7 +113,7 @@ export function TimesheetDetailPage() {
         toast.success(t('timesheets.deleted', 'Timesheet deleted'));
         navigate('/timesheets');
       },
-      onError: () => toast.error(t('timesheets.delete_failed', 'Failed to delete timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.delete_failed', 'Failed to delete timesheet'))),
     });
   }
 
@@ -125,7 +126,7 @@ export function TimesheetDetailPage() {
           toast.success(t('timesheets.notes_updated', 'Notes updated'));
           setEditingNotes(false);
         },
-        onError: () => toast.error(t('common.update_failed', 'Update failed')),
+        onError: (err) => toast.error(failureText(err, t('common.update_failed', 'Update failed'))),
       }
     );
   }

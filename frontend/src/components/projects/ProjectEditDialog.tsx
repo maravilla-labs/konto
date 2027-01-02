@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,7 +79,7 @@ export function ProjectEditDialog({ open, onOpenChange, summary }: ProjectEditDi
           toast.success(t('projects.project_updated', 'Project updated'));
           onOpenChange(false);
         },
-        onError: () => toast.error(t('projects.project_update_failed', 'Failed to update project')),
+        onError: (err) => toast.error(failureText(err, t('projects.project_update_failed', 'Failed to update project'))),
       },
     );
   }

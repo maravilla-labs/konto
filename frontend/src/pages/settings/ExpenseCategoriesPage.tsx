@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ export function ExpenseCategoriesPage() {
       },
       {
         onSuccess: () => { toast.success(t('x.category_created')); setCreateOpen(false); },
-        onError: () => toast.error(t('x.failed_to_create_category')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create_category'))),
       },
     );
   }
@@ -86,7 +87,7 @@ export function ExpenseCategoriesPage() {
       },
       {
         onSuccess: () => { toast.success(t('x.category_updated')); setEditCat(null); },
-        onError: () => toast.error(t('x.failed_to_update_category')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_update_category'))),
       },
     );
   }
@@ -95,7 +96,7 @@ export function ExpenseCategoriesPage() {
     if (!(await confirmDelete(t('expense_categories.confirm_delete').replace('{name}', cat.name)))) return;
     deleteCategory.mutate(cat.id, {
       onSuccess: () => toast.success(t('x.category_deleted')),
-      onError: () => toast.error(t('x.failed_to_delete_category')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_category'))),
     });
   }
 

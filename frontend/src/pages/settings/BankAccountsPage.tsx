@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,13 +86,13 @@ export function BankAccountsPage() {
         { id: editId, data: form },
         {
           onSuccess: () => { toast.success(t('x.bank_account_updated')); setDialogOpen(false); },
-          onError: () => toast.error(t('x.failed_to_update')),
+          onError: (err) => toast.error(failureText(err, t('x.failed_to_update'))),
         },
       );
     } else {
       createAccount.mutate(form, {
         onSuccess: () => { toast.success(t('x.bank_account_created')); setDialogOpen(false); },
-        onError: () => toast.error(t('x.failed_to_create')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create'))),
       });
     }
   }
@@ -99,7 +100,7 @@ export function BankAccountsPage() {
   function handleDelete(id: string) {
     deleteAccount.mutate(id, {
       onSuccess: () => toast.success(t('x.bank_account_deleted')),
-      onError: () => toast.error(t('x.failed_to_delete')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete'))),
     });
   }
 

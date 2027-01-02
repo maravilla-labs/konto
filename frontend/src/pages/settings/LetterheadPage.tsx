@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -69,7 +70,7 @@ export function LetterheadPage() {
         },
         {
           onSuccess: () => toast.success(t('x.letterhead_saved')),
-          onError: () => toast.error(t('x.failed_to_save_letterhead')),
+          onError: (err) => toast.error(failureText(err, t('x.failed_to_save_letterhead'))),
         },
       );
     } else {
@@ -85,7 +86,7 @@ export function LetterheadPage() {
         },
         {
           onSuccess: () => toast.success(t('x.letterhead_created')),
-          onError: () => toast.error(t('x.failed_to_create_letterhead')),
+          onError: (err) => toast.error(failureText(err, t('x.failed_to_create_letterhead'))),
         },
       );
     }

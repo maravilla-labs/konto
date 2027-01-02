@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useContacts, useCreateContact } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
@@ -116,7 +117,7 @@ export function ContactsPage() {
         setCreateOpen(false);
         setForm({ ...emptyForm });
       },
-      onError: () => toast.error(t('contacts.create_failed', 'Failed to create contact')),
+      onError: (err) => toast.error(failureText(err, t('contacts.create_failed', 'Failed to create contact'))),
     });
   }
 

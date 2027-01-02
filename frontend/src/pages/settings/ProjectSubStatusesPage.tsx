@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -45,7 +46,7 @@ export function ProjectSubStatusesPage() {
           setCreateOpen(false);
           setForm({ name: '', sort_order: '0', color: '#3b82f6' });
         },
-        onError: () => toast.error(t('project_sub_statuses.create_failed', 'Failed to create sub-status')),
+        onError: (err) => toast.error(failureText(err, t('project_sub_statuses.create_failed', 'Failed to create sub-status'))),
       },
     );
   }
@@ -64,7 +65,7 @@ export function ProjectSubStatusesPage() {
           toast.success(t('project_sub_statuses.updated', 'Sub-status updated'));
           setEditItem(null);
         },
-        onError: () => toast.error(t('project_sub_statuses.update_failed', 'Failed to update sub-status')),
+        onError: (err) => toast.error(failureText(err, t('project_sub_statuses.update_failed', 'Failed to update sub-status'))),
       },
     );
   }
@@ -74,7 +75,7 @@ export function ProjectSubStatusesPage() {
       { id: item.id, data: { is_active: !item.is_active } },
       {
         onSuccess: () => toast.success(t('project_sub_statuses.updated', 'Sub-status updated')),
-        onError: () => toast.error(t('project_sub_statuses.update_failed', 'Failed to update sub-status')),
+        onError: (err) => toast.error(failureText(err, t('project_sub_statuses.update_failed', 'Failed to update sub-status'))),
       },
     );
   }
@@ -82,7 +83,7 @@ export function ProjectSubStatusesPage() {
   function handleDelete(id: string) {
     deleteSubStatus.mutate(id, {
       onSuccess: () => toast.success(t('project_sub_statuses.deleted', 'Sub-status deleted')),
-      onError: () => toast.error(t('project_sub_statuses.delete_failed', 'Failed to delete sub-status')),
+      onError: (err) => toast.error(failureText(err, t('project_sub_statuses.delete_failed', 'Failed to delete sub-status'))),
     });
   }
 

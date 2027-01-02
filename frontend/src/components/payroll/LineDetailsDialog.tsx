@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -108,7 +109,7 @@ function ThirteenthByHand({ line, details, onDone }: {
   function save(next: number | null) {
     change.mutate({ runId: line.payroll_run_id, employeeId: line.employee_id, amount: next, previousYear }, {
       onSuccess: () => { toast.success(t('payroll.thirteenth_saved')); onDone(); },
-      onError: () => toast.error(t('payroll.thirteenth_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.thirteenth_failed'))),
     });
   }
 

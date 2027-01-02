@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export function PayoutSchedulePage() {
   function handleGenerate() {
     generatePayouts.mutate(id!, {
       onSuccess: () => toast.success(t('payout.generated')),
-      onError: () => toast.error(t('payout.generate_failed')),
+      onError: (err) => toast.error(failureText(err, t('payout.generate_failed'))),
     });
   }
 
@@ -78,21 +79,21 @@ export function PayoutSchedulePage() {
         document.body.removeChild(a);
         toast.success(t('payout.exported'));
       },
-      onError: () => toast.error(t('payout.export_failed')),
+      onError: (err) => toast.error(failureText(err, t('payout.export_failed'))),
     });
   }
 
   function handleMarkPaid(entryId: string) {
     markPaid.mutate(entryId, {
       onSuccess: () => toast.success(t('payout.marked_paid')),
-      onError: () => toast.error(t('payout.mark_paid_failed')),
+      onError: (err) => toast.error(failureText(err, t('payout.mark_paid_failed'))),
     });
   }
 
   function handleMarkAllPaid() {
     markAllPaid.mutate(id!, {
       onSuccess: () => toast.success(t('payout.all_marked_paid')),
-      onError: () => toast.error(t('payout.mark_all_paid_failed')),
+      onError: (err) => toast.error(failureText(err, t('payout.mark_all_paid_failed'))),
     });
   }
 

@@ -27,7 +27,7 @@ import { backupErrorMessage } from '@/lib/backup';
 import { confirmDelete } from '@/lib/confirm';
 import { NumberingCard } from '@/components/settings/NumberingCard';
 import { useI18n } from '@/i18n';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import { isGermanCompany } from '@/lib/books';
 import { translate } from '@/i18n/translate';
 
@@ -135,7 +135,7 @@ export function CompanySettingsPage() {
     if (!file) return;
     uploadLogo.mutate(file, {
       onSuccess: () => toast.success(t('x.logo_uploaded')),
-      onError: () => toast.error(t('x.failed_to_upload_logo')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_upload_logo'))),
     });
   }
 

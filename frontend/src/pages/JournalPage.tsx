@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { isGermanCompany } from '@/lib/books';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -94,7 +95,7 @@ export function JournalPage() {
   function handlePost(id: string) {
     postJournal.mutate(id, {
       onSuccess: () => toast.success(t('x.entry_posted')),
-      onError: () => toast.error(t('x.failed_to_post_entry')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_post_entry'))),
     });
   }
 
@@ -122,7 +123,7 @@ export function JournalPage() {
       { allDrafts: true },
       {
         onSuccess: (result) => { toast.success(t('journal.bulk_posted', `${result.posted} entries posted`).replace('{n}', String(result.posted))); setBulkPostOpen(false); },
-        onError: () => toast.error(t('journal.bulk_post_error', 'Failed to post entries')),
+        onError: (err) => toast.error(failureText(err, t('journal.bulk_post_error', 'Failed to post entries'))),
       },
     );
   }

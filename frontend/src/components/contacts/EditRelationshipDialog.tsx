@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import { useUpdateContactRelationship } from '@/hooks/useApi';
 import {
@@ -59,7 +60,7 @@ export function EditRelationshipDialog({ open, onOpenChange, relationship }: Pro
           toast.success(t('contact_relationships.updated'));
           onOpenChange(false);
         },
-        onError: () => toast.error(t('contact_relationships.update_failed')),
+        onError: (err) => toast.error(failureText(err, t('contact_relationships.update_failed'))),
       },
     );
   }

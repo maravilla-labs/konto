@@ -57,9 +57,10 @@ impl Pain001Service {
             .payment_bank_account_id
             .as_ref()
             .ok_or_else(|| {
-                AppError::Validation(
-                    "Payment bank account not configured in payroll settings".into(),
-                )
+                AppError::Refused {
+                    code: "payroll_no_payment_account",
+                    message: "Payment bank account not configured in payroll settings".into(),
+                }
             })?;
 
         let bank_account = BankAccountRepo::find_by_id(db, bank_account_id)

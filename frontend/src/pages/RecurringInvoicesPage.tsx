@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import {
   useRecurringInvoices,
@@ -87,7 +88,7 @@ export function RecurringInvoicesPage() {
     }
     deleteMut.mutate(item.id, {
       onSuccess: () => toast.success(t('recurring.deleted', 'Recurring invoice deleted')),
-      onError: () => toast.error(t('common.delete_failed', 'Failed to delete')),
+      onError: (err) => toast.error(failureText(err, t('common.delete_failed', 'Failed to delete'))),
     });
   }
 
@@ -97,13 +98,13 @@ export function RecurringInvoicesPage() {
         { id: editing.id, data: formData as UpdateRecurringInvoice },
         {
           onSuccess: () => { toast.success(t('recurring.updated', 'Updated')); setDialogOpen(false); },
-          onError: () => toast.error(t('common.update_failed', 'Update failed')),
+          onError: (err) => toast.error(failureText(err, t('common.update_failed', 'Update failed'))),
         },
       );
     } else {
       createMut.mutate(formData as CreateRecurringInvoice, {
         onSuccess: () => { toast.success(t('common.created', 'Created')); setDialogOpen(false); },
-        onError: () => toast.error(t('common.create_failed', 'Create failed')),
+        onError: (err) => toast.error(failureText(err, t('common.create_failed', 'Create failed'))),
       });
     }
   }
@@ -114,7 +115,7 @@ export function RecurringInvoicesPage() {
         const count = res.data.generated;
         toast.success(`${count} ${t('recurring.generated_invoices', 'invoice(s) generated')}`);
       },
-      onError: () => toast.error(t('recurring.generation_failed', 'Generation failed')),
+      onError: (err) => toast.error(failureText(err, t('recurring.generation_failed', 'Generation failed'))),
 
     });
   }

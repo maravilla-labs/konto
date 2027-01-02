@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function AnnualReportPage() {
     if (!selectedFyId) return;
     generatePdf.mutate(selectedFyId, {
       onSuccess: () => toast.success(t('x.pdf_generated')),
-      onError: () => toast.error(t('x.failed_to_generate_pdf')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_generate_pdf'))),
     });
   }
 
@@ -79,7 +80,7 @@ export function AnnualReportPage() {
     if (!selectedFyId) return;
     finalize.mutate(selectedFyId, {
       onSuccess: () => toast.success(t('x.report_finalized')),
-      onError: () => toast.error(t('x.failed_to_finalize')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_finalize'))),
     });
   }
 

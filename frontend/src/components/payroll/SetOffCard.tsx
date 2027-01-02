@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -21,7 +22,7 @@ export function SetOffCard({ runId, lines }: { runId: string; lines: PayrollRunL
     mutationFn: ({ employeeId, amount }: { employeeId: string; amount: number | null }) =>
       payrollDebtsApi.setOff(runId, employeeId, amount),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll-runs'] }),
-    onError: () => toast.error(t('debt.failed')),
+    onError: (err) => toast.error(failureText(err, t('debt.failed'))),
   });
   const owing = lines.filter((line) => debts.has(line.employee_id));
   if (owing.length === 0) return null;

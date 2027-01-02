@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -36,7 +37,7 @@ export function CreateKeyDialog({ onClose }: { onClose: () => void }) {
       setKey(data.key);
       void queryClient.invalidateQueries({ queryKey: ['api-keys'] });
     },
-    onError: () => toast.error(t('api.failed')),
+    onError: (err) => toast.error(failureText(err, t('api.failed'))),
     gcTime: 0,
   });
 

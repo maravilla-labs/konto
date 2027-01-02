@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -86,7 +87,7 @@ export function ProjectDetailPage() {
       { id, data: { language: next || null } },
       {
         onSuccess: () => toast.success(t('projects.language_updated', 'Project language updated')),
-        onError: () => toast.error(t('projects.language_update_failed', 'Failed to update project language')),
+        onError: (err) => toast.error(failureText(err, t('projects.language_update_failed', 'Failed to update project language'))),
       },
     );
   }

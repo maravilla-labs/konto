@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { showAmount } from '@/lib/format';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -229,7 +230,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
       },
       {
         onSuccess: () => { toast.success(t('time_entries.updated', 'Time entry updated')); setEditOpen(false); },
-        onError: () => toast.error(t('time_entries.update_failed', 'Failed to update time entry')),
+        onError: (err) => toast.error(failureText(err, t('time_entries.update_failed', 'Failed to update time entry'))),
       },
     );
   }
@@ -239,7 +240,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
       { id: entryId, status: newStatus },
       {
         onSuccess: () => toast.success(t('time_entry_status.transitioned', 'Status updated')),
-        onError: () => toast.error(t('time_entry_status.transition_failed', 'Failed to update status')),
+        onError: (err) => toast.error(failureText(err, t('time_entry_status.transition_failed', 'Failed to update status'))),
       },
     );
   }
@@ -265,7 +266,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
           setAddOpen(false);
           setForm({ task_id: '', date: '', hours: '', description: '', user_id: '', activity_type_id: '', quantity: '', billable: true, start_time: '', end_time: '' });
         },
-        onError: () => toast.error(t('time_entries.create_failed', 'Failed to create time entry')),
+        onError: (err) => toast.error(failureText(err, t('time_entries.create_failed', 'Failed to create time entry'))),
       },
     );
   }
@@ -295,7 +296,7 @@ export function ProjectTimeTrackingTab({ projectId, summary }: ProjectTimeTracki
           setInvoicePreviewOpen(false);
           navigate(`/invoices/${resp.data.id}`);
         },
-        onError: () => toast.error(t('projects.invoice_create_failed', 'Failed to create invoice from time entries')),
+        onError: (err) => toast.error(failureText(err, t('projects.invoice_create_failed', 'Failed to create invoice from time entries'))),
       },
     );
   }

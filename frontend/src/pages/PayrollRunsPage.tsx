@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,7 +75,7 @@ export function PayrollRunsPage() {
     e.stopPropagation();
     deleteRun.mutate(id, {
       onSuccess: () => toast.success(t('payroll.deleted')),
-      onError: () => toast.error(t('payroll.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.delete_failed'))),
     });
   }
 

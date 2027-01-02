@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,21 +73,21 @@ export function PayrollRunDetailPage() {
     if (!hasRates()) return;
     calculate.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.calculated')),
-      onError: () => toast.error(t('payroll.calculate_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.calculate_failed'))),
     });
   }
 
   function handleApprove() {
     approve.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.approved')),
-      onError: () => toast.error(t('payroll.approve_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.approve_failed'))),
     });
   }
 
   function handleMarkPaid() {
     markPaid.mutate(id!, {
       onSuccess: () => toast.success(t('payroll.marked_paid')),
-      onError: () => toast.error(t('payroll.mark_paid_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.mark_paid_failed'))),
     });
   }
 
@@ -96,7 +97,7 @@ export function PayrollRunDetailPage() {
         toast.success(t('payroll.deleted'));
         navigate('/payroll');
       },
-      onError: () => toast.error(t('payroll.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.delete_failed'))),
     });
   }
 

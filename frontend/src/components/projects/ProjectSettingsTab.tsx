@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ export function ProjectSettingsTab({ projectId, summary }: ProjectSettingsTabPro
       },
       {
         onSuccess: () => toast.success(t('projects.project_updated', 'Project updated')),
-        onError: () => toast.error(t('projects.project_update_failed', 'Failed to update project')),
+        onError: (err) => toast.error(failureText(err, t('projects.project_update_failed', 'Failed to update project'))),
       },
     );
   }

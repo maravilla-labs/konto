@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export function AccessDialog({ employee, onClose, onGranted }: Props) {
         onClose();
         onGranted(employee, res.data);
       },
-      onError: () => toast.error(t('users.failed')),
+      onError: (err) => toast.error(failureText(err, t('users.failed'))),
     });
   }
 

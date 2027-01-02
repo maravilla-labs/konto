@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -52,7 +53,7 @@ export function AddMemberDialog({ projectId, open, onOpenChange }: AddMemberDial
           resetForm();
           onOpenChange(false);
         },
-        onError: () => toast.error(t('projects.member_add_failed', 'Failed to add member')),
+        onError: (err) => toast.error(failureText(err, t('projects.member_add_failed', 'Failed to add member'))),
       },
     );
   }

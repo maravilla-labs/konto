@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useRef, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ export function AnnualReportNotesEditor({
           setNewLabel('');
           setAddDialogOpen(false);
         },
-        onError: () => toast.error(t('x.failed_to_add_section')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_add_section'))),
       },
     );
   }
@@ -59,7 +60,7 @@ export function AnnualReportNotesEditor({
       { fiscalYearId, sectionKey },
       {
         onSuccess: () => toast.success(t('x.section_deleted')),
-        onError: () => toast.error(t('x.failed_to_delete_section')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_section'))),
       },
     );
   }
@@ -94,7 +95,7 @@ export function AnnualReportNotesEditor({
               },
               {
                 onSuccess: () => toast.success(t('x.saved')),
-                onError: () => toast.error(t('x.failed_to_save')),
+                onError: (err) => toast.error(failureText(err, t('x.failed_to_save'))),
               },
             );
           }}

@@ -46,7 +46,7 @@ import { Plus, Trash2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { RateMethod } from '@/components/rates/RateMethod';
 import { useI18n } from '@/i18n';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 
 export function ExchangeRatesPage() {
   const { t } = useI18n();
@@ -96,7 +96,7 @@ export function ExchangeRatesPage() {
             source: '',
           });
         },
-        onError: () => toast.error(t('x.failed_to_create_exchange_rate')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create_exchange_rate'))),
       }
     );
   }
@@ -104,7 +104,7 @@ export function ExchangeRatesPage() {
   function handleDelete(id: string) {
     deleteRate.mutate(id, {
       onSuccess: () => toast.success(t('x.exchange_rate_deleted')),
-      onError: () => toast.error(t('x.failed_to_delete_exchange_rate')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_exchange_rate'))),
     });
   }
 

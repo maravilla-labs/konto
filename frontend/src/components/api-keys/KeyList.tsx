@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ export function KeyList() {
   const revoke = useMutation({
     mutationFn: (id: string) => apiKeysApi.revoke(id),
     onSuccess: () => toast.success(t('api.revoked')),
-    onError: () => toast.error(t('api.failed')),
+    onError: (err) => toast.error(failureText(err, t('api.failed'))),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['api-keys'] }),
   });
 

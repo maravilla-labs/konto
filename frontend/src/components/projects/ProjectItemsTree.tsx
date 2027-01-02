@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -159,7 +160,7 @@ export function ProjectItemsTree({ projectId }: ProjectItemsTreeProps) {
     if (!(await confirmDelete(t('projects.confirm_delete_item', 'Delete this item and all its children?')))) return;
     deleteItem.mutate(itemId, {
       onSuccess: () => toast.success(t('projects.item_deleted', 'Item deleted')),
-      onError: () => toast.error(t('projects.item_delete_failed', 'Failed to delete item')),
+      onError: (err) => toast.error(failureText(err, t('projects.item_delete_failed', 'Failed to delete item'))),
     });
   }
 

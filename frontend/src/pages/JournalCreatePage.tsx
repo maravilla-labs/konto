@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { AccountSelect } from '@/components/ui/AccountSelect';
 import { Plus, Trash2, Check, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import type { CreateJournalLine } from '@/types/journal';
 import { FiledNotice } from '@/components/vat/FiledReturns';
 import { useI18n } from '@/i18n';
@@ -90,7 +90,7 @@ export function JournalCreatePage() {
             toast.success(t('x.entry_posted'));
             navigate(`/journal/${res.data.entry.id}`);
           },
-          onError: () => toast.error(t('x.saved_as_draft_but_failed_to_post')),
+          onError: (err) => toast.error(failureText(err, t('x.saved_as_draft_but_failed_to_post'))),
         });
       },
       onError: (err) => toast.error(extractErrorMessage(err)),

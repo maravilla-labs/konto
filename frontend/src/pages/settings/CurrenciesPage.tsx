@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,7 @@ export function CurrenciesPage() {
   function handleCreate() {
     createCurrency.mutate(createForm, {
       onSuccess: () => { toast.success(t('x.currency_created')); setCreateOpen(false); setCreateForm({ code: '', name: '', symbol: '' }); },
-      onError: () => toast.error(t('x.failed_to_create_currency')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_create_currency'))),
     });
   }
 
@@ -53,7 +54,7 @@ export function CurrenciesPage() {
       { id: editCur.id, data: editForm },
       {
         onSuccess: () => { toast.success(t('x.currency_updated')); setEditCur(null); },
-        onError: () => toast.error(t('x.failed_to_update')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_update'))),
       },
     );
   }
@@ -63,7 +64,7 @@ export function CurrenciesPage() {
       { id: c.id, data: { code: c.code, name: c.name, symbol: c.symbol, default_bank_account_id: bankAccountId } },
       {
         onSuccess: () => toast.success(t('currencies.default_account_updated', 'Default bank account updated')),
-        onError: () => toast.error(t('currencies.default_account_failed', 'Failed to update default bank account')),
+        onError: (err) => toast.error(failureText(err, t('currencies.default_account_failed', 'Failed to update default bank account'))),
       },
     );
   }

@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
@@ -29,7 +30,7 @@ export function LeaveDialog({ employee, onClose }: { employee: Employee; onClose
   const add = useMutation({
     mutationFn: () => employeeLeavesApi.create(employee.id, { start_date: from, end_date: to, bvg_continues: bvg }),
     onSuccess: () => { setFrom(''); setTo(''); setBvg(true); changed(); },
-    onError: () => toast.error(t('leave.failed')),
+    onError: (err) => toast.error(failureText(err, t('leave.failed'))),
   });
   const remove = useMutation({
     mutationFn: (id: string) => employeeLeavesApi.delete(employee.id, id),

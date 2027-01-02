@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useContactRelationships, useDeleteContactRelationship } from '@/hooks/useApi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,7 +39,7 @@ export function ContactRelationships({ contact }: Props) {
     if (!(await confirmDelete(t('contact_relationships.delete_confirm')))) return;
     deleteRelationship.mutate(id, {
       onSuccess: () => toast.success(t('contact_relationships.deleted')),
-      onError: () => toast.error(t('contact_relationships.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('contact_relationships.delete_failed'))),
     });
   }
 

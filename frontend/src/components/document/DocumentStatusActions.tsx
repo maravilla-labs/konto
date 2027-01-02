@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -37,21 +38,21 @@ export function DocumentStatusActions({
   function handleSend() {
     sendDoc.mutate(id, {
       onSuccess: () => toast.success(t('x.document_sent')),
-      onError: () => toast.error(t('x.failed_to_send_document')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_send_document'))),
     });
   }
 
   function handleAccept() {
     acceptDoc.mutate(id, {
       onSuccess: () => toast.success(t('x.document_accepted')),
-      onError: () => toast.error(t('x.failed_to_accept_document')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_accept_document'))),
     });
   }
 
   function handleReject() {
     rejectDoc.mutate(id, {
       onSuccess: () => toast.success(t('x.document_rejected')),
-      onError: () => toast.error(t('x.failed_to_reject_document')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_reject_document'))),
     });
   }
 
@@ -61,7 +62,7 @@ export function DocumentStatusActions({
         toast.success(t('x.document_deleted'));
         onDeleted();
       },
-      onError: () => toast.error(t('x.failed_to_delete_document')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_document'))),
     });
   }
 

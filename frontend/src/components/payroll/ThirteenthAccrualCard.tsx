@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export function ThirteenthAccrualCard({ onlyOpen = false }: { onlyOpen?: boolean
   function book() {
     catchUp.mutate(data!.catch_up, {
       onSuccess: () => { toast.success(t('payroll.accrual_done')); setConfirming(false); },
-      onError: () => toast.error(t('payroll.accrual_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll.accrual_failed'))),
     });
   }
 

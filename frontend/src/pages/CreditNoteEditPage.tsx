@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -80,7 +81,7 @@ export function CreditNoteEditPage() {
           toast.success(t('x.credit_note_updated'));
           navigate(`/credit-notes/${id}`);
         },
-        onError: () => toast.error(t('x.failed_to_update_credit_note')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_update_credit_note'))),
       },
     );
   }

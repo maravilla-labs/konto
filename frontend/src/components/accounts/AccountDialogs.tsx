@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export function CreateAccountDialog({ onClose }: { onClose: () => void }) {
           toast.success(t('accounts.created'));
           onClose();
         },
-        onError: () => toast.error(t('accounts.create_failed')),
+        onError: (err) => toast.error(failureText(err, t('accounts.create_failed'))),
       }
     );
   }
@@ -109,7 +110,7 @@ export function EditAccountDialog({ account, onClose }: { account: AccountTreeWi
           toast.success(t('accounts.updated'));
           onClose();
         },
-        onError: () => toast.error(t('accounts.update_failed')),
+        onError: (err) => toast.error(failureText(err, t('accounts.update_failed'))),
       }
     );
   }

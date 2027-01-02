@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -107,7 +108,7 @@ export function DocumentEditPage() {
           toast.success(t('documents.updated', 'Document updated'));
           navigate(`/documents/${id}`);
         },
-        onError: () => toast.error(t('documents.update_failed', 'Failed to update document')),
+        onError: (err) => toast.error(failureText(err, t('documents.update_failed', 'Failed to update document'))),
       },
     );
   }

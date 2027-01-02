@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ export function PasswordDialog({ user, onClose }: { user: User; onClose: () => v
         toast.success(t('users.password_set'));
         onClose();
       },
-      onError: () => toast.error(t('users.failed')),
+      onError: (err) => toast.error(failureText(err, t('users.failed'))),
     });
   }
 

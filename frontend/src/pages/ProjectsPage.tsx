@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useProjects, useCreateProject, useContacts, useCurrencies } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
@@ -102,7 +103,7 @@ export function ProjectsPage() {
           setOpen(false);
           setForm(defaultForm);
         },
-        onError: () => toast.error(t('projects.create_failed', 'Failed to create project')),
+        onError: (err) => toast.error(failureText(err, t('projects.create_failed', 'Failed to create project'))),
       }
     );
   }

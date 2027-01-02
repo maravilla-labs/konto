@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ArrowLeft, CheckCircle, Undo2, Upload, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import type { AccountTreeWithBalance } from '@/types/accounts';
 import { AttachmentCard } from '@/components/journal/AttachmentViewer';
 import { useMemo } from 'react';
@@ -114,7 +114,7 @@ export function JournalDetailPage() {
       { entryId: entry.id, file },
       {
         onSuccess: () => toast.success(t('x.attachment_uploaded')),
-        onError: () => toast.error(t('x.upload_failed')),
+        onError: (err) => toast.error(failureText(err, t('x.upload_failed'))),
       }
     );
     e.target.value = '';
@@ -123,7 +123,7 @@ export function JournalDetailPage() {
   function handleDeleteAttachment(attId: string) {
     deleteAttachment.mutate(attId, {
       onSuccess: () => toast.success(t('x.attachment_deleted')),
-      onError: () => toast.error(t('x.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('x.delete_failed'))),
     });
   }
 

@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,7 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
           toast.success(t('projects.file_uploaded', 'File uploaded'));
           if (fileRef.current) fileRef.current.value = '';
         },
-        onError: () => toast.error(t('projects.file_upload_failed', 'Failed to upload file')),
+        onError: (err) => toast.error(failureText(err, t('projects.file_upload_failed', 'Failed to upload file'))),
       },
     );
   }
@@ -66,7 +67,7 @@ export function ProjectDocumentsTab({ projectId }: ProjectDocumentsTabProps) {
     if (!(await confirmDelete(t('projects.confirm_delete_file', 'Delete this file?')))) return;
     deleteDoc.mutate(fileId, {
       onSuccess: () => toast.success(t('projects.file_deleted', 'File deleted')),
-      onError: () => toast.error(t('projects.file_delete_failed', 'Failed to delete file')),
+      onError: (err) => toast.error(failureText(err, t('projects.file_delete_failed', 'Failed to delete file'))),
     });
   }
 

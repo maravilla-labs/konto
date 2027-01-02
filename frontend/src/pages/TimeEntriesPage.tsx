@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { isoDate } from '@/lib/date';
 import { useState } from 'react';
 import {
@@ -172,7 +173,7 @@ export function TimeEntriesPage() {
           setCreateOpen(false);
           setCreateForm({ project_id: '', task_id: '', activity_type_id: '', quantity: '', date: isoDate(), hours: '', description: '' });
         },
-        onError: () => toast.error(t('time_entries.create_failed', 'Failed to create time entry')),
+        onError: (err) => toast.error(failureText(err, t('time_entries.create_failed', 'Failed to create time entry'))),
       }
     );
   }
@@ -211,7 +212,7 @@ export function TimeEntriesPage() {
           toast.success(t('time_entries.updated', 'Time entry updated'));
           setEditOpen(false);
         },
-        onError: () => toast.error(t('time_entries.update_failed', 'Failed to update time entry')),
+        onError: (err) => toast.error(failureText(err, t('time_entries.update_failed', 'Failed to update time entry'))),
       }
     );
   }
@@ -235,7 +236,7 @@ export function TimeEntriesPage() {
       { id: entryId, status: newStatus },
       {
         onSuccess: () => toast.success(t('time_entry_status.transitioned', 'Status updated')),
-        onError: () => toast.error(t('time_entry_status.transition_failed', 'Failed to update status')),
+        onError: (err) => toast.error(failureText(err, t('time_entry_status.transition_failed', 'Failed to update status'))),
       },
     );
   }
@@ -243,7 +244,7 @@ export function TimeEntriesPage() {
   function handleDelete(id: string) {
     deleteEntry.mutate(id, {
       onSuccess: () => toast.success(t('time_entries.deleted', 'Time entry deleted')),
-      onError: () => toast.error(t('time_entries.delete_failed', 'Failed to delete time entry')),
+      onError: (err) => toast.error(failureText(err, t('time_entries.delete_failed', 'Failed to delete time entry'))),
     });
   }
 
@@ -268,7 +269,7 @@ export function TimeEntriesPage() {
           setSelected(new Set());
           navigate(`/invoices/${res.data.id}`);
         },
-        onError: () => toast.error(t('time_entries.invoice_create_failed', 'Failed to create invoice')),
+        onError: (err) => toast.error(failureText(err, t('time_entries.invoice_create_failed', 'Failed to create invoice'))),
       }
     );
   }

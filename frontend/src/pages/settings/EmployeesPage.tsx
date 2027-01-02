@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -144,7 +145,7 @@ export function EmployeesPage() {
           const data = res.data as unknown as CreateEmployeeResponse;
           if (data.provisioned_user) showLogin(data.employee, data.provisioned_user);
         },
-        onError: () => toast.error(t('employees.create_failed')),
+        onError: (err) => toast.error(failureText(err, t('employees.create_failed'))),
       },
     );
   }
@@ -199,7 +200,7 @@ export function EmployeesPage() {
       },
       {
         onSuccess: () => { toast.success(t('employees.updated')); setEditEmp(null); },
-        onError: () => toast.error(t('employees.update_failed')),
+        onError: (err) => toast.error(failureText(err, t('employees.update_failed'))),
       },
     );
   }
@@ -208,7 +209,7 @@ export function EmployeesPage() {
     if (!(await confirmDelete(t('employees.confirm_delete')))) return;
     deleteEmployee.mutate(id, {
       onSuccess: () => toast.success(t('employees.deleted')),
-      onError: () => toast.error(t('employees.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('employees.delete_failed'))),
     });
   }
 

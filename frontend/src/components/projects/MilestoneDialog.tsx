@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -82,7 +83,7 @@ export function MilestoneDialog({ projectId, milestone, open, onOpenChange }: Mi
         { milestoneId: milestone!.id, data: payload },
         {
           onSuccess: () => { toast.success(t('projects.milestone_updated', 'Milestone updated')); onOpenChange(false); },
-          onError: () => toast.error(t('projects.milestone_update_failed', 'Failed to update milestone')),
+          onError: (err) => toast.error(failureText(err, t('projects.milestone_update_failed', 'Failed to update milestone'))),
         },
       );
     } else {
@@ -90,7 +91,7 @@ export function MilestoneDialog({ projectId, milestone, open, onOpenChange }: Mi
         { projectId, data: payload },
         {
           onSuccess: () => { toast.success(t('projects.milestone_created', 'Milestone created')); onOpenChange(false); },
-          onError: () => toast.error(t('projects.milestone_create_failed', 'Failed to create milestone')),
+          onError: (err) => toast.error(failureText(err, t('projects.milestone_create_failed', 'Failed to create milestone'))),
         },
       );
     }

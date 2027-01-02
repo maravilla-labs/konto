@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -78,13 +79,13 @@ export function ShareholdersPage() {
         { id: editing.id, data },
         {
           onSuccess: () => { toast.success(t('x.shareholder_updated')); setDialogOpen(false); },
-          onError: () => toast.error(t('x.failed_to_update')),
+          onError: (err) => toast.error(failureText(err, t('x.failed_to_update'))),
         },
       );
     } else {
       createShareholder.mutate(data, {
         onSuccess: () => { toast.success(t('x.shareholder_created')); setDialogOpen(false); },
-        onError: () => toast.error(t('x.failed_to_create')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create'))),
       });
     }
   }
@@ -92,7 +93,7 @@ export function ShareholdersPage() {
   function handleDelete(id: string) {
     deleteShareholder.mutate(id, {
       onSuccess: () => toast.success(t('x.shareholder_deleted')),
-      onError: () => toast.error(t('x.failed_to_delete')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete'))),
     });
   }
 

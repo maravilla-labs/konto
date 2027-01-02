@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -99,14 +100,14 @@ export function TemplateEditorPage() {
           toast.success(t('x.template_created'));
           navigate(`/settings/templates/${res.data.id}`);
         },
-        onError: () => toast.error(t('x.failed_to_create_template')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create_template'))),
       });
     } else {
       updateTemplate.mutate(
         { id: id!, data: payload },
         {
           onSuccess: () => toast.success(t('x.template_saved')),
-          onError: () => toast.error(t('x.failed_to_save_template')),
+          onError: (err) => toast.error(failureText(err, t('x.failed_to_save_template'))),
         },
       );
     }

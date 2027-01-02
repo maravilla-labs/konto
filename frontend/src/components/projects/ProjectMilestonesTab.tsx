@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ export function ProjectMilestonesTab({ projectId }: ProjectMilestonesTabProps) {
   function handleReach(milestoneId: string) {
     reachMilestone.mutate(milestoneId, {
       onSuccess: () => toast.success(t('projects.milestone_reached', 'Milestone marked as reached')),
-      onError: () => toast.error(t('projects.milestone_reach_failed', 'Failed to mark milestone')),
+      onError: (err) => toast.error(failureText(err, t('projects.milestone_reach_failed', 'Failed to mark milestone'))),
     });
   }
 
@@ -55,7 +56,7 @@ export function ProjectMilestonesTab({ projectId }: ProjectMilestonesTabProps) {
     if (!(await confirmDelete(t('projects.confirm_delete_milestone', 'Delete this milestone?')))) return;
     deleteMilestone.mutate(milestoneId, {
       onSuccess: () => toast.success(t('projects.milestone_deleted', 'Milestone deleted')),
-      onError: () => toast.error(t('projects.milestone_delete_failed', 'Failed to delete milestone')),
+      onError: (err) => toast.error(failureText(err, t('projects.milestone_delete_failed', 'Failed to delete milestone'))),
     });
   }
 

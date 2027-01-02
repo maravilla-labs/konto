@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ export function VatRatesPage() {
       { ...createForm, valid_from: createForm.valid_from || undefined, valid_to: createForm.valid_to || undefined },
       {
         onSuccess: () => { toast.success(t('x.vat_rate_created')); setCreateOpen(false); setCreateForm({ code: '', name: '', rate: 0, vat_type: 'output', valid_from: '', valid_to: '' }); },
-        onError: () => toast.error(t('x.failed_to_create_vat_rate')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_create_vat_rate'))),
       },
     );
   }
@@ -58,7 +59,7 @@ export function VatRatesPage() {
       { id: editRate.id, data: { ...editForm, valid_from: editForm.valid_from || undefined, valid_to: editForm.valid_to || undefined } },
       {
         onSuccess: () => { toast.success(t('x.vat_rate_updated')); setEditRate(null); },
-        onError: () => toast.error(t('x.failed_to_update')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_update'))),
       },
     );
   }
@@ -66,7 +67,7 @@ export function VatRatesPage() {
   function handleDeactivate(id: string) {
     deactivateRate.mutate(id, {
       onSuccess: () => toast.success(t('x.vat_rate_deactivated')),
-      onError: () => toast.error(t('x.failed_to_deactivate')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_deactivate'))),
     });
   }
 

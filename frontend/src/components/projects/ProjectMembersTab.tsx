@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -71,7 +72,7 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
       },
       {
         onSuccess: () => { toast.success(t('projects.member_updated', 'Member updated')); setEditMember(null); },
-        onError: () => toast.error(t('projects.member_update_failed', 'Failed to update member')),
+        onError: (err) => toast.error(failureText(err, t('projects.member_update_failed', 'Failed to update member'))),
       },
     );
   }
@@ -82,7 +83,7 @@ export function ProjectMembersTab({ projectId }: ProjectMembersTabProps) {
       { projectId, memberId },
       {
         onSuccess: () => toast.success(t('projects.member_removed', 'Member removed')),
-        onError: () => toast.error(t('projects.member_remove_failed', 'Failed to remove member')),
+        onError: (err) => toast.error(failureText(err, t('projects.member_remove_failed', 'Failed to remove member'))),
       },
     );
   }

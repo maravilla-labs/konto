@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { KeyRound, Mail, Pencil, Plus, UserCheck, UserX } from 'lucide-react';
 import { toast } from 'sonner';
@@ -38,7 +39,7 @@ export function UsersPage() {
     }
     updateUser.mutate({ id: user.id, data }, {
       onSuccess: () => toast.success(t('users.saved')),
-      onError: () => toast.error(t('users.failed')),
+      onError: (err) => toast.error(failureText(err, t('users.failed'))),
     });
   }
 

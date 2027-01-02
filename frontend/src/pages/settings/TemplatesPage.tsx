@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -53,14 +54,14 @@ export function TemplatesPage() {
         toast.success(t('x.template_duplicated'));
         navigate(`/settings/templates/${res.data.id}`);
       },
-      onError: () => toast.error(t('x.failed_to_duplicate')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_duplicate'))),
     });
   }
 
   function handleDelete(id: string) {
     deleteTemplate.mutate(id, {
       onSuccess: () => toast.success(t('x.template_deleted')),
-      onError: () => toast.error(t('x.failed_to_delete')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete'))),
     });
   }
 

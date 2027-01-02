@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { statusLabel } from '@/lib/status';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -83,7 +84,7 @@ export function FixedAssetsPage() {
       { ...createForm, description: createForm.description || undefined, declining_rate: createForm.depreciation_method === 'declining_balance' ? createForm.declining_rate : undefined },
       {
         onSuccess: () => { toast.success(t('fixed_assets.created')); setCreateOpen(false); setCreateForm(defaultCreate); },
-        onError: () => toast.error(t('fixed_assets.create_failed')),
+        onError: (err) => toast.error(failureText(err, t('fixed_assets.create_failed'))),
       },
     );
   }
@@ -97,7 +98,7 @@ export function FixedAssetsPage() {
       },
       {
         onSuccess: () => { toast.success(t('fixed_assets.updated')); setEditAsset(null); },
-        onError: () => toast.error(t('fixed_assets.update_failed')),
+        onError: (err) => toast.error(failureText(err, t('fixed_assets.update_failed'))),
       },
     );
   }
@@ -106,7 +107,7 @@ export function FixedAssetsPage() {
     if (!(await confirmDelete(t('fixed_assets.confirm_delete')))) return;
     deleteAsset.mutate(id, {
       onSuccess: () => toast.success(t('fixed_assets.deleted')),
-      onError: () => toast.error(t('fixed_assets.delete_failed')),
+      onError: (err) => toast.error(failureText(err, t('fixed_assets.delete_failed'))),
     });
   }
 
@@ -120,7 +121,7 @@ export function FixedAssetsPage() {
           toast.success(t('fixed_assets.depreciation_run_success').replace('{n}', String(count)));
           setRunOpen(false);
         },
-        onError: () => toast.error(t('fixed_assets.depreciation_run_failed')),
+        onError: (err) => toast.error(failureText(err, t('fixed_assets.depreciation_run_failed'))),
       },
     );
   }

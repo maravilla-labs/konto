@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { isoDate } from '@/lib/date';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import {
@@ -118,7 +119,7 @@ export function EmailTemplateEditor({
           toast.success(t('x.template_saved'));
           onClose();
         },
-        onError: () => toast.error(t('x.failed_to_save_template')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_save_template'))),
       },
     );
   }

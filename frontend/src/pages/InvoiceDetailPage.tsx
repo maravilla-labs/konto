@@ -19,7 +19,7 @@ import {
 } from '@/hooks/useApi';
 import { formatAmount } from '@/lib/format';
 import { toast } from 'sonner';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import { invoicesApi } from '@/api/invoices';
 import { useEmailInvoice } from '@/hooks/useEmailApi';
 import { mailError } from '@/lib/mail-error';
@@ -163,7 +163,7 @@ export function InvoiceDetailPage() {
   function handleDelete() {
     deleteInvoice.mutate(id!, {
       onSuccess: () => { toast.success(t('invoices.deleted', 'Invoice deleted')); navigate('/invoices'); },
-      onError: () => toast.error(t('common.delete_failed', 'Failed to delete')),
+      onError: (err) => toast.error(failureText(err, t('common.delete_failed', 'Failed to delete'))),
     });
   }
 

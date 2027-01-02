@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useEffect } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -125,7 +126,7 @@ export function ProjectItemDialog({
         { itemId: item!.id, data: payload },
         {
           onSuccess: () => { toast.success(t('projects.item_updated', 'Item updated')); onOpenChange(false); },
-          onError: () => toast.error(t('projects.item_update_failed', 'Failed to update item')),
+          onError: (err) => toast.error(failureText(err, t('projects.item_update_failed', 'Failed to update item'))),
         },
       );
     } else {
@@ -133,7 +134,7 @@ export function ProjectItemDialog({
         { projectId, data: payload },
         {
           onSuccess: () => { toast.success(t('projects.item_created', 'Item created')); onOpenChange(false); },
-          onError: () => toast.error(t('projects.item_create_failed', 'Failed to create item')),
+          onError: (err) => toast.error(failureText(err, t('projects.item_create_failed', 'Failed to create item'))),
         },
       );
     }

@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -31,7 +32,7 @@ export function RepaymentDialog({ id, name, owed, onClose }: { id: string; name:
       qc.invalidateQueries();
       onClose();
     },
-    onError: () => toast.error(t('debt.repay_failed')),
+    onError: (err) => toast.error(failureText(err, t('debt.repay_failed'))),
   });
 
   return (

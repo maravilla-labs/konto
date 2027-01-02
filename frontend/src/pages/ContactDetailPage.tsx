@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -60,14 +61,14 @@ export function ContactDetailPage() {
   function handleAssignTag(tagId: string) {
     assignTag.mutate({ contactId: id!, tagId }, {
       onSuccess: () => toast.success(t('x.tag_assigned')),
-      onError: () => toast.error(t('x.failed_to_assign_tag')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_assign_tag'))),
     });
   }
 
   function handleRemoveTag(tagId: string) {
     removeTag.mutate({ contactId: id!, tagId }, {
       onSuccess: () => toast.success(t('x.tag_removed')),
-      onError: () => toast.error(t('x.failed_to_remove_tag')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_remove_tag'))),
     });
   }
 

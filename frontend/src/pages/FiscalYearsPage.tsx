@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { useFiscalYears, useCreateFiscalYear, useUpdateFiscalYear, useCloseFiscalYear } from '@/hooks/useApi';
 import { Card, CardContent } from '@/components/ui/card';
@@ -59,7 +60,7 @@ export function FiscalYearsPage() {
         setCreateOpen(false);
         setForm({ name: '', start_date: '', end_date: '' });
       },
-      onError: () => toast.error(t('fiscal_years.create_failed', 'Failed to create fiscal year')),
+      onError: (err) => toast.error(failureText(err, t('fiscal_years.create_failed', 'Failed to create fiscal year'))),
     });
   }
 
@@ -76,7 +77,7 @@ export function FiscalYearsPage() {
           toast.success(t('fiscal_years.updated', 'Fiscal year updated'));
           setEditOpen(false);
         },
-        onError: () => toast.error(t('fiscal_years.update_failed', 'Failed to update fiscal year')),
+        onError: (err) => toast.error(failureText(err, t('fiscal_years.update_failed', 'Failed to update fiscal year'))),
       },
     );
   }
@@ -84,7 +85,7 @@ export function FiscalYearsPage() {
   function handleClose(id: string) {
     closeFiscalYear.mutate(id, {
       onSuccess: () => toast.success(t('fiscal_years.closed', 'Fiscal year closed')),
-      onError: () => toast.error(t('fiscal_years.close_failed', 'Failed to close fiscal year')),
+      onError: (err) => toast.error(failureText(err, t('fiscal_years.close_failed', 'Failed to close fiscal year'))),
     });
   }
 

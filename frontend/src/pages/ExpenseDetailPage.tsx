@@ -17,7 +17,7 @@ import { DocumentRateDialog } from '@/components/rates/DocumentRateDialog';
 import { BookedRate } from '@/components/rates/BookedRate';
 import { useCurrencyCode } from '@/hooks/useCurrencyCode';
 import { toast } from 'sonner';
-import { extractErrorMessage } from '@/api/client';
+import { extractErrorMessage, failureText } from '@/api/client';
 import { IbanCheckCard } from '@/components/expenses/IbanCheckCard';
 import { ReceiptList } from '@/components/expenses/ReceiptList';
 import { useAccess } from '@/hooks/useAccess';
@@ -111,7 +111,7 @@ export function ExpenseDetailPage() {
   function handleDelete() {
     deleteExpense.mutate(id!, {
       onSuccess: () => { toast.success(t('x.expense_deleted')); navigate('/expenses'); },
-      onError: () => toast.error(t('x.failed_to_delete_expense')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_delete_expense'))),
     });
   }
 

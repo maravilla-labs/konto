@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { dunningApi } from '@/api/dunning';
@@ -15,7 +16,7 @@ export function AutomaticReminders() {
   const change = useMutation({
     mutationFn: (automatic: boolean) => dunningApi.setAutomatic(automatic),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['settings'] }),
-    onError: () => toast.error(t('setup.reminders_failed')),
+    onError: (err) => toast.error(failureText(err, t('setup.reminders_failed'))),
   });
 
   return (

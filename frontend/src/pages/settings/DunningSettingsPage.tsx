@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function DunningSettingsPage() {
       { id: editLevel.id, data: editForm },
       {
         onSuccess: () => { toast.success(t('x.dunning_level_updated')); setEditLevel(null); },
-        onError: () => toast.error(t('x.failed_to_update_level')),
+        onError: (err) => toast.error(failureText(err, t('x.failed_to_update_level'))),
       },
     );
   }
@@ -69,7 +70,7 @@ export function DunningSettingsPage() {
           toast.error(translate('x.errors_occurred').replace('{count}', String(r.errors.length)));
         }
       },
-      onError: () => toast.error(t('x.failed_to_run_dunning')),
+      onError: (err) => toast.error(failureText(err, t('x.failed_to_run_dunning'))),
     });
   }
 

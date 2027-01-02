@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -105,7 +106,7 @@ export function TimesheetsPage() {
           setCreateForm({ period_start: '', period_end: '', notes: '' });
           navigate(`/timesheets/${res.data.id}`);
         },
-        onError: () => toast.error(t('timesheets.create_failed', 'Failed to create timesheet')),
+        onError: (err) => toast.error(failureText(err, t('timesheets.create_failed', 'Failed to create timesheet'))),
       }
     );
   }
@@ -113,14 +114,14 @@ export function TimesheetsPage() {
   function handleDelete(id: string) {
     deleteTimesheet.mutate(id, {
       onSuccess: () => toast.success(t('timesheets.deleted', 'Timesheet deleted')),
-      onError: () => toast.error(t('timesheets.delete_failed', 'Failed to delete timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.delete_failed', 'Failed to delete timesheet'))),
     });
   }
 
   function handleSubmit(id: string) {
     submitTimesheet.mutate(id, {
       onSuccess: () => toast.success(t('timesheets.submitted', 'Timesheet submitted for approval')),
-      onError: () => toast.error(t('timesheets.submit_failed', 'Failed to submit timesheet')),
+      onError: (err) => toast.error(failureText(err, t('timesheets.submit_failed', 'Failed to submit timesheet'))),
     });
   }
 

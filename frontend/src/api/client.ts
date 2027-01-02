@@ -165,4 +165,10 @@ export function extractErrorMessage(error: unknown): string {
   return translate('errors.unexpected');
 }
 
+/** "What failed: why", or only what failed when the server gave no reason. */
+export function failureText(error: unknown, what: string): string {
+  const refused = axios.isAxiosError(error) && typeof error.response?.data === 'object';
+  return refused ? `${what}: ${extractErrorMessage(error)}` : what;
+}
+
 export default client;

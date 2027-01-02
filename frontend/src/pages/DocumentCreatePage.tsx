@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -82,7 +83,7 @@ export function DocumentCreatePage() {
           toast.success(t('documents.created', 'Document created'));
           navigate(`/documents/${res.data.id}`);
         },
-        onError: () => toast.error(t('documents.create_failed', 'Failed to create document')),
+        onError: (err) => toast.error(failureText(err, t('documents.create_failed', 'Failed to create document'))),
       },
     );
   }

@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,7 +42,7 @@ export function DocumentConvertDialog({
           onOpenChange(false);
           navigate(`/documents/${res.data.id}`);
         },
-        onError: () => toast.error(t('documents.convert.failed', 'Failed to convert document')),
+        onError: (err) => toast.error(failureText(err, t('documents.convert.failed', 'Failed to convert document'))),
       },
     );
   }

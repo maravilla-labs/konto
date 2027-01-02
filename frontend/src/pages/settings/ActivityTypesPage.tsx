@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { showAmount } from '@/lib/format';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -59,7 +60,7 @@ export function ActivityTypesPage() {
           setCreateOpen(false);
           setCreateForm({ name: '', unit_type: 'hour', default_rate: '' });
         },
-        onError: () => toast.error(t('activity_types.create_failed', 'Failed to create')),
+        onError: (err) => toast.error(failureText(err, t('activity_types.create_failed', 'Failed to create'))),
       },
     );
   }
@@ -82,7 +83,7 @@ export function ActivityTypesPage() {
           toast.success(t('activity_types.updated', 'Activity type updated'));
           setEditType(null);
         },
-        onError: () => toast.error(t('activity_types.update_failed', 'Failed to update')),
+        onError: (err) => toast.error(failureText(err, t('activity_types.update_failed', 'Failed to update'))),
       },
     );
   }
@@ -91,7 +92,7 @@ export function ActivityTypesPage() {
     if (!(await confirmDelete(t('activity_types.confirm_delete', 'Delete this activity type?')))) return;
     deleteType.mutate(id, {
       onSuccess: () => toast.success(t('activity_types.deleted', 'Activity type deleted')),
-      onError: () => toast.error(t('activity_types.delete_failed', 'Failed to delete')),
+      onError: (err) => toast.error(failureText(err, t('activity_types.delete_failed', 'Failed to delete'))),
     });
   }
 

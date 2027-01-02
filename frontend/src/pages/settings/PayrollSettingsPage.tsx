@@ -1,3 +1,4 @@
+import { failureText } from '@/api/client';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ export function PayrollSettingsPage() {
     if (year === undefined) return;
     updateSettings.mutate({ year, data: form }, {
       onSuccess: () => toast.success(t('payroll_settings.saved')),
-      onError: () => toast.error(t('payroll_settings.save_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll_settings.save_failed'))),
     });
   }
 
@@ -62,7 +63,7 @@ export function PayrollSettingsPage() {
         selectYear(nextYear);
         toast.success(t('payroll_settings.year_added'));
       },
-      onError: () => toast.error(t('payroll_settings.save_failed')),
+      onError: (err) => toast.error(failureText(err, t('payroll_settings.save_failed'))),
     });
   }
 

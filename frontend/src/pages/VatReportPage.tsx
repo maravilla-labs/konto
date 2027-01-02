@@ -159,7 +159,8 @@ export function VatReportPage() {
   if (data && periodModeOverride === null) {
     const mode = data.vat_method === 'flat_rate' ? 'semester' : 'quarter';
     setPeriodModeOverride(mode);
-    setPeriodValue(currentPeriodValue(mode));
+    // The chosen period stays; it is only replaced when quarters turn into half years.
+    if (mode !== periodMode) setPeriodValue(currentPeriodValue(mode));
   }
 
   const dataIsFlatRate = data?.vat_method === 'flat_rate';

@@ -12,6 +12,7 @@ use konto_common::error::AppError;
 use konto_db::entities::{account, journal_entry, journal_line, opening_decision};
 use rust_decimal::Decimal;
 use sea_orm::*;
+use super::{books_service, journal_service};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -217,11 +218,14 @@ pub async fn decide(
     user_id: &str,
 ) -> Result<(), AppError> {
     let found = find(db).await?;
-    let known = found.bookings.iter().any(|b| b.entry_id == entry_id);
-    if !known {
+    let Some(booking) = found.bookings.iter().find(|b| b.entry_id == entry_id) else {
         return Err(AppError::NotFound("No year-opening booking with this id".into()));
-    }
-    opening_decision::Entity::delete_by_id(entry_id).exec(db).await.map_err(db_err)?;
+    };
+    // The decision changes balances, so closed and locked periods keep theirs.
+    let txn = db.begin().await.map_err(db_err)?;
+    journal_service::validate_fiscal_year(&txn, booking.date).await?;
+    books_service::ensure_unlocked(&txn, booking.date).await?;
+    opening_decision::Entity::delete_by_id(entry_id).exec(&txn).await.map_err(db_err)?;
     if let Some(counted) = counted {
         opening_decision::ActiveModel {
             journal_entry_id: Set(entry_id.to_string()),
@@ -229,9 +233,9 @@ pub async fn decide(
             decided_by: Set(Some(user_id.to_string())),
             decided_at: Set(Utc::now().naive_utc()),
         }
-        .insert(db)
+        .insert(&txn)
         .await
         .map_err(db_err)?;
     }
-    Ok(())
+    txn.commit().await.map_err(db_err)
 }

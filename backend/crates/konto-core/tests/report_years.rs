@@ -109,6 +109,12 @@ async fn differences_are_shown_and_a_person_decides() {
 
     year_openings::decide(&db, &vehicle, None, "user").await.unwrap();
     assert_eq!(assets(db.clone()).await, n(72_000));
+
+    // A closed year keeps its decision.
+    db.execute_unprepared("UPDATE fiscal_years SET status = 'closed' WHERE name = 'FY 2021'").await.unwrap();
+    let closed = year_openings::decide(&db, &vehicle, Some(true), "user").await.unwrap_err();
+    assert!(closed.to_string().contains("closed"), "{closed}");
+    assert_eq!(assets(db.clone()).await, n(72_000));
     assert!(year_openings::decide(&db, "not an opening", Some(true), "user").await.is_err());
 }
 

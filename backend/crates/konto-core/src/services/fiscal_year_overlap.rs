@@ -2,7 +2,7 @@
 
 use chrono::NaiveDate;
 use konto_common::error::AppError;
-use konto_common::enums::JournalStatus;
+use konto_common::enums::FiscalYearStatus;
 use konto_db::entities::{fiscal_year, journal_entry};
 use sea_orm::*;
 use serde::Serialize;
@@ -60,8 +60,8 @@ pub async fn refuse(
 }
 
 /// A closed year takes one change only: an end date that reaches into another
-/// year is moved back. Every booking after the new end must stay in some year,
-/// so that nothing closed becomes open.
+/// year is moved back, at most to the day before that year starts. A booking on
+/// a released day must stay in a closed year, so nothing closed becomes open.
 pub async fn ensure_end_correction(
     db: &DatabaseConnection,
     year: &fiscal_year::Model,
@@ -71,20 +71,29 @@ pub async fn ensure_end_correction(
     let refused = || AppError::Validation("Cannot edit a closed fiscal year".to_string());
     let years = fiscal_year::Entity::find().all(db).await.map_err(db_err)?;
     let others: Vec<_> = years.iter().filter(|y| y.id != year.id).collect();
-    let overlapping = others.iter().any(|y| shared(y, year.start_date, year.end_date));
-    if start != year.start_date || end >= year.end_date || !overlapping {
+    let next = others
+        .iter()
+        .filter(|y| y.start_date > year.start_date && y.start_date <= year.end_date)
+        .map(|y| y.start_date)
+        .min();
+    let Some(next) = next else { return Err(refused()) };
+    if start != year.start_date || end >= year.end_date || Some(end) < next.pred_opt() {
         return Err(refused());
     }
-    let later = journal_entry::Entity::find()
-        .filter(journal_entry::Column::Status.eq(JournalStatus::Posted.as_str()))
+    let released = journal_entry::Entity::find()
         .filter(journal_entry::Column::Date.gt(end))
         .filter(journal_entry::Column::Date.lte(year.end_date))
         .all(db)
         .await
         .map_err(db_err)?;
-    if let Some(e) = later.iter().find(|e| !others.iter().any(|y| shared(y, e.date, e.date))) {
+    let closed = |date| {
+        others
+            .iter()
+            .any(|y| y.status == FiscalYearStatus::Closed.as_str() && shared(y, date, date))
+    };
+    if let Some(e) = released.iter().find(|e| !closed(e.date)) {
         return Err(AppError::Validation(format!(
-            "The booking of {} would belong to no fiscal year. Add that year first or choose a later end date.",
+            "The booking of {} would no longer be in a closed fiscal year. Choose a later end date.",
             e.date
         )));
     }

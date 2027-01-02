@@ -41,11 +41,16 @@ async fn fiscal_years_do_not_overlap_and_a_wrong_end_can_be_corrected() {
     book(&db, day(2021, 3, 1), 1020, 3400, 100).await;
     db.execute_unprepared("UPDATE fiscal_years SET status = 'closed' WHERE name = 'First'").await.unwrap();
     let end = |d| FiscalYearService::update(&db, &first.id, None, None, Some(d));
-    assert!(end(day(2019, 12, 31)).await.unwrap_err().to_string().contains("no fiscal year"));
+    let refusal = end(day(2019, 12, 31)).await.unwrap_err().to_string();
+    assert!(refusal.contains("closed fiscal year"), "an open year would take the booking: {refusal}");
+    assert!(end(day(2019, 6, 30)).await.is_err(), "only the overlapping days are released");
     assert!(end(day(2022, 12, 31)).await.is_err());
     year(&db, 2021).await.unwrap_err();
     assert!(FiscalYearService::update(&db, &first.id, Some("Other".into()), None, None).await.is_err());
-    db.execute_unprepared("DELETE FROM journal_lines; DELETE FROM journal_entries").await.unwrap();
+    // A closed year takes the booking of 2020; the one of 2021 has none.
+    db.execute_unprepared("UPDATE fiscal_years SET status = 'closed' WHERE name = 'FY 2020'").await.unwrap();
+    assert!(end(day(2019, 12, 31)).await.is_err());
+    db.execute_unprepared("DELETE FROM journal_lines; DELETE FROM journal_entries WHERE date > '2020-12-31'").await.unwrap();
     assert_eq!(end(day(2019, 12, 31)).await.unwrap().end_date, day(2019, 12, 31));
     assert!(fiscal_year_overlap::all(&db).await.unwrap().is_empty());
     assert!(end(day(2019, 6, 30)).await.is_err(), "a closed year without overlap stays as it is");

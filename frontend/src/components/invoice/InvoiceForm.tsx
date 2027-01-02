@@ -18,7 +18,6 @@ import {
   useContacts,
   useCurrencies,
   useDefaultAccounts,
-  useLatestExchangeRate,
   useProjects,
   useVatRates,
   useContactVatInfo,
@@ -32,6 +31,7 @@ import { TimeEntryImportDialog } from './TimeEntryImportDialog';
 import type { InvoiceFormData, LineFormData } from './InvoiceFormTypes';
 import { emptyLine, computeLineTotals } from './InvoiceFormTypes';
 import { ContactPicker } from '@/components/contacts/ContactPicker';
+import { RatePreview } from '@/components/rates/RatePreview';
 import { VatModeBanner } from '@/components/contacts/VatModeBanner';
 
 // Re-export types for backward compatibility
@@ -74,11 +74,6 @@ export function InvoiceForm({
   const primaryCurrency = currencies.find((c) => c.is_primary);
   const effectiveCurrencyId = form.currency_id || primaryCurrency?.id || '';
   const isForeignCurrency = !!primaryCurrency && effectiveCurrencyId !== primaryCurrency.id;
-  const { data: latestRate } = useLatestExchangeRate(
-    isForeignCurrency ? effectiveCurrencyId : undefined,
-    isForeignCurrency ? primaryCurrency?.id : undefined,
-    form.issue_date || undefined,
-  );
   const projects = form.contact_id
     ? allProjects.filter((p) => p.contact_id === form.contact_id || !p.contact_id)
     : allProjects;
@@ -401,13 +396,7 @@ export function InvoiceForm({
                   </div>
                   {isForeignCurrency && (
                     <div className="flex items-end pb-1">
-                      <div className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
-                        {latestRate
-                          ? t('invoice_form.rate_preview', 'Booking rate: {rate} (as of {date}) — manage in Settings › Exchange Rates')
-                              .replace('{rate}', latestRate.rate)
-                              .replace('{date}', latestRate.valid_date)
-                          : t('invoice_form.rate_missing', 'No exchange rate found for this currency — add one in Settings › Exchange Rates before sending')}
-                      </div>
+                      <RatePreview currencyId={effectiveCurrencyId} date={form.issue_date} />
                     </div>
                   )}
                 </div>

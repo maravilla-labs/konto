@@ -334,15 +334,6 @@ export function useDeleteExchangeRate() {
 }
 
 /** Latest applicable rate for a currency pair as of a given date; disabled until both currencies differ and are known. */
-export function useLatestExchangeRate(fromCurrencyId?: string, toCurrencyId?: string, asOfDate?: string) {
-  return useQuery({
-    queryKey: ['exchange-rates', 'latest', fromCurrencyId, toCurrencyId, asOfDate],
-    queryFn: () => exchangeRatesApi.getLatest(fromCurrencyId!, toCurrencyId!, asOfDate).then((r) => r.data),
-    enabled: !!fromCurrencyId && !!toCurrencyId && fromCurrencyId !== toCurrencyId,
-    retry: false,
-  });
-}
-
 export function useFetchLatestRatesFromEcb() {
   const qc = useQueryClient();
   return useMutation({

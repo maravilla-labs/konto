@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/lib/language';
 /** Documents in another currency than the books. */
 export const RATE_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'rates.missing_later': 'There is no exchange rate for {date} yet. You can enter it when you issue the invoice.',
     'rates.issue_note': 'Issue credit note',
     'rates.approve': 'Approve expense',
     'rates.note_issued': 'Credit note issued',
@@ -39,6 +40,7 @@ export const RATE_MESSAGES: Record<SupportedLanguage, Record<string, string>> = 
     'rates.currency': 'Currency',
   },
   de: {
+    'rates.missing_later': 'Für den {date} gibt es noch keinen Wechselkurs. Sie können ihn beim Ausstellen eingeben.',
     'rates.issue_note': 'Gutschrift ausstellen',
     'rates.approve': 'Ausgabe genehmigen',
     'rates.note_issued': 'Gutschrift ausgestellt',
@@ -75,6 +77,7 @@ export const RATE_MESSAGES: Record<SupportedLanguage, Record<string, string>> = 
     'rates.currency': 'Währung',
   },
   fr: {
+    'rates.missing_later': 'Il n’y a pas encore de taux de change pour le {date}. Vous pourrez le saisir lors de l’émission.',
     'rates.issue_note': 'Émettre la note de crédit',
     'rates.approve': 'Approuver la dépense',
     'rates.note_issued': 'Note de crédit émise',
@@ -111,6 +114,7 @@ export const RATE_MESSAGES: Record<SupportedLanguage, Record<string, string>> = 
     'rates.currency': 'Monnaie',
   },
   it: {
+    'rates.missing_later': 'Non c’è ancora un tasso di cambio per il {date}. Potrà inserirlo al momento dell’emissione.',
     'rates.issue_note': 'Emetti nota di credito',
     'rates.approve': 'Approva la spesa',
     'rates.note_issued': 'Nota di credito emessa',

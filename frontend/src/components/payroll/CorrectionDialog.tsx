@@ -71,11 +71,11 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[85vh] max-w-2xl grid-cols-[minmax(0,1fr)] overflow-y-auto">
         <DialogHeader><DialogTitle>{t('correction.new')}</DialogTitle></DialogHeader>
         <p className="text-xs text-muted-foreground">{t('correction.hint')}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>div]:min-w-0">
+          <div className="space-y-1.5">
             <Label>{t('correction.month')}</Label>
             <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={runId} onChange={(e) => { setRunId(e.target.value); setToday([]); }}>
               <option value="">–</option>
@@ -84,7 +84,7 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
               ))}
             </select>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>{t('correction.employee')}</Label>
             <select
               className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={employeeId}
@@ -95,12 +95,12 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
             </select>
           </div>
           {employeeId && (
-            <div>
+            <div className="space-y-1.5">
               <Label>{t('correction.salary')}</Label>
               <Input type="number" min={0} step="0.05" value={salary} onChange={(e) => setSalary(e.target.value)} />
             </div>
           )}
-          <div>
+          <div className="space-y-1.5">
             <Label>{t('correction.reason')}</Label>
             <Input value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
@@ -109,36 +109,38 @@ export function CorrectionDialog({ runs, onClose }: { runs: PayrollRun[]; onClos
         {shown?.map((row) => (
           <div key={row.employee_id} className="space-y-2 rounded-lg border p-3 text-sm">
             <p className="font-medium">{row.employee_name}</p>
-            <table className="w-full font-mono text-[11px] sm:text-xs">
-              <thead>
-                <tr className="text-muted-foreground">
-                  <th />
-                  <th className="text-right">{t('correction.old')}</th>
-                  <th className="text-right">{t('correction.new_value')}</th>
-                  <th className="text-right">{t('correction.difference')}</th>
-                  {row.payment && (
-                    <th className="pl-2 text-right">
-                      {fill(t('correction.settled_with'), { month: `${String(row.payment.month).padStart(2, '0')}/${row.payment.year}` })}
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {FIGURES.map((name) => (
-                  <tr key={name}>
-                    <td className="font-sans">{t(`correction.${name}`)}</td>
-                    <td className="text-right">{formatAmount(figure(row, 'old', name))}</td>
-                    <td className="text-right">{formatAmount(figure(row, 'new', name))}</td>
-                    <td className="text-right">{formatAmount(figure(row, 'difference', name))}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full font-mono text-[11px] sm:text-xs [&_td+td]:pl-2 [&_th+th]:pl-2">
+                <thead>
+                  <tr className="text-muted-foreground">
+                    <th />
+                    <th className="text-right">{t('correction.old')}</th>
+                    <th className="text-right">{t('correction.new_value')}</th>
+                    <th className="text-right">{t('correction.difference')}</th>
                     {row.payment && (
-                      <td className="pl-2 text-right font-medium">
-                        {formatAmount(figure({ ...row, difference: row.payment.amounts }, 'difference', name))}
-                      </td>
+                      <th className="text-right">
+                        {fill(t('correction.settled_with'), { month: `${String(row.payment.month).padStart(2, '0')}/${row.payment.year}` })}
+                      </th>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {FIGURES.map((name) => (
+                    <tr key={name}>
+                      <td className="font-sans">{t(`correction.${name}`)}</td>
+                      <td className="text-right">{formatAmount(figure(row, 'old', name))}</td>
+                      <td className="text-right">{formatAmount(figure(row, 'new', name))}</td>
+                      <td className="text-right">{formatAmount(figure(row, 'difference', name))}</td>
+                      {row.payment && (
+                        <td className="text-right font-medium">
+                          {formatAmount(figure({ ...row, difference: row.payment.amounts }, 'difference', name))}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
               {row.notices.map((notice) => (
                 <li key={notice.code}>

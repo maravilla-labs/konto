@@ -38,11 +38,11 @@ export function RepaymentDialog({ id, name, owed, onClose }: { id: string; name:
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle>{t('debt.paid_back')}: {name}</DialogTitle></DialogHeader>
-        <div>
+        <div className="space-y-1.5">
           <Label htmlFor="repaid-on">{t('debt.paid_on')}</Label>
           <Input id="repaid-on" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
         </div>
-        <div>
+        <div className="space-y-1.5">
           <Label htmlFor="repaid-account">{t('debt.account')}</Label>
           <select
             id="repaid-account" className="h-9 w-full rounded-md border bg-background px-2 text-sm"
@@ -52,7 +52,7 @@ export function RepaymentDialog({ id, name, owed, onClose }: { id: string; name:
             {money.map((a) => <option key={a.id} value={a.id}>{a.number} {a.name}</option>)}
           </select>
         </div>
-        <div>
+        <div className="space-y-1.5">
           <Label htmlFor="repaid-amount">{t('debt.amount')}</Label>
           <Input id="repaid-amount" type="number" min={0} max={owed} step="0.05" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>

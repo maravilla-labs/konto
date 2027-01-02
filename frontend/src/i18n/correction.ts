@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/lib/language';
 /** Corrections of approved payroll months. */
 export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, string>> = {
   en: {
+    'correction.field_earlier_months': 'Earlier months corrected',
     'payroll.notice_withholding_back_pay': 'This run pays salary for an earlier month. Withholding tax on it is taken at the rate entered now; it can be higher because such pay counts for the rate in the month it is paid. Check the rate.',
     'correction.settled_with': 'Settled with {month}',
     'correction.earlier_months_applied': 'Earlier months corrected since then count, as they do now.',
@@ -78,6 +79,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Later months are approved ({months}) and stay as they are. Ceilings even out in later runs; check whether the month of a 13th salary paid since then needs a correction too.',
   },
   de: {
+    'correction.field_earlier_months': 'Korrigierte frühere Monate',
     'payroll.notice_withholding_back_pay': 'Dieser Lauf zahlt Lohn für einen früheren Monat. Die Quellensteuer darauf wird mit dem heute erfassten Satz berechnet; er kann höher sein, weil solcher Lohn im Auszahlungsmonat für den Satz mitzählt. Prüfen Sie den Satz.',
     'correction.settled_with': 'Abgerechnet mit {month}',
     'correction.earlier_months_applied': 'Seither korrigierte frühere Monate zählen so, wie sie jetzt sind.',
@@ -153,6 +155,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Spätere Monate sind genehmigt ({months}) und bleiben. Höchstbeträge gleichen sich in späteren Läufen aus; prüfen Sie, ob auch der Monat eines seither bezahlten 13. Monatslohns zu korrigieren ist.',
   },
   fr: {
+    'correction.field_earlier_months': 'Mois antérieurs corrigés',
     'payroll.notice_withholding_back_pay': 'Ce décompte verse du salaire d’un mois antérieur. L’impôt à la source est calculé au taux saisi actuellement ; il peut être plus élevé, car ce salaire compte pour le taux le mois où il est versé. Vérifiez le taux.',
     'correction.settled_with': 'Réglé avec {month}',
     'correction.earlier_months_applied': 'Les mois antérieurs corrigés depuis comptent tels qu’ils sont maintenant.',
@@ -228,6 +231,7 @@ export const CORRECTION_MESSAGES: Record<SupportedLanguage, Record<string, strin
     'payroll.notice_correction_later_months': 'Des mois ultérieurs sont approuvés ({months}) et restent tels quels. Les plafonds se compensent dans les décomptes suivants ; vérifiez si le mois d’un 13e salaire payé depuis doit aussi être corrigé.',
   },
   it: {
+    'correction.field_earlier_months': 'Mesi precedenti corretti',
     'payroll.notice_withholding_back_pay': 'Questo conteggio paga salario di un mese precedente. L’imposta alla fonte è calcolata con l’aliquota registrata ora; può essere più alta, perché tale salario conta per l’aliquota nel mese in cui è pagato. Controllate l’aliquota.',
     'correction.settled_with': 'Conguagliato con {month}',
     'correction.earlier_months_applied': 'I mesi precedenti corretti nel frattempo contano come sono ora.',

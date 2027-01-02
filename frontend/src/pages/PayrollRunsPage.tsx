@@ -17,13 +17,13 @@ import { toast } from 'sonner';
 import { useAccess } from '@/hooks/useAccess';
 import { useI18n } from '@/i18n';
 import { CorrectionsCard } from '@/components/payroll/CorrectionsCard';
+import { monthName } from '@/components/payroll/months';
 import { DebtsCard } from '@/components/payroll/DebtsCard';
 import { ThirteenthAccrualCard } from '@/components/payroll/ThirteenthAccrualCard';
 import { Plus, Trash2 } from 'lucide-react';
 import { StickyToolbar, type ToolbarAction } from '@/components/ui/sticky-toolbar';
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const MONTH_NAMES_DE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 function statusColor(status: string) {
   switch (status) {
@@ -40,7 +40,7 @@ function fmt(n: number) {
 }
 
 export function PayrollRunsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const isAdmin = useAccess().role === 'admin';
   const navigate = useNavigate();
   const { data: runs, isLoading } = usePayrollRuns();
@@ -115,7 +115,7 @@ export function PayrollRunsPage() {
                 onChange={(e) => setMonth(Number(e.target.value))}
               >
                 {MONTHS.map((m) => (
-                  <option key={m} value={m}>{MONTH_NAMES_DE[m - 1]}</option>
+                  <option key={m} value={m}>{monthName(m, language)}</option>
                 ))}
               </select>
             </div>
@@ -164,7 +164,7 @@ export function PayrollRunsPage() {
                     onClick={() => navigate(`/payroll/${run.id}`)}
                   >
                     <TableCell className="font-medium">
-                      {MONTH_NAMES_DE[run.period_month - 1]} {run.period_year}
+                      {monthName(run.period_month, language)} {run.period_year}
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusColor(run.status)}>{t(`payroll.status_${run.status}`)}</Badge>

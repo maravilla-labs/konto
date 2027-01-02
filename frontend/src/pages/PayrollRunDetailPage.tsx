@@ -137,7 +137,7 @@ export function PayrollRunDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate('/payroll')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -147,7 +147,7 @@ export function PayrollRunDetailPage() {
             <Badge variant={statusColor(run.status)}>{t(`payroll.status_${run.status}`)}</Badge>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {isAdmin && open && (
             <Button
               size="sm" variant={run.status === 'draft' ? 'default' : 'outline'}
